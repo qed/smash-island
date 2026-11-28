@@ -1302,6 +1302,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (while batches 4/5, Needle and finishers were being merged)**: also, merge all the update lines for a week into a single weekly update line
 - **2026-11-28 (the old Friday push run was stuck waiting)**: i approve
 - **2026-11-28 (box: the scheduled Friday push points at the deleted old repo -- update it, turn it off, or leave it)**: Update it (Recommended)
+- **2026-11-28 (the lead asked for an OK to push the OC no-customisable-aerials change, and said big jobs wait for the Sunday reset)**: okay
 
 ## Status questions & check-ins
 
