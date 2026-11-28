@@ -1304,6 +1304,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (the old Friday push run was stuck waiting)**: i approve
 - **2026-11-28 (box: the scheduled Friday push points at the deleted old repo -- update it, turn it off, or leave it)**: Update it (Recommended)
 - **2026-11-28 (the lead asked for an OK to push the OC no-customisable-aerials change, and said big jobs wait for the Sunday reset)**: okay
+- **2026-11-28 (the pad change and the launch-spin fix were waiting for a push OK)**: push. also, when not running jobs, stop that process.
 
 ## Status questions & check-ins
 
