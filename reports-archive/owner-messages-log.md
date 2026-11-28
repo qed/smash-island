@@ -710,6 +710,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (while batches 4/5 and Needle were being pushed)**: also, all the aerials are still archetype aerials. The down-air in particular
 - **2026-11-27 (box: merge the new down-airs, 83 fighters + OC choices)**: Merge and push
 - **2026-11-28 (box: merge the new neutral/forward/back/up airs, 386 remade + OC aerial sets)**: Merge and push
+- **2026-11-28 (the OC editor got Down-air and Aerials steps)**: and oc's shouldnt have customisable aerials
 
 ## Bosses, Boss Rush & secrets
 
@@ -1673,6 +1674,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-25 (Sparring Figures are live in Training)**: train an amiibo yourself.
 - **2026-11-27 (while the lag fix was pushed)**: set up a sparring figure.
 - **2026-11-27 (hit-effects job running)**: start more jobs from teh queue
+- **2026-11-28 (after a job reworded the word "One" out of a comment and a move name)**: the word "one" is not banned. using the word "one" in the context of the boss is.
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
