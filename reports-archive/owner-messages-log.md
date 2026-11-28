@@ -917,6 +917,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (box: Salt's back throw, Pepper catches and shoves for 2%, 2% taken off the throw to keep the total)**: extra 2 percent. its fine if some throws are stronger than others, that just means we have more balance tools in our aresenal. like how ness' grab and forward throw kills at 80.
 - **2026-11-27 (Needle now wins 16/16 after Triple Thrust + Pin Drop; the lead offered less Pin Drop damage or longer stuck time)**: lets nerf needle
 - **2026-11-27 (box: Needle still 15/16 after the Pin Drop nerf -- what else to nerf; push when done or show first)**: Jab's third prick; Push when done
+- **2026-11-28**: why is gelatin's jab so strong? kills liy at 90%
+- **2026-11-28 (box: Gelatin's jab third syringe launches at 18, strongest jab ender -- 9 like Needle / 12 / measure first; push when done?)**: Like Needle: 9; Push when done
 
 ## Art, animation & polish
 
