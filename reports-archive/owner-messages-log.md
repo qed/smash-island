@@ -1619,6 +1619,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (after many reminder relays answered "Nothing is wrong")**: why are you saying "nothing is wrong"?
 - **2026-11-27 (lead busy merging)**: hello?
 - **2026-11-27**: also, do we have any scores that are 10?
+- **2026-11-28**: is shatter used anymore?
 
 ## Working rules, budget & agents
 
