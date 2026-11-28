@@ -711,6 +711,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (box: merge the new down-airs, 83 fighters + OC choices)**: Merge and push
 - **2026-11-28 (box: merge the new neutral/forward/back/up airs, 386 remade + OC aerial sets)**: Merge and push
 - **2026-11-28 (the OC editor got Down-air and Aerials steps)**: and oc's shouldnt have customisable aerials
+- **2026-11-28 (asked what to start with 3% of the weekly budget left)**: actually, enemies should be able to boounce on the pad.
 
 ## Bosses, Boss Rush & secrets
 
@@ -1678,6 +1679,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (hit-effects job running)**: start more jobs from teh queue
 - **2026-11-28 (after a job reworded the word "One" out of a comment and a move name)**: the word "one" is not banned. using the word "one" in the context of the boss is.
 - **2026-11-28 (no jobs running)**: start new ones then
+- **2026-11-28 (no jobs running; launch-spin fix waiting for a push OK)**: start new jobs
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
