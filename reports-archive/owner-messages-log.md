@@ -712,6 +712,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (box: merge the new neutral/forward/back/up airs, 386 remade + OC aerial sets)**: Merge and push
 - **2026-11-28 (the OC editor got Down-air and Aerials steps)**: and oc's shouldnt have customisable aerials
 - **2026-11-28 (asked what to start with 3% of the weekly budget left)**: actually, enemies should be able to boounce on the pad.
+- **2026-11-28**: why can i move while im charging my smash? I feel like smashes should be commital.
+- **2026-11-28 (while the committed-smash change was being tested)**: also, why can people attack while being grabbed?
 
 ## Bosses, Boss Rush & secrets
 
