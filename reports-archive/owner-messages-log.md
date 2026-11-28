@@ -987,6 +987,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (same Bow sheet)**: and why does she always have her mouth open?
 - **2026-11-27 (after the batches 4-5 / Needle / finishers push)**: also, for things like marshmallows special, they shouldnt use blurs. for marshmallow, you should actually SEE the scream
 - **2026-11-27 (box: push the drawn scream and flat effects; fix the double-special bug; flatten the shared hit effects)**: Push now; Fix and push; Yes, flatten them
+- **2026-11-28 (box: push the flat hit effects; thin the stacked rings to one?)**: Thin rings, then push
 
 ## Online, UI & players
 
@@ -1295,6 +1296,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (Bow frame-by-frame job running)**: push bow when done too
 - **2026-11-27 (animation batch 5 running)**: push batch 5 when done too
 - **2026-11-27 (while batches 4/5, Needle and finishers were being merged)**: also, merge all the update lines for a week into a single weekly update line
+- **2026-11-28 (the old Friday push run was stuck waiting)**: i approve
+- **2026-11-28 (box: the scheduled Friday push points at the deleted old repo -- update it, turn it off, or leave it)**: Update it (Recommended)
 
 ## Status questions & check-ins
 
