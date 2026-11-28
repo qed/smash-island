@@ -714,6 +714,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (asked what to start with 3% of the weekly budget left)**: actually, enemies should be able to boounce on the pad.
 - **2026-11-28**: why can i move while im charging my smash? I feel like smashes should be commital.
 - **2026-11-28 (while the committed-smash change was being tested)**: also, why can people attack while being grabbed?
+- **2026-11-28 (after the grabbed-no-attacking fix)**: but its not just that. I was fighting cammy, i grabbed him, and then there was a white box that appeared and knocked me out of the grab
+- **2026-11-28 (while the grab fixes were being tested)**: uhhh, bow's final smash can ko anyone at 0%
 
 ## Bosses, Boss Rush & secrets
 
