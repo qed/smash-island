@@ -258,6 +258,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-25 (8-Ball's contest)**: do a second round for cloudy, spongy, needy and sticker. also, for 8-ball, the cpus just get any assists, with no rhyme or reason
 - **2026-11-25 (box: 8-Ball contest assists still take 63% of KOs, goal 30-45% -- CPUs fight more / weaker assists / fine)**: It's fine at 63%
 - **2026-11-27 (while the grabs/figures push was being prepared)**: and go to 8balls' week
+- **2026-11-29**: assists shouldnt be able to force-teleport ppl
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -1002,6 +1003,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (box: push the drawn scream and flat effects; fix the double-special bug; flatten the shared hit effects)**: Push now; Fix and push; Yes, flatten them
 - **2026-11-28 (box: push the flat hit effects; thin the stacked rings to one?)**: Thin rings, then push
 - **2026-11-28 (while Bow's Final Smash and Cake's heals were being fixed)**: also, make varied ways to get koed. like how in smash you can fly out the stage, or get slammed against the glass, etc.
+- **2026-11-29**: add christmas skins ttq
+- **2026-11-29 (box: Christmas costumes -- who, when, style)**: All fighters; December only; 2 (canon where possible), and find canon if possible for teh hw costumes
+- **2026-11-29 (after the Christmas costume plan)**: and we need easter and dev's birthday costumes
+- **2026-11-29 (box: dev's birthday date; Easter window; which fighters)**: august 6th, whole week.; Easter week; All fighters
 
 ## Online, UI & players
 
