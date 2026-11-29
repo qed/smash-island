@@ -1326,6 +1326,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (the pad change and the launch-spin fix were waiting for a push OK)**: push. also, when not running jobs, stop that process.
 - **2026-11-28 (the lead asked to push the committed smash charge and the grabbed-no-attacking fix)**: yeah
 - **2026-11-29 (the lead asked to push Bow's Final Smash, Cake's healing and the Cammy grab fix)**: yeah
+- **2026-11-29 (the lead asked to push MePad/Credit Card no-teleport and the falling pad)**: pusheth
 
 ## Status questions & check-ins
 
