@@ -1014,6 +1014,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (after the Christmas costume plan)**: and we need easter and dev's birthday costumes
 - **2026-11-29 (box: dev's birthday date; Easter window; which fighters)**: august 6th, whole week.; Easter week; All fighters
 - **2026-11-29 (lead: the Christmas job used no canon pictures because downloading needs the owner's own OK -- fetch canon looks from the wiki?)**: yeah, get canon looks from the wiki
+- **2026-11-29 (box: 8 canon holiday looks from the wiki, 5 PUMPKIN 2.0 + 3 recommended-character looks, replacing drawn costumes -- which to push?)**: All 8 (Recommended)
 
 ## Online, UI & players
 
