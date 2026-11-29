@@ -1328,6 +1328,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (the lead asked to push the committed smash charge and the grabbed-no-attacking fix)**: yeah
 - **2026-11-29 (the lead asked to push Bow's Final Smash, Cake's healing and the Cammy grab fix)**: yeah
 - **2026-11-29 (the lead asked to push MePad/Credit Card no-teleport and the falling pad)**: pusheth
+- **2026-11-29**: push the limit change.
+- **2026-11-29 (Christmas/Halloween-canon and Easter/birthday costume jobs running)**: push the costumes when done
+- **2026-11-29 (KO effects and heal cap jobs running)**: push the ko effects and heal cap when done
+- **2026-11-29 (Box's Return to Sender job running)**: push box's finisher when done too
 
 ## Status questions & check-ins
 
@@ -1649,6 +1653,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (after the lead suggested a 4-player CTF team)**: on 8p, i run leafy, lightning, liy woody, and pb as flag runners, and candle+tb+money for defense
 - **2026-11-29 (the lead said five runners leave the defense thin)**: not really; they dont try for that. also, remember that liy, leafy, and woody have supers and hypers
 - **2026-11-29 (about the owner's CTF defence)**: and i run candle because of teh command grab
+- **2026-11-29**: how is vwa
+- **2026-11-29 (clarifying the previous question)**: (vwa=vercel web analytics)
 
 ## Working rules, budget & agents
 
@@ -1710,6 +1716,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (no jobs running; launch-spin fix waiting for a push OK)**: start new jobs
 - **2026-11-29**: compress worktrees
 - **2026-11-29 (after the Limit change was offered for a push; queued jobs set for 1:07 PM)**: begin
+- **2026-11-29 (five jobs running slowly, a stuck process found)**: maybe stop some jobs.... we need to finish one at least once
+- **2026-11-29 (box: on battery Windows stalls below-normal test runs -- plug in / normal while on battery / pause)**: Normal while on battery
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
