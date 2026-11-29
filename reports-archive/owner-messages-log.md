@@ -1709,6 +1709,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (no jobs running)**: start new ones then
 - **2026-11-28 (no jobs running; launch-spin fix waiting for a push OK)**: start new jobs
 - **2026-11-29**: compress worktrees
+- **2026-11-29 (after the Limit change was offered for a push; queued jobs set for 1:07 PM)**: begin
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
