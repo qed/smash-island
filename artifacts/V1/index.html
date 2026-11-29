@@ -133008,7 +133008,7 @@ function jpAdd(k, x, y, vx, vy, life, s, a, col){
   const i = JP_HEAD; JP_HEAD = (i + 1) % JFX.n;
   JP_K[i] = k; JP_L[i] = life; JP_T[i] = hazardT; JP_X[i] = x; JP_Y[i] = y; JP_VX[i] = vx; JP_VY[i] = vy; JP_S[i] = s; JP_A[i] = a; JP_C[i] = col;
 }
-function juiceClear(){ JP_K.fill(0); JW.length = 0; JZ.t = -1e9; JFLASH.t = -1e9; JSW.clear(); }
+function juiceClear(){ JP_K.fill(0); JW.length = 0; JZ.t = -1e9; JFLASH.t = -1e9; JSW.clear(); KOV_L.length = 0; KOV_SCR = -1e9; }   // (KOV_L: VARIED KOs)
 // What the drawing saw last of each fighter (by slot): the last hit and KO it played, and where the body was the last 8 frames.
 const JW = [];
 const JZ = { t:-1e9, x:0, y:0 }, JFLASH = { t:-1e9 };
@@ -133029,11 +133029,12 @@ function juiceWatch(){
       for(let k = 0; k < JW_LEN; k++){ w.hx[k] = f.x; w.hy[k] = f.y; }
       continue;
     }
+    const lx = w.cx, ly = w.cy, lt = w.ct; w.cx = f.x; w.cy = f.y; w.ct = hazardT;   // (VARIED KOs: the sample before this one, for the speed out: KOV_P)
     w.hx[w.hn % JW_LEN] = f.x; w.hy[w.hn % JW_LEN] = f.y; w.hn++;
     const h = f._jHit || 0;
     if(h !== w.jh){ w.jh = h; if(h > 0 && !f.dead && hazardT - Math.floor(h/16384) <= 6) juiceHit(f, h); }
     const ko = f._jKo || 0;
-    if(ko !== w.jk){ w.jk = ko; if(ko > 0 && hazardT - Math.floor(ko/268435456) <= 6) juiceKo(f, ko); }
+    if(ko !== w.jk){ w.jk = ko; if(ko > 0 && hazardT - Math.floor(ko/268435456) <= 6){ KOV_P.x = lx; KOV_P.y = ly; KOV_P.t = lt != null ? lt : -1; juiceKo(f, ko); } }
     if(!f.dead && f.hitstun > 0 && !(f._fsLock)){
       const vx = f.vx || 0, vy = f.vy || 0, sp = Math.hypot(vx, vy);
       if(sp >= 13 && hazardT - w.sm >= (JUICE_LOW ? 4 : 2)){
@@ -133077,15 +133078,193 @@ function juiceHit(t, h){
   }
 }
 function juiceKo(f, ko){
-  const vt = sideRoomTop();
-  const x = Math.max(64 - SIDE_ROOM, Math.min(WW - 64 + SIDE_ROOM, (Math.floor(ko/16384) % 16384 - 4096)*2));
-  const y = Math.max(64 + vt, Math.min(WH - 64 - vt, (ko % 16384 - 4096)*2));
+  const vt = sideRoomTop(), rx = (Math.floor(ko/16384) % 16384 - 4096)*2, ry = (ko % 16384 - 4096)*2;
+  const x = Math.max(64 - SIDE_ROOM, Math.min(WW - 64 + SIDE_ROOM, rx));
+  const y = Math.max(64 + vt, Math.min(WH - 64 - vt, ry));
+  const kv = kovStart(f, rx, ry, x, y, Math.floor(ko/268435456)) ? KOV_L[KOV_L.length - 1].k : 0;   // VARIED KOs: the star, the screen, the splash (kovKind), or the blast
   const ang = Math.atan2((groundY() - 160) - y, WW/2 - x);   // back at the stage
-  jpAdd(6, x, y, 0, 0, 30, JUICE_LOW ? 0.7 : 1, ang, juiceTint(f.color));
+  if(!kv) jpAdd(6, x, y, 0, 0, 30, JUICE_LOW ? 0.7 : 1, ang, juiceTint(f.color));
+  if(kv === 1 || kv === 2) return;   // (a star or a screen KO has no flash and no push-in: the fighter is the show)
   if(JUICE_LOW || KOC.on || FS.slow > 0 || FS.freeze > 0) return;   // (the last KO and a Final Smash's KO have their own close-up)
   for(const g of fighters) if(g._fs) return;
   JZ.t = hazardT; JZ.x = x; JZ.y = y;
   if(hazardT - JFLASH.t >= JFX.flashGap) JFLASH.t = hazardT;
+}
+// ---- VARIED KOs (the owner, 2026-11-28: "make varied ways to get koed. like how in smash you can fly out the stage, or get slammed against the glass, etc.") ----
+// DRAWING ONLY. The KO itself, the stock, its timing and the blast lines are exactly as before (eliminate); this only picks how a KO the drawing
+// has noticed (juiceKo, from the `_jKo` stamp every client is shipped) is shown. Four kinds, all flat with a dark edge (the show's style), no words:
+//   0 BLAST   the blast beam shot back at the stage, the flash and the push-in (as before): every side KO, a top KO off a very hard blow, a KO
+//             that was not at a line (the damage cap, a hazard), Moon Caves, and the rest of the top KOs.
+//   1 STAR    off the top, about half the time: the fighter (their own launched picture) tumbles away into the far sky, shrinking, and twinkles out
+//             as a little flat five-point star (84 frames, 1.4 s).
+//   2 SCREEN  off the top, about one in five: they fly at the camera and slam flat against the screen like glass, the glass cracks, and they slide
+//             down off it (88 frames, under 1.5 s). Never two at once, never within KOV.gap frames of the last one, never with "Reduce effects".
+//   3 SPLASH  off the bottom (a gorge fall too): a crown of flat drops bursts up where they went out and falls back (60 frames).
+// Star and screen are only for a fighter who still has a stock left: the KO that puts someone out for good (the match-deciding one among them)
+// keeps the blast and the last KO's own close-up, so nothing is hidden and nothing is waited for (the result is never held for these: they
+// are drawn on the clock while the game runs on). The choice reads only what every client is shipped (where they went out, the frame, the last
+// blow's power in `_jHit`, whether they are out), with dice from a hash of those (impactRand): never the game's own random numbers.
+const KOV = { n:8, star:84, screen:88, splash:60, gap:240, fast:36, near:140, recent:300 };   // fast: px a frame (a top KO's measured 13-43): faster bursts at the line
+const KOV_P = { x:0, y:0, t:-1 };   // juiceWatch: where the drawing last saw the fighter before the KO, and on which frame (their speed out: kovKind)
+const KOV_L = [];   // the KOs being shown: { k, t0, x, y, rx, name, kit, color, R, seed, skin }
+let KOV_SCR = -1e9;   // the frame the last screen KO began
+function kovKind(f, rx, ry, t0){
+  if(MCAVE && MCAVE.on) return 0;   // (the moon's blast ring is round: its own beam)
+  const K = koRect(), dT = ry - K.y0, dB = K.y1 - ry, dL = rx - K.x0, dR = K.x1 - rx, m = Math.min(dT, dB, dL, dR);
+  if(f._gorgeFall || (gorgesOn() && gorgeIn(rx, ry))) return 3;   // fell into a gorge: the bottom's splash, where they went in
+  if(m > KOV.near) return 0;   // not at a line (the damage cap, a hazard): the blast, as before
+  if(m === dB) return 3;
+  if(m !== dT) return 0;   // a side: the blast
+  if(f.dead || !(f.stocks > 0) || (FS.slow > 0) || (FS.freeze > 0)) return 0;   // out for good (the last KO's own close-up), or a Final Smash's: the blast
+  const h = f._jHit || 0, hf = Math.floor(h/16384), sp = KOV_P.t >= 0 ? Math.hypot(rx - KOV_P.x, ry - KOV_P.y)/Math.max(1, t0 - KOV_P.t) : 0;
+  if(!(h > 0) || t0 - hf > KOV.recent || sp >= KOV.fast) return 0;   // nobody sent them (a long fall up?), or sent that fast: it bursts at the line (like Smash)
+  const r = impactRand(Math.imul(t0 | 0, 83492791) ^ Math.imul(Math.round(rx), 73856093) ^ Math.imul((f.idx | 0) + 1, 19349663) ^ 71)();
+  if(r < 0.5) return 1;
+  if(r < 0.7){
+    if(JUICE_LOW || t0 - KOV_SCR < KOV.gap) return 1;
+    for(const S of KOV_L) if(S.k === 2) return 1;
+    return 2;
+  }
+  return 0;
+}
+// juiceKo: a new KO. Returns true when it is shown here (star, screen, splash), so the beam is left out.
+function kovStart(f, rx, ry, x, y, t0){
+  const k = kovKind(f, rx, ry, t0); if(!k) return false;
+  let skin = null;
+  try{ const cs = cosOf(f), it = cs && cs.skin ? cosItem(cs.skin) : null; skin = it ? cosSkinSprite(it, f.name) : null; }catch(e){ skin = null; }
+  if(KOV_L.length >= KOV.n) KOV_L.shift();
+  KOV_L.push({ k:k, t0:t0, x:x, y:y, rx:rx, name:f.name, kit:f.kit && f.kit.special, color:juiceTint(f.color), R:f.r || 24, seed:(Math.imul(t0 | 0, 2654435761) ^ Math.imul((f.idx | 0) + 7, 40503)) | 0, skin:skin });
+  if(k === 2) KOV_SCR = t0;
+  return true;
+}
+// Their picture: the row's launched picture (POSE_SETS ko) when they have one, a skin they wear, else their own render; null until it has decoded.
+function kovPic(S, age){
+  if(S.skin && spriteImage(S.skin)) return S.skin;
+  const P = POSE_SETS[S.name], A = FIGHTER_ANIM[S.name];
+  if(P && P.ko && A && A.poses && P.kit === S.kit){
+    const key = typeof P.ko === 'string' ? P.ko : (P.ko.loop ? P.ko.loop[Math.floor(Math.max(0, age)/(P.ko.every || 1)) % P.ko.loop.length] : P.ko[poseStep(P.ko, age)][1]);
+    const sp = A.poses[key];
+    if(sp && spriteImage(sp)) return sp;
+  }
+  const sp = SPRITES[S.name];
+  return sp && spriteImage(sp) ? sp : null;
+}
+// The body at (x, y), its middle there: size k (1 = as in the match), turned rot, squashed sx by sy. A flat dazed blob until a picture decodes.
+function kovBody(c, S, age, x, y, k, rot, sx, sy){
+  const R = S.R*k; if(!(R > 0.4)) return;
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(sx, sy);
+  const sp = kovPic(S, age), im = sp && spriteImage(sp);
+  if(im){
+    const ar = im.naturalWidth/im.naturalHeight;
+    let dh;
+    if(sp.skin){ const bx = cosSkinBox(sp, R); dh = Math.min(bx.h, bx.w/ar); } else dh = Math.min((sp.imgH || 2.8)*R, ((sp.imgW || 2.3)*R)/ar);
+    const dw = dh*ar;
+    if(sp.flip) c.scale(-1, 1);
+    c.drawImage(im, -dw/2, -dh/2, dw, dh);
+  } else {
+    c.beginPath(); c.arc(0, 0, R, 0, 7); c.fillStyle = S.color; c.fill(); c.strokeStyle = '#1c1c1c'; c.lineWidth = Math.max(1, R*0.12); c.stroke();
+    c.lineWidth = Math.max(1, R*0.09); c.lineCap = 'round'; c.beginPath();
+    for(const ex of [-0.36, 0.36]){ const e = R*0.16; c.moveTo(R*ex - e, -R*0.18 - e); c.lineTo(R*ex + e, -R*0.18 + e); c.moveTo(R*ex + e, -R*0.18 - e); c.lineTo(R*ex - e, -R*0.18 + e); }
+    c.stroke(); c.lineCap = 'butt';
+  }
+  c.restore();
+}
+// A flat five-point star with a dark edge (the twinkle; never a four-point glint).
+function kovStar5(c, x, y, s, rot, fill){
+  if(!(s > 0.3)) return;
+  c.beginPath();
+  for(let i = 0; i < 10; i++){ const a = rot - Math.PI/2 + i*Math.PI/5, r = i % 2 ? s*0.45 : s; if(i) c.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r); else c.moveTo(x + Math.cos(a)*r, y + Math.sin(a)*r); }
+  c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = '#1c1c1c'; c.lineWidth = Math.max(1, Math.min(2.2, s*0.22)); c.lineJoin = 'miter'; c.stroke();
+}
+// STAR: world space, over the fighters.
+function kovDrawStar(c, S, a){
+  const L1 = 34, xf = S.x + (WW/2 - S.x)*0.22, yf = S.y + 46;
+  if(a < L1){
+    const u = a/L1, e = 1 - (1 - u)*(1 - u), x = S.x + (xf - S.x)*e, y = S.y + (yf - S.y)*e - Math.sin(u*Math.PI)*36, k = 1 - 0.93*e;
+    if(a < 12){   // the way they came: a few flat streaks, behind
+      const rnd = impactRand(S.seed ^ 5);
+      c.save(); c.globalAlpha = 1 - a/12;
+      for(let i = 0; i < 4; i++){ const ox = (rnd() - 0.5)*S.R*1.2; flatSpike(c, x + ox, y + S.R*k*0.4, x + ox*1.3, y + S.R*(1.6 + rnd()*1.2), 5*k + 2, i % 2 ? '#ffffff' : S.color); }
+      c.restore();
+    }
+    kovBody(c, S, a, x, y, k, a*0.33, 1, 1);
+    return;
+  }
+  const v = (a - L1)/(KOV.star - L1), pop = v < 0.1 ? v/0.1 : 1, fade = Math.pow(1 - v, 0.7), tw = 0.78 + 0.32*Math.cos(v*Math.PI*6);
+  const s = S.R*0.5*pop*fade*tw;
+  if(v < 0.3) { c.save(); c.globalAlpha = 1 - v/0.3; flatBand(c, xf, yf, S.R*(0.3 + v*2.2), 1, 2.4*(1 - v/0.3) + 1, '#ffffff'); c.restore(); }
+  kovStar5(c, xf, yf, s, v*2.4, '#ffe27a');
+  kovStar5(c, xf, yf, s*0.42, v*2.4, '#ffffff');
+  const rnd = impactRand(S.seed ^ 9);
+  for(let i = 0; i < 3; i++){ const an = rnd()*6.28, d = S.R*(0.7 + rnd()*0.5)*(0.4 + v), r = S.R*0.09*fade*(0.6 + 0.8*Math.abs(Math.sin(v*9 + i*2)));
+    if(r > 0.4){ c.beginPath(); c.arc(xf + Math.cos(an)*d, yf + Math.sin(an)*d, r, 0, 7); c.fillStyle = i % 2 ? '#ffffff' : '#ffe27a'; c.fill(); c.strokeStyle = '#1c1c1c'; c.lineWidth = 1; c.stroke(); } }
+}
+// SPLASH: world space, over the fighters; a crown of flat drops up from the edge they fell out of.
+function kovDrawSplash(c, S, a){
+  const L = KOV.splash, u = a/L, yb = S.y + 40, R = S.R, rnd = impactRand(S.seed ^ 13);
+  c.save();
+  if(u < 0.55){ c.globalAlpha = u < 0.4 ? 1 : (0.55 - u)/0.15; flatBand(c, S.x, yb, R*(0.8 + u*3.4), 0.22, 4*(1 - u) + 1.5, '#ffffff'); }
+  c.globalAlpha = 1;
+  const hk = a < 10 ? (a + 1)/11 : Math.max(0, 1 - (a - 10)/22);   // the middle tongue: up fast, then down
+  if(hk > 0.02){ const ht = R*4.2*hk, wd = R*0.9*(0.6 + 0.4*hk);
+    c.beginPath(); c.moveTo(S.x - wd, yb); c.quadraticCurveTo(S.x - wd*0.35, yb - ht*0.55, S.x, yb - ht); c.quadraticCurveTo(S.x + wd*0.35, yb - ht*0.55, S.x + wd, yb); c.closePath();
+    c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = '#1c1c1c'; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.moveTo(S.x - wd*0.45, yb); c.quadraticCurveTo(S.x - wd*0.12, yb - ht*0.4, S.x, yb - ht*0.62); c.quadraticCurveTo(S.x + wd*0.12, yb - ht*0.4, S.x + wd*0.45, yb); c.closePath();
+    c.fillStyle = S.color; c.fill(); }
+  const g = 0.55;
+  for(let i = 0; i < 11; i++){
+    const an = -Math.PI/2 + (i/10 - 0.5)*2.2 + (rnd() - 0.5)*0.2, v = 9 + rnd()*7, vx = Math.cos(an)*v*0.75, vy = Math.sin(an)*v;
+    const x = S.x + vx*a, y = yb + vy*a + 0.5*g*a*a, dvx = vx, dvy = vy + g*a, sp = Math.hypot(dvx, dvy) || 1, sz = R*(0.2 + rnd()*0.16)*(1 - u*0.6);
+    if(y > yb + 8 || u > 0.95) continue;
+    c.globalAlpha = u < 0.75 ? 1 : (1 - u)/0.25;
+    flatSpike(c, x, y, x - dvx/sp*sz*2.6, y - dvy/sp*sz*2.6, sz*1.3, i % 3 === 1 ? S.color : '#ffffff');
+  }
+  c.restore();
+}
+// SCREEN: screen space (over the world, under the HUD): flown at the camera, slammed flat on the glass, cracks, a slide off the bottom.
+function kovDrawScreen(c, S, a){
+  const L1 = 12, L2 = 46, sc = H/720, p = fsToScreen(S.x, S.y);
+  const big = (H*0.4)/(S.R*2.8), k0 = p.s, sxp = W/2 + Math.max(-W*0.28, Math.min(W*0.28, (p.x - W/2)*0.5)), syp = H*0.4;
+  let x, y, k, rot = 0, qx = 1, qy = 1;
+  if(a < L1){ const u = (a + 1)/L1, e = u*u; x = p.x + (sxp - p.x)*e; y = p.y + (syp - p.y)*e; k = k0 + (big - k0)*Math.pow(e, 1.4); rot = (1 - e)*(1 - e)*a*0.5; }
+  else {
+    const b = a - L1, sq = Math.max(0, 1 - b/8);
+    x = sxp; y = syp; k = big; qx = 1 + 0.16*sq + 0.05; qy = 1 - 0.13*sq - 0.04;
+    if(a >= L2){ const d = a - L2, G = (H*1.15)/((KOV.screen - L2)*(KOV.screen - L2)); y += G*d*d + d*1.5; rot = d*0.006*(S.seed & 1 ? 1 : -1); qx = 1.05; qy = 0.96 + Math.min(0.04, d*0.004); }
+  }
+  if(a >= L1 && a < L1 + 5){   // the hit on the glass: a flat white burst behind them
+    const r = S.R*big*(1.1 + (a - L1)*0.18), n = 11;
+    c.save(); c.globalAlpha = 1 - (a - L1)/5; c.beginPath();
+    for(let j = 0; j < n*2; j++){ const rr = j % 2 ? r*0.55 : r, t = j/(n*2)*6.2832 + 0.2; if(j) c.lineTo(sxp + Math.cos(t)*rr, syp + Math.sin(t)*rr); else c.moveTo(sxp + Math.cos(t)*rr, syp + Math.sin(t)*rr); }
+    c.closePath(); c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = '#1c1c1c'; c.lineWidth = 2.5; c.stroke(); c.restore();
+  }
+  kovBody(c, S, a, x, y, k, rot, qx, qy);
+  if(a >= L1){   // the cracks in the glass, over them: dark lines with a white glint along each, growing out in 4 frames, gone over the last 16
+    const g = Math.min(1, (a - L1 + 1)/4), al = a > KOV.screen - 16 ? (KOV.screen - a)/16 : 1, rnd = impactRand(S.seed ^ 29), n = 8, rays = [];
+    for(let i = 0; i < n; i++){
+      const an = i/n*6.2832 + (rnd() - 0.5)*0.5, Lr = (110 + rnd()*150)*sc, pts = [[sxp, syp]];
+      let px = sxp, py = syp, aa = an;
+      for(let s = 1; s <= 4; s++){ aa += (rnd() - 0.5)*0.5; const d = Lr/4; px += Math.cos(aa)*d; py += Math.sin(aa)*d; pts.push([px, py]); }
+      rays.push(pts);
+    }
+    c.save(); c.globalAlpha = Math.max(0, al); c.lineJoin = 'round'; c.lineCap = 'round';
+    const seg = (pts, f) => { const m = Math.max(1, Math.round((pts.length - 1)*f)); c.moveTo(pts[0][0], pts[0][1]); for(let s = 1; s <= m; s++) c.lineTo(pts[s][0], pts[s][1]); };
+    c.beginPath(); for(const r of rays) seg(r, g);
+    for(let i = 0; i < n && g >= 0.75; i++){ const A = rays[i][2], B = rays[(i + 1) % n][2]; c.moveTo(A[0], A[1]); c.lineTo((A[0] + B[0])/2 + (rnd() - 0.5)*10*sc, (A[1] + B[1])/2 + (rnd() - 0.5)*10*sc); c.lineTo(B[0], B[1]); }
+    c.strokeStyle = '#1c1c1c'; c.lineWidth = 3.4*sc; c.stroke();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 1.3*sc; c.stroke();
+    c.restore();
+  }
+}
+function kovLive(S){ const a = hazardT - S.t0, L = S.k === 1 ? KOV.star : (S.k === 2 ? KOV.screen : KOV.splash); return a >= 0 && a < L ? a : -1; }
+// juiceDraw(1): the star and the splash, in world space.
+function kovDrawWorld(){
+  for(let i = KOV_L.length - 1; i >= 0; i--){ const S = KOV_L[i], a = hazardT - S.t0, L = S.k === 1 ? KOV.star : (S.k === 2 ? KOV.screen : KOV.splash); if(a >= L || a < -3) KOV_L.splice(i, 1); }
+  for(const S of KOV_L){ const a = kovLive(S); if(a < 0) continue; if(S.k === 1) kovDrawStar(ctx, S, a); else if(S.k === 3) kovDrawSplash(ctx, S, a); }
+}
+// juiceDrawScreen: the screen KO, in screen space.
+function kovDrawScreenAll(){
+  for(const S of KOV_L){ if(S.k !== 2) continue; const a = kovLive(S); if(a < 0) continue; ctx.save(); kovDrawScreen(ctx, S, a); ctx.restore(); }
 }
 // The KO push-in: after fsCamApply, scaled about the spot on the screen (so it stays put and the screen stays covered). None in a turned view.
 function juiceCamApply(c, zoom){
@@ -133095,6 +133274,7 @@ function juiceCamApply(c, zoom){
   c.translate(px, py); c.scale(Z, Z); c.translate(-px, -py);
 }
 function juiceDrawScreen(){
+  kovDrawScreenAll();   // VARIED KOs: the screen KO, over the world and under the HUD
   const a = hazardT - JFLASH.t; if(!(a >= 0 && a < 8) || JUICE_LOW) return;
   ctx.save(); ctx.globalAlpha = 0.3*(1 - a/8); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); ctx.restore();
 }
@@ -133261,7 +133441,7 @@ function juiceAmp(f){
 // The two hooks draw() calls: under the fighters (0) and over them (1).
 function juiceDraw(pass){
   if(pass === 0){ juiceWatch(); juiceDrawPool(0); return; }
-  juiceSwooshes(); juiceDrawPool(1);   // (no wind-up glint: owner 2026-11-17 "THAT IS STUPID"; juiceGlints is kept unused)
+  juiceSwooshes(); juiceDrawPool(1); kovDrawWorld();   // (VARIED KOs: the star and the splash) (no wind-up glint: owner 2026-11-17 "THAT IS STUPID"; juiceGlints is kept unused)
 }
 
 // ============================================================
