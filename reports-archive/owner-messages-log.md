@@ -1013,6 +1013,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (box: Christmas costumes -- who, when, style)**: All fighters; December only; 2 (canon where possible), and find canon if possible for teh hw costumes
 - **2026-11-29 (after the Christmas costume plan)**: and we need easter and dev's birthday costumes
 - **2026-11-29 (box: dev's birthday date; Easter window; which fighters)**: august 6th, whole week.; Easter week; All fighters
+- **2026-11-29 (lead: the Christmas job used no canon pictures because downloading needs the owner's own OK -- fetch canon looks from the wiki?)**: yeah, get canon looks from the wiki
 
 ## Online, UI & players
 
@@ -1718,6 +1719,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (after the Limit change was offered for a push; queued jobs set for 1:07 PM)**: begin
 - **2026-11-29 (five jobs running slowly, a stuck process found)**: maybe stop some jobs.... we need to finish one at least once
 - **2026-11-29 (box: on battery Windows stalls below-normal test runs -- plug in / normal while on battery / pause)**: Normal while on battery
+- **2026-11-29 (lead: the Easter job's check is slow, the virology sim shares the processor; laptop now plugged in)**: charging now
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
