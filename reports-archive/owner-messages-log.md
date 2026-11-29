@@ -1633,6 +1633,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (lead busy merging)**: hello?
 - **2026-11-27**: also, do we have any scores that are 10?
 - **2026-11-28**: is shatter used anymore?
+- **2026-11-29 (while Bow/Cake/Cammy were being pushed)**: give me a ctf team
+- **2026-11-29 (after the lead suggested a 4-player CTF team)**: on 8p, i run leafy, lightning, liy woody, and pb as flag runners, and candle+tb+money for defense
+- **2026-11-29 (the lead said five runners leave the defense thin)**: not really; they dont try for that. also, remember that liy, leafy, and woody have supers and hypers
+- **2026-11-29 (about the owner's CTF defence)**: and i run candle because of teh command grab
 
 ## Working rules, budget & agents
 
@@ -1692,6 +1696,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (after a job reworded the word "One" out of a comment and a move name)**: the word "one" is not banned. using the word "one" in the context of the boss is.
 - **2026-11-28 (no jobs running)**: start new ones then
 - **2026-11-28 (no jobs running; launch-spin fix waiting for a push OK)**: start new jobs
+- **2026-11-29**: compress worktrees
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
