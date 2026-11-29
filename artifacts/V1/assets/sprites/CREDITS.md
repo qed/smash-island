@@ -2184,3 +2184,32 @@ or recoloured. Fan-work use, as everything above.
 | `canon/gelatin/gelatin-flung.png` (283x279) | Gelatin: BFB pose: screaming while flung | https://battlefordreamisland.fandom.com/wiki/File:Gelatin_-_screaming_while_flung.png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/28/Gelatin_-_screaming_while_flung.png |
 | `canon/gelatin/gelatin-intro.png` (181x188) | Gelatin: BFDIA intro pose | https://battlefordreamisland.fandom.com/wiki/File:Gelati_BFDIA.png | https://static.wikia.nocookie.net/battlefordreamisland/images/7/79/Gelati_BFDIA.png |
 | `canon/gelatin/gelatin-wee.png` (227x205) | Gelatin: BFDIA pose: WEE! | https://battlefordreamisland.fandom.com/wiki/File:WEE%21.png | https://static.wikia.nocookie.net/battlefordreamisland/images/9/9a/WEE%21.png |
+
+### Animation batch 6 (2026-11-29): show pictures for Nickel
+
+Pictures from BFDIA, IDFB, BFB and TPOT (jacknjellify), found on the BFDI wiki (battlefordreamisland.fandom.com: Nickel's Gallery pages)
+and taken from its image host (static.wikia.nocookie.net). Each is cut to its own outline and scaled so the character is the size of the
+fighter's render (by body area; an edge-on coin or a launching bag by the render's height, a run of frames at one scale); nothing was redrawn
+or recoloured. Fan-work use, as everything above.
+
+| File | What it is | Wiki file page | Image |
+|---|---|---|---|
+| `canon/nickel/nickel-front.png` (175x174) | Nickel: asset: front (current) | https://battlefordreamisland.fandom.com/wiki/File:Nickel_front_new.png | https://static.wikia.nocookie.net/battlefordreamisland/images/5/5d/Nickel_front_new.png |
+| `canon/nickel/nickel-left.png` (180x165) | Nickel: asset: body turned left | https://battlefordreamisland.fandom.com/wiki/File:Nickel_Body_left.png | https://static.wikia.nocookie.net/battlefordreamisland/images/3/3f/Nickel_Body_left.png |
+| `canon/nickel/nickel-right.png` (180x165) | Nickel: asset: body turned right | https://battlefordreamisland.fandom.com/wiki/File:Nickel_Body_right.png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/26/Nickel_Body_right.png |
+| `canon/nickel/nickel-edge.png` (73x168) | Nickel: asset: side, edge-on (current) | https://battlefordreamisland.fandom.com/wiki/File:New_Nickel_Side.png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/22/New_Nickel_Side.png |
+| `canon/nickel/nickel-up.png` (176x170) | Nickel: asset: tipped slightly up | https://battlefordreamisland.fandom.com/wiki/File:Nickel_slightlyupasset.png | https://static.wikia.nocookie.net/battlefordreamisland/images/d/df/Nickel_slightlyupasset.png |
+| `canon/nickel/nickel-prepared.png` (194x212) | Nickel: TPOT pose: Nickel is prepared | https://battlefordreamisland.fandom.com/wiki/File:Nickel_is_PREPARED.png | https://static.wikia.nocookie.net/battlefordreamisland/images/e/e1/Nickel_is_PREPARED.png |
+| `canon/nickel/nickel-happy.png` (185x201) | Nickel: BFDI 14 pose | https://battlefordreamisland.fandom.com/wiki/File:Nickel_Happy_%28BFDI_14%29.png | https://static.wikia.nocookie.net/battlefordreamisland/images/3/3f/Nickel_Happy_%28BFDI_14%29.png |
+| `canon/nickel/nickel-kick.png` (211x189) | Nickel: BFDIA 6 pose | https://battlefordreamisland.fandom.com/wiki/File:6nickel4.png | https://static.wikia.nocookie.net/battlefordreamisland/images/e/ee/6nickel4.png |
+| `canon/nickel/nickel-falling.png` (244x173) | Nickel: IDFB pose: falling | https://battlefordreamisland.fandom.com/wiki/File:Falling_Nickel.png | https://static.wikia.nocookie.net/battlefordreamisland/images/d/de/Falling_Nickel.png |
+| `canon/nickel/nickel-chatter.png` (211x226) | Nickel: BFB pose: chatter | https://battlefordreamisland.fandom.com/wiki/File:Nickel_-_chatter.png | https://static.wikia.nocookie.net/battlefordreamisland/images/6/62/Nickel_-_chatter.png |
+| `canon/nickel/nickel-woo.png` (188x217) | Nickel: BFB pose: woo | https://battlefordreamisland.fandom.com/wiki/File:Nickel_woo.png | https://static.wikia.nocookie.net/battlefordreamisland/images/6/6c/Nickel_woo.png |
+| `canon/nickel/nickel-shrug.png` (186x215) | Nickel: TPOT pose: shrugging | https://battlefordreamisland.fandom.com/wiki/File:Nickel_srugs.png | https://static.wikia.nocookie.net/battlefordreamisland/images/f/f1/Nickel_srugs.png |
+| `canon/nickel/nickel-crazy.png` (189x200) | Nickel: TPOT pose: going crazy | https://battlefordreamisland.fandom.com/wiki/File:Nickel_goin%27_crazzy.png | https://static.wikia.nocookie.net/battlefordreamisland/images/1/18/Nickel_goin%27_crazzy.png |
+| `canon/nickel/nickel-joyous.png` (243x231) | Nickel: TPOT pose: joyous | https://battlefordreamisland.fandom.com/wiki/File:Nickel_joyous.png | https://static.wikia.nocookie.net/battlefordreamisland/images/1/11/Nickel_joyous.png |
+| `canon/nickel/nickel-angy.png` (189x203) | Nickel: TPOT pose: very angry | https://battlefordreamisland.fandom.com/wiki/File:The_Very_Angy_Nickle.png | https://static.wikia.nocookie.net/battlefordreamisland/images/d/d2/The_Very_Angy_Nickle.png |
+| `canon/nickel/nickel-noo.png` (219x268) | Nickel: TPOT pose: NOO | https://battlefordreamisland.fandom.com/wiki/File:NickelNOO.png | https://static.wikia.nocookie.net/battlefordreamisland/images/1/17/NickelNOO.png |
+| `canon/nickel/nickel-thing.png` (229x169) | Nickel: TPOT pose | https://battlefordreamisland.fandom.com/wiki/File:New_Project-83.png | https://static.wikia.nocookie.net/battlefordreamisland/images/9/9c/New_Project-83.png |
+| `canon/nickel/nickel-audition.png` (213x271) | Nickel: TPOT pose: audition, crazy | https://battlefordreamisland.fandom.com/wiki/File:Nickel%27s_Audition_Pose-CRAZY.png | https://static.wikia.nocookie.net/battlefordreamisland/images/6/65/Nickel%27s_Audition_Pose-CRAZY.png |
+| `canon/nickel/nickel-think.png` (186x217) | Nickel: BFB pose: thinking | https://battlefordreamisland.fandom.com/wiki/File:Nickel_Think.png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/20/Nickel_Think.png |
