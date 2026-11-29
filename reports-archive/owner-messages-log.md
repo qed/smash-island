@@ -716,6 +716,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (while the committed-smash change was being tested)**: also, why can people attack while being grabbed?
 - **2026-11-28 (after the grabbed-no-attacking fix)**: but its not just that. I was fighting cammy, i grabbed him, and then there was a white box that appeared and knocked me out of the grab
 - **2026-11-28 (while the grab fixes were being tested)**: uhhh, bow's final smash can ko anyone at 0%
+- **2026-11-28 (box: Bow's Final Smash KOs at 0% -- KO from ~50% / less damage too / check all FS)**: KO from ~50%
 
 ## Bosses, Boss Rush & secrets
 
@@ -925,6 +926,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (box: Needle still 15/16 after the Pin Drop nerf -- what else to nerf; push when done or show first)**: Jab's third prick; Push when done
 - **2026-11-28**: why is gelatin's jab so strong? kills liy at 90%
 - **2026-11-28 (box: Gelatin's jab third syringe launches at 18, strongest jab ender -- 9 like Needle / 12 / measure first; push when done?)**: Like Needle: 9; Push when done
+- **2026-11-28 (while Bow's Final Smash was being tuned)**: also, why does cake have 5 healing moves
+- **2026-11-28 (about Cake's healing moves)**: and its too much healing. ppl should not have 18% healing moves
+- **2026-11-28 (box: the most a single move should heal, for every fighter -- 8% / 5% / 10%; which Cake heals keep healing)**: 5%; Cake at Stake (special) only
 
 ## Art, animation & polish
 
@@ -997,6 +1001,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (after the batches 4-5 / Needle / finishers push)**: also, for things like marshmallows special, they shouldnt use blurs. for marshmallow, you should actually SEE the scream
 - **2026-11-27 (box: push the drawn scream and flat effects; fix the double-special bug; flatten the shared hit effects)**: Push now; Fix and push; Yes, flatten them
 - **2026-11-28 (box: push the flat hit effects; thin the stacked rings to one?)**: Thin rings, then push
+- **2026-11-28 (while Bow's Final Smash and Cake's heals were being fixed)**: also, make varied ways to get koed. like how in smash you can fly out the stage, or get slammed against the glass, etc.
 
 ## Online, UI & players
 
