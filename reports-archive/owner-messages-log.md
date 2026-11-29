@@ -259,6 +259,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-25 (box: 8-Ball contest assists still take 63% of KOs, goal 30-45% -- CPUs fight more / weaker assists / fine)**: It's fine at 63%
 - **2026-11-27 (while the grabs/figures push was being prepared)**: and go to 8balls' week
 - **2026-11-29**: assists shouldnt be able to force-teleport ppl
+- **2026-11-29 (after MePad's teleport was removed)**: wb credit card
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -718,6 +719,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (after the grabbed-no-attacking fix)**: but its not just that. I was fighting cammy, i grabbed him, and then there was a white box that appeared and knocked me out of the grab
 - **2026-11-28 (while the grab fixes were being tested)**: uhhh, bow's final smash can ko anyone at 0%
 - **2026-11-28 (box: Bow's Final Smash KOs at 0% -- KO from ~50% / less damage too / check all FS)**: KO from ~50%
+- **2026-11-29**: box's finisher is useless
+- **2026-11-29 (box offered three tweaks to Box's decoy finisher)**: LITERALLY FUCKING MAKE IT A DIFFERENT MOVE
+- **2026-11-29 (box: which NEW finisher replaces Box's decoy -- Return to Sender / Packing Peanuts / Fragile: This Side Up)**: Return to Sender
+- **2026-11-29**: also, if in the air, marsh's pad should fall and you should be able to bounce on it
 
 ## Bosses, Boss Rush & secrets
 
