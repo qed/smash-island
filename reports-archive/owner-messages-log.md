@@ -935,6 +935,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (while Bow's Final Smash was being tuned)**: also, why does cake have 5 healing moves
 - **2026-11-28 (about Cake's healing moves)**: and its too much healing. ppl should not have 18% healing moves
 - **2026-11-28 (box: the most a single move should heal, for every fighter -- 8% / 5% / 10%; which Cake heals keep healing)**: 5%; Cake at Stake (special) only
+- **2026-11-29**: if a person with limit active dies, they should lose the limit
 
 ## Art, animation & polish
 
