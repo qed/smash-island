@@ -133601,7 +133601,7 @@ function juiceGlints(){
 // AFTERIMAGES: a fighter moving fast in a move (7 px a frame or more, not launched: a launch has its tumble's smear) leaves two fading copies
 // of its picture where it was 2 and 4 frames ago. Called by drawFighter, in the body's own space, just before the body.
 function juiceGhosts(f, sprite, anim, sx, sy){
-  if(JUICE_LOW || FS_TURN || (MCAVE && MCAVE.on) || f.dead || f.hitstun > 0 || !(f._atkAnim > 0 || f._dashing > 0)) return;
+  if(JUICE_LOW || FS_TURN || leafpOn(f) || (MCAVE && MCAVE.on) || f.dead || f.hitstun > 0 || !(f._atkAnim > 0 || f._dashing > 0)) return;
   const vx = f.vx || 0, vy = f.vy || 0; if(vx*vx + vy*vy < 49) return;
   const w = JW[f.idx]; if(!w || w.name !== f.name || w.hn < 5 || JW_T !== hazardT) return;
   const da = drawAlpha;
@@ -141545,6 +141545,7 @@ const FIGHTER_ANIM = {
       const E = fsaA_on(f); if(E && E.deform){ E.deform(f, ctx, R, f.fsT | 0); return; }   // the Final Smash's entrance (FSA lane a)
     },
     body(f, ctx){
+      if(leafpOn(f)) return false;   // (LEAFY, FRAME BY FRAME: her puppet draws the Sprint itself, in drawSpriteBody)
       const fk = fsaA_pose(f);   // a Final Smash's entrance: its picture, with the dark laid over it (FSA lane a)
       if(fk && this.poses[fk] && poseBody(this, f, fk)){ const E = fsaA_on(f); if(E && E.tint) fsaA_tinted(this, f, fk, E.tint(f.fsT | 0)); return true; }
       // POSE SETS first: her pictures, and the sprint picture for the first 8 ticks of the BFDIA Sprint, leading into the blade (the lead's
@@ -145273,7 +145274,8 @@ function winStageShow(winners){
     const n = _win.items.length, S = n === 1 ? 2.1 : (n === 2 ? 1.8 : 1.45);
     for(let i = 0; i < n; i++){
       const it = _win.items[i], wp = (it.skin || it.cst) ? null : poseWinSprite(it.name, t), sp = (it.skin && spriteImage(it.skin)) ? it.skin : (wp || it.base);
-      if(it.name === 'Bow' && !it.skin && !it.cst && BOWP.on){ bowpWin(BOWP_P, t, it.idx); g.save(); g.translate(360*(i + 0.5)/n, 178); g.scale(S, S); bowpPaint(g, BOWP_P, 24*0.66, null, t, null); g.restore(); }   // (Bow: her puppet's own win, drawn frame by frame)
+      if(it.name === 'Leafy' && !it.skin && !it.cst && LEAFP.on){ leafpWin(LEAFP_P, t, it.idx); g.save(); g.translate(360*(i + 0.5)/n, 178); g.scale(S, S); leafpPaint(g, LEAFP_P, 24, null, t, null); g.restore(); }   // (Leafy: her puppet's own win, drawn frame by frame)
+      else if(it.name === 'Bow' && !it.skin && !it.cst && BOWP.on){ bowpWin(BOWP_P, t, it.idx); g.save(); g.translate(360*(i + 0.5)/n, 178); g.scale(S, S); bowpPaint(g, BOWP_P, 24*0.66, null, t, null); g.restore(); }   // (Bow: her puppet's own win, drawn frame by frame)
       else frStageDraw(g, wp ? it.name + ' (win)' : it.name, sp, it.fd, t, it.idx, 360*(i + 0.5)/n, 178, S, sp === it.base ? it.cst : null);
     }
     _win.raf = requestAnimationFrame(tick);
@@ -150955,7 +150957,7 @@ function arFx(f, c){
         arFxPuff(c, vf*R*(0.9 + Math.sin(i*1.9 + t*0.15)*0.3), fy - s*R*3.2, R*(0.07 + 0.05*(1 - s)), a0*(1 - s)*0.95*w, i % 2 ? '#ffd23f' : '#ff8a2b', '#c94a10'); }
     }
   } else if(k === 'dash'){
-    if(mv === 'dash.up' && u > 0.22 && u < 0.6){   // SPRINT UP: too quick to touch -- her ghosts left behind her on the way up
+    if(mv === 'dash.up' && u > 0.22 && u < 0.6 && !leafpOn(f)){   // (Leafy's puppet draws her own: the speed lines) SPRINT UP: too quick to touch -- her ghosts left behind her on the way up
       const w = u < 0.3 ? (u - 0.22)/0.08 : (u > 0.48 ? (0.6 - u)/0.12 : 1);
       c.fillStyle = '#8ed24b'; c.strokeStyle = '#3f9a2a'; c.lineWidth = 1.5;
       for(let i = 1; i <= 3; i++){
@@ -153595,8 +153597,924 @@ function bowpBody(f, sp, anim){
 // her front hand in the world this frame, or null (the Lasso's rope: DSM_PROPS['Bow.up'])
 function bowpHandOf(f){ const H = f && BOWP_HAND[f.idx | 0]; return (H && H.t === hazardT && bowpOn(f)) ? H : null; }
 
+// ============================================================
+//  LEAFY, FRAME BY FRAME -- her body REDRAWN every frame as a show-style puppet
+// ============================================================
+// The owner, 2026-11-30: "until we get a score of 10/10 for animation, and each frame has that" (Leafy, after Bow). Leafy is drawn from her BFDI
+// design (her show pictures in the game: assets/sprites/leafy.png, leafy-smug.png, leafy-parry.png): one green leaf (#5ee103) with a pointed tip and
+// a softer point at the bottom, the show's darker green outline (#39ae00), the thin pale midrib running up her middle, the blue-green shade band down
+// her back edge (#57d250), her face low on the leaf (black oval eyes, thin brows when she means it, a mouth that is a shut smile at rest), and black
+// stick arms with ball hands and short stick legs with oval feet. Nothing is a bent bitmap: every frame the leaf, the face and the limbs are worked
+// out from that frame's pose and drawn again, so a squash squashes the leaf itself, a turn narrows it and slides her face round (from behind you see
+// the back of the leaf: its midrib and no face), a mouth opens through its in-betweens, and a limb bends at its joint.
+// THE POSE of a frame (LEAFP_P) comes from a KEYED TIMELINE for every move (LEAFP_MOVES: key drawings -- the wind-up, the strike, the
+// follow-through, the settle -- and in-betweens worked out by easing the numbers between them and drawn again), or from the state (idle, walk, run,
+// the jump, the landing, shield, flinch, tumble, helpless, the held smash, the Sprint, the dash tech's hyper / super / reverse hyper in Capture the
+// Flag, holding, held, the Final Smash, the win). Flat colours, no blur, no afterimages.
+// RENDER-ONLY. The pose reads what every client is shipped (the swing and its move, the held smash, the flinch, speed, the ground, the dash) and nothing
+// writes a fighter field the sim reads or rolls a die. The shared rig still runs (inside a save/restore) for its bookkeeping, as Bow's.
+const LEAFP = { on:true };
+const LEAFP_C = { body:'#5ee103', line:'#39ae00', shade:'#57d250', rib:'#a6f25a', ink:'#111111', mouth:'#1a1a1a', tongue:'#e0566a', teeth:'#f8f8f8',
+  knife:'#e8edf2', knifeL:'#7d8792', handle:'#6b4a3a', paper:'#fbfbf4', chartL:'#3c3c3c', smear:'#e6ffd0', leafA:'#6fd94a', leafB:'#3f9a2a' };
+const LEAFP_TAU = 6.283185307179586;
+// THE CHANNELS of a pose (numbers, eased key to key) -- R is her size (the fighter's r); angles in radians (0 forward, PI/2 down, -PI/2 up):
+//   r  the leaf's tilt about her hips     rr  the whole body's lean about her feet     bx by  the leaf moved (R)     kx ky  the leaf squashed
+//   yaw  the turnaround (1 is a full turn)   bend  the leaf's tip bent forward (+) or back (-), as a leaf flexes
+//   aF eF  the front arm (shoulder, elbow)  aB eB  the back arm   lF kF  the front leg (hip, knee)  lB kB  the back leg
+//   eo  eyes open   lx ly  where she looks   br  the brows (+ cross)   bh  the brows raised   mo  the mouth open   mw  the mouth's width
+//   px py  the prop (R, from the leaf's middle)  pa  its angle  ps  its size (0 gone)   sm  the swing's smear   tw  the whole of her turned about her middle (a rocking leaf)
+const LEAFP_CH = ['u','r','rr','bx','by','kx','ky','yaw','bend','aF','eF','aB','eB','lF','kF','lB','kB','eo','lx','ly','br','bh','mo','mw','px','py','pa','ps','sm','tw'];
+const LEAFP_N = LEAFP_CH.length, LEAFP_IX = {};
+for(let i = 0; i < LEAFP_N; i++) LEAFP_IX[LEAFP_CH[i]] = i;
+const LEAFP_REST = [0, 0, 0, 0, 0, 1, 1, 0, 0, 1.25, 0.3, 1.9, -0.3, 1.45, 0.08, 1.69, -0.08, 1, 0.15, 0, 0, 0, 0.45, 1, 0, 0, 0, 0, 0, 0];
+// the drawn swaps: eyes, mouth, the prop in her hand, the arms' target, the ease into the next key
+const LEAFP_E = { open:0, happy:1, shut:2, wide:3, glare:4, dizzy:5, x:6, sleep:7, sad:8 };
+const LEAFP_M = { smile:0, grin:1, o:2, grit:3, shout:4, wavy:5, flat:6, scream:7, frown:8 };
+// prop: 0 none, 1 the Yoyleland knife in her front hand, 2 the Niceness Chart in her front hand, 3 the chart held up in both hands
+const LEAFP_PR = { n:0, k:1, c:2, b:3 };
+// arms: k the keyed angles, u both flung up and out (her parry, a cheer), f hands to her face (distressed), x crossed in front of her (her guard),
+// b behind her back (sweet, waiting)
+const LEAFP_AM = { k:0, u:1, f:2, x:3, b:4 };
+const LEAFP_EASE = { s:0, o:1, i:2, h:3, l:4 };
+// the smear's source: the front hand, the front foot, the back foot, the back hand, the leaf's tip
+const LEAFP_SS = { h:0, f:1, b:2, k:3, t:4 };
+const LEAFP_UNW = [LEAFP_IX.aF, LEAFP_IX.aB, LEAFP_IX.lF, LEAFP_IX.lB];
+function leafpBuild(keys){
+  const n = keys.length, v = new Float64Array(n*LEAFP_N), d = new Int8Array(n*6);
+  let E = 0, M = 0, C = 0, A = 0, S = 0;
+  for(let i = 0; i < n; i++){
+    const prev = i > 0 ? (i - 1)*LEAFP_N : -1;
+    for(let j = 0; j < LEAFP_N; j++) v[i*LEAFP_N + j] = prev < 0 ? LEAFP_REST[j] : v[prev + j];   // a key keeps what the key before it had, unless it says
+    let ease = 0;
+    const toks = keys[i].trim().split(' ');
+    for(let q = 0; q < toks.length; q++){
+      const tk = toks[q], at = tk.indexOf('=');
+      if(at < 0) continue;
+      const k = tk.slice(0, at), val = tk.slice(at + 1);
+      if(k === 'E') E = LEAFP_E[val] | 0;
+      else if(k === 'M') M = LEAFP_M[val] | 0;
+      else if(k === 'C') C = LEAFP_PR[val] | 0;
+      else if(k === 'A') A = LEAFP_AM[val] | 0;
+      else if(k === 'S') S = LEAFP_SS[val] | 0;
+      else if(k === 'e') ease = LEAFP_EASE[val] | 0;
+      else if(LEAFP_IX[k] != null) v[i*LEAFP_N + LEAFP_IX[k]] = +val;
+    }
+    if(prev >= 0) for(let q = 0; q < 4; q++){   // a limb swings the short way round to its next key (a back arm raised behind her goes up behind her, not round the front)
+      const j = i*LEAFP_N + LEAFP_UNW[q], p0 = v[prev + LEAFP_UNW[q]];
+      while(v[j] - p0 > Math.PI) v[j] -= LEAFP_TAU;
+      while(v[j] - p0 < -Math.PI) v[j] += LEAFP_TAU;
+    }
+    d[i*6] = E; d[i*6 + 1] = M; d[i*6 + 2] = C; d[i*6 + 3] = A; d[i*6 + 4] = ease; d[i*6 + 5] = S;
+  }
+  return { n:n, v:v, d:d };
+}
+function leafpEase(k, e){
+  switch(e){
+    case 1: { const q = 1 - k; return 1 - q*q*q; }
+    case 2: return k*k*k;
+    case 3: return 0;
+    case 4: return k;
+    default: return k*k*(3 - 2*k);
+  }
+}
+// THE POSE scratch: the channels, the swaps, and what the state adds
+const LEAFP_P = { v:new Float64Array(LEAFP_N), E:0, M:0, C:0, A:0, gnd:1, fx:0, ph:0, spin:0, tilt:0, S:0 };
+const LEAFP_Q = { v:new Float64Array(LEAFP_N), E:0, M:0, C:0, A:0, gnd:1, fx:0, ph:0, spin:0, tilt:0, S:0 };   // a moment before (the smear's path)
+const LEAFP_FX_SWEAT = 1, LEAFP_FX_STARS = 2, LEAFP_FX_LINES = 4, LEAFP_FX_LEAVES = 8, LEAFP_FX_PUFFS = 16, LEAFP_FX_DUST = 32;
+function leafpRest(P){ for(let j = 0; j < LEAFP_N; j++) P.v[j] = LEAFP_REST[j]; P.E = 0; P.M = 0; P.C = 0; P.A = 0; P.gnd = 1; P.fx = 0; P.ph = 0; P.spin = 0; P.tilt = 0; P.S = 0; }
+function leafpSample(T, u, P){
+  const v = T.v, n = T.n, o = P.v;
+  if(u < 0) u = 0; else if(u > 1) u = 1;
+  let i = 0;
+  while(i < n - 2 && u >= v[(i + 1)*LEAFP_N]) i++;
+  const b = n > 1 ? i + 1 : i, a0 = i*LEAFP_N, b0 = b*LEAFP_N, ua = v[a0], ub = v[b0];
+  let k = ub > ua ? (u - ua)/(ub - ua) : 1; k = k < 0 ? 0 : (k > 1 ? 1 : k);
+  const e = leafpEase(k, T.d[i*6 + 4]);
+  for(let j = 1; j < LEAFP_N; j++) o[j] = v[a0 + j] + (v[b0 + j] - v[a0 + j])*e;
+  o[0] = u;
+  const di = (k >= 1 ? b : i)*6;   // the face and the prop are swapped on the key, never blended
+  P.E = T.d[di]; P.M = T.d[di + 1]; P.C = T.d[di + 2]; P.A = T.d[di + 3]; P.S = T.d[b*6 + 5];   // (the smear is the motion's toward its key: that key's source)
+}
+
+// ---- THE GEOMETRY of one pose: every point of the drawing, worked out from the channels (no drawing). Leaf-centred, then placed. ------------
+// G holds: the leaf (hw, hh: half width and height, the tip's bend), its tilt and pivot, the shoulders, elbows and hands, the hips, knees, ankles and
+// feet, the prop (where, its angle, size), and ex (the turnaround's cosine: 1 facing, -1 turned away).
+function leafpG(){ return { ex:1, yw:0, Cx:0, Cy:0, hw:1, hh:1, tb:0, piv:0, r:0, arm:new Float64Array(12), leg:new Float64Array(16),
+  pr:0, prx:0, pry:0, pra:0, prs:0, frontF:0, frontB:0, R:1 }; }
+const LEAFP_G = leafpG(), LEAFP_G2 = leafpG();
+// two-bone IK from (sx, sy) to (tx, ty) into o[i..i+3] (elbow, hand); `bend` picks the side the elbow goes; out of reach, the arm stretches (the
+// show's rubber limbs) up to a third again, then points there
+function leafpIK(o, i, sx, sy, tx, ty, L1, L2, bend){
+  let dx = tx - sx, dy = ty - sy, d = Math.sqrt(dx*dx + dy*dy);
+  const L = L1 + L2;
+  if(d < 1e-6){ dx = 1; dy = 0; d = 1e-6; }
+  if(d >= L*0.999){
+    const k = d > L*1.33 ? L*1.33/d : 1;
+    o[i] = sx + dx*0.5*k; o[i + 1] = sy + dy*0.5*k; o[i + 2] = sx + dx*k; o[i + 3] = sy + dy*k; return;
+  }
+  const a = Math.acos(Math.max(-1, Math.min(1, (L1*L1 + d*d - L2*L2)/(2*L1*d)))), b = Math.atan2(dy, dx) + bend*a;
+  o[i] = sx + Math.cos(b)*L1; o[i + 1] = sy + Math.sin(b)*L1; o[i + 2] = tx; o[i + 3] = ty;
+}
+const LEAFP_HH = 1.12, LEAFP_HW = 0.7, LEAFP_LA = 0.3, LEAFP_LL = 0.22;   // her leaf's half height and half width, an arm's and a leg's bones (R): short legs, as the show draws them
+function leafpGeom(P, R, G){
+  const v = P.v, I = LEAFP_IX;
+  const yw = v[I.yaw]*LEAFP_TAU, ex = Math.cos(yw), exa = ex < 0 ? -ex : ex, kx = v[I.kx], ky = v[I.ky], fl = ex < 0 ? -1 : 1;
+  G.ex = ex; G.yw = yw; G.R = R; G.r = v[I.r];
+  G.hw = LEAFP_HW*R*kx*(0.42 + 0.58*exa); G.hh = LEAFP_HH*R*ky; G.tb = v[I.bend]*G.hw*fl;
+  const hh = G.hh, hw = G.hw, piv = 0.86*hh; G.piv = piv;
+  const cr = Math.cos(G.r), sr = Math.sin(G.r);
+  // the hips, on the leaf's lower edge, carried by the tilt (legs out from under it, close together, as hers are)
+  const hfx = 0.3*LEAFP_HW*R*kx*ex, hfy = 0.84*hh, hbx = -0.26*LEAFP_HW*R*kx*ex, hby = 0.86*hh;
+  const HFX = hfx*cr - (hfy - piv)*sr, HFY = piv + hfx*sr + (hfy - piv)*cr, HBX = hbx*cr - (hby - piv)*sr, HBY = piv + hbx*sr + (hby - piv)*cr;
+  const L = LEAFP_LL*R, Lg = G.leg;
+  let low = -1e9;
+  for(let q = 0; q < 2; q++){
+    const o = q*8, hx = q ? HBX : HFX, hy = q ? HBY : HFY, a = q ? v[I.lB] : v[I.lF], b = a + (q ? v[I.kB] : v[I.kF]);
+    Lg[o] = hx; Lg[o + 1] = hy;
+    Lg[o + 2] = hx + Math.cos(a)*L*ex; Lg[o + 3] = hy + Math.sin(a)*L;
+    Lg[o + 4] = Lg[o + 2] + Math.cos(b)*L*ex; Lg[o + 5] = Lg[o + 3] + Math.sin(b)*L;
+    const ta = b - 1.5708;   // the foot: square to the shin, the toe forward
+    Lg[o + 6] = Math.cos(ta)*ex; Lg[o + 7] = Math.sin(ta);
+    if(Lg[o + 5] > low) low = Lg[o + 5];
+  }
+  // where the leaf is: on the ground the lower foot stands on the floor; in the air her middle is where it always is
+  G.Cy = (P.gnd ? -(low + 0.08*R) : -1.5*R) + v[I.by]*R; G.Cx = v[I.bx]*R;
+  // the arms: shoulders on the leaf's sides, low (where the show puts them)
+  const A = G.arm, La = LEAFP_LA*R, sfx = 0.8*LEAFP_HW*R*kx*ex, sfy = 0.5*hh, sbx = -0.8*LEAFP_HW*R*kx*ex, sby = 0.46*hh;
+  A[0] = sfx; A[1] = sfy; A[6] = sbx; A[7] = sby;
+  if(P.A === 1){   // flung up and out
+    leafpIK(A, 2, sfx, sfy, 1.15*R*ex, -0.3*hh, La, La, -fl); leafpIK(A, 8, sbx, sby, -1.15*R*ex, -0.3*hh, La, La, fl);
+  } else if(P.A === 2){   // hands to her face (either side of her mouth)
+    leafpIK(A, 2, sfx, sfy, 0.42*hw*fl + 0.12*R*ex, 0.36*hh, La, La, fl); leafpIK(A, 8, sbx, sby, -0.5*hw*fl, 0.34*hh, La, La, -fl);
+  } else if(P.A === 3){   // crossed in front of her (her guard)
+    const wx = v[I.px]*R, wy = v[I.py]*R;   // (px py: the guard's shiver)
+    leafpIK(A, 2, sfx, sfy, -0.3*hw*fl + wx, 0.74*hh + wy, La, La, fl); leafpIK(A, 8, sbx, sby, 0.42*hw*fl - wy, 0.62*hh + wx, La, La, -fl);
+  } else if(P.A === 4){   // behind her back
+    leafpIK(A, 2, sfx, sfy, -0.2*hw*fl, 0.72*hh, La, La, -fl); leafpIK(A, 8, sbx, sby, -0.86*hw*fl, 0.62*hh, La, La, fl);
+  } else {
+    const a1 = v[I.aF], b1 = a1 + v[I.eF], a2 = v[I.aB], b2 = a2 + v[I.eB];
+    A[2] = sfx + Math.cos(a1)*La*ex; A[3] = sfy + Math.sin(a1)*La; A[4] = A[2] + Math.cos(b1)*La*ex; A[5] = A[3] + Math.sin(b1)*La;
+    A[8] = sbx + Math.cos(a2)*La*ex; A[9] = sby + Math.sin(a2)*La; A[10] = A[8] + Math.cos(b2)*La*ex; A[11] = A[9] + Math.sin(b2)*La;
+  }
+  // the prop: in the front hand (along the forearm, turned pa from it), or held up in both hands (at px py)
+  G.pr = P.C; G.prs = v[I.ps]*R/24;
+  if(P.C === 1 || P.C === 2){
+    const fa = Math.atan2(A[5] - A[3], (A[4] - A[2])*fl) + v[I.pa];
+    G.pra = Math.atan2(Math.sin(fa), Math.cos(fa)*fl); G.prx = A[4]; G.pry = A[5];
+  } else if(P.C === 3){
+    G.prx = v[I.px]*R*ex; G.pry = v[I.py]*R; G.pra = v[I.pa]*fl;
+    const cc = Math.cos(G.pra), ss = Math.sin(G.pra), gx = 9*G.prs, gy = 0;
+    leafpIK(A, 2, sfx, sfy, G.prx + cc*gx - ss*gy, G.pry + ss*gx + cc*gy, La, La, fl);
+    leafpIK(A, 8, sbx, sby, G.prx - cc*gx - ss*gy, G.pry - ss*gx + cc*gy, La, La, -fl);
+  }
+  // a hand over the leaf is drawn over it
+  const hx = A[4]/(hw*1.02), hy = A[5]/(hh*1.02), bx = A[10]/(hw*1.02), by = A[11]/(hh*1.02);
+  const both = P.A === 2 || P.A === 3;   // (hands to her face, her guard: both in front)
+  G.frontF = (hx*hx + hy*hy < 1 && (both || (A[2] - A[0])*fl > -0.35*La)) ? 1 : 0;   // (a front arm swung back goes behind her)
+  G.frontB = (bx*bx + by*by < 1 && (both || (A[8] - A[6])*fl > 0.3*La)) ? 1 : 0;      // (the far arm comes in front only reaching forward)
+}
+
+// ---- PAINT -------------------------------------------------------------------------------------------------------------------------------------
+// `sil`: a colour -- the whole silhouette in it (a hit's flash, a tint: so a tint has her shape this frame); null: in colour.
+function leafpFill(c, col, sil){ c.fillStyle = sil || col; c.fill(); }
+function leafpLine(c, col, w, sil){ c.strokeStyle = sil || col; c.lineWidth = w; c.stroke(); }
+// her leaf's outline (k < 1: the inner edge of the shade band on side s): a pointed tip (bent by tb), widest a little below her middle, a softer point below
+function leafpSide(c, G, s, k, rev){
+  const w = G.hw*s*k, h = G.hh, tb = G.tb;
+  if(!rev){ c.bezierCurveTo(tb*0.7 + 0.52*w, -0.72*h, w + tb*0.15, -0.28*h, w, 0.1*h); c.bezierCurveTo(w, 0.48*h, 0.52*w, 0.86*h, 0, h); }
+  else { c.bezierCurveTo(0.52*w, 0.86*h, w, 0.48*h, w, 0.1*h); c.bezierCurveTo(w + tb*0.15, -0.28*h, tb*0.7 + 0.52*w, -0.72*h, tb, -h); }
+}
+function leafpLeaf(c, G, sil){
+  const h = G.hh, R = G.R, sb = G.ex >= 0 ? -1 : 1;
+  c.beginPath(); c.moveTo(G.tb, -h); leafpSide(c, G, 1, 1, false); leafpSide(c, G, -1, 1, true); c.closePath(); leafpFill(c, LEAFP_C.body, sil);
+  if(!sil){
+    // the shade band down her back edge (the show's blue-green), and the thin pale midrib up her middle
+    c.beginPath(); c.moveTo(G.tb, -h); leafpSide(c, G, sb, 1, false); leafpSide(c, G, sb, 0.74, true); c.closePath(); leafpFill(c, LEAFP_C.shade, null);
+    c.beginPath(); c.moveTo(G.tb*0.96, -0.93*h); c.quadraticCurveTo(G.tb*0.4, 0, 0, 0.95*h); c.lineCap = 'round'; leafpLine(c, LEAFP_C.rib, R*0.035, null);
+  }
+  c.beginPath(); c.moveTo(G.tb, -h); leafpSide(c, G, 1, 1, false); leafpSide(c, G, -1, 1, true); c.closePath();
+  c.lineJoin = 'round'; leafpLine(c, LEAFP_C.line, R*0.065, sil);
+}
+function leafpLimb(c, x0, y0, x1, y1, x2, y2, w, sil){
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x2, y2);
+  c.lineCap = 'round'; c.lineJoin = 'round'; leafpLine(c, LEAFP_C.ink, w, sil);
+}
+function leafpArm(c, G, o, sil){
+  const A = G.arm, R = G.R;
+  leafpLimb(c, A[o], A[o + 1], A[o + 2], A[o + 3], A[o + 4], A[o + 5], R*0.055, sil);
+  c.beginPath(); c.arc(A[o + 4], A[o + 5], R*0.085, 0, LEAFP_TAU); leafpFill(c, LEAFP_C.ink, sil);
+}
+function leafpLeg(c, G, o, sil){
+  const L = G.leg, R = G.R, fx = L[o + 6], fy = L[o + 7];
+  leafpLimb(c, L[o], L[o + 1], L[o + 2], L[o + 3], L[o + 4], L[o + 5], R*0.055, sil);
+  c.beginPath(); c.ellipse(L[o + 4] + fx*R*0.09, L[o + 5] + fy*R*0.09 + R*0.02, R*0.19, R*0.075, Math.atan2(fy, fx), 0, LEAFP_TAU);   // her oval foot
+  leafpFill(c, LEAFP_C.ink, sil);
+}
+// ---- THE PROPS she holds: the Yoyleland knife (Yoyleland Knife), the Niceness Chart ("pulls out her revamped Niceness Chart", All For One) -------
+function leafpProp(c, G, P, sil){
+  if(sil || !G.pr || !(G.prs > 0.01)) return;
+  const s = G.prs;
+  c.save(); c.translate(G.prx, G.pry); c.rotate(G.pra); c.scale(s, s);
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  if(G.pr === 1){   // the knife: the handle in her fist, the blade along her forearm's line
+    c.beginPath(); c.rect(-5, -2.2, 10, 4.4); leafpFill(c, LEAFP_C.handle, null); leafpLine(c, LEAFP_C.ink, 1.2, null);
+    c.beginPath(); c.moveTo(5, -2.6); c.lineTo(22, -0.6); c.lineTo(23, 0.4); c.lineTo(5, 2.6); c.closePath(); leafpFill(c, LEAFP_C.knife, null); leafpLine(c, LEAFP_C.knifeL, 1.1, null);
+  } else {   // the chart: a board on a stick-thin edge, her bars of niceness and a line going up
+    c.translate(G.pr === 2 ? 11 : 0, 0); c.rotate(G.pr === 2 ? -1.5708 : 0);
+    c.beginPath(); c.rect(-11, -8, 22, 16); leafpFill(c, LEAFP_C.paper, null); leafpLine(c, LEAFP_C.chartL, 1.3, null);
+    const bars = [3, 5.5, 8, 11];
+    for(let i = 0; i < 4; i++){ c.beginPath(); c.rect(-8 + i*4.4, 6 - bars[i], 3, bars[i]); leafpFill(c, i === 3 ? LEAFP_C.body : '#8fd0ff', null); }
+    c.beginPath(); c.moveTo(-8, 2); c.lineTo(-3, 0); c.lineTo(1, -2); c.lineTo(8, -6.5); leafpLine(c, '#e04848', 1.1, null);
+  }
+  c.restore();
+}
+
+// ---- HER FACE, low on the leaf (where the show puts it): features on its front, so a turn slides them round, squeezing them at the edge, and hides them behind ----
+const _LP = [0, 0], _LPM = new Float64Array(80);
+function leafpProj(G, x0){ const p = Math.asin(x0 < -0.98 ? -0.98 : (x0 > 0.98 ? 0.98 : x0)) - G.yw; _LP[0] = Math.sin(p)*G.hw*0.96; _LP[1] = Math.cos(p); }   // (squeezed into the leaf as it narrows in a turn)
+function leafpInk(c, w){ c.strokeStyle = LEAFP_C.ink; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); }
+function leafpEye(c, G, P, x0, y0, side){
+  leafpProj(G, x0); const ex = _LP[0], dep = _LP[1]; if(dep < 0.12) return;
+  const R = G.R, v = P.v, eo = v[LEAFP_IX.eo], E = P.E, ey = y0*G.hh, sq = dep;
+  let erx = 0.072*R*sq, ery = 0.13*G.hh;
+  if(E === 3){ erx *= 1.25; ery *= 1.2; }
+  if(E === 0 || E === 3 || E === 4 || E === 8){
+    const o = eo < 0 ? 0 : (eo > 1.3 ? 1.3 : eo);
+    if(o < 0.2){   // shut for a blink: a line, bowed down
+      c.beginPath(); c.moveTo(ex - erx*1.4, ey); c.quadraticCurveTo(ex, ey + ery*0.3, ex + erx*1.4, ey); leafpInk(c, R*0.05);
+    } else {
+      const ry = ery*o, lid = E === 4 ? 1 : (E === 8 ? -1 : 0);
+      c.beginPath();
+      for(let i = 0; i <= 16; i++){
+        const t = i/16*LEAFP_TAU, x = ex + Math.cos(t)*erx; let y = ey + Math.sin(t)*ry;
+        if(lid > 0){ const ly = ey - ry*0.2 + (x - ex)*side*0.7; if(y < ly) y = ly; }        // the glare: the lid down, lower on the inside
+        else if(lid < 0){ const ly = ey - ry*0.3 - (x - ex)*side*0.6; if(y < ly) y = ly; }   // sad: lower on the outside
+        if(i) c.lineTo(x, y); else c.moveTo(x, y);
+      }
+      c.closePath(); c.fillStyle = LEAFP_C.ink; c.fill();
+      if(E === 3){ c.beginPath(); c.arc(ex - erx*0.3, ey - ry*0.45, erx*0.32, 0, LEAFP_TAU); c.fillStyle = '#ffffff'; c.fill(); }   // wide: a shine
+    }
+  } else if(E === 1){   // happy: an upturned arc
+    c.beginPath(); c.moveTo(ex - erx*1.5, ey + ery*0.2); c.quadraticCurveTo(ex, ey - ery*0.9, ex + erx*1.5, ey + ery*0.2); leafpInk(c, R*0.055);
+  } else if(E === 2){   // screwed shut: a chevron pointing in
+    c.beginPath(); c.moveTo(ex + side*erx*1.3, ey - ery*0.5); c.lineTo(ex - side*erx*1.0, ey); c.lineTo(ex + side*erx*1.3, ey + ery*0.5); leafpInk(c, R*0.055);
+  } else if(E === 5){   // dizzy: a spiral, turning
+    c.beginPath(); for(let i = 0; i <= 18; i++){ const t = i/18*LEAFP_TAU*1.6 + P.ph*side, r = erx*1.6*i/18; const x = ex + Math.cos(t)*r, y = ey + Math.sin(t)*r*1.4; if(i) c.lineTo(x, y); else c.moveTo(x, y); }
+    leafpInk(c, R*0.04);
+  } else if(E === 6){   // X
+    c.beginPath(); c.moveTo(ex - erx*1.2, ey - ery*0.5); c.lineTo(ex + erx*1.2, ey + ery*0.5); c.moveTo(ex + erx*1.2, ey - ery*0.5); c.lineTo(ex - erx*1.2, ey + ery*0.5); leafpInk(c, R*0.055);
+  } else {   // asleep / content: a lowered arc
+    c.beginPath(); c.moveTo(ex - erx*1.5, ey - ery*0.1); c.quadraticCurveTo(ex, ey + ery*0.6, ex + erx*1.5, ey - ery*0.1); leafpInk(c, R*0.05);
+  }
+  // the brow: only when she means it (cross, worried or raised) -- the show leaves it off her calm face
+  const br = v[LEAFP_IX.br], bh = v[LEAFP_IX.bh];
+  if((br > 0.08 || br < -0.08 || bh > 0.08) && E !== 1 && E !== 2 && E !== 5 && E !== 6 && E !== 7){
+    const by = ey - ery*1.15 - R*0.06 - bh*R*0.1;
+    c.beginPath(); c.moveTo(ex - side*erx*1.4, by + br*R*0.1); c.lineTo(ex + side*erx*1.7, by - br*R*0.1);   // (+br: the inner end down, cross)
+    leafpInk(c, R*0.045);
+  }
+}
+// the open mouth's outline into _LPM (x, y pairs, projected), its point count returned: a flat top, a round bottom (her D)
+function leafpMouthPts(G, kind, x0, top, hw, h){
+  const M = _LPM; let n = 0;
+  for(let i = 0; i <= 6; i++){ const u = -1 + i/3; leafpProj(G, x0 + u*hw); M[n++] = _LP[0]; M[n++] = top - G.R*0.04*(1 - u*u); }
+  for(let i = 1; i < 16; i++){
+    const t = i/16*Math.PI, u = Math.cos(t);
+    let y = Math.sin(t); if(kind === 4) y = Math.min(1, y*1.3); else if(kind === 7) y = Math.pow(y, 0.7);
+    leafpProj(G, x0 + u*hw); M[n++] = _LP[0]; M[n++] = top + h*y;
+  }
+  return n;
+}
+function leafpPoly(c, n, ymin, ymax){ const M = _LPM; c.beginPath(); for(let i = 0; i < n; i += 2){ let y = M[i + 1]; if(y < ymin) y = ymin; if(y > ymax) y = ymax; if(i) c.lineTo(M[i], y); else c.moveTo(M[i], y); } c.closePath(); }
+function leafpMouth(c, G, P){
+  const R = G.R, v = P.v, mo = v[LEAFP_IX.mo] < 0 ? 0 : v[LEAFP_IX.mo], mw = v[LEAFP_IX.mw], kind = P.M;
+  const x0 = 0.04 + v[LEAFP_IX.lx]*0.1, top = (0.4 + v[LEAFP_IX.ly]*0.06)*G.hh;
+  leafpProj(G, x0); if(_LP[1] < 0.15) return;
+  if(kind === 1 || kind === 4 || kind === 7){   // open: the D, its top teeth, dark inside, the tongue at the bottom
+    const hw = 0.3*mw*(kind === 4 ? 1.08 : (kind === 7 ? 0.78 : 1)), h = R*(kind === 7 ? 0.14 + 0.32*mo : (kind === 4 ? 0.12 + 0.3*mo : 0.08 + 0.26*mo));
+    const n = leafpMouthPts(G, kind, x0, top, hw, h);
+    leafpPoly(c, n, -1e9, 1e9); c.fillStyle = LEAFP_C.mouth; c.fill();
+    const tb = Math.min(R*0.09, h*0.34); leafpPoly(c, n, -1e9, top + tb); c.fillStyle = LEAFP_C.teeth; c.fill();
+    if(h > R*0.2){ leafpPoly(c, n, top + h*0.66, 1e9); c.fillStyle = LEAFP_C.tongue; c.fill(); }
+    leafpPoly(c, n, -1e9, 1e9); leafpInk(c, R*0.045);
+    return;
+  }
+  const hw = 0.26*mw, L = (x)=>{ leafpProj(G, x0 + x*hw); return _LP[0]; };
+  if(kind === 0){   // her shut smile (deeper the more it is; never stretched wider)
+    c.beginPath(); c.moveTo(L(-1), top); c.quadraticCurveTo(L(0), top + R*(0.06 + 0.12*mo), L(1), top); leafpInk(c, R*0.05);
+  } else if(kind === 2){   // O
+    const cx = L(0), rx = R*0.07*(0.6 + 0.5*mo)*_LP[1], ry = R*0.09*(0.5 + 0.6*mo);
+    c.beginPath(); c.ellipse(cx, top + R*0.08, rx, ry, 0, 0, LEAFP_TAU); c.fillStyle = LEAFP_C.mouth; c.fill(); leafpInk(c, R*0.045);
+  } else if(kind === 3){   // gritted teeth
+    const x1 = L(-0.85), x2 = L(0.85), y1 = top, y2 = top + R*(0.11 + 0.06*mo);
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y1); c.lineTo(x2, y2); c.quadraticCurveTo((x1 + x2)*0.5, y2 + R*0.03, x1, y2); c.closePath();
+    c.fillStyle = LEAFP_C.teeth; c.fill(); leafpInk(c, R*0.045);
+    c.beginPath(); c.moveTo(x1, (y1 + y2)*0.5); c.lineTo(x2, (y1 + y2)*0.5);
+    for(let i = 1; i < 4; i++){ const x = L(-0.85 + 1.7*i/4); c.moveTo(x, y1); c.lineTo(x, y2); }
+    leafpInk(c, R*0.028);
+  } else if(kind === 5){   // a wobbly open mouth (flinching)
+    c.beginPath();
+    for(let i = 0; i <= 8; i++){ const u = -0.8 + 1.6*i/8, y = top + R*0.035*Math.sin(i*1.9 + P.ph); if(i) c.lineTo(L(u), y); else c.moveTo(L(u), y); }
+    for(let i = 8; i >= 0; i--){ const u = -0.8 + 1.6*i/8, y = top + R*(0.07 + 0.12*mo)*Math.sin((i/8)*Math.PI) + R*0.035*Math.sin(i*1.9 + P.ph + 1); c.lineTo(L(u), y); }
+    c.closePath(); c.fillStyle = LEAFP_C.mouth; c.fill(); leafpInk(c, R*0.04);
+  } else if(kind === 6){   // flat: a short straight line (determined)
+    c.beginPath(); c.moveTo(L(-0.6), top + R*0.03); c.lineTo(L(0.6), top + R*0.02 - R*0.03*mo); leafpInk(c, R*0.05);
+  } else {   // a frown
+    c.beginPath(); c.moveTo(L(-0.8), top + R*0.08); c.quadraticCurveTo(L(0), top - R*(0.02 + 0.06*mo), L(0.8), top + R*0.08); leafpInk(c, R*0.05);
+  }
+}
+function leafpFace(c, G, P){
+  if(G.ex < -0.05) return;
+  const v = P.v, lx = v[LEAFP_IX.lx]*0.16, ly = v[LEAFP_IX.ly]*0.08;
+  leafpEye(c, G, P, -0.36 + lx, 0.08 + ly, -1);
+  leafpEye(c, G, P, 0.44 + lx, 0.06 + ly, 1);
+  leafpMouth(c, G, P);
+}
+
+// ---- WHAT MAKES THINGS HAPPEN, drawn on her (the owner's rule: every effect shows its cause) -------------------------------------------------
+// a bead of sweat when she is hit or held; stars round her when she is helpless; speed lines behind her when she is flung or sprints (she is that
+// fast: that is why nothing touches her); little leaves knocked off her when she is hit hard; the dust her feet kick up when she pushes off
+function leafpStar(c, x, y, r, a){
+  c.beginPath(); for(let i = 0; i < 10; i++){ const t = a + i*Math.PI/5 - 1.5708, rr = i & 1 ? r*0.45 : r; if(i) c.lineTo(x + Math.cos(t)*rr, y + Math.sin(t)*rr); else c.moveTo(x + Math.cos(t)*rr, y + Math.sin(t)*rr); }
+  c.closePath(); c.fillStyle = '#ffd84a'; c.fill(); c.strokeStyle = '#8a5a00'; c.lineWidth = r*0.22; c.stroke();
+}
+function leafpBit(c, x, y, a, s){   // one small leaf knocked off her
+  c.save(); c.translate(x, y); c.rotate(a);
+  c.beginPath(); c.moveTo(-s, 0); c.quadraticCurveTo(0, -s*0.55, s, 0); c.quadraticCurveTo(0, s*0.55, -s, 0); c.closePath();
+  c.fillStyle = LEAFP_C.body; c.fill(); c.strokeStyle = LEAFP_C.line; c.lineWidth = s*0.16; c.stroke(); c.restore();
+}
+function leafpFxUpper(c, G, P, t){
+  const R = G.R;
+  if(P.fx & LEAFP_FX_SWEAT){
+    const x = -G.hw*0.8*(G.ex < 0 ? -1 : 1), y = -G.hh*0.35 + (t % 12)*R*0.015;
+    c.beginPath(); c.moveTo(x, y - R*0.14); c.quadraticCurveTo(x + R*0.09, y + R*0.02, x, y + R*0.07); c.quadraticCurveTo(x - R*0.09, y + R*0.02, x, y - R*0.14);
+    c.fillStyle = '#a8e0ff'; c.fill(); c.strokeStyle = '#2a6a9a'; c.lineWidth = R*0.03; c.stroke();
+  }
+  if(P.fx & LEAFP_FX_STARS){
+    for(let i = 0; i < 3; i++){ const a = t*0.16 + i*2.094; leafpStar(c, Math.cos(a)*R*0.75, -G.hh*1.15 + Math.sin(a)*R*0.2, R*(0.11 + 0.03*Math.sin(a)), t*0.1 + i); }
+  }
+  if(P.fx & LEAFP_FX_LEAVES){   // knocked off her by the blow: they fly out from her edges and flutter away over the flinch
+    const k = P.fxk || 0;
+    for(let i = 0; i < 3; i++){ const a = -2.4 + i*0.9, d = R*(0.75 + 0.9*k), x = Math.cos(a)*d*(G.ex < 0 ? -1 : 1) - R*0.5*k, y = Math.sin(a)*d*0.8 + R*0.6*k*k;
+      leafpBit(c, x, y, a + k*4*(i % 2 ? 1 : -1), R*0.13); }
+  }
+}
+// a smear: the swoosh along the path the hand or foot (or her tip) has just come down, from where it was a moment ago to where it is (flat: one shape)
+function leafpSmear(c, x0, y0, x1, y1, w, k, bx, by){
+  const dx = x1 - x0, dy = y1 - y0, L = Math.sqrt(dx*dx + dy*dy); if(L < w*0.6 || k < 0.05) return;
+  const nx = -dy/L, ny = dx/L, mx = (x0 + x1)*0.5, my = (y0 + y1)*0.5;
+  let ox = mx - bx, oy = my - by; const ol = Math.sqrt(ox*ox + oy*oy) || 1; ox /= ol; oy /= ol;
+  const cx = mx + ox*L*0.22, cy = my + oy*L*0.22;
+  c.beginPath(); c.moveTo(x0, y0);
+  c.quadraticCurveTo(cx + nx*w*0.5*k, cy + ny*w*0.5*k, x1 + nx*w*0.5*k, y1 + ny*w*0.5*k);
+  c.lineTo(x1 - nx*w*0.5*k, y1 - ny*w*0.5*k);
+  c.quadraticCurveTo(cx - nx*w*0.5*k, cy - ny*w*0.5*k, x0, y0); c.closePath();
+  c.fillStyle = LEAFP_C.smear; c.fill(); c.strokeStyle = LEAFP_C.line; c.lineWidth = w*0.1; c.lineJoin = 'round'; c.stroke();
+}
+// the smear's end this frame and a moment before, by its source (P.S): the front hand, the front foot, the back foot, the back hand, the tip
+function leafpSmearPt(G, S, o){
+  const A = G.arm, L = G.leg, cr = Math.cos(G.r), sr = Math.sin(G.r);
+  let x, y, up = 1;
+  if(S === 1){ x = L[4]; y = L[5]; up = 0; } else if(S === 2){ x = L[12]; y = L[13]; up = 0; } else if(S === 3){ x = A[10]; y = A[11]; } else if(S === 4){ x = G.tb; y = -G.hh; } else { x = A[4]; y = A[5]; }
+  if(up){ const x2 = x*cr - (y - G.piv)*sr, y2 = G.piv + x*sr + (y - G.piv)*cr; x = x2; y = y2; }   // (the arms and tip ride the leaf's tilt; the legs are worked out tilted already)
+  o[0] = x + G.Cx; o[1] = y + G.Cy;
+}
+const _LPS = [0, 0], _LPS2 = [0, 0];
+
+// ---- THE WHOLE DRAWING, at her feet (the origin), facing +x. Q: the pose a moment before (its geometry in LEAFP_G2), for the smear. -------------
+function leafpPaint(c, P, R, sil, t, Q){
+  const G = LEAFP_G; leafpGeom(P, R, G);
+  const v = P.v, sm = v[LEAFP_IX.sm], hasQ = !!Q && sm > 0.05 && !sil && P.S !== 4;   // (her tip leaves no smear: a leaf-shaped swoosh reads as a ghost of her)
+  if(hasQ) leafpGeom(Q, R, LEAFP_G2);
+  c.save();
+  if(v[LEAFP_IX.rr]) c.rotate(v[LEAFP_IX.rr]);
+  if(P.spin){ c.translate(0, -1.5*R); c.rotate(P.spin); c.translate(0, 1.5*R); }   // (flung: end over end about her middle)
+  const tw = v[LEAFP_IX.tw]; if(tw){ c.translate(G.Cx, G.Cy); c.rotate(tw); c.translate(-G.Cx, -G.Cy); }   // (rocking, as a falling leaf rocks)
+  if(hasQ){   // the smear, under her (it is where she has just been)
+    if(c.__tag) c.__tag('fx');
+    leafpSmearPt(LEAFP_G2, P.S, _LPS2); leafpSmearPt(G, P.S, _LPS);
+    leafpSmear(c, _LPS2[0], _LPS2[1], _LPS[0], _LPS[1], R*(P.S === 4 ? 0.5 : 0.32), sm > 1 ? 1 : sm, G.Cx, G.Cy);
+  }
+  if(c.__tag) c.__tag('limbs');
+  // 1 the legs (out from under the leaf)
+  c.save(); c.translate(G.Cx, G.Cy);
+  leafpLeg(c, G, 8, sil); leafpLeg(c, G, 0, sil);
+  c.save(); c.translate(0, G.piv); c.rotate(G.r); c.translate(0, -G.piv);
+  // 2 the arms behind her, the leaf, the face, the arms over it, the prop
+  if(!G.frontB) leafpArm(c, G, 6, sil);
+  if(!G.frontF){ leafpArm(c, G, 0, sil); if(c.__tag) c.__tag('prop'); leafpProp(c, G, P, sil); if(c.__tag) c.__tag('limbs'); }
+  if(c.__tag) c.__tag('body');
+  leafpLeaf(c, G, sil);
+  if(!sil){ if(c.__tag) c.__tag('face'); leafpFace(c, G, P); }
+  if(c.__tag) c.__tag('limbs');
+  if(G.frontB) leafpArm(c, G, 6, sil);
+  if(G.frontF){ leafpArm(c, G, 0, sil); if(c.__tag) c.__tag('prop'); leafpProp(c, G, P, sil); }
+  if(!sil){ if(c.__tag) c.__tag('fx'); leafpFxUpper(c, G, P, t); }
+  c.restore();
+  c.restore();
+  if(!sil && (P.fx & LEAFP_FX_LINES)){   // speed lines, behind the way she goes
+    if(c.__tag) c.__tag('fx');
+    const a = P.tilt, ca = Math.cos(a), sa = Math.sin(a), mx = G.Cx + G.piv*Math.sin(G.r), my = G.Cy + G.piv*(1 - Math.cos(G.r));   // (her middle, where her tilt has put it)
+    c.strokeStyle = '#ffffff'; c.lineCap = 'round'; c.lineWidth = R*0.07;
+    for(let i = 0; i < 3; i++){ const o = (i - 1)*R*0.55, bx = mx - ca*R*1.25 - sa*o, by = my - sa*R*1.25 + ca*o, L = R*(0.8 + 0.35*((t + i*3) % 4)/4);
+      c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - ca*L, by - sa*L); c.stroke(); }
+  }
+  if(!sil && (P.fx & LEAFP_FX_DUST)){   // the dust her feet kick up behind her
+    if(c.__tag) c.__tag('fx');
+    const k = P.fxk || 0;
+    for(let i = 0; i < 3; i++){ const r = R*(0.12 + 0.1*k)*(1 - i*0.2), x = -R*(0.35 + 0.55*k + i*0.3), y = -r*0.8 - i*R*0.05*k;
+      c.beginPath(); c.arc(x, y, r, 0, LEAFP_TAU); c.fillStyle = '#efe6d2'; c.fill(); c.strokeStyle = '#a89a7c'; c.lineWidth = R*0.03; c.stroke(); }
+  }
+  c.restore();
+  if(c.__tag) c.__tag(null);
+}
+
+// ---- HER MOVES, key by key (u: 0 the tick the move fires .. 1 as it ends; a startup plays the move's own wind-up, up to its strike). A key keeps
+// what the key before it had unless it says otherwise; E / M are her eyes and mouth from that key on, C the prop, A the arms' target, S the smear's
+// source, e the ease to the next key. Her mouth is shut unless the key is a beat (the strike's shout, a grin at the hit).
+const LEAFP_SRC = {
+  // ATTACK -- a quick punch right in front: the fist drawn back to her shoulder, snapped out with her leaf leaning into it, pleased with herself
+  jab: ['u=0 aF=2.5 eF=-1.1 aB=1.6 eB=-.2 r=-.08 kx=1.03 ky=.97 lF=1.3 kF=.3 lB=1.85 kB=-.3 E=glare br=.3 M=flat mo=.3 e=i',
+        'u=.14 aF=2.8 eF=-1.6 r=-.14 bx=-.05 kx=1.05 ky=.95 aB=1.4 bend=-.06',
+        'u=.22 aF=.05 eF=0 aB=2.3 eB=-.4 r=.12 bx=.1 kx=.94 ky=1.06 bend=.1 sm=1 S=h E=open M=grin mo=.45 br=.2 e=o',
+        'u=.32 aF=-.06 eF=.06 r=.15 bx=.12 bend=.13 sm=.6',
+        'u=.44 aF=.25 eF=.35 r=.08 bx=.08 sm=0 bend=.04 E=happy M=smile mo=.6 br=0',
+        'u=.6 aF=.75 eF=.45 aB=2.0 r=.03 bx=.03 kx=1.02 ky=.98 bend=0',
+        'u=.8 aF=1.1 eF=.35 aB=1.9 eB=-.3 r=0 bx=0 kx=1 ky=1 lF=1.42 kF=.1 lB=1.72 kB=-.1 E=open',
+        'u=1 aF=1.25 eF=.3 lF=1.45 kF=.08 lB=1.69 kB=-.08 M=smile mo=.45'],
+  // QUICK KICK -- a snap kick straight ahead off a chambered knee, arms thrown back for balance
+  ft: ['u=0 lF=.8 kF=1.5 r=-.1 aF=2.1 eF=-.5 aB=.7 eB=-.4 E=glare br=.3 M=flat mo=.3 e=i',
+       'u=.2 lF=.55 kF=1.9 r=-.16 lB=1.75 kB=0 aF=2.3',
+       'u=.3 lF=-.05 kF=0 r=-.24 bx=-.05 aF=2.6 eF=-.3 aB=-.2 eB=0 bend=-.08 sm=1 S=f E=open M=grin mo=.5 e=o',
+       'u=.44 lF=.05 kF=.1 r=-.21 sm=.5',
+       'u=.6 lF=.7 kF=1.2 r=-.1 sm=0 aF=1.8 aB=.6 bend=0 E=happy M=smile mo=.6 br=0',
+       'u=.8 lF=1.3 kF=.4 r=-.02 aF=1.4 eF=.3 aB=1.7 eB=-.3 E=open',
+       'u=1 lF=1.45 kF=.08 r=0 aF=1.25 aB=1.9 mo=.45'],
+  // LEAF WHIP -- curled over her own front, then the whole leaf whipped up over her head, tip first, arms flung up with it
+  ut: ['u=0 ky=.92 kx=1.06 r=.14 bend=.22 aF=.8 eF=.8 aB=2.2 lF=1.2 kF=.6 lB=1.9 kB=-.5 E=glare br=.3 M=flat mo=.3 e=i',
+       'u=.2 ky=.86 kx=1.1 r=.2 bend=.3 aF=.6 eF=1.0',
+       'u=.3 ky=1.14 kx=.9 by=-.08 r=-.32 bend=-.34 aF=-1.6 eF=-.2 aB=-2.0 eB=.2 lF=1.5 kF=0 lB=1.65 kB=0 sm=1 S=t E=shut M=grin mo=.6 e=o',
+       'u=.44 r=-.38 bend=-.28 sm=.6 aF=-1.75 aB=-2.2',
+       'u=.6 r=-.15 bend=-.08 ky=1.04 kx=.97 by=-.02 aF=-.8 aB=-2.6 sm=0 E=happy M=smile mo=.7 br=0',
+       'u=.8 r=0 bend=0 ky=1 kx=1 by=0 aF=.9 eF=.4 aB=2.1 lF=1.45 kF=.08 lB=1.69 kB=-.08 E=open',
+       'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 mo=.45'],
+  // SLIDE KICK -- dropped low and slid in on her back foot, the front leg out low along the floor, leaning back into it
+  dt: ['u=0 ky=.9 kx=1.06 by=.05 lF=1.1 kF=.9 lB=1.9 kB=-.4 r=.1 aF=1.6 aB=2.5 E=glare br=.3 M=flat mo=.3 e=i',
+       'u=.2 by=.12 lF=.4 kF=.3 lB=1.9 kB=1.4 r=-.35 aF=-.3 eF=0 aB=2.9 eB=0 bend=-.1 sm=1 S=f E=open M=o mo=.5 e=o',
+       'u=.35 lF=.22 kF=.08 r=-.4 by=.16 bend=-.12 sm=.6',
+       'u=.55 lF=.3 kF=.2 r=-.3 by=.14 sm=0 E=happy M=smile mo=.6 br=0',
+       'u=.75 lF=1.0 kF=.7 lB=1.8 kB=.4 r=-.05 by=.06 bend=0 aF=1.2 aB=2.0',
+       'u=1 ky=1 kx=1 by=0 lF=1.45 kF=.08 lB=1.69 kB=-.08 r=0 aF=1.25 aB=1.9 E=open mo=.45'],
+  // LEAF SPIN -- arms out and the whole of her spun round twice (every frame another angle of her: face, edge, back, edge, face)
+  na: ['u=0 yaw=0 aF=.6 eF=.6 aB=2.6 eB=-.6 lF=1.2 kF=.9 lB=1.6 kB=.8 E=glare br=.3 M=flat mo=.3 e=i',
+       'u=.15 yaw=.08 aF=.05 eF=0 aB=3.1 eB=0 sm=1 S=h E=open M=grin mo=.45 e=l',
+       'u=.4 yaw=.83 aF=-.05 aB=3.2 e=l',
+       'u=.65 yaw=1.62 aF=.05 aB=3.1 e=l',
+       'u=.8 yaw=2 aF=.6 eF=.4 aB=2.5 eB=-.4 sm=0 E=happy M=smile mo=.6 br=0 e=o',
+       'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 lF=1.45 kF=.08 lB=1.69 kB=-.08 E=open mo=.45'],
+  // FLYING PUNCH -- drawn right back, then thrown with all of her behind it, legs kicking back
+  fa: ['u=0 aF=2.7 eF=-1.3 aB=1.2 r=-.15 lF=1.0 kF=1.0 lB=1.9 kB=.3 E=glare br=.35 M=flat mo=.3 e=i',
+       'u=.18 aF=2.9 eF=-1.7 r=-.22 bend=-.08',
+       'u=.26 aF=0 eF=0 aB=2.6 eB=-.3 r=.25 bx=.1 lF=1.9 kF=.2 lB=1.2 kB=1.0 bend=.14 sm=1 S=h E=open M=shout mo=.6 e=o',
+       'u=.4 aF=-.05 r=.28 sm=.5 bend=.12',
+       'u=.55 aF=.3 eF=.3 r=.15 bx=.05 sm=0 bend=0 E=happy M=smile mo=.6 br=0',
+       'u=.75 aF=.9 aB=2.1 r=.05 bx=0 lF=1.3 kF=.6 lB=1.7 kB=.4',
+       'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 r=0 E=open mo=.45'],
+  // BACK KICK -- a look over her shoulder, the back leg chambered, then driven straight out behind her heel first
+  ba: ['u=0 lB=1.0 kB=1.6 r=.12 lx=-.8 aF=1.0 aB=2.2 E=glare br=.3 M=flat mo=.3 e=i',
+       'u=.2 lB=.85 kB=1.9 r=.18 lx=-1',
+       'u=.28 lB=3.1 kB=0 r=.36 bend=.1 aF=.5 eF=-.3 aB=2.5 sm=1 S=b E=open M=grit mo=.5 e=o',
+       'u=.42 lB=3.05 kB=.1 r=.33 sm=.5',
+       'u=.6 lB=2.2 kB=.8 r=.15 bend=0 sm=0 lx=.2 E=happy M=smile mo=.6 br=0',
+       'u=.8 lB=1.8 kB=.2 r=.02 aF=1.2 aB=2.0',
+       'u=1 lB=1.69 kB=-.08 r=0 aF=1.25 aB=1.9 lx=.15 E=open mo=.45'],
+  // UP KICK -- knee tucked, then the foot shot straight up as she leans back under it
+  ua: ['u=0 lF=.9 kF=1.4 r=.1 aF=1.6 aB=2.3 ly=-.5 E=glare br=.3 M=flat mo=.3 e=i',
+       'u=.22 lF=.7 kF=1.7 r=.15 ky=.92 kx=1.06',
+       'u=.3 lF=-1.45 kF=0 r=-.45 ky=1.06 kx=.95 aF=2.4 aB=2.9 bend=-.1 sm=1 S=f ly=-.9 E=open M=grin mo=.5 e=o',
+       'u=.45 lF=-1.5 r=-.48 sm=.5',
+       'u=.62 lF=-.4 kF=.8 r=-.2 ky=1 kx=1 bend=0 sm=0 ly=-.3 E=happy M=smile mo=.6 br=0',
+       'u=.82 lF=.9 kF=.6 r=0 aF=1.3 aB=1.9',
+       'u=1 lF=1.45 kF=.08 ly=0 aF=1.25 E=open mo=.45'],
+  // HEEL DROP -- the heel swung up as high as it goes, a beat at the top, then brought down on whoever is under her
+  da: ['u=0 lF=-1.1 kF=.15 r=-.18 aF=2.0 aB=2.6 ly=.4 E=glare br=.4 M=flat mo=.3 e=i',
+       'u=.15 lF=-1.42 kF=0 r=-.27 ky=1.05 kx=.96',
+       'u=.24 lF=-1.5 r=-.31 bend=-.06 e=i',
+       'u=.3 lF=1.35 kF=0 r=.26 ky=.92 kx=1.06 bend=.12 aF=-1.2 eF=0 aB=-2.0 eB=0 sm=1 S=f E=shut M=shout mo=.7 e=o',
+       'u=.42 lF=1.5 r=.3 sm=.6',
+       'u=.6 r=.2 sm=0 bend=.04 aF=.3 aB=2.8 E=open M=o mo=.4',
+       'u=.8 lF=1.3 kF=.4 r=.05 ky=1 kx=1 bend=0 aF=1.0 aB=2.1 E=happy M=smile mo=.6 br=0',
+       'u=1 lF=1.45 kF=.08 r=0 ly=0 aF=1.25 aB=1.9 E=open mo=.45'],
+  // SPRINT -- coiled low, then off: her leaf knifes forward nearly flat, tip first, arms and legs swept back behind it (the BFDIA Sprint, the
+  // Sharp Shadow blade), and she skids to a stop at the end
+  special: ['u=0 ky=.88 kx=1.08 by=.05 r=.32 lF=.9 kF=1.4 lB=2.3 kB=.2 aF=2.6 eF=-1.0 aB=.5 eB=-.6 lx=.6 E=glare br=.45 M=flat mo=.3 e=i',
+            'u=.08 ky=.84 kx=1.1 r=.48 lF=.6 kF=1.6 lB=2.6 kB=.3 aF=2.8 aB=.3',
+            'u=.14 ky=1.1 kx=.9 by=-.08 bx=.2 r=1.28 bend=-.14 lF=2.5 kF=.4 lB=2.9 kB=.2 aF=1.6 eF=0 aB=1.95 eB=0 sm=1 S=t M=grin mo=.4 e=o',
+            'u=.3 r=1.38 bend=-.2 aF=1.5 aB=2.05',
+            'u=.5 r=1.35 bend=-.17 aF=1.7 aB=1.9',
+            'u=.72 r=1.32 bend=-.19 aF=1.55 aB=2.0 sm=.8',
+            'u=.86 ky=.92 kx=1.08 by=0 bx=.05 r=.3 bend=.1 lF=1.1 kF=.8 lB=2.0 kB=-.4 aF=.3 eF=.2 aB=2.6 eB=-.4 sm=0 E=happy M=smile mo=.6 br=0 e=o',
+            'u=1 ky=1 kx=1 bx=0 r=0 bend=0 lF=1.45 kF=.08 lB=1.69 kB=-.08 aF=1.25 eF=.3 aB=1.9 eB=-.3 lx=.15 E=open mo=.45'],
+  // CTF / side: the same Sprint, angled up and forward (the blade points up the way she goes)
+  side: ['u=0 ky=.86 kx=1.1 by=.06 r=.25 lF=.8 kF=1.5 lB=2.3 kB=.4 aF=2.6 eF=-1.0 aB=.5 eB=-.6 lx=.6 ly=-.4 E=glare br=.45 M=flat mo=.3 e=i',
+         'u=.12 ky=.8 kx=1.14 by=.08 r=.36 lF=.6 kF=1.7',
+         'u=.2 ky=1.12 kx=.88 by=-.1 rr=-.55 r=1.2 bend=-.14 lF=2.5 kF=.4 lB=2.9 kB=.2 aF=1.6 eF=0 aB=1.95 eB=0 sm=1 S=t M=grin mo=.4 e=o',
+         'u=.45 r=1.3 bend=-.2 aF=1.5 aB=2.05',
+         'u=.7 r=1.26 bend=-.16 aF=1.7 aB=1.9 sm=.8',
+         'u=.85 rr=-.1 r=.2 bend=.05 lF=1.1 kF=.9 lB=1.6 kB=.8 aF=.5 eF=.3 aB=2.5 sm=0 E=happy M=smile mo=.6 br=0 ly=0 e=o',
+         'u=1 rr=0 ky=1 kx=1 by=0 r=0 bend=0 lF=1.45 kF=.08 lB=1.69 kB=-.08 aF=1.25 eF=.3 aB=1.9 eB=-.3 lx=.15 E=open mo=.45'],
+  // SPRINT UP -- crouched deep, then shot up stretched thin, arms over her head (too fast to touch: the speed lines are her), tucked at the top
+  up: ['u=0 ky=.86 kx=1.1 by=.06 lF=.8 kF=1.6 lB=2.2 kB=1.0 aF=2.4 eF=-.4 aB=2.8 eB=-.3 ly=-.6 E=glare br=.4 M=flat mo=.3 e=i',
+       'u=.15 ky=.8 kx=1.14 by=.1',
+       'u=.22 ky=1.3 kx=.8 by=-.2 r=-.12 rr=-.18 bend=-.1 aF=-.9 eF=-.35 aB=-2.25 eB=.35 lF=1.7 kF=0 lB=1.6 kB=0 sm=1 S=t E=open M=grin mo=.45 e=o',
+       'u=.42 ky=1.24 kx=.82 aF=-.8 aB=-2.35 bend=-.06',
+       'u=.62 ky=1.08 kx=.92 r=0 rr=0 bend=0 sm=.3 lF=1.1 kF=.9 lB=1.4 kB=.9 aF=-.9 eF=.4 aB=-2.3 eB=-.4',
+       'u=.8 ky=1 kx=1 by=0 aF=.6 eF=.5 aB=2.6 eB=-.4 sm=0 E=happy M=smile mo=.6 br=0',
+       'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 lF=1.45 kF=.08 lB=1.69 kB=-.08 ly=0 E=open mo=.45'],
+  // KINDNESS PARRY -- hands to her chest, then flung up and open with her happiest face: nobody can hit someone that nice
+  down: ['u=0 aF=.1 eF=1.7 aB=2.95 eB=-1.7 ky=.95 kx=1.04 E=shut M=smile mo=.5 e=i',
+         'u=.18 ky=.9 kx=1.08 by=.03 aF=.0 eF=1.9 aB=3.05 eB=-1.9',
+         'u=.28 aF=-1.0 eF=-.3 aB=-2.15 eB=.3 ky=1.08 kx=.94 by=-.04 rr=.03 E=happy M=grin mo=.35 e=o',
+         'u=.4 aF=-.82 eF=-.55 aB=-2.3 eB=.55 ky=1.04 kx=.97 by=-.02 rr=-.02',
+         'u=.52 aF=-1.05 eF=-.25 aB=-2.1 eB=.25 ky=1.01 kx=.99 by=0 rr=.03',
+         'u=.64 aF=-.85 eF=-.5 aB=-2.28 eB=.5 ky=1.04 kx=.97 rr=-.02',
+         'u=.76 aF=-1.02 eF=-.3 aB=-2.12 eB=.3 ky=1.02 kx=.98 rr=.01',
+         'u=.9 aF=1.0 eF=.4 aB=2.2 eB=-.4 ky=1 kx=1 rr=0 M=smile mo=.6',
+         'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 E=open mo=.45'],
+  // RUN-AROUND -- crouched to go, off round the loop (strides drawn through), turned round at the far side and back, a skid, turned to the front
+  nsmash: ['u=0 r=.22 ky=.94 kx=1.05 lF=1.0 kF=1.2 lB=2.1 kB=.3 aF=2.3 eF=-1.3 aB=.7 eB=-1.3 E=glare br=.35 M=flat mo=.3 e=i',
+           'u=.1 r=.3 ky=.9 kx=1.08 lF=.8 kF=1.4',
+           'u=.15 r=.36 ky=1.02 kx=.98 lF=.6 kF=.6 lB=2.6 kB=1.4 aF=2.6 eF=-1.3 aB=.3 eB=-1.3 sm=1 S=t E=open M=grin mo=.4 e=l',
+           'u=.19 lF=2.5 kF=1.4 lB=.7 kB=.6 aF=.4 aB=2.5 ky=.97 e=l',
+           'u=.23 lF=.6 kF=.6 lB=2.6 kB=1.4 aF=2.6 aB=.3 ky=1.02 e=l',
+           'u=.27 lF=2.5 kF=1.4 lB=.7 kB=.6 aF=.4 aB=2.5 ky=.97 yaw=.12 e=l',
+           'u=.31 lF=.6 kF=.6 lB=2.6 kB=1.4 aF=2.6 aB=.3 ky=1.02 yaw=.5 e=l',
+           'u=.35 lF=2.5 kF=1.4 lB=.7 kB=.6 aF=.4 aB=2.5 ky=.97 e=l',
+           'u=.39 lF=.6 kF=.6 lB=2.6 kB=1.4 aF=2.6 aB=.3 ky=1.02 e=l',
+           'u=.43 lF=2.5 kF=1.4 lB=.7 kB=.6 aF=.4 aB=2.5 ky=.97 e=l',
+           'u=.47 r=-.12 ky=.92 kx=1.07 lF=1.2 kF=.6 lB=1.9 kB=-.4 aF=.5 eF=.2 aB=2.6 eB=-.4 sm=0 E=happy M=smile mo=.6 br=0 e=o',
+           'u=.55 yaw=.78 r=-.04 ky=.97 kx=1.02 lF=1.3 kF=.4 lB=1.8 kB=-.2 aF=.9 aB=2.3',
+           'u=.63 yaw=1 r=0 ky=1.03 kx=.98 by=-.04 lF=1.45 kF=.08 lB=1.69 kB=-.08 aF=1.6 eF=-.5 aB=1.7 eB=.4',
+           'u=.7 by=0 ky=.98 kx=1.02 rr=.04 aF=2.2 eF=-.9 aB=1.45 eB=.7 M=smile mo=.7',
+           'u=.78 rr=-.04 ky=1.01 kx=.99 bend=.05 lF=1.38 lB=1.62',
+           'u=.86 rr=.035 ky=.99 kx=1.01 bend=-.04 lF=1.5 lB=1.75',
+           'u=.94 rr=0 bend=0 ky=1 kx=1 aF=1.15 eF=.3 aB=2.0 eB=-.3 lF=1.45 lB=1.69',
+           'u=1 aF=1.25 aB=1.9 eB=-.3 E=open mo=.45'],
+  // YOYLELAND KNIFE -- the knife out, drawn back behind her head, and thrown hard up and forward on a lunge; she watches it go
+  usmash: ['u=0 C=k ps=1 pa=0 aF=-1.25 eF=-.55 aB=1.2 eB=-.3 r=-.14 kx=1.04 ky=.96 lF=1.25 kF=.35 lB=1.95 kB=-.3 ly=-.5 E=glare br=.45 M=flat mo=.3 e=i',
+           'u=.08 aF=-1.45 eF=-.75 r=-.2 bend=-.08',
+           'u=.13 C=n aF=-1.05 eF=0 aB=2.3 r=.16 bx=.1 by=-.04 kx=.94 ky=1.06 bend=.12 lF=1.05 kF=.5 lB=2.0 kB=0 sm=1 S=h E=open M=shout mo=.6 ly=-.9 e=o',
+           'u=.24 aF=-.95 r=.2 sm=.5 bend=.14',
+           'u=.4 aF=-.6 eF=.2 r=.1 sm=0 bend=.04 M=o mo=.4',
+           'u=.6 aF=.4 eF=.4 r=.03 bx=.04 kx=1 ky=1 bend=0 E=happy M=smile mo=.6 br=0 ly=-.4',
+           'u=.8 aF=1.0 aB=2.0 r=0 bx=0 lF=1.42 kF=.1 lB=1.72 kB=-.1 ly=0',
+           'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 lF=1.45 kF=.08 lB=1.69 kB=-.08 E=open mo=.45'],
+  // FALLING LEAF -- up on her toes, then she drifts down the way a leaf falls: rocked back low behind her, swung through the bottom, rocked up in
+  // front, and she hops back to where she stood
+  dsmash: ['u=0 by=-.2 ky=1.06 kx=.95 aF=-1.0 eF=.2 aB=-2.2 eB=-.2 E=open M=o mo=.25 e=i',
+           'u=.07 by=-.3 bx=-.4 tw=-.45 aF=-.6 aB=-2.6 lF=1.3 kF=.5 lB=1.9 kB=.5',
+           'u=.13 bx=-1.0 by=.15 tw=-.9 aF=-.3 aB=-2.8 sm=1 S=t E=shut M=smile mo=.55 e=s',
+           'u=.2 bx=0 by=.42 tw=0 aF=.1 eF=-.2 aB=-3.1 eB=.2 lF=1.6 kF=.3 lB=1.6 kB=.3 e=s',
+           'u=.27 bx=1.0 by=.12 tw=.9 aF=-.4 aB=2.8 sm=1 E=happy M=grin mo=.4',
+           'u=.36 bx=.9 by=-.05 tw=.5 sm=.4 aF=-.8 aB=2.5',
+           'u=.48 bx=.4 by=-.25 tw=.1 sm=0 ky=1.06 kx=.95 lF=1.2 kF=.9 lB=1.9 kB=.7 M=smile mo=.6',
+           'u=.58 bx=0 by=0 tw=0 ky=.9 kx=1.08 lF=1.45 kF=.3 lB=1.75 kB=-.3 aF=1.0 aB=2.2',
+           'u=.75 ky=1 kx=1 lF=1.45 kF=.08 lB=1.69 kB=-.08 E=open',
+           'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 mo=.45'],
+  // LEAF WHIRL SLIPSTREAM -- arms out, spun up on the spot three times round (that is what whips the leaves into the whirl), and she stops, dizzy-glad
+  finisher: ['u=0 ky=.92 kx=1.06 aF=.8 eF=.9 aB=2.4 eB=-.9 lF=1.3 kF=.4 lB=1.85 kB=-.4 E=glare br=.4 M=flat mo=.3 e=i',
+             'u=.12 ky=1.04 kx=.97 aF=0 eF=0 aB=3.14 eB=0 yaw=.1 sm=1 S=h E=shut M=grin mo=.4 e=l',
+             'u=.35 yaw=1.05 by=-.04 e=l',
+             'u=.6 yaw=2.05 by=-.06 e=l',
+             'u=.82 yaw=3 by=0 aF=.6 eF=.4 aB=2.5 eB=-.4 sm=0 E=happy M=smile mo=.6 br=0 e=o',
+             'u=1 ky=1 kx=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 lF=1.45 kF=.08 lB=1.69 kB=-.08 E=open mo=.45'],
+  // GRAB -- arms back, then both thrown out together to catch hold
+  grab: ['u=0 aF=2.5 eF=-.4 aB=2.8 eB=-.4 r=-.08 kx=1.04 ky=.96 E=glare br=.3 M=flat mo=.3 e=i',
+         'u=.2 aF=2.75 aB=3.0 r=-.12',
+         'u=.3 aF=-.08 eF=0 aB=.08 eB=0 r=.22 bx=.12 bend=.12 kx=.95 ky=1.05 lF=1.15 kF=.4 lB=2.0 kB=-.2 sm=1 S=h E=open M=o mo=.4 e=o',
+         'u=.5 aF=-.04 aB=.12 r=.2 bx=.1 sm=.3',
+         'u=.7 aF=.6 eF=.2 aB=.9 eB=-.2 r=.08 bx=.04 bend=0 sm=0 M=smile mo=.5 br=0',
+         'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 r=0 bx=0 kx=1 ky=1 lF=1.45 kF=.08 lB=1.69 kB=-.08 E=open mo=.45'],
+  // CHART FLICK -- her Niceness Chart out of her hand's reach, raised and flicked down at them
+  pummel: ['u=0 C=c ps=1 pa=0 aF=-.95 eF=-.6 aB=.3 eB=-.4 r=-.06 E=glare br=.3 M=flat mo=.3 e=i',
+           'u=.25 aF=-1.2 eF=-.75 r=-.1',
+           'u=.38 aF=.35 eF=.3 r=.12 bx=.05 sm=1 S=h E=open M=grin mo=.4 e=o',
+           'u=.55 aF=.45 r=.1 sm=.4',
+           'u=.8 aF=-.4 eF=-.4 r=0 bx=0 sm=0 E=happy M=smile mo=.6 br=0',
+           'u=1 aF=-.2 eF=-.3 E=open'],
+  // NICE TRY -- holding them, a little pull back, and a shove ahead with both hands and a smile; a small wave goodbye
+  fthrow: ['u=0 aF=.1 eF=-.4 aB=.25 eB=-.4 E=glare br=.2 M=flat mo=.3 e=i',
+           'u=.15 aF=.9 eF=-1.4 aB=1.0 eB=-1.4 r=-.15 bx=-.05',
+           'u=.3 aF=-.1 eF=0 aB=.0 eB=0 r=.25 bx=.14 kx=.95 ky=1.05 bend=.12 lF=1.1 kF=.4 lB=2.05 kB=-.2 sm=1 S=h E=happy M=grin mo=.45 br=0 e=o',
+           'u=.4 aF=-.05 aB=.05 r=.23 bx=.13 sm=.4',
+           'u=.5 aF=.4 eF=.2 aB=.6 eB=-.2 r=.15 bx=.09 sm=0 bend=.06',
+           'u=.6 aF=-1.25 eF=-.5 aB=1.8 r=.05 bx=.04 kx=1 ky=1 bend=0 M=smile mo=.7',
+           'u=.72 aF=-1.25 eF=-.15',
+           'u=.84 aF=-1.25 eF=-.5',
+           'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 r=0 bx=0 lF=1.45 kF=.08 lB=1.69 kB=-.08 E=open mo=.45'],
+  // BACKHAND KINDNESS -- holding them, she turns right round with them, and flicks them off the back of her hand
+  bthrow: ['u=0 aF=.1 eF=-.4 aB=.25 eB=-.4 E=glare br=.2 M=flat mo=.3 e=i',
+           'u=.12 yaw=.15 r=-.06',
+           'u=.24 yaw=.42 aF=.9 eF=-1.6 r=-.12',
+           'u=.32 yaw=.5 aF=-.2 eF=.1 aB=2.6 r=.22 bx=.1 bend=.1 sm=1 S=h E=open M=grin mo=.45 e=o',
+           'u=.46 yaw=.5 aF=-.3 r=.2 sm=.4',
+           'u=.62 yaw=.62 aF=.8 eF=.3 aB=2.0 r=.05 bx=0 bend=0 sm=0 E=happy M=smile mo=.6 br=0',
+           'u=.8 yaw=.92 aF=1.1',
+           'u=1 yaw=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 r=0 E=open mo=.45'],
+  // LIFT UP -- holding them low, a crouch, then heaved straight up over her head and let go, hands open
+  uthrow: ['u=0 aF=.7 eF=-.5 aB=.9 eB=-.5 E=glare br=.2 M=flat mo=.3 e=i',
+           'u=.15 ky=.88 kx=1.08 by=.04 aF=.9 eF=-.8 aB=1.1 eB=-.8 lF=1.2 kF=.7 lB=1.95 kB=-.6',
+           'u=.3 ky=1.12 kx=.92 by=-.08 aF=-1.2 eF=-.35 aB=-1.95 eB=.35 lF=1.5 kF=0 lB=1.65 kB=0 bend=-.06 sm=1 S=h E=shut M=grin mo=.45 e=o',
+           'u=.38 ky=1.15 by=-.1 aF=-1.25 eF=-.45 aB=-1.9 eB=.45 sm=.4',
+           'u=.46 ky=1.1 by=-.07 aF=-1.18 eF=-.3 aB=-1.97 eB=.3 sm=0',
+           'u=.54 ky=1.04 kx=.97 by=-.02 aF=-.6 eF=-.2 aB=-2.55 eB=.2 bend=0 E=happy M=grin mo=.35 br=0',
+           'u=.64 ky=1.01 kx=.99 by=0 aF=-.35 eF=-.35 aB=-2.8 eB=.35 rr=.03',
+           'u=.74 aF=.2 eF=.1 aB=-3.25 eB=0 rr=-.02 M=smile mo=.65',
+           'u=.86 aF=.85 eF=.4 aB=2.3 eB=-.4 ky=1 kx=1 rr=0',
+           'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 E=open mo=.45'],
+  // NICENESS CHART -- the chart out from behind her back, raised up over her head, and slapped down on them; she shows them, then puts it away
+  dthrow: ['u=0 aF=2.6 eF=.4 aB=2.4 eB=-.4 E=glare br=.3 M=flat mo=.3 e=i',
+           'u=.1 C=c ps=.4 aF=2.7 eF=.2 r=.05',
+           'u=.2 ps=1 aF=-1.15 eF=-.5 r=-.12 ky=1.05 kx=.96 by=-.03',
+           'u=.28 aF=-1.3 eF=-.65 r=-.16',
+           'u=.34 aF=.9 eF=.3 r=.24 bx=.08 ky=.92 kx=1.07 by=.03 bend=.1 sm=1 S=h E=shut M=shout mo=.6 e=o',
+           'u=.46 aF=1.0 r=.26 sm=.4',
+           'u=.62 aF=.1 eF=-.4 r=.05 bx=.03 ky=1 kx=1 by=0 bend=0 sm=0 E=happy M=smile mo=.7 br=0',
+           'u=.8 ps=1 aF=2.4 eF=.4 r=0 bx=0',
+           'u=.9 C=n ps=0',
+           'u=1 aF=1.25 eF=.3 aB=1.9 eB=-.3 E=open mo=.45'],
+  // LEAF STOMP (a stomp labelled only by its kind) -- two quick stomps with both legs, the second one hard
+  stomp: ['u=0 lF=.9 kF=1.3 aF=1.0 aB=2.3 ky=1.04 kx=.97 E=glare br=.3 M=flat mo=.3 e=i',
+          'u=.18 lF=1.5 kF=0 ky=.92 kx=1.06 sm=1 S=f e=o',
+          'u=.32 lF=1.45 kF=.08 lB=.9 kB=1.4 lF=1.45 ky=1.05 kx=.96 sm=0 aF=2.2 aB=1.0',
+          'u=.46 lB=1.6 kB=0 ky=.86 kx=1.1 by=.03 sm=1 S=b E=shut M=grit mo=.5 e=o',
+          'u=.64 ky=.94 kx=1.04 by=0 sm=0 E=happy M=smile mo=.6 br=0',
+          'u=1 ky=1 kx=1 lF=1.45 kF=.08 lB=1.69 kB=-.08 aF=1.25 aB=1.9 E=open mo=.45'],
+};
+// a move labelled only by its kind takes the move of hers that kind is
+const LEAFP_KIND = { punch:'jab', kick:'ft', uppercut:'ut', spin:'finisher', throw:'fthrow', kickback:'ba', kickup:'ua', stompdn:'da', slam:'dthrow', cast:'down', grab:'grab', dash:'special', throwb:'bthrow', stomp:'stomp' };
+// the held smash (one pose for all three: fists in, squashed down, gritting her teeth, trembling once it is full) and the flinch (u: through it)
+const LEAFP_SRC2 = {
+  charge: ['u=0 E=glare M=flat mo=.3', 'u=1 aF=2.3 eF=-1.9 aB=1.2 eB=-1.6 by=.05 kx=1.1 ky=.88 lF=1.15 kF=.7 lB=2.0 kB=-.3 bend=.1 E=glare M=grit mo=.5 br=.55'],
+  hurt: ['u=0 kx=1.2 ky=.82 r=-.3 rr=-.05 bend=-.25 aF=-.6 eF=-.4 aB=-2.55 eB=.4 lF=1.0 kF=.9 lB=2.2 kB=-.4 E=shut M=wavy mo=.8 br=.5 e=o',
+         'u=.35 kx=.9 ky=1.1 r=.1 rr=.02 bend=.12 aF=-.9 eF=.2 aB=-2.3 eB=-.2 E=wide M=o mo=.7 br=-.3 bh=.5',
+         'u=.7 kx=1.02 ky=.98 r=-.02 rr=0 bend=0 aF=.9 eF=.4 aB=2.1 eB=-.4 lF=1.42 kF=.12 lB=1.72 kB=-.12 E=sad M=frown mo=.4 br=-.4 bh=.2',
+         'u=1 kx=1 ky=1 r=0 aF=1.25 eF=.3 aB=1.9 eB=-.3 E=open M=smile mo=.45 br=0 bh=0'],
+};
+const LEAFP_MOVES = {};
+function leafpWu(T){ for(let i = 0; i < T.n; i++) if(T.v[i*LEAFP_N + LEAFP_IX.sm] >= 1) return T.v[i*LEAFP_N]*0.96; return 0.24; }   // where the strike is: a startup plays up to it
+for(const k in LEAFP_SRC){ LEAFP_MOVES[k] = leafpBuild(LEAFP_SRC[k]); LEAFP_MOVES[k].wu = leafpWu(LEAFP_MOVES[k]); }
+for(const k in LEAFP_SRC2) LEAFP_MOVES['@' + k] = leafpBuild(LEAFP_SRC2[k]);
+
+// ---- THE STATES (worked out each frame from her clock and her speed: the cycles are drawn through, never a held picture moved) -----------------
+function leafpIdle(P, t){
+  const v = P.v, I = LEAFP_IX, b = Math.sin(t*0.16), s = Math.sin(t*0.08), d = Math.sin(t*0.16 - 1.1);
+  // waiting happily: a bounce in her knees, swaying from foot to foot, the tip bobbing a beat behind the bounce, arms swinging loose with it
+  // (each hand a beat behind its shoulder), looking about
+  v[I.ky] = 1 + 0.04*b; v[I.kx] = 1 - 0.03*b; v[I.kF] = 0.1 + 0.3*(1 - b)*0.5 + 0.1*s; v[I.kB] = -0.1 - 0.3*(1 - b)*0.5 + 0.1*s; v[I.lF] = 1.45 - 0.1*(1 - b) - 0.08*s; v[I.lB] = 1.69 + 0.1*(1 - b) - 0.08*s;
+  v[I.rr] = 0.04*s; v[I.r] = -0.05*s; v[I.bend] = 0.09*d;
+  v[I.aF] = 1.25 - 0.22*s + 0.08*b; v[I.eF] = 0.3 + 0.35*d; v[I.aB] = 1.9 - 0.22*s - 0.08*b; v[I.eB] = -0.3 - 0.35*d;
+  v[I.mo] = 0.45 + 0.1*b; v[I.lx] = 0.15 + 0.5*Math.sin(t*0.013); v[I.ly] = 0.1*Math.sin(t*0.021);
+  const k = t % 150; if(k < 7) v[I.eo] = 1 - Math.sin(k/7*Math.PI)*0.95;   // the blink, drawn through
+}
+function leafpStride(P, t, run){
+  const v = P.v, I = LEAFP_IX, ph = t, s = Math.sin(ph), c = Math.cos(ph), A = run ? 1.0 : 0.55;
+  v[I.lF] = 1.5 - A*s; v[I.lB] = 1.5 + A*s;
+  v[I.kF] = 0.1 + (run ? 1.3 : 0.6)*Math.max(0, -c); v[I.kB] = 0.1 + (run ? 1.3 : 0.6)*Math.max(0, c);
+  const sw = run ? 1.0 : 0.5;
+  v[I.aF] = (run ? 1.2 : 1.35) + sw*s; v[I.aB] = (run ? 1.95 : 1.8) - sw*s; v[I.eF] = run ? -1.35 : -0.15 - 0.2*Math.max(0, s); v[I.eB] = run ? -1.35 : -0.15 - 0.2*Math.max(0, -s);
+  const pass = 1 - Math.abs(s);
+  v[I.ky] = 1 + (run ? 0.06 : 0.03)*(1 - pass) - (run ? 0.05 : 0.025)*pass; v[I.kx] = 1 - (run ? 0.045 : 0.02)*(1 - pass) + (run ? 0.04 : 0.02)*pass;
+  v[I.by] = -(run ? 0.1 : 0.05)*(1 - pass);   // up off the floor at each push
+  v[I.rr] = run ? 0.1 : 0.02; v[I.r] = (run ? 0.3 : 0.04) + (run ? 0.05 : 0.025)*c; v[I.bend] = run ? -0.12 - 0.04*pass : 0.03*c;
+  v[I.lx] = run ? 0.6 : 0.35; v[I.br] = run ? 0.25 : 0; v[I.mo] = run ? 0.35 : 0.55 + 0.1*pass;
+  P.M = run ? 6 : 0; P.E = 0;
+}
+function leafpAir(P, t, vy){
+  const v = P.v, I = LEAFP_IX, sm3 = (a, b, x)=>{ let k = (x - a)/(b - a); k = k < 0 ? 0 : (k > 1 ? 1 : k); return k*k*(3 - 2*k); };
+  const rise = sm3(-1, -9, vy), fall = sm3(1, 10, vy), top = 1 - Math.max(rise, fall), w = Math.sin(t*0.3);
+  // rising: stretched thin, knees tucked, arms swung up; the top: loose, a little "o"; falling: arms up and out, legs reaching down, the tip bent up
+  v[I.ky] = 1 + 0.1*rise + 0.04*fall - 0.03*top; v[I.kx] = 1 - 0.07*rise - 0.03*fall + 0.03*top;
+  v[I.lF] = 1.1 + 0.35*fall + 0.25*top; v[I.kF] = 1.2*rise + 0.6*top + 0.1*fall + 0.12*w*top; v[I.lB] = 1.5 + 0.2*fall; v[I.kB] = 1.0*rise + 0.7*top - 0.1*fall;
+  v[I.aF] = 1.25 - 2.5*rise - 1.3*top - 2.2*fall; v[I.eF] = 0.3 - 0.6*rise - 0.2*top + 0.2*w*fall; v[I.aB] = 1.9 + 1.6*rise + 1.0*top + 1.4*fall; v[I.eB] = -0.3 + 0.5*rise;
+  v[I.bend] = -0.1*rise + 0.04*w*top + 0.12*fall; v[I.ly] = -0.5*rise + 0.4*fall; v[I.bh] = 0.4*rise + 0.25*fall;
+  v[I.mo] = 0.5 + 0.2*rise; P.M = top > 0.55 ? 2 : 0; P.E = rise > 0.5 ? 1 : (fall > 0.5 ? 3 : 0); if(top > 0.55) v[I.mo] = 0.2 + 0.3*top;   // (a shut smile; a little 'o' at the top)
+  if(vy > 8){ P.M = 7; v[I.mo] = 0.7 + 0.15*w; v[I.aF] = -1.6 + 0.4*Math.sin(t*0.7); v[I.aB] = -1.5 + 0.4*Math.sin(t*0.7 + 2); P.fx |= LEAFP_FX_SWEAT; }
+}
+// the land: knees bent under the squash, the tip bent down, over the six frames it lasts
+function leafpLand(P, ls){
+  const v = P.v, I = LEAFP_IX, k = ls/6;
+  v[I.kx] += 0.22*k; v[I.ky] -= 0.2*k; v[I.kF] += 0.8*k; v[I.lF] -= 0.4*k; v[I.kB] -= 0.65*k; v[I.lB] += 0.35*k; v[I.bend] += 0.18*k*Math.sin(k*3);
+  v[I.aF] -= 0.5*k; v[I.aB] += 0.5*k; v[I.mo] += 0.15*k;
+}
+// THE DASH TECH (Capture the Flag): a HYPER, long and low -- stretched out flat ahead like a thrown leaf; a SUPER -- the sprint carried into a full
+// jump, knees tucked, leaning into it; a REVERSE HYPER -- thrown back the other way, leaning back, arms flung forward to stop herself
+function leafpHyper(P, t, kind, vy){
+  const v = P.v, I = LEAFP_IX, w = Math.sin(t*0.5), fall = vy > 2 ? Math.min(1, (vy - 2)/8) : 0;
+  P.fx |= LEAFP_FX_LINES;
+  if(kind === 'rev'){
+    v[I.r] = -0.55 + 0.05*w; v[I.rr] = -0.1; v[I.bend] = 0.15; v[I.aF] = -0.4 + 0.3*w; v[I.eF] = 0.2; v[I.aB] = -0.1 - 0.3*w; v[I.eB] = -0.2;
+    v[I.lF] = 0.6; v[I.kF] = 0.5 + 0.2*w; v[I.lB] = 0.9; v[I.kB] = 0.7 - 0.2*w; P.E = 3; P.M = 2; v[I.mo] = 0.6; v[I.bh] = 0.5; P.tilt = Math.PI;
+  } else if(kind === 'super'){
+    v[I.r] = 0.5 + 0.05*w - 0.3*fall; v[I.ky] = 1.06; v[I.kx] = 0.95; v[I.bend] = -0.12; v[I.aF] = 2.6 + 0.15*w; v[I.eF] = -0.3; v[I.aB] = 2.9 - 0.15*w; v[I.eB] = 0.2;
+    v[I.lF] = 0.9; v[I.kF] = 1.5; v[I.lB] = 1.6; v[I.kB] = 1.2; P.E = 1; P.M = 1; v[I.mo] = 0.4; v[I.lx] = 0.6; P.tilt = -0.5 + fall;
+  } else {
+    v[I.r] = 1.25 + 0.04*w; v[I.ky] = 1.1; v[I.kx] = 0.9; v[I.bend] = -0.2; v[I.aF] = -0.8 + 0.12*w; v[I.eF] = 0.2; v[I.aB] = 2.1 - 0.12*w; v[I.eB] = -0.2;   // (the front arm reaching ahead under her, the back one swept back)
+    v[I.lF] = 2.75 + 0.1*w; v[I.kF] = 0.3; v[I.lB] = 2.95 - 0.1*w; v[I.kB] = 0.2; P.E = 0; P.M = 1; v[I.mo] = 0.35; v[I.br] = 0.3; v[I.lx] = 0.7; P.tilt = 0.1;
+  }
+}
+// HER FINAL SMASH (INTO THE STARRY VOID): Leafy calls up Evil Leafy without meaning to when she is upset (the BFDI wiki) -- so she is upset: her
+// hands go to her face, she shakes, and she peeks through her fingers at what she has let out
+function leafpFs(P, f, t){
+  const v = P.v, I = LEAFP_IX, ft = f.fsT | 0, w = f.fsWind || 30, s = Math.sin(t*1.7);
+  if(ft < w){ const k = ft/w;
+    P.A = k < 0.35 ? 0 : 2; v[I.aF] = 0.3; v[I.eF] = -1.4; v[I.aB] = 2.7; v[I.eB] = 1.4;
+    v[I.kx] = 1 + 0.06*k + 0.02*s*k; v[I.ky] = 1 - 0.06*k; v[I.by] = 0.03*k; v[I.bx] = 0.03*s*k; v[I.bend] = 0.1*k;
+    P.E = k < 0.35 ? 8 : 2; P.M = k < 0.35 ? 8 : 5; v[I.mo] = 0.3 + 0.5*k; v[I.br] = -0.5; v[I.bh] = 0.3; P.fx |= LEAFP_FX_SWEAT;
+  } else {
+    const q = Math.sin((ft - w)*0.12);
+    const s2 = Math.sin(t*1.3);   // (shaking, her knees knocking)
+    P.A = 2; v[I.kx] = 0.97 + 0.03*s; v[I.ky] = 1.03 - 0.02*s2; v[I.bx] = 0.035*s; v[I.r] = -0.08 + 0.04*q + 0.02*s2; v[I.bend] = -0.06 + 0.05*s2;
+    v[I.lF] = 1.3 + 0.12*s2; v[I.kF] = 0.7 + 0.1*q + 0.2*s; v[I.lB] = 1.9 - 0.12*s2; v[I.kB] = 0.6 - 0.1*q - 0.2*s;
+    P.E = ((ft >> 3) & 3) === 0 ? 3 : 2; P.M = 5; v[I.mo] = 0.5 + 0.2*q; v[I.br] = -0.5; v[I.bh] = 0.4; v[I.lx] = 0.6; P.fx |= LEAFP_FX_SWEAT;
+  }
+  P.gnd = 0;
+}
+const _LPV = new Float64Array(LEAFP_N);
+// the pose of the frame: fills P (and Q, the pose a moment before, when a move is smeared). Returns 1 when Q was filled.
+function leafpPose(f, P, Q){
+  leafpRest(P);
+  const ht = typeof hazardT !== 'undefined' ? hazardT : 0, t = ht + (f.idx | 0)*37, vx = f.vx || 0, vy = f.vy || 0, avx = vx < 0 ? -vx : vx, gnd = f.onground !== false;
+  const v = P.v, I = LEAFP_IX, mir = visualFace(f) < 0 ? -1 : 1;
+  P.gnd = gnd ? 1 : 0; P.ph = t*0.25;
+  if(f.frozen > 0){ leafpIdle(P, (f.idx | 0)*37 + 30); P.E = 3; P.M = 2; v[I.mo] = 0.5; return 0; }   // frozen: one pose, held (as the show holds)
+  // FLUNG: a tumble, end over end, turning as she goes, dizzy, screaming, arms and legs flailing, little leaves knocked off her, the speed lines
+  if(f.hitstun > 0 && vx*vx + vy*vy > 100){
+    P.gnd = 0; P.spin = (vx < 0 ? -1 : 1)*mir*(ht*0.34 + (f.idx | 0)*1.3); v[I.yaw] = (ht*0.021) % 1;
+    v[I.aF] = -1.5 + 1.2*Math.sin(t*0.6); v[I.eF] = 0.6*Math.sin(t*0.9); v[I.aB] = 3 + 1.2*Math.sin(t*0.6 + 2); v[I.eB] = 0.6*Math.sin(t*0.9 + 1);
+    v[I.lF] = 1.2 + 0.6*Math.sin(t*0.5); v[I.kF] = 0.6 + 0.4*Math.sin(t*0.5 + 1); v[I.lB] = 1.9 + 0.6*Math.sin(t*0.5 + 2.5); v[I.kB] = 0.5 + 0.4*Math.sin(t*0.5 + 3);
+    v[I.bend] = 0.25*Math.sin(t*0.8); v[I.kx] = 1 + 0.06*Math.sin(t*0.7); v[I.ky] = 1 - 0.06*Math.sin(t*0.7);
+    P.E = 5; P.M = 7; v[I.mo] = 0.7 + 0.15*Math.sin(t*0.8);
+    P.fx |= LEAFP_FX_LINES; P.tilt = Math.atan2(vy, vx*mir);
+    return 0;
+  }
+  const hk = hurtK(f);
+  if(hk > 0){   // THE FLINCH: impact, rebound, recovery, drawn through on the reaction's clock; thrown the way the blow sends her; a hard one knocks leaves off
+    leafpSample(LEAFP_MOVES['@hurt'], 1 - hk, P);
+    const away = avx > 1 ? ((vx < 0 ? -1 : 1)*mir) : -1;
+    if(away > 0){ v[I.r] = -v[I.r]; v[I.rr] = -v[I.rr]; v[I.bend] = -v[I.bend]; }
+    if(hk > 0.35) P.fx |= LEAFP_FX_SWEAT;
+    if(hk > 0.3 && f.pct > 40){ P.fx |= LEAFP_FX_LEAVES; P.fxk = 1 - hk; }
+    if(!gnd){ v[I.lF] += 0.2; v[I.kF] += 0.3; }
+    return 0;
+  }
+  if(f.fsId && !(f._atkAnim > 0 && f._atkMove)){ leafpFs(P, f, t); return 0; }
+  const su = stupK(f), mv = f._atkMove, sl = mv ? mv.slice(mv.lastIndexOf('.') + 1) : (f._atkKind ? LEAFP_KIND[f._atkKind] : null);
+  const T = (f._atkAnim > 0 || su >= 0) ? (LEAFP_MOVES[sl] || LEAFP_MOVES[LEAFP_KIND[f._atkKind]] || null) : null;
+  if(T && !(f._grabHold && sl === 'grab')){
+    const u = su >= 0 ? su*T.wu : atkU(f);   // (a startup: the move's own wind-up, up to the strike)
+    leafpSample(T, u, P); P.gnd = gnd ? 1 : 0;
+    const len = f._atkLen || 18;
+    if(Q && su < 0){ leafpRest(Q); Q.gnd = P.gnd; leafpSample(T, u - 1.6/len, Q); }
+    if(T === LEAFP_MOVES.special || T === LEAFP_MOVES.side){   // the Sprint: the blade's arms and legs flutter in the wind of it; the dust of the push-off; the lines
+      if(u > 0.13 && u < 0.84){ const w = Math.sin(t*0.9); v[I.aF] += 0.12*w; v[I.aB] -= 0.12*w; v[I.lF] += 0.1*Math.sin(t*0.9 + 1); v[I.lB] -= 0.1*Math.sin(t*0.9 + 1); v[I.bend] += 0.04*w;
+        P.fx |= LEAFP_FX_LINES; P.tilt = (f._dashVY ? Math.atan2(f._dashVY, 22) : (T === LEAFP_MOVES.side ? -0.55 : 0)); }
+      if(u > 0.06 && u < 0.3 && gnd){ P.fx |= LEAFP_FX_DUST; P.fxk = (u - 0.06)/0.24; }
+      if(f._dashVY && T === LEAFP_MOVES.special && u > 0.12 && u < 0.86) v[I.rr] += Math.atan2(f._dashVY, 22);
+    }
+    if(T === LEAFP_MOVES.nsmash && u > 0.14 && u < 0.47){   // the loop's strides, drawn through (her own run, blended in and out; she stays turned the way the keys turn her)
+      const w = u < 0.17 ? (u - 0.14)/0.03 : (u > 0.44 ? (0.47 - u)/0.03 : 1), sv = _LPV; for(let j = 0; j < LEAFP_N; j++) sv[j] = v[j];
+      const E0 = P.E, M0 = P.M; leafpStride(P, u*35*0.8, true); P.E = E0; P.M = M0;
+      for(let j = 1; j < LEAFP_N; j++) v[j] = sv[j] + (v[j] - sv[j])*w; v[I.yaw] = sv[I.yaw]; v[I.mo] = sv[I.mo]; v[I.lx] = sv[I.lx];
+      P.fx |= LEAFP_FX_LINES; P.tilt = Math.cos(v[I.yaw]*LEAFP_TAU) < 0 ? Math.PI : 0;
+    }
+    if(T === LEAFP_MOVES.up && u > 0.2 && u < 0.6){ P.fx |= LEAFP_FX_LINES; P.tilt = -1.5708 - 0.35; }
+    if(T === LEAFP_MOVES.dt && u > 0.15 && u < 0.6){ P.fx |= LEAFP_FX_DUST; P.fxk = (u - 0.15)/0.45; }
+    if(!gnd && T !== LEAFP_MOVES.dsmash){ v[I.kF] += 0.25; v[I.kB] += 0.2; }   // (in the air her knees come up a little)
+    return Q && su < 0 ? 1 : 0;
+  }
+  if(f.smashHold > 0){   // THE HELD SMASH: gathered, fists in, squashed down; trembling once it is full
+    const c = chargeK(f); leafpSample(LEAFP_MOVES['@charge'], c, P);
+    if(c > 0.6){ const q = (c - 0.6)/0.4; v[I.bx] += Math.sin(ht*2.7 + (f.idx | 0))*0.05*q; v[I.r] += Math.sin(ht*1.9)*0.04*q; v[I.kx] += 0.03*q*Math.sin(ht*3.1); v[I.bend] += 0.05*q*Math.sin(ht*2.3); }
+    return 0;
+  }
+  if(f._dashing > 0){   // the Sprint past its swing (the host's own): the blade
+    leafpSample(LEAFP_MOVES.special, 0.3 + 0.4*((ht*0.11) % 1), P); P.gnd = gnd ? 1 : 0; P.fx |= LEAFP_FX_LINES; P.tilt = f._dashVY ? Math.atan2(f._dashVY, 22) : 0;
+    if(f._dashVY) v[I.rr] += Math.atan2(f._dashVY, 22);
+    return 0;
+  }
+  if(f._grabHold){   // holding someone: both arms out to them, a polite smile
+    const s = Math.sin(t*0.3);
+    const s2 = Math.sin(t*0.47 + 0.6);
+    v[I.aF] = -0.05 + 0.15*s; v[I.eF] = -0.3 - 0.15*s2; v[I.aB] = 0.15 + 0.15*s2; v[I.eB] = -0.35 + 0.12*s; v[I.lx] = 0.4 + 0.15*s2; v[I.r] = 0.06 + 0.03*s; v[I.bx] = 0.04; v[I.ky] = 1 + 0.04*s; v[I.kx] = 1 - 0.03*s; v[I.bend] = 0.04*s;
+    P.E = 1; P.M = 0; v[I.mo] = 0.6 + 0.1*s; return 0;
+  }
+  if(f._heldBy != null){   // held: kicking and wriggling to get free
+    const s = Math.sin(t*0.7);
+    P.gnd = 0; v[I.lF] = 1.2 + 0.5*s; v[I.kF] = 0.6 + 0.3*Math.sin(t*0.7 + 1); v[I.lB] = 1.9 - 0.5*s; v[I.kB] = 0.5; v[I.aF] = -1.0 + 0.7*s; v[I.aB] = -2.1 - 0.7*s;
+    v[I.bend] = 0.15*s; v[I.r] = 0.06*Math.sin(t*0.35); P.E = (t % 20) < 10 ? 2 : 8; P.M = 5; v[I.mo] = 0.6; v[I.br] = -0.4; P.fx |= LEAFP_FX_SWEAT; return 0;
+  }
+  if(f._zsOn > 0){   // SHIELD: crouched behind her crossed arms, eyes narrowed, the tip curled over, bracing (a quick shiver of effort)
+    const s = Math.sin(t*0.12) + 0.6*Math.sin(t*0.55);
+    P.A = 3; v[I.kx] = 1.06 + 0.03*s; v[I.ky] = 0.93 - 0.03*s; v[I.lF] = 1.1; v[I.kF] = 0.75 + 0.15*s; v[I.lB] = 2.0; v[I.kB] = -0.35 - 0.15*s; v[I.by] = 0.02;
+    v[I.bend] = 0.16 + 0.03*s; v[I.r] = 0.05 + 0.02*Math.sin(t*0.37); v[I.px] = 0.05*Math.sin(t*0.55); v[I.py] = 0.04*Math.sin(t*0.41 + 1);
+    P.E = 4; v[I.eo] = 0.8 + 0.1*Math.sin(t*0.29); v[I.lx] = 0.3 + 0.2*Math.sin(t*0.07); P.M = 3; v[I.mo] = 0.3 + 0.2*(0.5 + 0.5*Math.sin(t*0.33)); v[I.br] = 0.4; return 0;
+  }
+  if(f.countering > 0){   // KINDNESS PARRY held open: arms up and wide, her happiest face, a little sway
+    const s = Math.sin(t*0.2);
+    const w = Math.sin(t*0.45), w2 = Math.sin(t*0.45 + 1.3);   // (waving both hands, out of step)
+    v[I.aF] = -0.93 + 0.12*w; v[I.eF] = -0.4 + 0.18*w2; v[I.aB] = -2.2 - 0.12*w2; v[I.eB] = 0.4 - 0.18*w;
+    v[I.ky] = 1.02 + 0.025*s; v[I.kx] = 0.99 - 0.02*s; v[I.rr] = 0.04*s; v[I.bend] = 0.06*w; P.E = 1; P.M = 1; v[I.mo] = 0.3 + 0.08*w2; return 0;
+  }
+  if(f._helpless && !gnd){   // HELPLESS: limp, dizzy, the stars going round her, the tip blown up as she drops
+    const s = Math.sin(t*0.15);
+    v[I.aF] = -0.55 + 0.2*s; v[I.eF] = -0.5; v[I.aB] = -2.6 - 0.2*s; v[I.eB] = 0.5; v[I.lF] = 1.6 + 0.15*s; v[I.kF] = 0.4; v[I.lB] = 1.7 - 0.15*s; v[I.kB] = 0.3;
+    v[I.bend] = 0.12 + 0.05*s; v[I.r] = 0.08*s; P.E = 5; P.M = 5; v[I.mo] = 0.35; P.fx |= LEAFP_FX_STARS; return 0;
+  }
+  if(f._sleepT > ht){ leafpIdle(P, t*0.5); v[I.aF] = 1.4; v[I.aB] = 1.75; P.E = 7; P.M = 0; v[I.mo] = 0.2; v[I.r] = 0.12; v[I.bend] = 0.15; return 0; }
+  if(f._hyperT > 0 && !gnd && f._hyperKind){ leafpHyper(P, t, f._hyperKind, vy); P.gnd = 0; return 0; }
+  if(!gnd){ leafpAir(P, t, vy); return 0; }
+  if(avx > 4) leafpStride(P, ht*0.45*(1 + ((f.idx | 0) % 4)*0.05) + (f.idx | 0)*1.7, true);
+  else if(avx > 0.5) leafpStride(P, ht*0.3 + (f.idx | 0), false);
+  else leafpIdle(P, t);
+  const ls = f._landSquash | 0; if(ls > 0) leafpLand(P, ls);
+  return 0;
+}
+// THE WIN (the result screen): "See? Being nice works!" -- a happy hop and a turn on the spot, then her hands behind her back, rocking on her heels
+// and telling you so
+function leafpWin(P, t, idx){
+  leafpRest(P);
+  const v = P.v, I = LEAFP_IX, cyc = (t*0.03 + idx*0.31) % 1;
+  if(cyc < 0.45){
+    const k = cyc/0.45, e = k*k*(3 - 2*k), hop = Math.sin(k*Math.PI);
+    v[I.yaw] = e; v[I.by] = -0.4*hop; v[I.ky] = 1 + 0.08*hop; v[I.kx] = 1 - 0.06*hop; P.A = 1;
+    v[I.lF] = 1.3; v[I.kF] = 0.6*hop; v[I.lB] = 1.8; v[I.kB] = 0.6*hop; v[I.bend] = -0.1*hop; P.E = 1; P.M = 1; v[I.mo] = 0.5; P.gnd = hop > 0.05 ? 0 : 1;
+  } else {
+    const k = (cyc - 0.45)/0.55, s = Math.sin(k*Math.PI*4);
+    P.A = 4; v[I.rr] = 0.05*s; v[I.r] = -0.03*s; v[I.ky] = 1 + 0.02*s; v[I.kx] = 1 - 0.015*s; v[I.bend] = 0.05*s;
+    v[I.lF] = 1.45 - 0.12*s; v[I.kF] = 0.08; v[I.lB] = 1.69 - 0.12*s; v[I.kB] = -0.08;
+    P.E = 1; P.M = 1; v[I.mo] = 0.15 + 0.3*Math.abs(Math.sin(k*Math.PI*6)); v[I.lx] = 0.4; v[I.bh] = 0.2;   // ("See? Being nice works!": talking)
+  }
+}
+
+// ---- INTO THE GAME --------------------------------------------------------------------------------------------------------------------------
+// Leafy is drawn as the puppet when she is on her own render: not with a skin (a second render) or a costume (drawn on the render), and not as an
+// OC. Everything else about her (the hits, the boxes, the shadow, the name, the effects round her) is as it was.
+function leafpOn(f){
+  if(!LEAFP.on || !f || f.name !== 'Leafy' || f.oc || f._pose != null || !(f.kit && f.kit.special === 'dash')) return false;
+  const cos = typeof cosOf === 'function' ? cosOf(f) : null;
+  if(cos && cos.skin){ const sk = cosItem(cos.skin); if(sk && (cosCostume(sk, f.name) || cosSkinSprite(sk, f.name))) return false; }
+  return true;
+}
+// Would her old hook (FIGHTER_ANIM.Leafy.body: her show pictures, the Sprint's blade) have drawn this frame itself? Then the rig never ran on her
+// this frame, and it must not now: the rig's bookkeeping (`_rigState`, a debug field nothing reads) stays exactly as before. Pure (draws nothing).
+function leafpOldHandled(f){
+  const A = FIGHTER_ANIM.Leafy; if(!A || !A.poses) return false;
+  const fk = fsaA_pose(f); if(fk && A.poses[fk] && spriteImage(A.poses[fk])) return true;
+  const pk = poseKey(f);
+  if(pk === 'sprint' && f._dashing === 0 && poseSwingTick(f) >= 8) return false;
+  if(!(f._dashing > 0) || (pk === 'sprint' && poseSwingTick(f) < 8)){ const sp = pk && A.poses[pk]; return !!(sp && spriteImage(sp)); }
+  return true;   // (the blade)
+}
+// drawSpriteBody hands her to this: the shared rig runs for its bookkeeping only, then the puppet is posed and drawn at her feet, facing the way she
+// is drawn facing, with the same tints the render took (each laid as her own silhouette this frame), and her hat.
+function leafpBody(f, sp, anim){
+  const R = f.r || 24, a0 = drawAlpha, feet = R + 12, t = hazardT + (f.idx | 0)*37;
+  if(!leafpOldHandled(f)){ ctx.save(); if(sp.float || spriteImage(sp)) spriteRig(f, R, sp, anim); ctx.restore(); }   // (only its debug field, _rigState, is kept, as before: the puppet draws its own crouch and lean)
+  if(typeof _FH !== 'undefined') _FH.f = null;   // the frame layer's effects are not laid on her picture's head: she draws her own
+  ctx.save();
+  if(f.fsLk > 0){ fsaR_profCaught(f, ctx, R); fsaR_loseCaught(f, ctx, R); fsaR_dgCaught(f, ctx, R); }   // (caught in a foe's Final Smash: squashed or shoved as anyone)
+  if(f.idx != null && typeof ctx.getTransform === 'function') CP_XF = { o:f.idx, m:ctx.getTransform() };
+  const mir = visualFace(f) < 0 ? -1 : 1;
+  ctx.translate(0, feet); if(mir < 0) ctx.scale(-1, 1);
+  const q = leafpPose(f, LEAFP_P, LEAFP_Q);
+  ctx.globalAlpha = a0;
+  leafpPaint(ctx, LEAFP_P, R, null, t, q ? LEAFP_Q : null);
+  // the tints drawSpriteBody lays on a render, laid on her shape
+  const lay = (col, a)=>{ ctx.globalAlpha = a0*a; leafpPaint(ctx, LEAFP_P, R, col, t, null); ctx.globalAlpha = a0; };
+  const tint = f.flash > 0 ? ['#ffffff', 0.88] : (f.fsLk > 0 && clockFrozen(f)) ? ['#a4a4a4', 0.82] : f._yoyleT > 0 ? ['#9aa7b0', 0.72] : (f._starT > 0 && hazardT % 6 < 3) ? ['#ffd23f', 0.62] : null;
+  if(tint) lay(tint[0], tint[1]);
+  else {
+    const su = stupK(f);
+    if(su >= 0){ lay(stupColor(f), 0.16 + 0.5*su*su); if(su > 0.7 && (hazardT & 2)) lay('#ffffff', 0.32); }
+    else if(f.fsLk > 0 && typeof fsLockColor === 'function' && fsLockColor(f)) lay(fsLockColor(f), 0.3 + 0.14*Math.sin(hazardT*0.45));
+    else if(f.smashHold > 0){ const ck = chargeK(f);
+      if(brkTell(f)){ ctx.save(); ctx.translate(((hazardT & 1) ? 1 : -1)*R*0.08, 0); lay(BRK.glow, 0.34 + 0.4*ck); if(hazardT & 2) lay('#ffffff', 0.3); ctx.restore(); }
+      else lay(smashColorOf(f), 0.12 + 0.42*ck + ((ck >= 1 && (hazardT & 4)) ? 0.14 : 0)); }
+  }
+  if(f.burn > 0) lay('#f0521f', 0.30);
+  if(f.bleed > 0) lay('#c0304a', 0.22);
+  const _cos = cosOf(f);
+  if(_cos && _cos.hat){   // the hat sits on her tip, tipped with her
+    const G = LEAFP_G; ctx.save(); ctx.translate(G.Cx, G.Cy); ctx.translate(0, G.piv); ctx.rotate(G.r); ctx.translate(0, -G.piv);
+    ctx.translate(G.tb, 0); try{ drawCosHat(ctx, _cos.hat, R/24, -G.hh - 1, -G.hh*0.4); }catch(e){ cosDrawFail(e); } ctx.restore(); }
+  ctx.restore();
+  ctx.globalAlpha = a0;
+}
+
 function drawSpriteBody(f, sp, anim){
   if(sp === SPRITES[f.name] && bowpOn(f)){ bowpBody(f, sp, anim); return; }   // BOW, FRAME BY FRAME: her body is the puppet, drawn again every frame
+  if(sp === SPRITES[f.name] && leafpOn(f)){ leafpBody(f, sp, anim); return; }   // LEAFY, FRAME BY FRAME: the same, for her
   const R = f.r, a0 = drawAlpha;
   const im = clockBareImage(f, sp, spriteImage(sp));   // (Clock in a match: his handless picture, his hands drawn on it in code -- EVENT FIGHTERS: CLOCK)
   // THE FRAME LAYER (a fighter with a row in FRAME_DATA, and a picture to put in a pose): which frame this is, then the passes below lay it on.
@@ -155257,7 +156175,7 @@ function drawFighter(f){
     sx=sx<0.7?0.7:(sx>1.4?1.4:sx); sy=sy<0.6?0.6:(sy>1.45?1.45:sy);
 
     ctx.save();
-    if((sx!==1||sy!==1||shear) && !bowpOn(f)){   // (Bow's puppet draws its own squash and stretch)
+    if((sx!==1||sy!==1||shear) && !bowpOn(f) && !leafpOn(f)){   // (Bow's and Leafy's puppets draw their own squash and stretch)
       ctx.translate(0,f.r); ctx.scale(sx,sy); if(shear) ctx.transform(1,0,shear,1,0,0); ctx.translate(0,-f.r);
     }
     // ---- BODY: real character art when this fighter has a sprite, else the generic blob ----
