@@ -2374,3 +2374,63 @@ lying flat by the render's width); nothing was redrawn or recoloured. Candle's m
 | `canon/fries/fries-back.png` (134x185) | Fries: asset: back | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/4/48/Friesbackside.png |
 | `canon/fries/fries-angrylast.png` (138x216) | Fries: IDFB 1: angry, a single fry remaining | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/c/cd/ANGRY1Fry%21.png |
 | `canon/fries/fries-lying.png` (272x157) | Fries: BFDIA still, lying (cut-out) | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/a/a0/Screenshot_2024-06-24_1.24.22_PM-removebg-preview.png |
+
+### Animation batch 8 (2026-11-29): show pictures for Bomby, Snowball, David, Tree and Loser
+
+Pictures from BFDI, BFDIA, BFB and TPOT (jacknjellify), from the BFDI wiki (battlefordreamisland.fandom.com), taken from its image host
+(static.wikia.nocookie.net). Bomby's and Snowball's were found by the canon-art catalogue (reports-archive/art-next/canon-art-catalog.md);
+David's, Tree's and Loser's were found for this batch on their wiki Gallery pages (gallery poses: the wiki does not always give the episode).
+Tree's are all TPOT "Tree the Purple" pictures, to match his purple render. Each is cut to its own outline and scaled so the character's body
+is the size of the fighter's render (by body area; David's stick figure and the jumpscare by height, Bomby's by the width of his grey ball,
+Loser's by the area of his cream cube); nothing was redrawn or recoloured. Fan-work use, as everything above.
+
+| File | Character: picture | Wiki file | Source |
+|---|---|---|---|
+| `canon/david/david-angry1.png` (103x200) | David: angry, eyebrows down | File:AngryDavid1.png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/28/AngryDavid1.png/revision/latest?cb=20260307192526 |
+| `canon/david/david-angry2.png` (103x200) | David: angry, shouting | File:AngryDavid2.png | https://static.wikia.nocookie.net/battlefordreamisland/images/8/8f/AngryDavid2.png/revision/latest?cb=20260307192600 |
+| `canon/david/david-stern.png` (103x200) | David: eyebrows down, stern | File:Eyebrow'd_David.png | https://static.wikia.nocookie.net/battlefordreamisland/images/6/63/Eyebrow%27d_David.png/revision/latest?cb=20260307192427 |
+| `canon/david/david-climb.png` (110x200) | David: climbing, one arm up | File:David_Climbing.png | https://static.wikia.nocookie.net/battlefordreamisland/images/f/fe/David_Climbing.png/revision/latest?cb=20260526181122 |
+| `canon/david/david-bruhhh.png` (108x160) | David: slumped over ("bruh") | File:David_BRUHHH.png | https://static.wikia.nocookie.net/battlefordreamisland/images/1/1d/David_BRUHHH.png/revision/latest?cb=20200413060121 |
+| `canon/david/david-u1.png` (249x230) | David: BFDI 18 jumpscare, frame 1 (red, sparking) | File:David_U0001.png | https://static.wikia.nocookie.net/battlefordreamisland/images/5/57/David_U0001.png/revision/latest?cb=20170712185529 |
+| `canon/david/david-u3.png` (255x230) | David: BFDI 18 jumpscare, frame 3 | File:David_U0003.png | https://static.wikia.nocookie.net/battlefordreamisland/images/9/94/David_U0003.png/revision/latest?cb=20220703023442 |
+| `canon/david/david-u5.png` (222x230) | David: BFDI 18 jumpscare, frame 5 | File:David_U0005.png | https://static.wikia.nocookie.net/battlefordreamisland/images/8/82/David_U0005.png/revision/latest?cb=20170712185604 |
+| `canon/david/david-teeth.png` (105x200) | David: smiling with teeth | File:David_smiling_with_teeth.png | https://static.wikia.nocookie.net/battlefordreamisland/images/c/cc/David_smiling_with_teeth.png/revision/latest?cb=20231025053101 |
+| `canon/david/david-ouch.png` (103x200) | David: mouth open, hurt | File:David_2.png | https://static.wikia.nocookie.net/battlefordreamisland/images/f/f0/David_2.png/revision/latest?cb=20170105232832 |
+| `canon/david/david-xeyes.png` (103x200) | David: X eyes | File:David_body_X-eyes.png | https://static.wikia.nocookie.net/battlefordreamisland/images/f/fc/David_body_X-eyes.png/revision/latest?cb=20180305194828 |
+| `canon/tree/tree-smile.png` (171x179) | Tree: BFDIA Tree the Purple, smiling | File:BFDIA_Tree_the_Purple.png | https://static.wikia.nocookie.net/battlefordreamisland/images/9/90/BFDIA_Tree_the_Purple.png/revision/latest?cb=20251004025154 |
+| `canon/tree/tree-shout.png` (176x211) | Tree: TPOT, complaining | File:Complaining.png | https://static.wikia.nocookie.net/battlefordreamisland/images/5/54/Complaining.png/revision/latest?cb=20250802165633 |
+| `canon/tree/tree-halflid.png` (172x200) | Tree: TPOT, complaining, half-lidded | File:Complaining2.png | https://static.wikia.nocookie.net/battlefordreamisland/images/e/ea/Complaining2.png/revision/latest?cb=20250802165645 |
+| `canon/tree/tree-march.png` (167x198) | Tree: TPOT, marching | File:Marching.png | https://static.wikia.nocookie.net/battlefordreamisland/images/f/f5/Marching.png/revision/latest?cb=20250802164801 |
+| `canon/tree/tree-gasp.png` (160x205) | Tree: TPOT, "may his flabbers be gasted" | File:May_his_flabbers_be_gasted.png | https://static.wikia.nocookie.net/battlefordreamisland/images/8/8b/May_his_flabbers_be_gasted.png/revision/latest?cb=20250802164142 |
+| `canon/tree/tree-oh.png` (172x208) | Tree: TPOT, a round "o" | File:PURPLE_TREE_PURPLE_TREE.png | https://static.wikia.nocookie.net/battlefordreamisland/images/c/c6/PURPLE_TREE_PURPLE_TREE.png/revision/latest?cb=20250714224011 |
+| `canon/tree/tree-yell.png` (177x219) | Tree: TPOT, shouting | File:TreeThePurpleGreenArm.png | https://static.wikia.nocookie.net/battlefordreamisland/images/0/0a/TreeThePurpleGreenArm.png/revision/latest?cb=20250718001225 |
+| `canon/tree/tree-unacc.png` (173x215) | Tree: TPOT, "unacceptable" | File:TreeUnacceptable.png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/23/TreeUnacceptable.png/revision/latest?cb=20250802165214 |
+| `canon/tree/tree-smug.png` (171x204) | Tree: TPOT 19, eyes shut | File:Tree_The_Purple_Tpot_19.png | https://static.wikia.nocookie.net/battlefordreamisland/images/3/35/Tree_The_Purple_Tpot_19.png/revision/latest?cb=20250714183008 |
+| `canon/tree/tree-think.png` (170x200) | Tree: Tree the Purple, thinking | File:Tree_the_Purple.png | https://static.wikia.nocookie.net/battlefordreamisland/images/8/81/Tree_the_Purple.png/revision/latest?cb=20250714210826 |
+| `canon/loser/loser-proud.png` (160x198) | Loser: proud of himself | File:LoserProudOfHimself.png | https://static.wikia.nocookie.net/battlefordreamisland/images/8/84/LoserProudOfHimself.png/revision/latest?cb=20250222175602 |
+| `canon/loser/loser-whatsup.png` (169x198) | Loser: "What's up?" | File:LoserWhat'sUp.png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/26/LoserWhat%27sUp.png/revision/latest?cb=20200425093804 |
+| `canon/loser/loser-run.png` (165x195) | Loser: BFB, running | File:Loser_2.png | https://static.wikia.nocookie.net/battlefordreamisland/images/7/79/Loser_2.png/revision/latest?cb=20180222214635 |
+| `canon/loser/loser-point.png` (173x200) | Loser: BFB, pointing | File:Loser_8.png | https://static.wikia.nocookie.net/battlefordreamisland/images/6/6d/Loser_8.png/revision/latest?cb=20180622224351 |
+| `canon/loser/loser-armsup.png` (223x202) | Loser: arms up | File:Loser_Arms_Up.png | https://static.wikia.nocookie.net/battlefordreamisland/images/4/4e/Loser_Arms_Up.png/revision/latest?cb=20200328082850 |
+| `canon/loser/loser-tilt.png` (152x197) | Loser: BFB 3, tilted back | File:Loser_BFB3.png | https://static.wikia.nocookie.net/battlefordreamisland/images/4/4b/Loser_BFB3.png/revision/latest?cb=20210322101454 |
+| `canon/loser/loser-fgun.png` (221x193) | Loser: finger guns | File:Loser_finger_gunnnnnn.png | https://static.wikia.nocookie.net/battlefordreamisland/images/f/f9/Loser_finger_gunnnnnn.png/revision/latest?cb=20200305020300 |
+| `canon/loser/loser-happy.png` (267x205) | Loser: happy, both arms up | File:Loser_happy.png | https://static.wikia.nocookie.net/battlefordreamisland/images/1/1d/Loser_happy.png/revision/latest?cb=20200425103244 |
+| `canon/loser/loser-oof.png` (211x216) | Loser: "oof", kicked | File:Loser_oof.png | https://static.wikia.nocookie.net/battlefordreamisland/images/6/6d/Loser_oof.png/revision/latest?cb=20200505020551 |
+| `canon/loser/loser-w.png` (196x207) | Loser: leaning back | File:Loser_w.png | https://static.wikia.nocookie.net/battlefordreamisland/images/e/e0/Loser_w.png/revision/latest?cb=20171223203942 |
+| `canon/loser/loser-meh.png` (176x202) | Loser: "meh", a shrug | File:Loser_meh.png | https://static.wikia.nocookie.net/battlefordreamisland/images/7/7d/Loser_meh.png/revision/latest?cb=20180707010209 |
+| `canon/bomby/bomby-lit.png` (220x226) | Bomby: TPOT 5 pose: lit | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/8/8f/Bombylittpot5.png |
+| `canon/bomby/bomby-shocked.png` (246x222) | Bomby: TPOT 5 pose: lit, shocked | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/3/39/Bombylitshockedtpot5.png |
+| `canon/bomby/bomby-flyaway.png` (215x205) | Bomby: BFDI pose: flies away before exploding | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/7/72/Bomby_fly_away_before_exploding.png |
+| `canon/bomby/bomby-hold.png` (166x193) | Bomby: BFB pose: holding his fuse | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/4/45/Bomby_holding_fuse.png |
+| `canon/bomby/bomby-run.png` (239x183) | Bomby: BFB pose: no time for this, we gotta run | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/8/89/Theresnotimeforthiswegottarun0001.png |
+| `canon/bomby/bomby-fiery.png` (222x239) | Bomby: BFB pose: lit, sacrificing himself to save his team | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/f/f6/Bomby_fiery_lit.png |
+| `canon/bomby/bomby-exploded.png` (205x183) | Bomby: asset: a little bit exploded (BFB 3) | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/3/30/Bomby_DED.png |
+| `canon/bomby/bomby-litfuse.png` (197x215) | Bomby: BFDI pose: Firey, you lit my fuse! | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/0/07/Firey_you_lit_my_fuse%21.png |
+| `canon/snowball/snowball-angry.png` (221x209) | Snowball: BFB pose: angry | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/2/2a/AngryBoi.png |
+| `canon/snowball/snowball-armsup.png` (223x207) | Snowball: BFB pose, angry, arms up | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/8/82/SNB1.png |
+| `canon/snowball/snowball-fists.png` (243x213) | Snowball: BFB pose, fists raised | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/2/2f/4211.png |
+| `canon/snowball/snowball-what.png` (190x209) | Snowball: BFB pose: what should I throw | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/8/85/Snowball_what_should_I_throw.png |
+| `canon/snowball/snowball-strong.png` (250x210) | Snowball: TPOT: STRONG SNOWBALL! | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/8/82/STRONGSNOWBALL%21.png |
+| `canon/snowball/snowball-mad16.png` (227x205) | Snowball: TPOT 16 pose: mad | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/a/a4/Snowball_mad%28TPOT16%29.png |
+| `canon/snowball/snowball-shout.png` (254x234) | Snowball: BFB voting icon pose, shouting | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/5/5a/Snowball_voting_Icon.png |
+| `canon/snowball/snowball-body.png` (178x178) | Snowball: asset: current body | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/1/19/SnowballNewAsset.png |
