@@ -93481,6 +93481,7 @@ function mvStart(f, S, key, nofx){
   f.atkCd = Math.max(f.atkCd, total);
   f.flash = 4;
   if(S.cd) f.spCd = Math.max(f.spCd, S.cd);
+  if(f._mvPinT) f._mvPinT = f._mvPinI = 0;   // (a pin of the last move: no longer drawn or sent)
   if(S.start) S.start(f);   // a move that sets something up as it begins (a glide's flight, a dash's angle)
   if(!f._mv) return false;   // (a start may refuse: the air dash is spent)
   mvTick(f, {});   // frame 0 now: a move with no startup lands on the press, as the old ones did
@@ -93667,6 +93668,11 @@ function mvStrike(f, mv, b, gi){
 // shields, dodges or is made intangible (invuln past the hit's own grace), is grabbed or caught by a Final Smash; when the pull cannot close
 // the gap (a wall in the way: TETH.stuck frames, or more than TETH.gap px out); and after TETH.max frames at most.
 // Online the host runs it; the held foe's guest draws them where the host has them (netPredCoastOk), so its prediction does not coast them away.
+// PINNED (the owner, 2026-11-30: "for beach ball, do the thing where it grabs them after the first hit"): a box with `pinHold` (only the first stomp of
+// Beach Ball's Double Bounce) holds the foe it hits by the same tether, under the same let-go rules, but kept right under the attacker rather than
+// pulled toward the next hit: the ball squashes down on them and carries them, pinned, to the second stomp, which throws them as it always did. The
+// gap and wall let-go rules do not apply to it (the attacker's own body is the spot, so it never runs away from them); TETH.max still does. Drawn
+// by the move's own prop (DSM_PROPS 'Beach Ball.neu') from _mvPinT/_mvPinI, which ride the snapshot.
 const TETH = { pull:20, minPull:4, speed:28, max:75, stuck:4, gap:170 };
 function tethK(b){ if(b.rad != null) return b.rad; const k = b.kb || [4, -3]; return Math.hypot(k[0], k[1]); }
 function tethOn(f, t, T){
@@ -93698,7 +93704,12 @@ function tethVel(t){
   const T = t._teth, f = fighters[T.by];
   t.hitstun = Math.max(t.hitstun || 0, 2);   // held: no act, no shield, no jump while the attack runs
   let vx = f.vx || 0, vy = f.vy || 0;   // carried with the attack
-  const sh = T.nx ? T.nx(f) : null;
+  const sh = T.pin ? null : (T.nx ? T.nx(f) : null);
+  if(T.pin){   // PINNED (a box with `pinHold`): kept right under the attacker, where the next stomp comes down -- not pulled, never let go for the gap (their own move below still stops them at walls and floors)
+    const later = fighters.indexOf(f) > fighters.indexOf(t), ax = f.x + (later ? vx : 0), ay = f.y + (later ? vy : 0);   // (where the attacker is after this frame's move: not yet made if it moves after them)
+    vx = ax + (f.face < 0 ? -1 : 1)*f.r*0.25 - t.x; vy = ay + f.r + t.r*0.5 - t.y;
+    f._mvPinT = hazardT; f._mvPinI = t.idx + 1;   // (for the drawing, on the host and its guests: NET_FIGHTER_FLAGS)
+  }
   if(sh){
     const x0 = t.x, y0 = t.y;
     t.x = x0 + vx; t.y = y0 + vy;
@@ -93738,7 +93749,7 @@ function mvTeth(f, mv, gi, t){
   const nx = mvNextHit(f, mv, gi, t);
   if(!nx){ tethLet(f, t); return; }
   const b = mv.s.boxes[nx.j], at = nx.at;
-  tethOn(f, t, { nx:(g) => mvShape(g, b.s), due:(g) => g._mv === mv ? at - mv.t : 1, alive:(g) => g._mv === mv });
+  tethOn(f, t, { nx:(g) => mvShape(g, b.s), due:(g) => g._mv === mv ? at - mv.t : 1, alive:(g) => g._mv === mv, pin:!!mv.s.boxes[gi].pinHold });   // (`pinHold`: the hit that caught them pins them under the attacker: tethVel)
 }
 // ---- which move does X start? ----
 const UT_JUMP_WINDOW = 3;   // ↑+X on the ground: the jump key goes down with X, and the up-tilt comes out instead of the hop
@@ -95125,10 +95136,19 @@ Object.assign(NSM_MV, {
     boxes:[{ s:MvO(30,16,18), t0:6, t1:7, g:'a', dmg:2, kb:[1,-1], stun:12 }, { s:MvO(30,16,18), t0:10, t1:11, g:'b', chain:true, dmg:2, kb:[1,-1], stun:12 }, { s:MvO(30,16,18), t0:14, t1:15, g:'c', chain:true, dmg:2, kb:[1,-1], stun:12 },
       { s:MvO(30,16,18), t0:18, t1:19, g:'d', chain:true, dmg:2, kb:[1,-1], stun:12 }, { s:MvO(36,-10,40), t0:24, t1:26, g:'e', chain:true, dmg:10, kb:[8,-8.4], fx:msFx('stun',24) }],
     mv:[{ t0:4, t1:21, mode:'set', vx:15 }, { t0:22, t1:26, mode:'set', vx:0 }] },   // (SMASH FOLLOW-UP: 8 -> 15 a frame, the old hop's reach)
-  'Beach Ball': { vhold:true, kit:'beachball', kind:'Bounce', n:'Double Bounce', d:'bounces at the foe and off them: two stomps one after the other, about 90 and 180 px ahead; the second one throws them', tot:31.5, x:', knocks them down', pose:'spin', st:6, act:24, end:22, land:8, ac:99, smash:true,
-    boxes:[{ s:MvO(0,16,30), t0:13, t1:17, g:'a', dmg:15, kb:[3,-9], stun:18 }, { s:MvO(0,16,30), t0:25, t1:29, g:'b', chain:true, dmg:16.5, kb:[9.6,-10.2], fx:msFx('knockdown',28) }],
+  'Beach Ball': { vhold:true, kit:'beachball', kind:'Bounce', n:'Double Bounce', d:'bounces at the foe and off them: two stomps one after the other, about 90 and 180 px ahead; the first one pins them under the ball and carries them to the second, which throws them', tot:31.5, x:', knocks them down', pose:'spin', st:6, act:24, end:22, land:8, ac:99, smash:true,
+    boxes:[{ s:MvO(0,16,30), t0:13, t1:17, g:'a', dmg:15, kb:[3,-9], stun:18, pinHold:true }, { s:MvO(0,16,30), t0:25, t1:29, g:'b', chain:true, dmg:16.5, kb:[9.6,-10.2], fx:msFx('knockdown',28) }],
     mv:[{ t0:6, t1:6, mode:'set', vx:9, vy:-8 }, { t0:7, t1:12, mode:'set', vx:9 }, { t0:13, t1:17, mode:'dive', vx:9, vy:10 }, { t0:18, t1:18, mode:'set', vx:9, vy:-8 }, { t0:19, t1:24, mode:'set', vx:9 }, { t0:25, t1:29, mode:'dive', vx:6, vy:10 }] },
 });
+// PINNED (Double Bounce's first stomp): the ball squashes down on the foe it caught and holds them under it to the second stomp -- three short black
+// squash lines out from each side of where it presses on them, flat, in the show's ink (no blur, no fade), twitching every other frame.
+function bbPinArt(c, f, g, t){
+  const px = g.x, py = Math.min(f.y + f.r*0.85, g.y), w = Math.max(f.r, g.r)*0.75, j = (t % 4 < 2) ? 0 : 3;
+  c.save(); c.globalAlpha = 1; c.lineCap = 'round'; c.strokeStyle = '#1b1b1f'; c.lineWidth = 3;
+  for(const s of [-1, 1]) for(let k = 0; k < 3; k++){ const a = (k - 1)*0.45, x0 = px + s*(w + 2), y0 = py + (k - 1)*6, L = 10 + j + (k === 1 ? 4 : 0);
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + s*L*Math.cos(a), y0 + L*Math.sin(a)); c.stroke(); }
+  c.restore();
+}
 Object.assign(DSM_PROPS, {
   'Bubble.neu': function(c, X, Y, z, t){ if(t < 2 || t > 9) return; const k = Math.min(1, (t - 1)/7); c.globalAlpha = 0.6; dpDisc(c, X(26), Y(-14), 21*z*k, '#bfe8ff'); c.globalAlpha = 1; },
   'Flower.neu': function(c, X, Y, z, t){ if(t < 4 || t > 23) return; dpLine(c, X(-30 + (t - 4)*4), Y(-260), X(0), Y(-26), 4, '#4fae4a'); for(let i = 1; i < 4; i++) dpEll(c, X(-30 + (t - 4)*4 + (30 - (t - 4)*4)*i/4), Y(-260 + 234*i/4), 6*z, 3*z, 0.6, '#6fcf4a'); },
@@ -95142,7 +95162,8 @@ Object.assign(DSM_PROPS, {
   'Bot.neu': function(c, X, Y, z, t){
     if(t >= 4 && t <= 21){ const up = t % 4 < 2 ? 6 : 0; dpLine(c, X(-6), Y(10), X(-6), Y(34 - up), 3, '#9aa3ad'); dpLine(c, X(8), Y(10), X(8), Y(34 - (6 - up)), 3, '#9aa3ad'); }
     if(t >= 23 && t <= 27){ dpEll(c, X(36), Y(-44), 26*z, 6*z, -0.2, '#e8c34a'); dpLine(c, X(36), Y(-44), X(36), Y(-20), 2, '#9aa3ad'); } },
-  'Beach Ball.neu': function(c, X, Y, z, t){ for(const k of [13, 25]){ if(t >= k && t <= k + 4){ c.globalAlpha = 1 - (t - k)/5; c.beginPath(); c.ellipse(X(0), Y(26), (20 + (t - k)*10)*z, 5*z, 0, 0, 7); c.strokeStyle = '#e8d08a'; c.lineWidth = 4; c.stroke(); c.globalAlpha = 1; } } },
+  'Beach Ball.neu': function(c, X, Y, z, t, f){ if(f && f._mvPinI && f._mvPinT >= hazardT - 1){ const g = fighters.find((q) => q.idx === f._mvPinI - 1); if(g && !g.dead) bbPinArt(c, f, g, t); }   // PINNED: the foe the first stomp caught
+    for(const k of [13, 25]){ if(t >= k && t <= k + 4){ c.globalAlpha = 1 - (t - k)/5; c.beginPath(); c.ellipse(X(0), Y(26), (20 + (t - k)*10)*z, 5*z, 0, 0, 7); c.strokeStyle = '#e8d08a'; c.lineWidth = 4; c.stroke(); c.globalAlpha = 1; } } },
 });
 for(const nm of ['Bubble', 'Flower', 'Nickel', 'Basketball', 'Balloony', 'Baseball', 'Box', 'Jack', 'Bot', 'Beach Ball']){ const r = NSM_MV[nm]; if(r && r.kit && SMASH_ID[r.kit]) SMASH_ID[r.kit].name = r.n; }
 // ---- SMASHES LESS GENERIC, batch E: the seven rooted rings, and three of the pulls ----
@@ -160922,6 +160943,7 @@ function worldGeoKey(){
 // every check on these reads the same way (truthiness and `> 0` tests).
 const NET_FIGHTER_FLAGS = ['flash','invuln','cloud','frozen','armor','countering','flying','smashHold','burn',
   '_jHit', '_jKo',   // (MOVE JUICE: the last hit taken and the last KO, each one packed number -- the drawing plays them: juiceWatch)
+  '_mvPinT', '_mvPinI',   // (PINNED, the multi-hit tether: the frame an attacker last held a foe pinned under it, and that foe's idx + 1 -- the guest draws the pin: Beach Ball's Double Bounce)
   '_mpadT',   // (MARSHMALLOW'S SPRING PAD: the frame its spring lets go of this fighter -- the guest holds to the host's place until then, as for a spring)
   '_nsv',   // (UNIQUE NEUTRAL SMASHES v2: the render-only prop of a neutral smash -- { k, t0, ...whole numbers }; a guest draws it from the host's clock)
   '_swingAnvil',   // (SKY-DROP SMASHES removed: Blocky's swung Anvil Smash -- { t0, wind }, the frame it began and its wind-up: a guest draws the anvil in his hands from it and the host's clock; cleared below once the swing is over)
