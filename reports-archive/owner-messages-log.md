@@ -1335,6 +1335,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (Christmas/Halloween-canon and Easter/birthday costume jobs running)**: push the costumes when done
 - **2026-11-29 (KO effects and heal cap jobs running)**: push the ko effects and heal cap when done
 - **2026-11-29 (Box's Return to Sender job running)**: push box's finisher when done too
+- **2026-11-30 ~00:40 EST (lead had held animation batches 6-8, the new World Cup ratings and the Frosted Sidewalky rename for the owner's OK)**: push
 
 ## Status questions & check-ins
 
@@ -1724,6 +1725,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (lead: the Easter job's check is slow, the virology sim shares the processor; laptop now plugged in)**: charging now
 - **2026-11-29 (lead: canon looks pushed; next in queue: animation batch 6, win-rate re-measure, feature re-score)**: start animation batch 6. and new jobs
 - **2026-11-29 ~19:30 EST**: signing off, same protocol; lax rules, etc.
+- **2026-11-30 ~00:40 EST**: and start new jobs
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
