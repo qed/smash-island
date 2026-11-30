@@ -944,6 +944,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-28 (about Cake's healing moves)**: and its too much healing. ppl should not have 18% healing moves
 - **2026-11-28 (box: the most a single move should heal, for every fighter -- 8% / 5% / 10%; which Cake heals keep healing)**: 5%; Cake at Stake (special) only
 - **2026-11-29**: if a person with limit active dies, they should lose the limit
+- **2026-11-30**: money is overpowered. smash can zone from the entire stage
+- **2026-11-30 (box: how to nerf Money's Jackpot Spread)**: Coins arc and land (Recommended)
 
 ## Art, animation & polish
 
@@ -1027,6 +1029,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: oh, and the eyes. the eyes are just... wrong.
 - **2026-11-30**: when you hit the glass, you should not respawn until you wipe off it. also, the fighters should be in a pained pose when this happened
 - **2026-11-30**: push bow with the van fix. and also, same thing for flyout
+- **2026-11-30**: when you die due to max percent, you should be blasted into the glass nmw
+- **2026-11-30 (box: what is max percent?)**: uhhhh, each fighter has a limit of % tey can reach before being instantly koed
 
 ## Online, UI & players
 
@@ -1350,6 +1354,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 ~00:40 EST (lead had held animation batches 6-8, the new World Cup ratings and the Frosted Sidewalky rename for the owner's OK)**: push
 - **2026-11-30 (lead: Cobs hint + fight van, Beach Ball catch, animation batches 9-10 ready, checks clean)**: push it
 - **2026-11-30**: push the van fix when done. and start new jobs
+- **2026-11-30**: push the ko job when done too
+- **2026-11-30**: push batch 11 and leafy when done
+- **2026-11-30**: push the win rates when done too. how are the win rates so far?
 
 ## Status questions & check-ins
 
