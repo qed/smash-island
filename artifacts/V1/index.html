@@ -75670,6 +75670,9 @@ function step(){
     if(f._smQ && f._smQ.t != null && !f._smQ.angle && isHumanCtrl(f) && f.onground && inp.jump && !f._jp && hazardT - f._smQ.t <= SM_CANCEL_WIN){ inp.jump = false; f._upCancel = true; f._smQ.angle = 1; }
     if(f.hitstun>0 && (f._hold || f._heldBy!=null || f._gb || f._mv)) mvCancel(f);   // a hit lets go of a grab, a hold or a move in progress
     f._dirPrev = mdiMask(inp);   // MDI: the ways held this frame (a press in the hit-freeze is fresh against these: mdiSDI)
+    // A HIT ENDS A SMASH BEING CHARGED (2026-11-29, the win-rate drops): with the committed charge (no jump, no drift while it charges) a charge that a hit
+    // paused and that then ran on after the stun held its fighter off the stage with no jump, and the smash went off over the drop. A grab ends one already (holdStart).
+    if(f.hitstun>0 && (f._smQ || f._smBuf)){ f._smQ = null; f.smashHold = 0; f._smBuf = false; f._brkTell = false; }
     if(f.hitstun>0){ mdiDI(f, inp); f.hitstun--; f._spPend=0; f._inClrAt = hazardT; inp={left:false,right:false,jump:false,attack:false,special:false,smash:false}; }   // (mdiDI: the way held bends the launch of the hit just taken; everything else is thrown away in stun)
     if(f._selfStun > 0) f._selfStun = f.hitstun > 0 ? f._selfStun - 1 : 0;   // its own stun runs down with the hitstun (edgeOwnStun)
     if(f._fsHitT != null && f.onground && hazardT - f._fsHitT > 3) f._fsHitT = null;   // landed after a Final Smash's launch: a later KO is not its (fsKoSlow)
@@ -136091,6 +136094,48 @@ function brainItemDanger(f, B, L, it){
 // Pickle's, Fan's, Lifering's dashes, the lunges and the leaping smashes) is looked at before it goes, by level (edge, rolled once a press):
 // where it would leave it, and if that is past the floor's edge, whether its own way back from there is sure (brainCanReturn). If not, the
 // press is let go of. Not looked at, it goes -- a person fires one off the edge now and then.
+// EDGE SENSE FOR THE REMADE NEUTRAL SMASHES (2026-11-29, the win-rate drops). Their carry (NSM_AI) is measured with nobody there on flat floor, and the
+// edge sense asked whether the CPU could come back from that spot at the floor's height. But a remade row moves its user itself to its last frame: a
+// hop or a bounce that runs past the floor's end keeps going, its dives drive it down, and no jump comes out until the row ends (Beach Ball's Double
+// Bounce, Basketball's Dribble Drive: off the edge they were gone before the move was over). This plays the row's own pushes (its mv steps) with the
+// fighter's gravity and the floor, the way mvTick and the step do, and says where the move leaves its user: null when it has no row of its own.
+// { x, y, safe: it ends standing on the floor, dead: its own path crosses a KO line }. Only the CPU's read: nothing about the move changes.
+function brainNsmEnd(f, dir){
+  const S = (f && !f.oc) ? NSM_MV[f.name] : null; if(!S || !S.mv || !FLOOR_SEGS) return null;
+  const total = mvTotal(S), g = gravAt(f), fk = (f.st || STAT_ONE).fall || 1, r = f.r || 24, gy = groundY(), stub = { landed:false, hit:{}, t:0 };
+  let x = f.x, y = f.y, vx = 0, vy = 0, og = !!f.onground, lift = false;
+  // a landing counts only 30 px or more inside the floor's end: the read is the row's pushes alone, and a CPU's held arrows walk it on between them
+  // (measured, Beach Ball's Double Bounce from 200 px out: the read came down 9 px short of the edge, the move itself went over it)
+  const inside = (px) => FLOOR_SEGS.some((q) => px >= q.x0 + 30 && px <= q.x1 - 30);
+  for(let t = S.skip || 0; t < total; t++){
+    stub.t = t; let pushed = false;
+    for(const m of S.mv){
+      const t1 = m.t1 == null ? m.t0 : m.t1; if(t < m.t0 || t > t1) continue;
+      pushed = true;
+      // (a push worked out per use -- Firey Jr.'s scoot, Liy's hop, Balloony's loop -- is asked of a stand-in for the fighter, so the read never changes the fighter
+      // itself: some set its vy or invulnerability as they answer; a vy one sets is kept for this frame of the read)
+      let v = null;
+      if(typeof m.vx === 'function'){ const sh = Object.create(f); v = m.vx(sh, stub)*dir; if(Object.prototype.hasOwnProperty.call(sh, 'vy')){ vy = sh.vy; if(vy < 0){ og = false; lift = true; } } }
+      else if(m.vx != null) v = m.vx*dir;
+      if(m.vy != null && m.vy < 0) lift = true;
+      if(m.mode === 'add'){ if(v != null) vx += v; if(m.vy != null) vy += m.vy; }
+      else if(m.mode === 'stall'){ if(vy > m.vy) vy = m.vy; if(v != null) vx = v; }
+      else if(m.mode === 'dive'){ if(vy < m.vy) vy = m.vy; if(v != null) vx = v; }
+      else { if(v != null) vx = v; if(m.vy != null){ vy = m.vy; if(m.vy < 0) og = false; } }
+    }
+    if(og && !pushed) vx *= FRICTION;   // (a step with no push of the row's own slows on the floor)
+    if(og){ if(vy > 0) vy = 0; } else vy += vy > 0 ? g*fk : g;   // (on the floor a dive's push does not go through it)
+    x += vx; y += vy;
+    if(og && !groundAt(x)){ og = false; if(!lift) return { x, y, safe:false, dead:pastSideLine(x) };   // walked off: a row that does not lift its user ends there (WALKING OFF CANCELS THE TILT) and the CPU is free
+    }
+    if(!og && vy >= 0 && y + r >= gy){
+      if(inside(x) && y + r - vy <= gy + 2){ y = gy - r; vy = 0; og = true; }   // comes down on the floor
+      else for(const q of FLOOR_SEGS) if(x > q.x0 - r && x < q.x1 + r && y + r > gy + 2){ x = x < (q.x0 + q.x1)/2 ? q.x0 - r : q.x1 + r; vx = 0; }   // under it: down the stage's side
+    }
+    if(y > koB() || pastSideLine(x)) return { x, y, safe:false, dead:true };
+  }
+  return { x, y, safe: og && inside(x), dead:false };
+}
 function brainDashEdge(f, inp, B, L){
   if(!FLOOR_SEGS || isBig()) return;
   const spc = inp.special && !inp.attack && !inp.up && !inp.down, sm = inp.smash && !inp.special;
@@ -136098,12 +136143,14 @@ function brainDashEdge(f, inp, B, L){
   const K = brainKit(f), c = spc ? K.carry : K.smCarry;
   if(!(Math.abs(c) >= 60) || (spc && f.spCd > 0) || (sm && (f.smCd > 0 || f._smQ || f.smashHold > 0))) return;
   const dir = (inp.left && !inp.right) ? -1 : (inp.right && !inp.left) ? 1 : (f.face || 1), ex = f.x + dir*c;
-  if(ex > 0 && ex < WW && groundAt(ex)) return;   // it ends over the floor
+  const P = (sm && !((f._aiSmDir || 0) !== 0 && hazardT - (f._aiSmDirT || 0) <= 150)) ? brainNsmEnd(f, dir) : null;   // a remade neutral smash: where its own path leaves its user (brainNsmEnd)
+  if(P ? P.safe : (ex > 0 && ex < WW && groundAt(ex))) return;   // it ends over the floor
   if(hazardT - (B.edgeAt || -1e9) > 20){ B.edgeAt = hazardT; B.edgeLook = simRand() < L.edge; }
   // (past the side KO line, or near enough that the dash's own speed carries it there, no way back saves it: Leafy's Sprint "carried her
   // straight off the stage" past the line, untouchable or not)
   const spent = Object.create(f); spent._airDash = true;   // (its way back without the dash it is about to use)
-  if(!B.edgeLook || (!pastSideLine(ex + dir*80) && brainCanReturn(spc ? spent : f, 1.3, ex, Math.min(f.y, groundY() - f.r)))) return;
+  if(!B.edgeLook || (P ? (!P.dead && brainCanReturn(f, 1.3, P.x, P.y))
+                      : (!pastSideLine(ex + dir*80) && brainCanReturn(spc ? spent : f, 1.3, ex, Math.min(f.y, groundY() - f.r))))) return;
   if(spc) inp.special = false; else inp.smash = false;
   if(B.press && (B.press.keys.special || B.press.keys.smash)) B.press = null;
   B.edgeVeto = (B.edgeVeto || 0) + 1;
