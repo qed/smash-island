@@ -23626,7 +23626,7 @@ function tourneyLiveTick(){
   }
 }
 // Stocks a side has left (a fighter who is out has none), and what each side lost.
-function cupTeamStocks(team){ return fighters.filter(f=>f.team===team).reduce((n,f)=>n+(f.dead ? 0 : Math.max(0, f.stocks)), 0); }
+function cupTeamStocks(team){ return fighters.filter(f=>f.team===team).reduce((n,f)=>n+(!koIn(f) ? 0 : Math.max(0, f.stocks)), 0); }
 // A knockout that ran out of clock: the side with more stocks left, then the side that took less damage (the % of the fighters still
 // standing), then a coin. A knockout has to have a winner.
 function cupTimedWinner(fx){
@@ -24024,7 +24024,7 @@ function shareArmRush(){
   if(inNetSession()) return;
   const you = fighters.find(f=>f.you);
   if(!you) return;
-  SHARE_BRAG = { kind:'rush', you:you.name, bosses:BOSSRUSH.cleared, secs:Math.round((BOSSRUSH.frames||0)/60), stocks: you.dead ? null : you.stocks };
+  SHARE_BRAG = { kind:'rush', you:you.name, bosses:BOSSRUSH.cleared, secs:Math.round((BOSSRUSH.frames||0)/60), stocks: !koIn(you) ? null : you.stocks };
 }
 // The Daily: left behind when the match is decided (checkWin), before the player's own pick is handed back.
 function shareArmDaily(winTeam){
@@ -24437,7 +24437,7 @@ function bossRushCheck(){
   if(BOSSRUSH.alg){ algRushCheck(); return; }   // Algebralien Rush: no card, no loop, no awardBossCleared, never the Four-falls branch below (algRushCheck)
   BOSSRUSH.frames = (BOSSRUSH.frames||0) + 1;
   const boss = summons.find(s=>s.type==="boss" && s._bossRush);
-  const anyAlive = fighters.some(f=>!f.dead);
+  const anyAlive = fighters.some(f=>koIn(f));
   // lose: all fighters out
   if(!anyAlive){
     running=false; BOSSRUSH.active=false;
@@ -24475,7 +24475,7 @@ function bossRushCheck(){
     // stopped being a gauntlet. The heal stays every time so the next boss does not open on a full bar.
     const cap = SETTINGS.stocks;
     const owed = BOSSRUSH.cleared % BOSS_STOCK_EVERY, stockNow = owed === 0;
-    fighters.forEach(f=>{ if(!f.dead){ if(stockNow) f.stocks = Math.min(cap, f.stocks+1); f.pct=Math.max(0, f.pct-30); } });
+    fighters.forEach(f=>{ if(koIn(f)){ if(stockNow) f.stocks = Math.min(cap, f.stocks+1); f.pct=Math.max(0, f.pct-30); } });
     // An ending with a length holds the card back by it (bossEndingBegin). Springy says his line first ("Show it first", the
     // owner, 2026-09-29): "We're square." for a second (SPRINGY_SQUARE_MS) as he goes down into his hole, then the BOSS DOWN
     // card, and the next boss waits that second longer so the card keeps its full time.
@@ -32209,7 +32209,7 @@ function updateStandings(){
   {
     const teamIds=[...new Set(fighters.map(f=>f.team))];
     const teamStat = t => { const m=fighters.filter(f=>f.team===t);
-      return { t, stocks:m.reduce((a,f)=>a+Math.max(0,f.stocks),0), alive:m.some(f=>!f.dead),
+      return { t, stocks:m.reduce((a,f)=>a+Math.max(0,f.stocks),0), alive:m.some(f=>koIn(f)),
                kos:m.reduce((a,f)=>a+(f.killCount||0),0), color:(TEAM_COLORS[t%TEAM_COLORS.length]) }; };
     const rows=teamIds.map(teamStat), lead=[...rows].sort((a,b)=> (b.alive?1:0)-(a.alive?1:0) || b.stocks-a.stocks || b.kos-a.kos)[0];
     rows.sort((a,b)=>a.t-b.t);
@@ -32234,7 +32234,7 @@ function updateHUD(){
   for(const f of fighters){
     const c = cards.get(f.idx); if(!c) continue;
     const v = c._v || (c._v = {}), pe = c._pe || (c._pe = c.querySelector('.pct'));
-    if(typeof f.dead !== 'boolean' || v.dead !== f.dead){ c.classList.toggle('dead',f.dead); v.dead = f.dead; }
+    { const fo = !koIn(f); if(v.dead !== fo){ c.classList.toggle('dead', fo); v.dead = fo; } }   // (koIn: a star or a screen KO's wait is not out)
     const pct = (Math.round(f.pct*10)/10).toFixed(1)+'%', col = pctColor(f.pct, f.koCap);   // damage is tracked to 0.1 now, and shown to it
     if(v.pct !== pct){ pe.textContent = pct; v.pct = pct; }
     if(v.col !== col){ pe.style.color = col; v.col = col; }
@@ -32260,7 +32260,7 @@ function mcUpdateCards(){
   if(_mcCardsFor !== bar.firstChild){ _mcCards = new Map(); for(const c of bar.querySelectorAll('.pcard')) _mcCards.set(+c.dataset.i, c); _mcCardsFor = bar.firstChild; }
   for(const f of fighters){
     const c = _mcCards.get(f.idx); if(!c) continue;
-    const v = c._v || (c._v = {}), pct = (Math.round(f.pct*10)/10).toFixed(1) + '%', col = pctColor(f.pct, f.koCap), dead = !!f.dead;
+    const v = c._v || (c._v = {}), pct = (Math.round(f.pct*10)/10).toFixed(1) + '%', col = pctColor(f.pct, f.koCap), dead = !koIn(f);
     const stk = (f.stocks===Infinity) ? '∞' : '●'.repeat(Math.max(0, Math.min(20, f.stocks|0)));
     if(v.dead !== dead){ c.classList.toggle('dead', dead); v.dead = dead; }
     if(v.pct !== pct || v.col !== col){ const p = c.querySelector('.pct'); if(v.pct !== pct) p.textContent = pct; if(v.col !== col) p.style.color = col; v.pct = pct; v.col = col; }
@@ -71215,7 +71215,7 @@ const ONE_MOVES = {
 function oneFightCheck(){
   if(!ONEFIGHT.active || ONEFIGHT.over || !running) return;
   ONEFIGHT.frames++;
-  if(!fighters.some(f=>!f.dead && !f._oneGhost)) endOneFight(false);
+  if(!fighters.some(f=>koIn(f) && !f._oneGhost)) endOneFight(false);
   else if(ONEFIGHT.won) endOneFight(true);
 }
 function endOneFight(won){
@@ -75068,7 +75068,7 @@ function cobsUnitBlink(m, t){
 function cobsFightCheck(){
   if(!COBSFIGHT.active || COBSFIGHT.over || !running) return;
   COBSFIGHT.frames++;
-  if(!fighters.some(f=>!f.dead)) endCobsFight(false);
+  if(!fighters.some(f=>koIn(f))) endCobsFight(false);
   else if(COBSFIGHT.won) endCobsFight(true);
 }
 function endCobsFight(won){
@@ -75521,6 +75521,7 @@ function step(){
   KEY_LATCH_NOW = KEY_LATCH; KEY_LATCH = {};   // (PRESS LATCH: the taps since the last step that ran)
   simInputsGather();   // DETERMINISM: this step's keys, all of them, once (SIM_IN); nothing below reads the keyboard, the gamepad or the network
   STEP_F = null;   // (HIT FREEZE: set while each fighter's own frame runs, below)
+  kowTick();   // VARIED KOs, THE WAIT: a star or a screen KO whose show has ended comes back in now, before anyone moves
   // Clutch-time music. Deliberately NOT per frame: twice a second is far more often than the
   // condition can meaningfully change, and it keeps audio work out of the hot loop.
   if(hazardT % CLUTCH_CHECK_FRAMES === 0){ try{ clutchTick(); }catch(e){} }
@@ -111591,6 +111592,7 @@ function dropInFlightMoves(f){
   for(const g of fighters) if(g._fs && g._fs.caught && g._fs.caught.indexOf(f.idx) >= 0) g._fs.caught = g._fs.caught.filter((i)=>i !== f.idx);
 }
 function eliminate(f){
+  if(f.dead && f._kowT > 0) return;   // VARIED KOs, THE WAIT: on the glass or flying off (kowStart) -- out of play, and nothing more to take until they are back
   f._koN = (f._koN||0) + 1;   // a KO stamp, whatever this KO turns out to be: a hit that holds its target after it asks (ONE FALL, ONE STOCK: koSince)
   if(RACE.active){ raceEliminate(f); return; }   // RUNNING!: a fall or a knockout ends your race; a runner is deleted, Marshmallow is put back
   if(SETTINGS.mode==='ctf' && ctfEliminate(f)) return;   // Capture the Flag: no stocks; a KO is a trip home, or to the enemy's jail
@@ -111663,6 +111665,7 @@ function eliminate(f){
   }
   { const vt = sideRoomTop(); puff(f.x, Math.max(20 + vt,Math.min(WH-20-vt,f.y)), '#fff', 22); puff(f.x, Math.max(20 + vt,Math.min(WH-20-vt,f.y)), f.color, 14); }
   koStarburst(f.x, f.y, f.color);   // the star at the blast zone (HIT EFFECTS)
+  f._kovK = hazardT*4 + (f.stocks > 0 ? kovSimKind(f) : 0);   // VARIED KOs: how this KO is shown, decided here from the game's own state (kovSimKind); rides the snapshot
   juiceMarkKo(f);   // MOVE JUICE: the blast beam, the flash and the push-in (juiceKo)
   try{ cosKoBurst(f); }catch(e){}   // the KO effect of whoever knocked them out: drawn only, and never a roll of the dice
   shake((f.you || (f.lastHitBy && f.lastHitBy.you)) ? 30 : 15);   // JURY 1: a KO shook less (3.6 px) than a plain 10% hit (4 px); yours, or one you scored, now shakes to the cap, others half
@@ -111683,12 +111686,17 @@ function eliminate(f){
         // team placement is resolved per-team in checkWin; mark the individual as down for now
         f._downOrder = (window.__elimSeq = (window.__elimSeq||0)+1);
       } else {
-        const stillAlive = fighters.filter(o=>!o.dead).length;   // others left standing
+        const stillAlive = fighters.filter(o=>koIn(o)).length;   // others left standing
         f.placement = stillAlive + 1;
       }
     }
     return;
   }
+  if(kowStart(f)) return;   // VARIED KOs, THE WAIT: a star or a screen KO comes back when its show ends (kowTick)
+  koReform(f, _cs);
+}
+// Back in after a KO: at once (eliminate), or when a star or a screen KO's show has ended (kowTick). _cs: a custom level's free spawn point, or null.
+function koReform(f, _cs){
   // reform — claimed spawn point or safe island (big FFA), team base (tower), else stage center
   if(LKF){
     lkRespawn(f);   // LICK YOUR WAY TO FREEDOM: over the factory floor, away from the others
@@ -111767,7 +111775,7 @@ function checkWin(){
   if(COBSFIGHT.active){ cobsFightCheck(); return; }   // ...and so has Steve Cobs's
   if(BOSSRUSH.alg && ALGRUSH.run){ algRushCheck(); return; }   // Algebralien Rush: its own win and loss, never the gauntlet's (algRushCheck)
   if(SETTINGS.mode==='boss'){ bossRushCheck(); return; }   // boss rush has its own win/lose logic
-  const alive=fighters.filter(f=>!f.dead);
+  const alive=fighters.filter(f=>koIn(f));   // (koIn: a star or a screen KO's wait is still in the match)
   const teamsAlive=[...new Set(alive.map(f=> f._infected>0 ? f._origTeam : f.team))];
   if(teamsAlive.length<=1){
     if(contestHold()) return;   // (a contest that ends on its own terms: Clock's points)
@@ -111808,7 +111816,7 @@ function checkWin(){
 // Teams: rank teams — winning team 1st; losing teams by reverse elimination order — then
 //        give every member of a team that team's placement.
 function assignFinalPlacements(winTeam){
-  const survivors = fighters.filter(f=>!f.dead);
+  const survivors = fighters.filter(f=>koIn(f));
   for(const f of survivors) if(f.placement==null) f.placement=1;
   if(SETTINGS.mode==='teams'){
     // order teams: the winning team first, then losing teams by the LATEST death on each
@@ -111817,7 +111825,7 @@ function assignFinalPlacements(winTeam){
     const teamLastDown={};
     for(const t of teamIds){
       const members=fighters.filter(f=>f.team===t);
-      if(members.some(m=>!m.dead)) teamLastDown[t]=Infinity;             // still alive = winner
+      if(members.some(m=>koIn(m))) teamLastDown[t]=Infinity;             // still alive = winner
       else teamLastDown[t]=Math.max(...members.map(m=>m._downOrder||0)); // later = better
     }
     const ranked=teamIds.slice().sort((a,b)=>teamLastDown[b]-teamLastDown[a]);
@@ -112612,7 +112620,7 @@ function eventFinish(winTeam){
   const R = EVENT_RUN; if(!R || R.done) return null;
   R.done = true;
   const you = fighters.find(f=>f.you);
-  const won = !!you && winTeam !== undefined && you.team === winTeam, alive = !!you && !you.dead;
+  const won = !!you && winTeam !== undefined && you.team === winTeam, alive = !!you && koIn(you);
   const secs = you ? ((you.dead && you._outT != null) ? you._outT : hazardT)/60 : 0;
   const pay = eventPay({ week:R.week, n:R.n, won, alive, dealt:you ? (you._dmgDealt || 0) : 0, secs });
   EVENT_RESULT = { name:R.name, n:R.n, title:R.m.name, won, alive, pay };
@@ -130930,7 +130938,7 @@ function algRushCheck(){
   if(run.state === 'won'){ if(BOSSRUSH.frames >= run.holdTo) algRushAfterBoss(); return; }   // nothing can take the stocks of a boss that has fallen
   if(run.state !== 'fight') return;
   const boss = run.boss;
-  if(!fighters.some(f=>!f.dead)){ algRushLose(boss); return; }
+  if(!fighters.some(f=>koIn(f))){ algRushLose(boss); return; }
   if(boss && boss.hp <= 0) algRushFelled(boss);
 }
 function algRushFelled(boss){
@@ -132268,7 +132276,7 @@ function recordCupFight(winTeam){
       v: 2, secs: Math.round(hazardT/6)/10, stocks: SETTINGS.stocks, draw,
       fighters: fighters.map(f=>({ name:f.name, team:f.team, controller:f.controller||(f.you?'local':'ai'), you:!!f.you,
         won: !draw && f.team===winTeam, placement: (draw || f.team===winTeam) ? 1 : 2, finalPct: Math.round(f.pct||0),
-        stocksLeft: f.dead ? 0 : Math.max(0, f.stocks|0), kos: f._kos||0, falls: f._falls||0,
+        stocksLeft: !koIn(f) ? 0 : Math.max(0, f.stocks|0), kos: f._kos||0, falls: f._falls||0,
         dmgDealt: Math.round(f._dmgDealt||0), dmgTaken: Math.round(f._dmgTaken||0),
         lvl: f.controller==='ai' ? AI_LEVEL : null, out: !!f.dead })) };
     BStore.get('balance:matchlog').then(raw=>{
@@ -133145,24 +133153,67 @@ const KOV_P = { x:0, y:0, t:-1 };   // juiceWatch: where the drawing last saw th
 const KOV_L = [];   // the KOs being shown: { k, t0, x, y, rx, name, kit, color, R, seed, skin }
 let KOV_SCR = -1e9;   // the frame the last screen KO began
 function kovKind(f, rx, ry, t0){
+  const sk = f._kovK || 0, sim = Math.floor(sk/4) === t0 ? sk % 4 : 0;
+  if(sim === 1 || sim === 2) return sim;   // the star and the screen are the step's (kovSimKind): every client shows the same one, and the wait (kowStart) is its length
   if(MCAVE && MCAVE.on) return 0;   // (the moon's blast ring is round: its own beam)
   const K = koRect(), dT = ry - K.y0, dB = K.y1 - ry, dL = rx - K.x0, dR = K.x1 - rx, m = Math.min(dT, dB, dL, dR);
   if(f._gorgeFall || (gorgesOn() && gorgeIn(rx, ry))) return 3;   // fell into a gorge: the bottom's splash, where they went in
-  if(m > KOV.near) return 0;   // not at a line (the damage cap, a hazard): the blast, as before
+  if(m > KOV.near) return 0;   // not at a line (a hazard): the blast, as before
   if(m === dB) return 3;
-  if(m !== dT) return 0;   // a side: the blast
-  if(f.dead || !(f.stocks > 0) || (FS.slow > 0) || (FS.freeze > 0)) return 0;   // out for good (the last KO's own close-up), or a Final Smash's: the blast
-  const h = f._jHit || 0, hf = Math.floor(h/16384), sp = KOV_P.t >= 0 ? Math.hypot(rx - KOV_P.x, ry - KOV_P.y)/Math.max(1, t0 - KOV_P.t) : 0;
-  if(!(h > 0) || t0 - hf > KOV.recent || sp >= KOV.fast) return 0;   // nobody sent them (a long fall up?), or sent that fast: it bursts at the line (like Smash)
+  return 0;   // a side, or a top KO the step gave the blast
+}
+// VARIED KOs, THE WAIT (the owner, 2026-11-30: "when you hit the glass, you should not respawn until you wipe off it. also, the fighters should be in a
+// pained pose when this happened" -- "same thing for flyout"; and "when you die due to max percent, you should be blasted into the glass nmw").
+// The STEP decides the star and the screen now (eliminate, once the stock is taken), from the game's own state only: where they went out, their
+// speed, the last blow's stamp, the frame, their percent and the KOs before it (`_kovK` of every fighter) -- dice from a hash of those (impactRand),
+// never simRand and never the viewer's settings. 1 star, 2 screen, 0 anything else (the drawing still picks the splash or the blast for those).
+//   MAX PERCENT (koCap) is ALWAYS the screen: blasted at the camera, slammed on the glass, the slide off, whatever way they faced, wherever they
+//   were, however many screen KOs came just before (no spacing for these).
+//   A TOP KO: as the drawing chose before -- about half a star, about one in five a screen (never within KOV.gap frames of the last screen KO), the
+//   rest the blast; a top KO that burst out very fast, with nobody's recent blow on them, near a gorge or in a Final Smash keeps the blast.
+//   The LAST STOCK keeps the blast and the last KO's close-up (0): nothing ever holds up the match result.
+function kovSimKind(f){
+  if(f.dead || !(f.stocks > 0)) return 0;
+  if(f.koCap > 0 && f.pct >= f.koCap) return 2;   // max percent: the glass, every time
+  if(MCAVE && MCAVE.on) return 0;
+  if(FS.slow > 0 || FS.freeze > 0 || f._gorgeFall) return 0;
+  const K = koRect(), rx = f.x, ry = f.y, dT = ry - K.y0, dB = K.y1 - ry, dL = rx - K.x0, dR = K.x1 - rx, m = Math.min(dT, dB, dL, dR);
+  if(m > KOV.near || m !== dT) return 0;
+  if(gorgesOn() && gorgeIn(rx, ry)) return 0;
+  const t0 = hazardT, h = f._jHit || 0, hf = Math.floor(h/16384), sp = Math.hypot(f.vx || 0, f.vy || 0);
+  if(!(h > 0) || t0 - hf > KOV.recent || sp >= KOV.fast) return 0;
   const r = impactRand(Math.imul(t0 | 0, 83492791) ^ Math.imul(Math.round(rx), 73856093) ^ Math.imul((f.idx | 0) + 1, 19349663) ^ 71)();
   if(r < 0.5) return 1;
   if(r < 0.7){
-    if(JUICE_LOW || t0 - KOV_SCR < KOV.gap) return 1;
-    for(const S of KOV_L) if(S.k === 2) return 1;
+    for(const g of fighters){ const k = g._kovK || 0; if(k % 4 === 2 && t0 - Math.floor(k/4) < KOV.gap) return 1; }
     return 2;
   }
   return 0;
 }
+// eliminate, after the stock: a star or a screen KO holds them out of play (dead, where they went out, still) for exactly as long as its show
+// (KOV.star / KOV.screen: the one number for both), and kowTick brings them back in on the frame it ends. Not in a contest (each has its own way
+// back, read the moment they go out: the show plays over them as before) and not in test mode.
+function kowStart(f){
+  const sk = f._kovK || 0, k = sk % 4;
+  if((k !== 1 && k !== 2) || Math.floor(sk/4) !== hazardT || CONTEST || TESTMODE.active) return false;
+  f.dead = true; f._kowT = hazardT + (k === 1 ? KOV.star : KOV.screen);
+  f.vx = 0; f.vy = 0; f.hitstun = 0;
+  return true;
+}
+// step, every frame (the host's; a guest is sent `dead` and `_kowT`): whoever's show has ended is back in, as eliminate would have put them.
+function kowTick(){
+  if(typeof isNetClient === 'function' && isNetClient()) return;
+  for(const f of fighters){
+    if(!(f._kowT > 0) || hazardT < f._kowT) continue;
+    f._kowT = 0;
+    if(!f.dead || !(f.stocks > 0)) continue;
+    f.dead = false;
+    koReform(f, CUSTOM_LEVEL ? customRespawnSpot(f) : null);
+  }
+}
+// Still in the match: not out, or out of play only for a star or a screen KO's wait. The checks of who is left (checkWin, the placements, a
+// boss fight's loss, the cards) read this; everything that plays (hits, the camera, the AI) reads `dead` and leaves a waiting fighter alone.
+function koIn(f){ return !!f && (!f.dead || (f._kowT > 0 && f.stocks > 0)); }
 // juiceKo: a new KO. Returns true when it is shown here (star, screen, splash), so the beam is left out.
 function kovStart(f, rx, ry, x, y, t0){
   const k = kovKind(f, rx, ry, t0); if(!k) return false;
@@ -134674,9 +134725,9 @@ function figSparEnd(){ const S = FIGM.spar; if(!S) return; FIGM.spar = null; SET
 function figVsOn(){ return !!(FIGM.spar && FIGM.spar.vs); }
 function figVsTimeUp(){
   FIGM.cap = fighters;
-  const L = fighters.filter(f => !f.dead).sort((a, b) => (b.stocks - a.stocks) || ((a.pct || 0) - (b.pct || 0)));
+  const L = fighters.filter(f => koIn(f)).sort((a, b) => (b.stocks - a.stocks) || ((a.pct || 0) - (b.pct || 0)));
   if(L.length < 2) return;
-  const f = L[L.length - 1]; f.stocks = 1; eliminate(f);
+  const f = L[L.length - 1]; if(f.dead){ f._kowT = 0; f.dead = false; } f.stocks = 1; eliminate(f);   // (one waiting out a star or a screen KO is ended there)
 }
 function figVsLeave(){ const id = FIGM.spar.id; try{ figMatchEnd(null, true); }catch(e){} figBackToTraining(id); }
 function figVsGo(id){ const a = FIGUI.vs; if(!a || id === a) return; FIGUI.vs = null; figSpar(a, id); }
@@ -161284,6 +161335,7 @@ function worldGeoKey(){
 // every check on these reads the same way (truthiness and `> 0` tests).
 const NET_FIGHTER_FLAGS = ['flash','invuln','cloud','frozen','armor','countering','flying','smashHold','burn',
   '_jHit', '_jKo',   // (MOVE JUICE: the last hit taken and the last KO, each one packed number -- the drawing plays them: juiceWatch)
+  '_kovK', '_kowT',   // (VARIED KOs: the last KO's frame*4 + its kind, decided by the step; the frame a star or a screen KO comes back in on, 0 when not waiting)
   '_mvPinT', '_mvPinI',   // (PINNED, the multi-hit tether: the frame an attacker last held a foe pinned under it, and that foe's idx + 1 -- the guest draws the pin: Beach Ball's Double Bounce)
   '_mpadT',   // (MARSHMALLOW'S SPRING PAD: the frame its spring lets go of this fighter -- the guest holds to the host's place until then, as for a spring)
   '_nsv',   // (UNIQUE NEUTRAL SMASHES v2: the render-only prop of a neutral smash -- { k, t0, ...whole numbers }; a guest draws it from the host's clock)
@@ -161792,7 +161844,7 @@ function applySnapshot(s){
 // and each fighter's placement, KOs and falls. Its loop stops like the host's; the host's next 'start' begins the next match.
 function netClientMatchOver(){
   running = false;
-  const alive = fighters.filter(f=>!f.dead);
+  const alive = fighters.filter(f=>koIn(f));
   const rb = document.getElementById('resultRematch'); if(rb) rb.style.display = 'none';   // the rematch is the host's call
   const note = ()=>{ const sub=document.getElementById('resultSub'); if(sub) sub.innerHTML += " Waiting for the host to rematch."; };
   if(SETTINGS.mode==='boss'){
