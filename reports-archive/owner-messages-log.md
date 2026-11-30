@@ -260,6 +260,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-27 (while the grabs/figures push was being prepared)**: and go to 8balls' week
 - **2026-11-29**: assists shouldnt be able to force-teleport ppl
 - **2026-11-29 (after MePad's teleport was removed)**: wb credit card
+- **2026-11-30**: oh yeah, go to needy's week
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -728,6 +729,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 ~01:10 EST (lead: the drops job suggested Beach Ball's Double Bounce let the first stomp hold the foe)**: for beach ball, do the thing where it grabs them after the first hit
 - **2026-11-30**: push leafy when done. also, we need to rework fern, as it was based too much on healing b4
 - **2026-11-30 (box: Fern rework direction -- sun power / vine trapper / show options)**: soak up the sun from 1, and root trap from 2.
+- **2026-11-30**: push fern when done. also, find other obsolete kits that cant do much.
 
 ## Bosses, Boss Rush & secrets
 
@@ -1757,6 +1759,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: up to 4 jobs
 - **2026-11-30**: start the KO job now
 - **2026-11-30**: pause batch 11. also, what are the win rates?
+- **2026-11-30**: start the audit now
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
