@@ -785,6 +785,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 ~00:50 EST**: be honest here: is anyone gonna unlock cobs? cuz i can see ppl unlocking one by accident(maining lightning)
 - **2026-11-30 ~01:20 EST (lead: nobody will find C0B5 for Cobs; a Lightning main can start One's chain by accident)**: add a cobs hint. Because ppl can find gaster npcs by accident, i dont want to remove that.
 - **2026-11-30 (box: Cobs hint -- rare van drive-by / Vault whisper / both)**: 1, and make the second code easier
+- **2026-11-30 (lead: Cobs hint done -- red van with the C0B5 plate; second code now also takes MEPHONE4/MEPHONE with a plain clue)**: continue. also, use this van for the fight. and the vault code for cobs(second one) is too easy.
+- **2026-11-30 (box: second code middle ground?)**: no, not the second code being too hard before! i meant the phenome venoch or whatever it was.
 
 ## Balance & CPUs
 
