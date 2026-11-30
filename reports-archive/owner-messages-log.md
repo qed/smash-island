@@ -487,6 +487,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-16 (screenshot of Dream Island Teams: a tall red ladder/scaffold, two red poles with rungs, between wooden platforms, next to Firey)**: the red stuff is still there
 - **2026-11-17 (answer: Long Span new ledges catch fighters knocked off the broken middle of the bridge)**: "Gap under the middle" (remove only the ledges under the broken part, so falling there is still a KO; the other ledges stay, each with a way back up)
 - **2026-11-21**: also, blastzones should be bigger
+- **2026-11-30**: why is the bottom ko line not the bottom of the screen?
+- **2026-11-30 (box: bottom KO line -- keep + marker / move to screen bottom / halfway)**: no, becuase the camera shifts to show, so it doesnt work. also, 1.
 
 ## Moves, smashes & Final Smashes
 
@@ -1031,6 +1033,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: push bow with the van fix. and also, same thing for flyout
 - **2026-11-30**: when you die due to max percent, you should be blasted into the glass nmw
 - **2026-11-30 (box: what is max percent?)**: uhhhh, each fighter has a limit of % tey can reach before being instantly koed
+- **2026-11-30**: also, star ko should be same length as its smash counterpart
 
 ## Online, UI & players
 
