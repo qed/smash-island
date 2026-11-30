@@ -723,6 +723,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (box offered three tweaks to Box's decoy finisher)**: LITERALLY FUCKING MAKE IT A DIFFERENT MOVE
 - **2026-11-29 (box: which NEW finisher replaces Box's decoy -- Return to Sender / Packing Peanuts / Fragile: This Side Up)**: Return to Sender
 - **2026-11-29**: also, if in the air, marsh's pad should fall and you should be able to bounce on it
+- **2026-11-30 ~01:10 EST (lead: the drops job suggested Beach Ball's Double Bounce let the first stomp hold the foe)**: for beach ball, do the thing where it grabs them after the first hit
 
 ## Bosses, Boss Rush & secrets
 
