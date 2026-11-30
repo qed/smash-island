@@ -1342,6 +1342,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (KO effects and heal cap jobs running)**: push the ko effects and heal cap when done
 - **2026-11-29 (Box's Return to Sender job running)**: push box's finisher when done too
 - **2026-11-30 ~00:40 EST (lead had held animation batches 6-8, the new World Cup ratings and the Frosted Sidewalky rename for the owner's OK)**: push
+- **2026-11-30 (lead: Cobs hint + fight van, Beach Ball catch, animation batches 9-10 ready, checks clean)**: push it
 
 ## Status questions & check-ins
 
