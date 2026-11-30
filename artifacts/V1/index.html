@@ -133220,7 +133220,7 @@ function kovStart(f, rx, ry, x, y, t0){
   let skin = null;
   try{ const cs = cosOf(f), it = cs && cs.skin ? cosItem(cs.skin) : null; skin = it ? cosSkinSprite(it, f.name) : null; }catch(e){ skin = null; }
   if(KOV_L.length >= KOV.n) KOV_L.shift();
-  KOV_L.push({ k:k, t0:t0, x:x, y:y, rx:rx, name:f.name, kit:f.kit && f.kit.special, color:juiceTint(f.color), R:f.r || 24, seed:(Math.imul(t0 | 0, 2654435761) ^ Math.imul((f.idx | 0) + 7, 40503)) | 0, skin:skin });
+  KOV_L.push({ k:k, t0:t0, x:x, y:y, rx:rx, i:f.idx, name:f.name, kit:f.kit && f.kit.special, color:juiceTint(f.color), R:f.r || 24, seed:(Math.imul(t0 | 0, 2654435761) ^ Math.imul((f.idx | 0) + 7, 40503)) | 0, skin:skin });
   if(k === 2) KOV_SCR = t0;
   return true;
 }
@@ -133237,9 +133237,10 @@ function kovPic(S, age){
   return sp && spriteImage(sp) ? sp : null;
 }
 // The body at (x, y), its middle there: size k (1 = as in the match), turned rot, squashed sx by sy. A flat dazed blob until a picture decodes.
-function kovBody(c, S, age, x, y, k, rot, sx, sy){
+function kovBody(c, S, age, x, y, k, rot, sx, sy, hk){
   const R = S.R*k; if(!(R > 0.4)) return;
   c.save(); c.translate(x, y); c.rotate(rot); c.scale(sx, sy);
+  { c.save(); c.scale(k, k); const ok = kovPained(c, S, hk > 0 ? hk : 0.8); c.restore(); if(ok){ c.restore(); return; } }   // PAINED: their own hurt frame
   const sp = kovPic(S, age), im = sp && spriteImage(sp);
   if(im){
     const ar = im.naturalWidth/im.naturalHeight;
@@ -133251,10 +133252,37 @@ function kovBody(c, S, age, x, y, k, rot, sx, sy){
   } else {
     c.beginPath(); c.arc(0, 0, R, 0, 7); c.fillStyle = S.color; c.fill(); c.strokeStyle = '#1c1c1c'; c.lineWidth = Math.max(1, R*0.12); c.stroke();
     c.lineWidth = Math.max(1, R*0.09); c.lineCap = 'round'; c.beginPath();
-    for(const ex of [-0.36, 0.36]){ const e = R*0.16; c.moveTo(R*ex - e, -R*0.18 - e); c.lineTo(R*ex + e, -R*0.18 + e); c.moveTo(R*ex + e, -R*0.18 - e); c.lineTo(R*ex - e, -R*0.18 + e); }
+    for(const ex of [-0.36, 0.36]){ const e = R*0.16, s = ex < 0 ? 1 : -1; c.moveTo(R*ex - s*e, -R*0.18 - e); c.lineTo(R*ex + s*e, -R*0.18); c.lineTo(R*ex - s*e, -R*0.18 + e); }   // PAINED: eyes screwed shut, > <
     c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); c.rect(-R*0.34, R*0.2, R*0.68, R*0.24); c.fillStyle = '#ffffff'; c.fill(); c.lineWidth = Math.max(1, R*0.07); c.stroke();   // ...and a grimace: the teeth set
+    c.beginPath(); for(const tx of [-0.17, 0, 0.17]){ c.moveTo(R*tx, R*0.2); c.lineTo(R*tx, R*0.44); } c.moveTo(-R*0.34, R*0.32); c.lineTo(R*0.34, R*0.32); c.lineWidth = Math.max(1, R*0.045); c.stroke();
   }
   c.restore();
+}
+// PAINED (the owner, 2026-11-30: "the fighters should be in a pained pose when this happened"): the KO'd fighter's own body, drawn through their
+// own drawer as it is drawn the moment a hit lands -- a row's hurt picture (POSE_SETS hurt; the launched one, ko, for a row with no hurt picture),
+// Bow's flinch on her puppet, the pilot five's flinch, the frame layer's impact frame (eyes screwed shut, the hurt mouth, over their own picture
+// at its FR_FACE anchors) -- on a stand-in (Object.create: nothing of the fighter's own is written), at the origin, size 1. hk: how hard the hit
+// still shows (1 the impact; above 0.7 it is the impact frame). Flat, no blur. False (kovBody's picture then) when it cannot be drawn here.
+let KOV_PAIN_ERR = 0;   // (a drawer that threw: counted, and the picture is drawn instead)
+function kovPained(c, S, hk){
+  if(c !== ctx || S.i == null) return false;
+  const g = fighters[S.i]; if(!g || g.name !== S.name) return false;
+  const PS = POSE_SETS[g.name], P = Object.create(g), launched = !!(PS && PS.ko && !PS.hurt);
+  P.dead = false; P.alive = true; P.x = S.x; P.y = S.y; P.vx = 0; P.vy = launched ? -12 : 0; P.onground = false; P.hitstun = 20; P._hurtAnim = HURT_ANIM*hk;
+  P.flash = 0; P.invuln = 0; P._atkAnim = 0; P.smashHold = 0; P.frozen = 0; P.cloud = 0; P._windup = null; P._landSquash = 0; P.fsId = null; P._fs = null;
+  P._tpT = 0; P._rec = null; P._recHide = false; P._nsv = null; P.countering = 0; P.armor = 0; P._plunge = null; P.rooted = 0; P._fsLock = null; P._spr = 0;
+  const anim = FIGHTER_ANIM[g.name], cs = cosOf(g), skin = cs && cs.skin ? cosItem(cs.skin) : null, skinSp = skin ? cosSkinSprite(skin, g.name) : null;
+  const skinLive = !!(skinSp && spriteImage(skinSp)), da = drawAlpha;
+  drawAlpha = 1;
+  try{
+    if(anim && anim.body && !skinLive && !(PS && !PS.cosHook && cosCostume(skin, g.name))){ c.save(); const ok = anim.body(P, c) === true; c.restore(); if(ok) return true; }
+    const sp = g.oc ? ocLookSprite(P) : (skinLive ? skinSp : SPRITES[g.name]);
+    if(!sp || !spriteImage(sp)) return false;
+    c.save(); drawSpriteBody(P, sp, anim); c.restore();
+    return true;
+  }catch(e){ KOV_PAIN_ERR++; return false; }
+  finally{ drawAlpha = da; }
 }
 // A flat five-point star with a dark edge (the twinkle; never a four-point glint).
 function kovStar5(c, x, y, s, rot, fill){
@@ -133274,7 +133302,7 @@ function kovDrawStar(c, S, a){
       for(let i = 0; i < 4; i++){ const ox = (rnd() - 0.5)*S.R*1.2; flatSpike(c, x + ox, y + S.R*k*0.4, x + ox*1.3, y + S.R*(1.6 + rnd()*1.2), 5*k + 2, i % 2 ? '#ffffff' : S.color); }
       c.restore();
     }
-    kovBody(c, S, a, x, y, k, a*0.33, 1, 1);
+    kovBody(c, S, a, x, y, k, a*0.33, 1, 1, 0.85);
     return;
   }
   const v = (a - L1)/(KOV.star - L1), pop = v < 0.1 ? v/0.1 : 1, fade = Math.pow(1 - v, 0.7), tw = 0.78 + 0.32*Math.cos(v*Math.PI*6);
@@ -133325,7 +133353,7 @@ function kovDrawScreen(c, S, a){
     for(let j = 0; j < n*2; j++){ const rr = j % 2 ? r*0.55 : r, t = j/(n*2)*6.2832 + 0.2; if(j) c.lineTo(sxp + Math.cos(t)*rr, syp + Math.sin(t)*rr); else c.moveTo(sxp + Math.cos(t)*rr, syp + Math.sin(t)*rr); }
     c.closePath(); c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = '#1c1c1c'; c.lineWidth = 2.5; c.stroke(); c.restore();
   }
-  kovBody(c, S, a, x, y, k, rot, qx, qy);
+  kovBody(c, S, a, x, y, k, rot, qx, qy, a < L1 ? 0.9 : Math.max(0.75, 1 - (a - L1)/40));   // (pained: the impact on the glass, held)
   if(a >= L1){   // the cracks in the glass, over them: dark lines with a white glint along each, growing out in 4 frames, gone over the last 16
     const g = Math.min(1, (a - L1 + 1)/4), al = a > KOV.screen - 16 ? (KOV.screen - a)/16 : 1, rnd = impactRand(S.seed ^ 29), n = 8, rays = [];
     for(let i = 0; i < n; i++){
