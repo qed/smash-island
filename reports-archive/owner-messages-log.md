@@ -732,6 +732,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: push fern when done. also, find other obsolete kits that cant do much.
 - **2026-11-30 (lead: audit ranked Goo, Loser, Balloon, Poppy, Foldy...; Foldy finisher self-destructs)**: fix foldy, and rework goo and balloon. do the next event week
 - **2026-11-30 (box: Goo and Balloon rework directions)**: Goo: Everything sticks (Recommended); Balloon: Pop! (Recommended)
+- **2026-11-30 (box: Goo hold / Balloon names / push)**: Goo: Keep 1.5 s + mash-out (Recommended); Balloon: "Dismissed!" is fine (skin may still attack); Push all three
 
 ## Bosses, Boss Rush & secrets
 
