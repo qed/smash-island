@@ -19422,7 +19422,7 @@ const LG = { wide:1.09, below:1.13, pull:1.00, zmin:0.50, inF:24, outF:40, dz:0.
   growF:12, maxMarks:3, mkHold:6, ko:90, zhys:0.04, missF:30, gap:26, far:900, farH:60, koM:140, koH:50, koF:8 };
 const LGC = { off:false, ok:false, init:false, mode:null, t:-1, k:0, held:null, z:0, c0:{ x:0, y:0 }, cr:{ x:0, y:0 }, last:null,
   cur:{ cx:0, cy:0, z:1 }, prev:{ cx:0, cy:0, z:1 }, f:Object.create(null), draw:0, sx:null, sy:null, marks:[], markSet:Object.create(null), dbg:null,
-  hud:{ top:84, st:null }, hudN:0 };
+  hud:{ top:84, st:null }, hudN:0, yb:Infinity };
 function lgReset(){ LGC.init = false; LGC.ok = false; LGC.k = 0; LGC.held = null; LGC.last = null; LGC.f = Object.create(null); LGC.marks.length = 0; LGC.markSet = Object.create(null); LGC.t = -1; LGC.hudN = 0; }
 // Which view this match has, or null for every mode that keeps its own camera (a boss, Capture the Flag, Moon Caves, Training, the tutorial, a custom
 // level, One, Steve Cobs's fight, RUNNING!, the plays camera, a spectated flag match, a watched World Cup fixture on a scrolling map).
@@ -19517,10 +19517,17 @@ function lgTake(s, fit, n){
 // stages at 1100 x 720, where the width binds; wider than that it would show past a line on the other side); the floor of a plan's pull (a recoverer's
 // pull has never gone under LG.zmin, and does not now); a group clipped to the rectangle; the lines a fighter threatens (bits 1 left, 2 right, 4 top,
 // 8 bottom): within LG.koM of one (LG.koM + LG.koH once it has been), or in hitstun on a flight that ends past one; and its group reaching out to them.
-function lgKoZoom(){ const K = koRect(); return Math.max(W/Math.max(1, K.x1 - K.x0), H/Math.max(1, K.y1 - K.y0)); }
+// THE BOTTOM EDGE (the owner, 2026-11-30: "why is the bottom ko line not the bottom of the screen?", then, told it sits under the screen to leave
+// room to recover: "no, becuase the camera shifts to show, so it doesnt work. also, 1." -- 1 was "Keep it, show a marker"). The bottom KO line stays
+// where it is (koB), but the view no longer goes down to it: its bottom edge never goes lower than the normal view's own bottom (LGC.yb, set each step
+// in lgStepIn: on a single screen the wider default's bottom; on a scrolling map the bottom of the normal view with the sim's camera at the world's
+// floor, WH). Below that a fighter is shown by its chevron at the bottom edge (s.lo, lgDrawMarkers). The camera's rectangle (lgCamRect) is the KO
+// rectangle with its bottom there; the threat tests (lgKoSides, lgKoFlight, lgDoomed) still read the real lines (koRect, pastKo).
+function lgCamRect(){ const K = koRect(); if(LGC.yb < K.y1) K.y1 = Math.max(K.y0 + 1, LGC.yb); return K; }
+function lgKoZoom(){ const K = lgCamRect(); return Math.max(W/Math.max(1, K.x1 - K.x0), H/Math.max(1, K.y1 - K.y0)); }
 function lgFloor(){ return Math.max(LG.zmin, lgKoZoom()); }
 function lgClipK(g){
-  const K = koRect(), x0 = clamp(g.x0, K.x0, K.x1), y0 = clamp(g.y0, K.y0, K.y1);
+  const K = lgCamRect(), x0 = clamp(g.x0, K.x0, K.x1), y0 = clamp(g.y0, K.y0, K.y1);
   return { x0, x1:Math.max(x0, clamp(g.x1, K.x0, K.x1)), y0, y1:Math.max(y0, clamp(g.y1, K.y0, K.y1)) };
 }
 function lgKoSides(f, prev){
@@ -19544,7 +19551,7 @@ function lgKoFlight(f, K){
   return 0;
 }
 function lgKoGroup(g, kt){
-  const K = koRect(), o = { x0:g.x0, x1:g.x1, y0:g.y0, y1:g.y1 };
+  const K = lgCamRect(), o = { x0:g.x0, x1:g.x1, y0:g.y0, y1:g.y1 };
   if(kt & 1) o.x0 = K.x0; if(kt & 2) o.x1 = K.x1; if(kt & 4) o.y0 = K.y0; if(kt & 8) o.y1 = K.y1;
   return lgClipK(o);
 }
@@ -19594,6 +19601,8 @@ function lgStepIn(n){
   }
   const b = lgBase(mode, subj) || (LGC.init ? { cx:LGC.c0.x, cy:LGC.c0.y, z:CAM_ZOOM/LG.wide } : null);
   if(!b || !isFinite(b.cx) || !isFinite(b.cy) || !(b.z > 0)){ LGC.ok = false; LGC.init = false; return; }   // (no view from a place that is no number)
+  { const hb = H/(2*b.z), hz = H/(2*CAM_ZOOM);   // THE BOTTOM EDGE (lgCamRect): the normal view's lowest bottom -- never under the world's floor WH, nor above the view as it is now
+    LGC.yb = Math.max(WH, b.cy + hb, mode === 'follow' ? (WH > 2*hz ? WH - hz : WH/2) + hb : -Infinity); }
   if(!LGC.init){
     LGC.init = true; LGC.c0 = { x:b.cx, y:b.cy }; LGC.cr = { x:b.cx, y:b.cy }; LGC.z = b.z; LGC.k = 0; LGC.held = null; LGC.last = null;
     LGC.cur = { cx:b.cx, cy:b.cy, z:b.z }; LGC.prev = LGC.cur;
@@ -19628,12 +19637,12 @@ function lgStepIn(n){
   let z = clamp(zT, LGC.z*Math.exp(-dzm), LGC.z*Math.exp(dzm));
   // THE KO LINES ARE THE LIMIT (5. above): never zoomed out past the whole KO rectangle, never panned so that anything past a line is in view (a side
   // the zoom leaves wider than the rectangle is centred on it). The default view lies inside it on every stage, so this changes nothing until a fighter is near a line.
-  const K = koRect(), zf = Math.min(lgKoZoom(), b.z);
+  const K = lgCamRect(), zf = Math.min(lgKoZoom(), b.z);
   if(z < zf) z = zf;
   LGC.z = z;
   LGC.prev = LGC.cur;
   const hw = W/(2*z), hh = H/(2*z);
-  LGC.cur = { cx:lgClampR(LGC.c0.x + (LGC.cr.x - LGC.c0.x)*e, K.x0 + hw, K.x1 - hw), cy:lgClampR(LGC.c0.y + (LGC.cr.y - LGC.c0.y)*e, K.y0 + hh, K.y1 - hh), z };
+  LGC.cur = { cx:lgClampR(LGC.c0.x + (LGC.cr.x - LGC.c0.x)*e, K.x0 + hw, K.x1 - hw), cy:Math.min(lgClampR(LGC.c0.y + (LGC.cr.y - LGC.c0.y)*e, K.y0 + hh, K.y1 - hh), K.y1 - hh), z };   // (the bottom edge wins: the view never goes under it)
   LGC.ok = true;
   LGC.dbg = { mode, k:LGC.k, e, zr, z, n:plan ? plan.n : 0, ids:plan ? plan.ids : [], base:b, U:LGC.last ? LGC.last.U : null };
   // the marker's age: a recovering fighter outside this view
@@ -19643,7 +19652,8 @@ function lgStepIn(n){
     const rec = s.on && s.dn < LG.mkHold && !f.dead && (sx < 0 || sx > W || sy < 0 || sy > H);   // (not past LG.mkHold frames of being back on the stage)
     // THE UP ARROW: a live fighter that is not a chevron's, over the view's x range and above it -- shown once its whole body is above the top, kept until its centre is back in
     s.hi = !rec && lgAlive(f) && sx >= 0 && sx <= W && (s.hi ? sy < 0 : sy < -(f.r || 24)*z);
-    s.mk = (rec || s.hi) ? s.mk + n : 0;   // (one age for both, so a chevron that turns into an arrow does not grow in again)
+    s.lo = !rec && lgAlive(f) && f.y > LGC.yb && sy > H;   // THE BOTTOM EDGE: alive under it (the view stops there) -- its chevron at the bottom edge
+    s.mk = (rec || s.hi || s.lo) ? s.mk + n : 0;   // (one age for both, so a chevron that turns into an arrow does not grow in again)
   }
 }
 // drawView lends the view to one picture (a = how far between the last two steps: 1 when nothing is blended), then takes it back.
@@ -19697,7 +19707,7 @@ function lgDrawMarkers(){
     if(f.dead || !(s.mk > 0)) continue;
     const sx = W/2 + z*(f.x - camX - W/2), sy = H/2 + z*(f.y - camY - H/2);
     let kind = -1;   // 0: a recovering fighter's chevron; 1: the up arrow
-    if(s.on && s.dn < LG.mkHold && !(sx >= 0 && sx <= W && sy >= 0 && sy <= H)) kind = 0;
+    if(((s.on && s.dn < LG.mkHold) || (s.lo && sy > H)) && !(sx >= 0 && sx <= W && sy >= 0 && sy <= H)) kind = 0;
     else if(s.hi && sy < 0 && sx >= 0 && sx <= W) kind = 1;
     if(kind < 0) continue;
     list.push({ f, s, kind, sx, sy, d:Math.hypot(sx - W/2, sy - H/2) - (was >= 0 ? 30*(LG.maxMarks - was) : 0) });
