@@ -783,6 +783,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-23 (more on Zero's NOUGHTS!, the nkg attack; a Zero polish job is running)**: and he should turn towards you, and he should be able to uppercut if necessary. you should always be moving during this attack.
 - **2026-11-25 (the lead's Boss Rush dodge job included 'TLC phase 3 is fiddly near the walls')**: dude, if you are playing well, you wont be near the walls. the goal is that players figure out that(like in the watcher knights fight) that it is bad to stay near the walls. you dont need to nerf that.
 - **2026-11-30 ~00:50 EST**: be honest here: is anyone gonna unlock cobs? cuz i can see ppl unlocking one by accident(maining lightning)
+- **2026-11-30 ~01:20 EST (lead: nobody will find C0B5 for Cobs; a Lightning main can start One's chain by accident)**: add a cobs hint. Because ppl can find gaster npcs by accident, i dont want to remove that.
+- **2026-11-30 (box: Cobs hint -- rare van drive-by / Vault whisper / both)**: 1, and make the second code easier
 
 ## Balance & CPUs
 
