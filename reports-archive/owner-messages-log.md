@@ -1034,6 +1034,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: when you die due to max percent, you should be blasted into the glass nmw
 - **2026-11-30 (box: what is max percent?)**: uhhhh, each fighter has a limit of % tey can reach before being instantly koed
 - **2026-11-30**: also, star ko should be same length as its smash counterpart
+- **2026-11-30 (lead showed Leafy's frame-by-frame test sheet)**: and leafy is good
 
 ## Online, UI & players
 
@@ -1360,6 +1361,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: push the ko job when done too
 - **2026-11-30**: push batch 11 and leafy when done
 - **2026-11-30**: push the win rates when done too. how are the win rates so far?
+- **2026-11-30**: push the money nerf when done too
 
 ## Status questions & check-ins
 
@@ -1752,6 +1754,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 ~00:40 EST**: and start new jobs
 - **2026-11-30**: up to 4 jobs
 - **2026-11-30**: start the KO job now
+- **2026-11-30**: pause batch 11. also, what are the win rates?
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
