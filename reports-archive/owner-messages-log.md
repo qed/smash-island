@@ -1368,6 +1368,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: push batch 11 and leafy when done
 - **2026-11-30**: push the win rates when done too. how are the win rates so far?
 - **2026-11-30**: push the money nerf when done too
+- **2026-11-30 (lead: Fern, Sticker week, camera fix ready)**: push them all
 
 ## Status questions & check-ins
 
