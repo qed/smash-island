@@ -730,6 +730,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: push leafy when done. also, we need to rework fern, as it was based too much on healing b4
 - **2026-11-30 (box: Fern rework direction -- sun power / vine trapper / show options)**: soak up the sun from 1, and root trap from 2.
 - **2026-11-30**: push fern when done. also, find other obsolete kits that cant do much.
+- **2026-11-30 (lead: audit ranked Goo, Loser, Balloon, Poppy, Foldy...; Foldy finisher self-destructs)**: fix foldy, and rework goo and balloon. do the next event week
+- **2026-11-30 (box: Goo and Balloon rework directions)**: Goo: Everything sticks (Recommended); Balloon: Pop! (Recommended)
 
 ## Bosses, Boss Rush & secrets
 
