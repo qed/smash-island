@@ -1023,6 +1023,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (box: dev's birthday date; Easter window; which fighters)**: august 6th, whole week.; Easter week; All fighters
 - **2026-11-29 (lead: the Christmas job used no canon pictures because downloading needs the owner's own OK -- fetch canon looks from the wiki?)**: yeah, get canon looks from the wiki
 - **2026-11-29 (box: 8 canon holiday looks from the wiki, 5 PUMPKIN 2.0 + 3 recommended-character looks, replacing drawn costumes -- which to push?)**: All 8 (Recommended)
+- **2026-11-30**: also, bow's face is too high on her body in teh frame-by-frame anims, and her legs are too long
+- **2026-11-30**: oh, and the eyes. the eyes are just... wrong.
+- **2026-11-30**: when you hit the glass, you should not respawn until you wipe off it. also, the fighters should be in a pained pose when this happened
+- **2026-11-30**: push bow with the van fix. and also, same thing for flyout
 
 ## Online, UI & players
 
@@ -1736,6 +1740,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (lead: canon looks pushed; next in queue: animation batch 6, win-rate re-measure, feature re-score)**: start animation batch 6. and new jobs
 - **2026-11-29 ~19:30 EST**: signing off, same protocol; lax rules, etc.
 - **2026-11-30 ~00:40 EST**: and start new jobs
+- **2026-11-30**: up to 4 jobs
+- **2026-11-30**: start the KO job now
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
