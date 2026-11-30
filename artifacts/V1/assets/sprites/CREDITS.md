@@ -2158,3 +2158,60 @@ tall; nothing was redrawn or recoloured. Art: BFDI / jacknjellify. Fan-work use,
 | Halloween | Witch Dora | Dora | `skins/witch-dora.png` | 167x200 | `File:Witch dora.png` | https://battlefordreamisland.fandom.com/wiki/Variations_of_David_and_Dora_(S%E2%80%93Z) | https://static.wikia.nocookie.net/battlefordreamisland/images/9/93/Witch_dora.png | Witch Dora, a recommended character drawn by jacknjellify in BFDIA "Respect to the Wicked" (fan-suggested, show-drawn; a low-resolution video frame). BFDI / jacknjellify |
 | Halloween | Vampire Needle | Needle | `skins/vampire-needle.png` | 42x200 | `File:BFDIA VampireNeedy.png` | https://battlefordreamisland.fandom.com/wiki/Variations_of_Needle | https://static.wikia.nocookie.net/battlefordreamisland/images/4/4e/BFDIA_VampireNeedy.png | Vampire Needle, a recommended character drawn by jacknjellify in BFDIA "Taste the Sweetness" (fan-suggested, show-drawn). BFDI / jacknjellify |
 | Christmas | Christmas Firey | Firey | `skins/christmas-firey.png` | 180x200 | `File:Christmas Firey.png` | https://battlefordreamisland.fandom.com/wiki/Variations_of_Firey | https://static.wikia.nocookie.net/battlefordreamisland/images/3/31/Christmas_Firey.png | Christmas Firey, a recommended character drawn by jacknjellify in BFDIA "Get in the Van" (fan-suggested, show-drawn): Firey in red and green. BFDI / jacknjellify |
+
+### Animation batch 7 (2026-11-29): show pictures for Liy, Money, Blocky and Fries
+
+Pictures from BFDIA, BFB, TPOT and BFDIE (jacknjellify; BFDIE as the BFDI wiki lists it), from the BFDI wiki (battlefordreamisland.fandom.com),
+taken from its image host (static.wikia.nocookie.net). Blocky's and Fries's were found by the canon-art catalogue (reports-archive/art-next/
+canon-art-catalog.md); Liy's and Money's were found for this batch on their wiki Gallery pages (gallery poses: the wiki does not give the episode).
+Each is cut to its own outline and scaled so the character's body is the size of the fighter's render (by body area; Blocky's flat body and Money
+lying flat by the render's width); nothing was redrawn or recoloured. Candle's moves reuse her Inanimate Insanity pictures already listed above
+(`candle-inner-flame.png`, `candle-maddening.png`, `candle-mad.png`): no new file for her. Fan-work use, as everything above.
+
+| File | Character: picture | Wiki file | Source |
+|---|---|---|---|
+| `canon/liy/liy-angry.png` (200x193) | Liy: angry, both fists up | File:Liy_angry.png | https://static.wikia.nocookie.net/battlefordreamisland/images/8/82/Liy_angry.png/revision/latest?cb=20210426021140 |
+| `canon/liy/liy-squish.png` (228x204) | Liy: "try squishing it", the long arm out | File:Liy_squish.png | https://static.wikia.nocookie.net/battlefordreamisland/images/1/12/Liy_squish.png/revision/latest?cb=20210426021813 |
+| `canon/liy/liy-bucko.png` (144x194) | Liy: "Switch up, Bucko", her switch flipped up | File:Switch_Up,_Bucko.png | https://static.wikia.nocookie.net/battlefordreamisland/images/9/9c/Switch_Up%2C_Bucko.png/revision/latest?cb=20260726072314 |
+| `canon/liy/liy-climb.png` (218x222) | Liy: tipped forward, reaching (climbing) | File:Liy_climb.png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/25/Liy_climb.png/revision/latest?cb=20210426192301 |
+| `canon/liy/liy-boost.png` (249x197) | Liy: pointing, arm out | File:Liy_boost.png | https://static.wikia.nocookie.net/battlefordreamisland/images/f/ff/Liy_boost.png/revision/latest?cb=20210426192151 |
+| `canon/liy/liy-spedup.png` (210x195) | Liy: Sped Up Liy: lit up, running | File:Sped_Up_Liy.png | https://static.wikia.nocookie.net/battlefordreamisland/images/8/8e/Sped_Up_Liy.png/revision/latest?cb=20260729130249 |
+| `canon/liy/liy-devious.png` (176x210) | Liy: Devious Liy: the lights off | File:Devious_Liy.png | https://static.wikia.nocookie.net/battlefordreamisland/images/d/d9/Devious_Liy.png/revision/latest?cb=20260203154344 |
+| `canon/liy/liy-speedster.png` (218x211) | Liy: "The speedster": her switch flipped, running | File:Liy_The_speedster.png | https://static.wikia.nocookie.net/battlefordreamisland/images/f/f0/Liy_The_speedster.png/revision/latest?cb=20260801032905 |
+| `canon/liy/liy-strong.png` (166x195) | Liy: strong (flexing) | File:Liy_strong.png | https://static.wikia.nocookie.net/battlefordreamisland/images/b/b4/Liy_strong.png/revision/latest?cb=20230909174318 |
+| `canon/liy/liy-ouch.png` (202x189) | Liy: "ouch" | File:LIYOUCH.png | https://static.wikia.nocookie.net/battlefordreamisland/images/4/4c/LIYOUCH.png/revision/latest?cb=20200328143539 |
+| `canon/liy/liy-zapped.png` (223x235) | Liy: zapped (x eyes) | File:Liy_zapped.png | https://static.wikia.nocookie.net/battlefordreamisland/images/0/0f/Liy_zapped.png/revision/latest?cb=20210426022311 |
+| `canon/liy/liy-defend.png` (220x190) | Liy: defending, arms out | File:Liy_defend.png | https://static.wikia.nocookie.net/battlefordreamisland/images/d/d2/Liy_defend.png/revision/latest?cb=20210426022936 |
+| `canon/liy/liy-yay.png` (189x185) | Liy: yay | File:Liy_yay.png | https://static.wikia.nocookie.net/battlefordreamisland/images/b/bf/Liy_yay.png/revision/latest?cb=20210426021938 |
+| `canon/money/money-mad.png` (197x195) | Money: Mad Money | File:Mad_moneh.png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/2a/Mad_moneh.png/revision/latest?cb=20260303141214 |
+| `canon/money/money-calm.png` (223x191) | Money: "Calm down", arms out | File:CalmDownMoney.png | https://static.wikia.nocookie.net/battlefordreamisland/images/5/5a/CalmDownMoney.png/revision/latest?cb=20260214144434 |
+| `canon/money/money-forweeks.png` (212x187) | Money: "For weeks!!!", shaking mad | File:For_weeks!!!.png | https://static.wikia.nocookie.net/battlefordreamisland/images/1/1e/For_weeks%21%21%21.png/revision/latest?cb=20260227135954 |
+| `canon/money/money-evil.png` (175x198) | Money: "Money starts her evil arc" | File:Money_starts_her_evil_arc.png | https://static.wikia.nocookie.net/battlefordreamisland/images/7/78/Money_starts_her_evil_arc.png/revision/latest?cb=20260227135951 |
+| `canon/money/money-you.png` (211x237) | Money: "Money YOU!!", hopping | File:Money_YOU!!.png | https://static.wikia.nocookie.net/battlefordreamisland/images/7/77/Money_YOU%21%21.png/revision/latest?cb=20260227135952 |
+| `canon/money/money-cheers.png` (214x193) | Money: cheering, arms out | File:Money_cheers_as_Sticker's_extra_points_are_gone.png | https://static.wikia.nocookie.net/battlefordreamisland/images/f/f9/Money_cheers_as_Sticker%27s_extra_points_are_gone.png/revision/latest?cb=20260303141214 |
+| `canon/money/money-float.png` (203x189) | Money: floating, looking concerned | File:Money_Floating_While_Looking_Concerned.PNG | https://static.wikia.nocookie.net/battlefordreamisland/images/4/4b/Money_Floating_While_Looking_Concerned.PNG/revision/latest?cb=20260209161626 |
+| `canon/money/money-angry.png` (192x193) | Money: angry | File:AngryMoney.png | https://static.wikia.nocookie.net/battlefordreamisland/images/8/86/AngryMoney.png/revision/latest?cb=20260214144357 |
+| `canon/money/money-sitting.png` (212x171) | Money: sitting down happily | File:Money_Sitting_Down_Happily.PNG | https://static.wikia.nocookie.net/battlefordreamisland/images/6/69/Money_Sitting_Down_Happily.PNG/revision/latest?cb=20260209152058 |
+| `canon/money/money-scared.png` (196x202) | Money: scared | File:MoneyScared.png | https://static.wikia.nocookie.net/battlefordreamisland/images/d/d0/MoneyScared.png/revision/latest?cb=20260205221306 |
+| `canon/money/money-nomore.png` (212x84) | Money: "No more money", lying flat | File:No_more_money.png | https://static.wikia.nocookie.net/battlefordreamisland/images/7/77/No_more_money.png/revision/latest?cb=20260114130359 |
+| `canon/money/money-proud.png` (191x197) | Money: proud | File:MoneyProud.png | https://static.wikia.nocookie.net/battlefordreamisland/images/6/6c/MoneyProud.png/revision/latest?cb=20260227135953 |
+| `canon/blocky/blocky-throw.png` (205x194) | Blocky: BFB pose: throw | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/9/94/Blocky_throw.png |
+| `canon/blocky/blocky-atk.png` (265x216) | Blocky: BFB pose: about to kick Woody | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/9/99/Blocky_-_about_to_kick_Woodyyy.png |
+| `canon/blocky/blocky-kick.png` (317x196) | Blocky: BFB pose: kick | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/8/8f/Blockick.png |
+| `canon/blocky/blocky-prank.png` (193x174) | Blocky: BFB 24: For a prank! | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/4/4b/Blocky_-_For_a_Prank%21_%28BFB_24%29.png |
+| `canon/blocky/blocky-spinpose.png` (200x209) | Blocky: BFDI pose, tilted | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/f/f7/Blocky_pose1.png |
+| `canon/blocky/blocky-fdi.png` (195x192) | Blocky: item: Blocky's Funny Doings logo | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/3/3e/BlockysFunnyDoings.png |
+| `canon/blocky/blocky-glove.png` (198x198) | Blocky: BFB pose: super spiky glove | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/2/2d/Blocky_-_SUPER_SPIKY_GLOVE.png |
+| `canon/blocky/blocky-spin1.png` (191x190) | Blocky: asset: diamond spin (Symbol 0001) | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/b/b4/Symbol_00001.png |
+| `canon/blocky/blocky-spin4.png` (192x182) | Blocky: asset: diamond spin (Symbol 10004) | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/b/bf/Symbol_10004.png |
+| `canon/blocky/blocky-spin7.png` (188x178) | Blocky: asset: diamond spin (Symbol 10007) | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/a/a5/Symbol_10007.png |
+| `canon/blocky/blocky-fail.png` (156x188) | Blocky: BFB pose: prank failure | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/9/9f/Prank_failure.png |
+| `canon/blocky/blocky-tumble.png` (147x156) | Blocky: asset: tumbling (Blockrrrr6) | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/0/05/Blockrrrr6.png |
+| `canon/fries/fries-shout.png` (137x214) | Fries: BFDIA 12 voting pose | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/6/69/Fries_BFDIA_12_Voting.png |
+| `canon/fries/fries-last.png` (155x201) | Fries: IDFB 1: holding his only fry | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/8/8e/IDFB_Fries_last_fry.png |
+| `canon/fries/fries-running.png` (146x222) | Fries: BFDIA pose | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/6/6c/Fries5.png |
+| `canon/fries/fries-below.png` (133x187) | Fries: asset: seen from below | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/0/08/Fries_Body_Below.png |
+| `canon/fries/fries-fof.png` (163x208) | Fries: BFDIA pose: Fry or Flight | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/f/f1/Fry_or_Flight.png |
+| `canon/fries/fries-back.png` (134x185) | Fries: asset: back | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/4/48/Friesbackside.png |
+| `canon/fries/fries-angrylast.png` (138x216) | Fries: IDFB 1: angry, a single fry remaining | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/c/cd/ANGRY1Fry%21.png |
+| `canon/fries/fries-lying.png` (272x157) | Fries: BFDIA still, lying (cut-out) | (catalogue) | https://static.wikia.nocookie.net/battlefordreamisland/images/a/a0/Screenshot_2024-06-24_1.24.22_PM-removebg-preview.png |
