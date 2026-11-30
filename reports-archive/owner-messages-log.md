@@ -726,6 +726,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (box: which NEW finisher replaces Box's decoy -- Return to Sender / Packing Peanuts / Fragile: This Side Up)**: Return to Sender
 - **2026-11-29**: also, if in the air, marsh's pad should fall and you should be able to bounce on it
 - **2026-11-30 ~01:10 EST (lead: the drops job suggested Beach Ball's Double Bounce let the first stomp hold the foe)**: for beach ball, do the thing where it grabs them after the first hit
+- **2026-11-30**: push leafy when done. also, we need to rework fern, as it was based too much on healing b4
+- **2026-11-30 (box: Fern rework direction -- sun power / vine trapper / show options)**: soak up the sun from 1, and root trap from 2.
 
 ## Bosses, Boss Rush & secrets
 
