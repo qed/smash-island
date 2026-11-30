@@ -73781,6 +73781,7 @@ function updateCobs(s, tgt){
     s._tel--; s.flash = (s._tel % 6 < 3) ? 1 : 0;
     // the security sight follows you, then LOCKS for the tier's last frames: the lock is the cue to step off the line
     if(s._telKind==="boomerangs" && tgt && s._tel > cobsT(s, 'boomerangs').lock){ const a = cobsAim(s, tgt); s._aimX = a.x; s._aimY = a.y; }
+    if(s._telKind==="van") s._vanLvl = cobsVanLevel(tgt);   // DRIVES YOUR PLATFORM: the headlights follow the level you are on through the wind-up; the vans take the one you are on when it fires
     if(s._telKind==="deletion" && tgt && s._tel > cobsT(s, 'deletion').aim) cobsXAim(s, tgt, cobsT(s, 'deletion'));   // AIMS LONGER: X follows you until `aim` frames before it lunges
     if(s._telKind==="cannon" && tgt && s._shipAt && s._tel > COBS_SHIP_LOCK) s._shipAt = cobsShipSpot(s, tgt, -s._shipAt.dir);   // the ship's spot follows you (on the side it was first shown), then holds for the last frames
     if(s._telKind==="keynote" && tgt && s._podium && s._tel > COBS_PODIUM.lock) s._podium = cobsPodiumSpot(s, tgt, s._podium.side);   // and so does his podium, beside you, until the last frames
@@ -73818,6 +73819,7 @@ function cobsFightTelegraph(s, k, tgt){   // (not cobsBeginTelegraph: that is th
   s._podium = k==="keynote" ? cobsPodiumSpot(s, tgt, 0) : null;   // THE FUTURE IS SO YESTERDAY!: the podium, beside you -- he flies there through the wind-up (updateCobs), and the rings start from under him
   if(k==="keynote") s._holdT = s._tel + 1;   // he takes the podium as the screens rise (held through the wind-up's last frame too: he is at it, not on his way off it, when the rings start)
   s._vanFrom = k==="van" ? (a.x > WW*0.5) : null;
+  s._vanLvl = k==="van" ? cobsVanLevel(tgt) : null;   // DRIVES YOUR PLATFORM: the level the headlights show from the first frame of the wind-up
 }
 function cobsBeginDeath(s){
   s._dying = COBS_END.total; s._tel = 0; s._telKind = null; s.vx = 0; s.vy = 0; s._speechT = 0; s._holdT = 0; s._lungeT = 0;
@@ -74265,6 +74267,7 @@ function cobsTickShots(s, tgt){
     if(p._spr) cobsSprStep(p);
     if(p._bm) cobsBoomStep(p, s);
     else if(p._van) cobsVanStep(p, s);   // (a crumb has no step of his: the shared loop drives it, vanDrive)
+    else if(p._vEdge) cobsVanEdgeStep(p, p._vEdge);   // a MePhone thrown out of a van on a platform: off its end, it drops away
   }
 }
 
@@ -74390,7 +74393,8 @@ function cobsHandRows(row, T, gy){
 // and, from tier 2, the moment it CROSSES a fighter -- its x passes yours, whether you stand or jump -- the MePhones are flung out of
 // its back doors and skid back the way it came, on the van's own id: the jump over the van lands on a second body.
 function cobsVanStep(p, s){
-  const V = p._van, dir = Math.sign(p.vx) || 1, gy = groundY();
+  const V = p._van, dir = Math.sign(p.vx) || 1, gy = V.top != null ? V.top : groundY();
+  if(V.edge && cobsVanEdgeStep(p, V.edge)) return;   // off the far end of its platform: it drops away, and hurts nobody now
   if(hazardT%4 === 0) cobsImpact(p.x - dir*p.r*1.2, gy, { shake:0, dust:0.5, debris:0, r:44 });
   for(const f of cobsFoes()){
     const side = Math.sign(p.x - f.x), was = V.side[f.idx];
@@ -74401,11 +74405,55 @@ function cobsVanStep(p, s){
   }
 }
 function cobsVanThrow(p, s, V){
-  const dir = Math.sign(p.vx) || 1, spd = Math.abs(p.vx)*V.pspd, life = Math.ceil((V.fw + 80)/spd/PROJ_LIFE) + 4;
-  for(let i=0;i<V.phone;i++)
-    addProj(cobsShot(s, { x:p.x - dir*p.r*1.5, y:groundY() - 18, vx:-dir*spd*(1 + i*0.12), vy:0, r:16, kb:11, dmg:V.dmg*0.9, bossCap:V.dmg, life, color:'#4fb8e8',
+  const dir = Math.sign(p.vx) || 1, spd = Math.abs(p.vx)*V.pspd, gy = V.top != null ? V.top : groundY(), life = Math.ceil((V.fw + 80)/spd/PROJ_LIFE) + 4 + (V.edge ? Math.ceil(COBS_VAN_DROP/PROJ_LIFE) : 0);
+  for(let i=0;i<V.phone;i++){
+    const q = addProj(cobsShot(s, { x:p.x - dir*p.r*1.5, y:gy - 18, vx:-dir*spd*(1 + i*0.12), vy:0, r:16, kb:11, dmg:V.dmg*0.9, bossCap:V.dmg, life, color:'#4fb8e8',
       shape:'cobsphone', delay:i*8, bossAtk:V.id }));
-  for(let i=0;i<10;i++) puff(p.x - dir*p.r*1.4, groundY() - 24, '#4fb8e8', 5);
+    if(V.edge) q._vEdge = { x0:V.edge.x0, x1:V.edge.x1, off:false, t:0 };   // thrown out on a platform: they skid back along it and drop off its end, as the van does
+  }
+  for(let i=0;i<10;i++) puff(p.x - dir*p.r*1.4, gy - 24, '#4fb8e8', 5);
+}
+// ---- THE MEEPLE VAN! DRIVES YOUR PLATFORM ----
+// The owner, 2026-11-30: "meeple van cant hit if you are in the platforms"; asked how it should reach them: "Drives your platform: each van drives along the
+// level of the fighter it targets -- the floor if you're on the floor, your platform if you're on one (it pops in at that platform's edge). Same speed, damage
+// and tell." The level of the one it targets: the platform under your feet if you stand on one or are COBS_VAN_ABOVE px or less over it, otherwise the floor.
+// (Only the one-way platforms: never the floor, a pane, a MeTag's wall, a hedge or a spring.)
+const COBS_VAN_ABOVE = 80, COBS_VAN_IN = 18, COBS_VAN_DROP = 26;
+function cobsVanLevel(f){
+  const fl = cobsFloor(), floor = { x:fl.x, w:fl.w, y:groundY(), plat:false };
+  if(!f || f.dead) return floor;
+  const fy = feetY(f);
+  let best = null;
+  for(const p of platRects()){
+    if(p.solid || p.rot || p._cobsPane || p._cobsWall || p._springy || !(p.w > 0)) continue;
+    if(f.x < p.x - 2 || f.x > p.x + p.w + 2) continue;
+    if(p.y < fy - 4 || p.y > fy + COBS_VAN_ABOVE) continue;
+    if(!best || p.y < best.y) best = p;
+  }
+  return best ? { x:best.x, w:best.w, y:best.y, plat:true } : floor;
+}
+// The frame it starts: it pops out of the platform's edge with a small flat puff -- dust thrown out low along the top, no blur.
+function cobsVanPop(p){
+  const V = p._van; if(!V || !V.edge) return;
+  const d = Math.sign(p.vx) || 1, ex = d > 0 ? V.edge.x0 : V.edge.x1;
+  for(let i=0;i<12;i++) particles.push({ x:ex + d*cosRand()*26, y:V.top - 2 - cosRand()*8, vx:(i%3 ? d : -d*0.5)*(0.8 + cosRand()*3.2), vy:-cosRand()*0.7, life:10 + cosRand()*8, color:i%2 ? '#e8e8ee' : '#c8c8d0', r:2 + cosRand()*2.5 });
+}
+// Past the far end of its platform (its middle over the edge): it stops riding and drops away -- falling, nose down (its art turns with its way), and hurting
+// nobody now (rollOnly, phase 'off': the shared loop's skip), gone COBS_VAN_DROP frames later. Returns whether it is off.
+function cobsVanEdgeStep(p, E){
+  const dir = Math.sign(p.vx) || 1;
+  if(!E.off && (dir > 0 ? p.x > E.x1 : p.x < E.x0)){ E.off = true; p.rollOnly = true; p.phase = 'off'; }
+  if(!E.off) return false;
+  p.vy = Math.min(16, (p.vy || 0) + 0.9);
+  if(++E.t >= COBS_VAN_DROP) p.life = 0;
+  return true;
+}
+// The headlights at an edge, low over a surface (top), shining d (1: right) along it for len px; kk (0..1) how far it has come. The wind-up's tell on the floor
+// has always been this with len 300; on a platform it is the platform's own length, at its edge; and a van that waits at a platform's edge shows it too.
+function cobsVanLights(ex, top, d, len, kk){
+  const g = ctx.createLinearGradient(ex, 0, ex + d*len, 0); g.addColorStop(0, 'rgba(255,244,170,' + (0.1 + 0.3*kk) + ')'); g.addColorStop(1, 'rgba(255,244,170,0)');
+  ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(Math.min(ex, ex + d*len), top - 46, len, 40);
+  ctx.fillStyle = 'rgba(255,250,200,' + (0.4 + 0.5*kk) + ')'; ctx.beginPath(); ctx.arc(ex + d*10, top - 34, 7, 0, 7); ctx.arc(ex + d*10, top - 16, 7, 0, 7); ctx.fill();
 }
 
 // ---- CHAINSAWS!: the lollipop's candy ----
@@ -74435,13 +74483,21 @@ const COBS_MOVES = {
     for(let i=0;i<8;i++) puff(hx, hy, '#f0a030', 4); cobsImpact(hx, hy, { shake:6, dust:0, debris:0 });
   },
   van(s, tgt, id){
-    const T = cobsT(s, 'van'), dmg = cobsDmg()*T.dmg, gy = groundY(), fl = cobsFloor();
+    const T = cobsT(s, 'van'), dmg = cobsDmg()*T.dmg, gy = groundY(), fl = cobsFloor(), lv = cobsVanLevel(tgt);
     const fromLeft = s._vanFrom != null ? s._vanFrom : (tgt ? tgt.x > WW*0.5 : (s.face||1) < 0), life = Math.ceil((fl.w + 80)/T.spd/PROJ_LIFE) + 4;
     for(let i=0;i<T.n;i++){ const L = (i%2===0) ? fromLeft : !fromLeft, dir = L ? 1 : -1;
+      if(lv.plat){   // DRIVES YOUR PLATFORM (the owner, 2026-11-30): it pops out of the platform's edge on its side, drives along it and off the far end, and drops away
+        const p = addProj(cobsShot(s, { x: L ? lv.x + COBS_VAN_IN : lv.x + lv.w - COBS_VAN_IN, y:lv.y - 26, vx:dir*T.spd, vy:0, dmg, bossCap:dmg, kb:T.kb, r:28, color:'#d8d8e0',
+          life:Math.ceil((lv.w/T.spd + COBS_VAN_DROP + 8)/PROJ_LIFE) + 4, pierce:true, shape:'meeplevan', delay:30 + i*50, bossAtk:id, fxTag:T.fx || null, fxN:T.fxN || 0,
+          vanLit:[Math.round(lv.x), Math.round(lv.x + lv.w), Math.round(lv.y), dir] }));   // (vanLit: its headlights at that edge while it waits, cobsVanLights; a client is sent it)
+        p._van = { phone:T.phone, pspd:T.pspd, dmg, id, side:{}, thrown:false, passed:false, fw:lv.w, top:lv.y, edge:{ x0:lv.x, x1:lv.x + lv.w, off:false, t:0 } };
+        p._go = cobsVanPop;
+        continue;
+      }
       const p = addProj(cobsShot(s, { x: L ? fl.x + 30 : fl.x + fl.w - 30, y:gy - 26, vx:dir*T.spd, vy:0, dmg, bossCap:dmg, kb:T.kb, r:28, color:'#d8d8e0', life,
         pierce:true, shape:'meeplevan', delay:30 + i*50, bossAtk:id, fxTag:T.fx || null, fxN:T.fxN || 0 }));
-      p._van = { phone:T.phone, pspd:T.pspd, dmg, id, side:{}, thrown:false, passed:false, fw:fl.w }; }
-    s._vanFrom = null; cobsImpact(s.x, s.y, { shake:8, dust:0, debris:0 });
+      p._van = { phone:T.phone, pspd:T.pspd, dmg, id, side:{}, thrown:false, passed:false, fw:fl.w, top:gy }; }
+    s._vanFrom = null; s._vanLvl = null; cobsImpact(s.x, s.y, { shake:8, dust:0, debris:0 });
   },
   samples(s, tgt, id){
     const T = cobsT(s, 'samples'), dmg = cobsDmg()*T.dmg, g = 90, gy = groundY();
@@ -75136,11 +75192,9 @@ function drawCobsFx(){
     } else if(k==="hands" || k==="springs" || k==="meknife"){   // his hand, lit, at the height it goes along
       const row = clamp(s._telY != null ? s._telY : s.y, 60, gy - 16);
       cobsFist(s.x + dir*R*0.6, row, k==="springs" ? '#ff4a01' : (k==="meknife" ? '#dfe4ea' : '#f4f4f8'), 0.5 + 0.5*kk, dir);
-    } else if(k==="van"){   // the van is off the screen: its headlights come on at the edge it comes from, low over the floor
-      const fl = cobsFloor(), fromLeft = s._vanFrom != null ? s._vanFrom : true, ex = fromLeft ? fl.x : fl.x + fl.w, d = fromLeft ? 1 : -1;
-      const g = ctx.createLinearGradient(ex, 0, ex + d*300, 0); g.addColorStop(0, 'rgba(255,244,170,' + (0.1 + 0.3*kk) + ')'); g.addColorStop(1, 'rgba(255,244,170,0)');
-      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(Math.min(ex, ex + d*300), gy - 46, 300, 40);
-      ctx.fillStyle = 'rgba(255,250,200,' + (0.4 + 0.5*kk) + ')'; ctx.beginPath(); ctx.arc(ex + d*10, gy - 34, 7, 0, 7); ctx.arc(ex + d*10, gy - 16, 7, 0, 7); ctx.fill();
+    } else if(k==="van"){   // the van is off the screen: its headlights come on at the edge it comes from, low over the floor -- or over YOUR platform, at its edge, when you are on one (cobsVanLevel)
+      const lv = s._vanLvl && s._vanLvl.plat ? s._vanLvl : null, fl = lv || cobsFloor(), fromLeft = s._vanFrom != null ? s._vanFrom : true, ex = fromLeft ? fl.x : fl.x + fl.w, d = fromLeft ? 1 : -1;
+      cobsVanLights(ex, lv ? lv.y : gy, d, lv ? Math.min(300, Math.max(60, lv.w)) : 300, kk);
     } else if(k==="plug" && s._paneX){   // the panes forming: glints of glass where each will stand
       for(const x of s._paneX){ const top = oneSurf(x, gy - 10);
         for(let i = 0; i < 3; i++){ const gx = x + (i - 1)*COBS_PANE_W*0.35, gy2 = top - COBS_PANE_H*0.5, a = (hazardT*0.12 + i*2.1) % (Math.PI*2), sz = (4 + 6*kk)*Math.max(0, Math.sin(a));
@@ -136748,6 +136802,7 @@ function drawProjectile(pr){
   try { drawProjectileBody(pr); } finally { ctx.restore(); }
 }
 function drawProjectileBody(pr){
+    if(pr.vanLit && pr.delay > 0){ const L = pr.vanLit, d = L[3] || 1; ctx.save(); cobsVanLights(d > 0 ? L[0] : L[1], L[2], d, Math.min(300, Math.max(60, L[1] - L[0])), Math.max(0, Math.min(1, 1 - pr.delay/30))); ctx.restore(); return; }   // THE MEEPLE VAN! on a platform, still to come (cobsVanLights)
     // the shadow of a boss's falling shot -- a BOSS's only. A fighter's drop has none: "i didnt mean telegraphs" (the owner, 2026-10-22). The
     // owner's call for bosses, the same day ("a bit of both"): a real shadow under what falls stays, the pulsing ring in the shot's colour went
     // (bossFallShadow). It darkens as the shot comes down.
@@ -161402,6 +161457,7 @@ function netProjectiles(){
     if(p.springEcho){ x = x || {}; x.springEcho = 1; }   // ...and a shot it plays back (its `shape` is the special it copies)
     if(p.springJar && p.jr){ x = x || {}; x.springJar = 1; x.jr = { s:p.jr.s, t:p.jr.t, c:p.jr.c }; x.warnY = Math.round(p.warnY||0); }   // ...his jar (TRAPPED IN A JAR!)
     if(p.springCrack){ x = x || {}; x.springCrack = 1; x.delay = p.delay; x.warnX = Math.round(p.warnX||0); x.warnY = Math.round(p.warnY||0); }   // ...and phase 3's crack
+    if(p.vanLit){ x = x || {}; x.vanLit = p.vanLit; x.delay = p.delay; }   // THE MEEPLE VAN! on a platform: its headlights at the edge while it waits (drawProjectileBody)
     if(p.armX0 != null){ x = x || {}; x.armX0 = Math.round(p.armX0); x.armY0 = Math.round(p.armY0 != null ? p.armY0 : p.y); }   // the mitten's arm reaches back to where he threw it
     // NETSHOT SLOTS (see BOSS SLOTS): `if(p.flag){ x = x || {}; x.flag = 1; }` -- a few small fields; a client spreads them back.
     // @boss:announcer:begin netshot
@@ -161508,6 +161564,7 @@ function serializeState(withGeo){
       // where the wind-up is aimed (MePhone4's glove row and portal mark) and the phase (his phase-3 glitching face)
       _telX:typeof m._telX==='number'?Math.round(m._telX):undefined,_telY:typeof m._telY==='number'?Math.round(m._telY):undefined,_phase:m._phase,
       _cobsPunch:m._cobsPunch,_punchDir:m._punchDir,_punchY:m._punchY,   // Steve Cobs's SCREEN CRACKER tell
+      _vanFrom:m._vanFrom,_vanLvl:m._vanLvl,   // ...and THE MEEPLE VAN!'s: the side it comes from and the level (the floor, or your platform) its headlights show
       // Springy: the punch's rows and side, the box's spot, which leg of a slam he is on (his falling render), and his
       // ending's clock and drawn radius (a springyend summon has r 0 so no shot is spent on it)
       _armRows:m._armRows,_armDir:m._armDir,_boxX:typeof m._boxX==='number'?Math.round(m._boxX):undefined,_slamPh:m._slam?m._slam.phase:undefined,_endT:m._endT,_r:m._r,
