@@ -1084,6 +1084,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-10 13:15 UTC** *(part)*: he is stuck in the wall.
 - **2026-11-10 20:17 UTC**: open up a local with the oc fixes
 - **2026-11-12 13:28 UTC** *(part)*: fix that evil forest thing.
+- **2026-11-29 (lead: re-score found the CPU flying straight up during its own finisher (Blocky, Rocky; 11-24) has no fix on record)**: fix the cpu flying up bug
 
 ## Updates, pushes & process
 
@@ -1722,6 +1723,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (box: on battery Windows stalls below-normal test runs -- plug in / normal while on battery / pause)**: Normal while on battery
 - **2026-11-29 (lead: the Easter job's check is slow, the virology sim shares the processor; laptop now plugged in)**: charging now
 - **2026-11-29 (lead: canon looks pushed; next in queue: animation batch 6, win-rate re-measure, feature re-score)**: start animation batch 6. and new jobs
+- **2026-11-29 ~19:30 EST**: signing off, same protocol; lax rules, etc.
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
