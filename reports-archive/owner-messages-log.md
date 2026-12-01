@@ -982,6 +982,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (lead: Book nair x24 is precise (2-frame windows); Bot dt/nair; TB and Starfruit 2-move kill confirms)**: start the bottle kit now. for book, that's like saying the footstool combo on pyra is skilled. it's the same move, over and over. same for bot. for tb and starfruit, i guess, but if it pushes them over the edge, i'd prefer for them to have it at least 3 moves, to make it more skilled
 - **2026-12-01**: push the wiki sweetspots when done. bow's up-c is oppressive
 - **2026-12-01 (box: Chair Slam -- remove stun / landing lag / less damage / measure)**: Remove the stun (Recommended), Less damage
+- **2026-12-01**: should we make the event fighters stronger on average than most?
 
 ## Art, animation & polish
 
