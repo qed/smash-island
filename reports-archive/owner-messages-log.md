@@ -735,6 +735,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 (box: Goo and Balloon rework directions)**: Goo: Everything sticks (Recommended); Balloon: Pop! (Recommended)
 - **2026-11-30 (box: Goo hold / Balloon names / push)**: Goo: Keep 1.5 s + mash-out (Recommended); Balloon: "Dismissed!" is fine (skin may still attack); Push all three
 - **2026-12-01 (box: what Bottle gets for being light -- speed & frame data / kill power / heavier)**: speed, and a new kit.
+- **2026-12-01**: there is no shielding in the air. also, remove reflectors.
+- **2026-12-01 (box: remove reflectors -- what do the nine get)**: Normal shield (Recommended)
 
 ## Bosses, Boss Rush & secrets
 
@@ -966,6 +968,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: but ladder combos are not fine
 - **2026-12-01**: i figured out why bottle is bad: she is a paperweight without anything to show for it
 - **2026-12-01 (lead: down-tilt lock on 19 of 19 fighters; Black Hole easy kill confirm from 100%)**: fix the down tilt lock for everyone. it's fine for black hole, it's aerials, so you can just fastfall out of it
+- **2026-12-01**: do a study if you can escape the kill confirm by di-ing and fastfalling
+- **2026-12-01 (lead: escape study tests DI, SDI, fastfall, air jump, airdodge)**: we dont have airdodges
 
 ## Art, animation & polish
 
