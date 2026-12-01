@@ -955,6 +955,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29**: if a person with limit active dies, they should lose the limit
 - **2026-11-30**: money is overpowered. smash can zone from the entire stage
 - **2026-11-30 (box: how to nerf Money's Jackpot Spread)**: Coins arc and land (Recommended)
+- **2026-11-30**: answer honestly: does bow need to be nerfed?
+- **2026-12-01 (lead: Bow 75th of 117 in CPU 1v1; no nerf by the numbers)**: start new jobs. by other's ai prespective, she is like sonic in ultimate
 
 ## Art, animation & polish
 
