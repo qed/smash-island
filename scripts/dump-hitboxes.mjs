@@ -31,7 +31,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync
 import { createHash } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { renderStrip, RENDER_VERSION } from './hitbox-svg.mjs';
+import { renderStrip, RENDER_VERSION, sweetSpots, infoOf } from './hitbox-svg.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(ROOT);
@@ -83,6 +83,43 @@ window.__FXB = [];
   wrap('patch', function(o){ if(o.ph !== 'flat') return null; const B = fxPatchBox(o); return ['t', { kind:'box', x:B.x0, y:B.y0, w:B.x1 - B.x0, h:B.y1 - B.y0 }]; });
   const gw = FINX_STEP.walker; if(typeof gw === 'function') FINX_STEP.walker = function(o, f){ window.__inW = f === fighters[0]; try { return gw.apply(this, arguments); } finally { window.__inW = false; } };
   const ft = fxTargets; fxTargets = function(f, o, sh){ if(window.__inW && sh) __FXB.push(['g', sh]); return ft.apply(this, arguments); };   // (the walker's claws: what they close on)
+})();
+// SWEET AND SOUR SPOTS (the owner, 2026-12-01: "also, on the wiki, show sweetspots"). Each hit area fighter 0 puts out is stamped with
+// the damage and knockback THAT area lands, read from the call that tests it: hitShape / hitCircle (dmgHigh, dmgLow, band, sourKb: a band
+// splits one shape into a sweet and a sour part, judged as the game judges it, from the authored centre) and mvStrike (the move row's box:
+// its dmg, kb, hit group and sweet flag). The game is not changed: the three are wrapped here, call through untouched, and only note what
+// they were given. Damage is the fighter's own (statDmg, the same scaling applyHit makes first). Knockback is the base launch vector.
+window.__HINFO = null;
+(function(){
+  const r1 = function(v){ return Math.round(v*10)/10; };
+  const _ha = hitArt; hitArt = function(f, key, sh, o){ const e = _ha.apply(this, arguments); if(e && f === fighters[0]) e.__i = window.__HINFO; return e; };
+  const tag = function(sh, info){ const g = haShape(sh); if(!g) return; for(const e of HIT_ART) if(e.o === 0 && e.t === hazardT && e.m === 'l' && haSame(e.sh, g)) e.__i = info; };
+  const bandInfo = function(f, ox, oy, rad, lo, hi, kx, ky, band, sourKb){
+    const I = { d:r1(statDmg(f, hi)), k:[r1(kx), r1(ky)] };
+    if(band == null || (lo === hi && sourKb == null)) return I;
+    const k = sourKb != null ? sourKb : (hi > 0 ? lo/hi : 1);
+    I.sd = r1(statDmg(f, sourKb != null ? hi : lo)); I.sk = [r1(kx*k), r1(ky*k)];
+    I.sw = [Math.round(ox), Math.round(oy), Math.round(rad*Math.abs(band)), band < 0 ? 1 : 0];
+    return I; };
+  const _hs = hitShape; hitShape = function(f, sh, lo, hi, kx, ky, band, sourKb){
+    if(f !== fighters[0] || !sh) return _hs.apply(this, arguments);
+    const bb = shapeBounds(sh);   // (the band's centre and reach exactly as hitShape takes them)
+    const ox = sh.bx != null ? sh.bx : (sh.kind === 'fan' ? sh.cx : (sh.kind === 'capsule' ? sh.x1 : f.x));
+    const oy = sh.by != null ? sh.by : (sh.kind === 'fan' ? sh.cy : (sh.kind === 'capsule' ? sh.y1 : f.y));
+    const rad = sh.br != null ? sh.br : (sh.kind === 'fan' ? sh.r1 : (sh.kind === 'capsule' ? Math.hypot(sh.x2 - sh.x1, sh.y2 - sh.y1) : bb.rad));
+    const I = bandInfo(f, ox, oy, rad, lo, hi, kx, ky, band, sourKb), prev = window.__HINFO; window.__HINFO = I;
+    try { return _hs.apply(this, arguments); } finally { window.__HINFO = prev; tag(sh, I); } };
+  const _hc = hitCircle; hitCircle = function(f, cx, cy, rad, lo, hi, kx, ky, band, sourKb){
+    if(f !== fighters[0]) return _hc.apply(this, arguments);
+    const I = bandInfo(f, cx, cy, rad, lo, hi, kx, ky, band, sourKb), prev = window.__HINFO; window.__HINFO = I;
+    try { return _hc.apply(this, arguments); } finally { window.__HINFO = prev; tag({ kind:'circle', x:cx, y:cy, r:rad }, I); } };
+  const _ms = mvStrike; mvStrike = function(f, mv, b, gi){
+    if(f !== fighters[0] || !b) return _ms.apply(this, arguments);
+    const kb = b.kb || [4, -3];
+    const I = { d:(b.dmgFn || b.dmg == null) ? null : r1(statDmg(f, b.dmg)), k:[r1(f.face*kb[0]), r1(kb[1])], g:b.g || ('b' + gi), b:gi };
+    if(b.sweet) I.s = 1;
+    const prev = window.__HINFO; window.__HINFO = I;
+    try { return _ms.apply(this, arguments); } finally { window.__HINFO = prev; } };
 })();
 window.__reached = function(){ const d = fighters[1]; return __dumHit || d.rooted > 0 || d.frozen > 0 || d.ctrlRev > 0 || d._infected > 0 || d._heldBy === 0 || d.pct > 0 || d.hitstun > 0; };
 window.__AER = { nair:'na', fair:'fa', bair:'ba', uair:'ua', dair:'da' };
@@ -139,7 +176,7 @@ window.__record = function(slot, air, vuln){
   const grab = function(){
     const boxes = [];
     for(const e of HIT_ART){ if(e.o !== 0 || e.m !== 'l') continue; if(seenT.get(e) === e.t) continue;
-      const pr = __prim(e.sh); if(!pr) continue; pr.unshift(e.s === 'grab' ? 'g' : e.s === 'pull' ? 'u' : 'h'); boxes.push(pr); }
+      const pr = __prim(e.sh); if(!pr) continue; pr.unshift(e.s === 'grab' ? 'g' : e.s === 'pull' ? 'u' : 'h'); if(pr[0] === 'h' && e.__i) pr.push(e.__i); boxes.push(pr); }   // (e.__i: what this area lands, SWEET AND SOUR SPOTS)
     const bk = new Set();
     for(const b of __BODY){ const key = JSON.stringify(b); if(bk.has(key)) continue; bk.add(key); boxes.push(b); }
     __BODY.length = 0;
@@ -184,7 +221,15 @@ if (ONLY && existsSync(INDEX)) { try { index = JSON.parse(readFileSync(INDEX, 'u
 mkdirSync(OUTDIR, { recursive: true });
 const raw = {};
 const t0 = Date.now();
-let nMoves = 0, bytes = 0;
+let nMoves = 0, bytes = 0, nSweet = 0;
+// each hit area's own damage and knockback, once per different area: [damage %, kb x, kb y, 'sweet' | 'sour' | ''] (a band's split shape gives both)
+function hitsOf(rec) {
+  const m = new Map(), add = (a) => { const k = a.join('|'); if (!m.has(k)) m.set(k, a); };
+  for (const F of rec.frames) for (const b of F.bx) { const I = infoOf(b); if (!I || I.d == null) continue;
+    if (b[0] === 'x') { add([I.d, I.k[0], I.k[1], 'sweet']); add([I.sd, I.sk[0], I.sk[1], 'sour']); }
+    else add([I.d, I.k[0], I.k[1], b[0] === 'w' ? 'sweet' : b[0] === 'o' ? 'sour' : '']); }
+  return m.size ? [...m.values()].slice(0, 12) : undefined;
+}
 for (const r of roster) {
   if (ONLY && !ONLY.has(r.name)) continue;
   for (const [key, slot, text] of r.rows) {
@@ -204,12 +249,14 @@ for (const r of roster) {
       for (let k = 1; k <= 3; k++) { w.eval(`__start(${JSON.stringify(r.name)})`); const r2 = J(`return __record(${JSON.stringify(slot)}, ${AIRS.has(slot)}, true)`);
         if (!r2.na && !r2.reached && r2.firstBox !== null) { rec = r2; rec.roll = k; break; } }
     }
-    const svg = renderStrip(rec, { title: `${r.name}: ${key}` });
+    const sweet = sweetSpots(rec, text);   // (marks the sweet and sour areas in rec before it is drawn)
+    const svg = renderStrip(rec, { title: `${r.name}: ${key}`, sweet });
     if (RAW) raw[id] = Object.assign(rec, { shownFrames: svg.frameList, phases: svg.phases, half: svg.half, file });
     writeFileSync(join(OUTDIR, file), svg.svg, 'utf8');
     bytes += Buffer.byteLength(svg.svg);
     index.moves[id] = { file, slot, n: rec.frames.length, freeAt: rec.freeAt, firstBox: rec.firstBox, lastBox: rec.lastBox, every: svg.every, shown: svg.shown,
-      kinds: svg.kinds, inset: svg.inset || undefined, fell: rec.fell || undefined, untouchable: rec.untouchable || undefined, roll: rec.roll || undefined, w: svg.w, h: svg.h };
+      kinds: svg.kinds, inset: svg.inset || undefined, fell: rec.fell || undefined, untouchable: rec.untouchable || undefined, roll: rec.roll || undefined, w: svg.w, h: svg.h, sweet: sweet || undefined, hits: hitsOf(rec) };
+    if (sweet) nSweet++;
     nMoves++;
   }
 }
@@ -220,6 +267,6 @@ const keep = new Set(Object.values(index.moves).map((m) => m.file).filter(Boolea
 for (const f of readdirSync(OUTDIR)) if (f.endsWith('.svg') && !keep.has(f)) rmSync(join(OUTDIR, f));
 writeFileSync(INDEX, JSON.stringify(index, null, 0) + '\n', 'utf8');
 if (RAW) writeFileSync(RAW, JSON.stringify(raw), 'utf8');
-console.log(`dump-hitboxes: ${nMoves} moves, ${(bytes / 1024).toFixed(0)} KB of SVG in ${((Date.now() - t0) / 1000).toFixed(0)} s (game ${sha.slice(0, 12)})`);
+console.log(`dump-hitboxes: ${nMoves} moves (${nSweet} with a sweet spot), ${(bytes / 1024).toFixed(0)} KB of SVG in ${((Date.now() - t0) / 1000).toFixed(0)} s (game ${sha.slice(0, 12)})`);
 console.log('errors', w.__errs.length ? [...new Set(w.__errs)].slice(0, 5) : 'none');
 process.exit(0);
