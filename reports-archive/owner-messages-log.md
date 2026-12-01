@@ -262,6 +262,11 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (after MePad's teleport was removed)**: wb credit card
 - **2026-11-30**: oh yeah, go to needy's week
 - **2026-12-01**: and go to bottle's week
+- **2026-12-01**: go to jammy
+- **2026-12-01**: oh, and go to hot dawg
+- 2026-12-01: "it would make events more worthwhile" (follow-up to making event fighters A+ tier)
+- 2026-12-01: "its okay to make new moves, if they arent overpowered" (event-fighter A+ buff)
+- 2026-12-01: "and moves that are cool, rather than moves which you will not like or see" (event-fighter new moves)
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -740,6 +745,14 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (box: Bottle kit A/B/C)**: trust fall finisher, ferris wheel up-c, and the rest is death preventer
 - **2026-12-01**: also, book neutral special is useless
 - **2026-12-01**: check for other useless moves
+- **2026-12-01**: push the useless move fixes when done. and for snowballs, we should see her throwing them
+- **2026-12-01**: also, moves with armour should be like super armour; you take damage, but no knockback, and you get to finish your move
+- **2026-12-01**: push super armour and meters when done. and i think that we could base the meter fighters around meters a bit more. like hero and banjo
+- **2026-12-01**: cuz having the limit is NOT a meter to base around; other stuff is. ooh! we could base TB about it
+- **2026-12-01**: start the meter study now
+- 2026-12-01 (meter-fighter study, TB's recommended design was "Rally Score"): "tb's thing should be based around his gadget rack"
+- 2026-12-01 (asked how TB's gadget-rack meter should work: Rack slots fill / Spare Parts / Gadget heat): "i feel like we should elaborate on the gadget theme. anyways, all 3 of these are equal imo. so try and make them better, and teh moves cooler. cooler, not stronger."
+- 2026-12-01 (super armour questions: should boss attacks break it? should it block freeze?): "yeah bosses should break super armour. no, it should not block freeze"
 
 ## Bosses, Boss Rush & secrets
 
@@ -974,6 +987,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: do a study if you can escape the kill confirm by di-ing and fastfalling
 - **2026-12-01 (lead: escape study tests DI, SDI, fastfall, air jump, airdodge)**: we dont have airdodges
 - **2026-12-01 (lead: Book nair x24 is precise (2-frame windows); Bot dt/nair; TB and Starfruit 2-move kill confirms)**: start the bottle kit now. for book, that's like saying the footstool combo on pyra is skilled. it's the same move, over and over. same for bot. for tb and starfruit, i guess, but if it pushes them over the edge, i'd prefer for them to have it at least 3 moves, to make it more skilled
+- **2026-12-01**: push the wiki sweetspots when done. bow's up-c is oppressive
+- **2026-12-01 (box: Chair Slam -- remove stun / landing lag / less damage / measure)**: Remove the stun (Recommended), Less damage
+- **2026-12-01**: should we make the event fighters stronger on average than most?
+- **2026-12-01 (lead: event fighters avg 33% wins vs 55% base; recommend middle, not above)**: no, not overpowered, but the average tier could be a bit higher, A+ tier instead of B+. they wont be overpowered, a bit more like fighters pass 1 and sora+sepiroth
 
 ## Art, animation & polish
 
@@ -1063,6 +1080,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 (lead showed Leafy's frame-by-frame test sheet)**: and leafy is good
 - **2026-12-01**: even with all the improvements, bow's fbf does not feel like the bow i know from the show.
 - **2026-12-01 (box: what is off with Bow FBF)**: Her shape, Her personality, Use show pictures
+- **2026-12-01 (lead: Bow rebuild from show pictures started, puppet retired)**: but use f-b-f stuff, and adapt the frames, dont draw new ones
+- **2026-12-01**: push bow when done. and keep teh rules in mind(from the prompt before the one before this one)
 
 ## Online, UI & players
 
@@ -1099,6 +1118,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-25 (after the lead showed the Sparring Figures panel inside Training)**: turn off music for it.
 - **2026-11-25 (live = Update 13 + CTF fix, ad5c3e8a)**: the guests have lag. lots of lag
 - **2026-11-25 (the lead asked what the guest lag looks like: own fighter late, others snapping, or low frame rate; normal match or event?)**: how long until the guest lag fix is done? nothing happened for me, for your questions. it was perfectly smoth.
+- **2026-12-01**: what does clock's time meter do? make meters clearer
+- **2026-12-01**: also, on the wiki, show sweetspots
+- 2026-12-01 (after seeing meters-clearer.png, chips under the feet): "oh.... the meters should be at the fighter things that show %, which should be bigger in ffa and with the fighter pictures on them"
 
 ## Bugs & fixes
 
@@ -1395,6 +1417,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: push bottle when done
 - **2026-12-01**: push the reflector change when done
 - **2026-12-01**: push the down tilt fix when done
+- **2026-12-01**: push bottle and reflectors when done
+- **2026-12-01 (box: push Jammy week + Chair Slam)**: Push both now
 
 ## Status questions & check-ins
 
@@ -1720,6 +1744,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (clarifying the previous question)**: (vwa=vercel web analytics)
 - **2026-12-01**: also, how much of the study is done?
 - **2026-12-01**: anything found on anything so far?
+- 2026-12-01: "what is done for meter?"
 
 ## Working rules, budget & agents
 
@@ -1792,6 +1817,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: pause batch 11. also, what are the win rates?
 - **2026-11-30**: start the audit now
 - **2026-12-01 (lead suggested tests after the cap: win-rate re-measure, oppression re-check, combined online check)**: queue the first three
+- **2026-12-01**: now on power
+- **2026-12-01**: start new jobs. compress worktrees.
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?

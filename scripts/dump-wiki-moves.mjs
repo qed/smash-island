@@ -7,10 +7,10 @@
 // (msWords), writes the smash, up/down smash, shield and Final Smash lines from code, and adds frame-data rows after the
 // FB_FRAME_DATA literal (Object.assign and single rows further down). Reading the literals would print old numbers, so this
 // boots the real game once (scripts/helpers/load-monolith.js) and asks it for exactly what its own Moves list uses:
-// moveRowsFor(r) for the words, MV_SLOT + FB_FRAME_DATA (frameData's table) for the frames, ZS / RF for the shield, statsFor for
+// moveRowsFor(r) for the words, MV_SLOT + FB_FRAME_DATA (frameData's table) for the frames, ZS for the shield, statsFor for
 // the speeds. Nothing is measured or computed here; numbers the game does not have stay absent. COUNTED FROM THE PRESS (2026-11-25): each row
 // also carries the game's own from-the-press startup (frameDataPress: FB_FRAME_DATA + FB_PRESS_ADD), its act frames for a move that never
-// connects (actDataPress), and for the aimed rows the aimed press's startup; the shield's up-frames are ZS_PRESS / RF_PRESS.
+// connects (actDataPress), and for the aimed rows the aimed press's startup; the shield's up-frames are ZS_PRESS.
 //
 // Only PUBLIC fighters are dumped (a ROSTER row with play:true, not event, not prize), the same rule as the pages. The file carries
 // the sha256 of artifacts/V1/index.html it was read from; gen-seo-pages refuses (or re-runs this) when the game has changed since.
@@ -39,9 +39,8 @@ const json = w.eval(`JSON.stringify((function(){
         act:slot && kit ? (actDataPress(kit, slot) || null) : null, aimStartup:ap ? ap.startup : null, aimAct:aim && kit ? (actDataPress(kit, aim, true) || null) : null,
         pummel:x[0] === 'X, holding' && kit ? pummelData(kit) : null };
     });
-    const refl = isReflector(r);
     out[r.name] = { kit:kit, rows:rows,
-      z: refl ? { kind:'reflector', start:RF_PRESS, active:RF.active, endLag:RF.endLag, cd:RF.cd } : { kind:'shield', start:ZS_PRESS, endLag:ZS.endLag },
+      z: { kind:'shield', start:ZS_PRESS, endLag:ZS.endLag },
       stats: { run:st.run, air:st.air, jump:st.jump, fall:st.fall, dmg:st.dmg } };
   }
   return out;

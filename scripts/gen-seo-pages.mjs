@@ -27,7 +27,7 @@
 // the game: at boot it rescales MOVE_TEXT by each fighter's damage stat, rewrites the tilts and the movesets' lines, writes the
 // smash, up/down smash, shield and Final Smash lines from code, and adds frame-data rows after the FB_FRAME_DATA literal. So they
 // come from scripts/wiki-moves.json, which scripts/dump-wiki-moves.mjs reads from the RUNNING game (jsdom, dev only): the game's own
-// moveRowsFor(r) words, its MV_SLOT -> FB_FRAME_DATA frames (what frameData returns), ZS / RF for the shield, statsFor for speeds.
+// moveRowsFor(r) words, its MV_SLOT -> FB_FRAME_DATA frames (what frameData returns), ZS for the shield, statsFor for speeds.
 // The file names the game build it came from; when index.html has changed since, this run re-reads it first (and fails if it cannot).
 // A move with no frame row says "not measured"; no number on these pages is made up here.
 //
@@ -101,7 +101,6 @@ const CHANGELOG = readConst('CHANGELOG');
 const MOVE_TEXT = readConst('MOVE_TEXT');
 const FIGHTER_STATS = readConst('FIGHTER_STATS');
 const SHIELD_BREAKERS = monolith.includes('\nconst SHIELD_BREAKERS = ') ? readConst('SHIELD_BREAKERS') : {};   // (a game build without shield breakers has none to mention)
-const REFLECTOR_FIGHTERS = new Set(readConst('REFLECTOR_FIGHTERS'));
 const DEFAULT_KEYS = readConst('DEFAULT_KEYS');
 const KEY_LABELS = readConst('KEY_LABELS');
 const EVENT_LAPS = readConst('EVENT_LAPS');
@@ -306,6 +305,8 @@ const CSS = `
   table.fd th{ color:var(--muted); font-weight:700 }
   table.fd td,table.fd th{ padding:3px 12px 3px 0 }
   .hb{ margin:0 0 14px }
+  .sw{ margin:2px 0 6px; font-size:14px }
+  .sw b{ color:#ff5e00 }
   .hb img{ display:block; max-width:100%; height:auto; border-radius:8px; background:#0e131c }
   .hb p{ margin:4px 0 0 }
   .key{ display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin:0 4px 0 10px }
@@ -406,9 +407,7 @@ const FD_HEAD = ['Startup', 'Active', 'End lag (miss)', 'End lag (hit)'];
 function frameHtml(row, m) {
   if (row.key === 'Z') {
     const z = m.z;
-    return z.kind === 'reflector'
-      ? fdTable(['Comes up', 'Lasts', 'End lag', 'Again after'], [z.start, `up to ${z.active}, while Z is held`, z.endLag, `${z.cd} more`])
-      : fdTable(['Comes up', 'Lasts', 'End lag (dropping it)'], [z.start, 'while Z is held', z.endLag]);
+    return fdTable(['Comes up', 'Lasts', 'End lag (dropping it)'], [z.start, 'while Z is held', z.endLag]);
   }
   if (/^The neutral (attack|special), aimed that way/.test(row.text)) return `<p class="small">The same move as ${row.key.includes('X') ? 'X' : 'C'}, aimed${row.aimStartup != null ? `: its hit comes ${row.aimStartup} frames after the press` : row.aimAct != null ? `: you can act ${row.aimAct} frames after the press` : ''}.</p>`;
   const f = row.frames;
@@ -441,8 +440,19 @@ function hitboxHtml(r, row) {
   return `<div class="hb"><img src="/fighters/hitbox/${esc(h.file)}" width="${h.w}" height="${h.h}" loading="lazy" decoding="async" alt="${esc(`${r.name}'s ${nm}: hurtbox and hit areas frame by frame`)}">
     <p class="small">${esc(parts.join(' '))}</p></div>`;
 }
+// SWEET AND SOUR SPOTS (the owner, 2026-12-01: "also, on the wiki, show sweetspots"): a move whose hit the game splits by where (or when)
+// it lands says both numbers, from the same recording as its picture (scripts/dump-hitboxes.mjs: each hit area's own damage and knockback).
+function sweetHtml(r, row) {
+  const h = HB_MOVES[r.name + '|' + row.key], s = h && h.sweet;
+  if (!s) return '';
+  const pc = (v) => `${Math.round(v * 10) / 10}%`, km = (k) => Math.hypot(k[0], k[1]);
+  const same = Math.abs(s.sweet.d - s.sour.d) < 0.05, kr = km(s.sweet.k) > 0 ? Math.round(km(s.sour.k) / km(s.sweet.k) * 100) : 100;
+  const a = same ? `${pc(s.sweet.d)}, full launch` : pc(s.sweet.d), b = same ? `${pc(s.sour.d)}, ${kr}% of the launch` : pc(s.sour.d);
+  return `<p class="sw"><b>★ Sweetspot: ${esc(a)}</b> (${esc(s.where)}) / Sourspot: ${esc(b)} (${esc(s.sourWhere)})</p>
+    `;
+}
 const HB_LEGEND = [['#3f7d5a', 'startup'], ['#b8332b', 'hit area out'], ['#46557a', 'end lag'], ['#ffd23f', 'hurtbox'], ['#ff4d3d', 'hit'], ['#3b9cff', 'grab'],
-  ['#ffa630', 'shot or trap (dashed: trap)'], ['#c49bff', 'pull (dashed)'], ['#4ade80', 'invincible'], ['#e879f9', 'armour'], ['#22d3ee', 'counter or reflect']]
+  ['#ff5e00', '★ sweetspot'], ['#ffc9bd', 'sourspot'], ['#ffa630', 'shot or trap (dashed: trap)'], ['#c49bff', 'pull (dashed)'], ['#4ade80', 'invincible'], ['#e879f9', 'armour'], ['#22d3ee', 'counter or reflect']]
   .map(([c, t]) => `<span class="key" style="background:${c}"></span>${esc(t)}`).join(' ');
 function fighterPage(r, i) {
   const m = MOVES[r.name];
@@ -450,14 +460,14 @@ function fighterPage(r, i) {
   const prev = fighters[(i - 1 + fighters.length) % fighters.length], next = fighters[(i + 1) % fighters.length];
   const title = titleFor(`${r.name} – ${showShort(r)} fighter guide`);
   const desc = clip(`${r.name} in ${GAME}: ${aAn(r.arch.toLowerCase())} from ${show}. Every move in full with frame data (${specialName(r)}, smashes, finisher), weight and speed.`, 160);
-  const nameOf = (row) => (row.key === 'Z' ? (m.z.kind === 'reflector' ? 'Reflector' : 'Shield') : MOVE_NAMES[row.key] || row.key);
+  const nameOf = (row) => (row.key === 'Z' ? 'Shield' : MOVE_NAMES[row.key] || row.key);
   const groups = MOVE_GROUPS.map(([g]) => [g, []]);
   for (const row of m.rows) { const gi = MOVE_GROUPS.findIndex(([, t]) => t(row.key)); groups[gi][1].push(row); }
   const moveHtml = (row) => {
     const nm = nameOf(row);
     return `    <div class="move"><h3>${esc(nm)}${NO_KEY.has(row.key) ? '' : `<kbd>${esc(row.key)}</kbd>`}</h3>
     <p>${esc(safeLine(row.text, nm))}</p>
-    ${frameHtml(row, m)}${hitboxHtml(r, row)}</div>`;
+    ${sweetHtml(r, row)}${frameHtml(row, m)}${hitboxHtml(r, row)}</div>`;
   };
   const tips = [
     SHIELD_BREAKERS[r.kit.special] ? 'The smash breaks a raised shield in one hit.' : 'The smash does not break shields: wear the bubble down or grab.',
@@ -572,7 +582,6 @@ function infoPage(path, title, desc, h1, lead, body) { out.set(path, page({ path
 const BOSS_NAMES = readConst('BOSS_ROSTER').map((b) => b.name);
 const CTF_MAP_NAMES = [...monolith.matchAll(/\nCTF_MAPS\.\w+ = \{\n\s*name:'([^']+)'([^\n]*)/g)].filter((m) => !/wip:\s*true/.test(m[2])).map((m) => m[1]);
 const listWords = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
-const nReflect = REFLECTOR_FIGHTERS.size;
 
 infoPage('modes.html', titleFor('Game modes'),
   `Every mode in ${GAME}: free-for-all, teams, Capture the Flag, Boss Rush, World Cup, weekly events, the Daily match, online rooms, your own OCs and training.`,
@@ -614,7 +623,7 @@ infoPage('boss-rush.html', titleFor('Boss Rush: fight the BFDI villains'),
   <ul class="facts">
     <li>Big attacks warn you first: step aside, then hit back. The biggest ones leave you room or time to dodge.</li>
     <li>Your whole kit works, Final Smash included.</li>
-    <li>Hold Z to shield; the ${nReflect} reflector fighters send a boss's shots back instead.</li>
+    <li>Hold Z to shield.</li>
   </ul>
   <p>${link('/modes.html', 'All game modes')} · ${link('/fighters/', 'Fighter guides')} · ${link('/controls.html', 'Controls')}</p>`);
 
@@ -680,7 +689,7 @@ ${rows}
     <li><kbd>↑</kbd> jumps; press it again in the air to double jump. A quick tap is a short hop.</li>
     <li><kbd>↑</kbd> or <kbd>↓</kbd> with <kbd>X</kbd>: tilts. In the air, an arrow with <kbd>X</kbd>: aerials. <kbd>↑</kbd> or <kbd>↓</kbd> with <kbd>C</kbd>: up or down special.</li>
     <li><kbd>X</kbd> + <kbd>C</kbd> near a foe: grab. <kbd>V</kbd>: smash (with <kbd>↑</kbd> or <kbd>↓</kbd>: up or down smash). <kbd>V</kbd> + <kbd>C</kbd>: finisher.</li>
-    <li>Hold <kbd>Z</kbd>: shield (blocks hits, not grabs). Tap <kbd>Z</kbd> while running: sprint. ${nReflect} strong fighters get a reflector instead.</li>
+    <li>Hold <kbd>Z</kbd>: shield (blocks hits, not grabs). Tap <kbd>Z</kbd> while running: sprint.</li>
     <li><kbd>↓</kbd> in the air after the top of a jump: fall faster. Hold <kbd>↓</kbd> on a platform: drop through it.</li>
   </ul>
   <p>Each fighter's moves are on the fighter card's Moves list and the pause menu's Move list, and in full, with frame data, on its ${link('/fighters/', 'fighter page')}.</p>

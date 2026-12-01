@@ -2827,3 +2827,50 @@ the character's body is the size of the fighter's render (by body area); nothing
 | `canon/cloudy/cloudy-shock.png` (307x204) | Cloudy: surprised | File:BottleisDEAD.png | https://static.wikia.nocookie.net/battlefordreamisland/images/0/0f/BottleisDEAD.png/revision/latest?cb=20251030142636 |
 | `canon/cloudy/cloudy-scream.png` (316x209) | Cloudy: screaming | File:So_you_don't_wanna_join?.png | https://static.wikia.nocookie.net/battlefordreamisland/images/a/a9/So_you_don%27t_wanna_join%3F.png/revision/latest?cb=20251030152612 |
 | `canon/cloudy/cloudy-happy.png` (316x213) | Cloudy: happy, mouth open | File:Clod_haha.png | https://static.wikia.nocookie.net/battlefordreamisland/images/b/bb/Clod_haha.png/revision/latest?cb=20200328020123 |
+
+### Bow from the show's pictures (2026-12-01): her frame by frame, from Inanimate Insanity
+
+Pictures of Bow from Inanimate Insanity (AnimationEpic), from the Inanimate Insanity wiki (inanimateinsanity.fandom.com), taken from its image
+host (static.wikia.nocookie.net), found on her wiki page and her Gallery page (the wiki does not give the episode for most). Each is cut to
+its own outline; her pinks are put on the render's two (body #f870f0, outline #f800e8), so pictures from different seasons are the same Bow
+(the dark green outline and legs of File:Bow_Flattened.png were made her magenta and black); the ghost pictures keep their own pale colours.
+Each is scaled so her pink is the area of her render's. Nothing was redrawn. Fan-work use, as everything above.
+
+| File | Character: picture | Wiki file | Source |
+|---|---|---|---|
+| `canon/bow/bow-rest.png` (192x200) | Bow: her 2024 pose, beaming (the render) | File:Bow2024Pose.png | https://static.wikia.nocookie.net/inanimateinsanity/images/d/d5/Bow2024Pose.png/revision/latest?cb=20250628193515 |
+| `canon/bow/bow-cheer.png` (182x192) | Bow: cheering, one arm up | File:BowBannerPose.png | https://static.wikia.nocookie.net/inanimateinsanity/images/9/9d/BowBannerPose.png/revision/latest?cb=20250119133137 |
+| `canon/bow/bow-yay.png` (180x189) | Bow: a big open-mouthed grin | File:Bow_(remake).png | https://static.wikia.nocookie.net/inanimateinsanity/images/8/88/Bow_%28remake%29.png/revision/latest?cb=20250228160359 |
+| `canon/bow/bow-pose17.png` (179x195) | Bow: arms up, grinning | File:BowNormal2017Pose.png | https://static.wikia.nocookie.net/inanimateinsanity/images/5/5f/BowNormal2017Pose.png/revision/latest?cb=20250214174300 |
+| `canon/bow/bow-thumbs.png` (209x187) | Bow: arms flung out both ways, grinning | File:Bow_of_Coolness.png | https://static.wikia.nocookie.net/inanimateinsanity/images/7/7f/Bow_of_Coolness.png/revision/latest?cb=20150122060109 |
+| `canon/bow/bow-leap.png` (209x200) | Bow: leaping, laughing | File:Bow_2021_(Normal).png | https://static.wikia.nocookie.net/inanimateinsanity/images/6/67/Bow_2021_%28Normal%29.png/revision/latest?cb=20241118234132 |
+| `canon/bow/bow-whee.png` (206x197) | Bow: laughing, arms up | File:Bow_in_thumbnail.png | https://static.wikia.nocookie.net/inanimateinsanity/images/7/7c/Bow_in_thumbnail.png/revision/latest?cb=20220719082541 |
+| `canon/bow/bow-laugh.png` (197x183) | Bow: laughing, mouth wide | File:BowS1Remaster.png | https://static.wikia.nocookie.net/inanimateinsanity/images/8/81/BowS1Remaster.png/revision/latest?cb=20260421223023 |
+| `canon/bow/bow-wave.png` (204x176) | Bow: bounding along, grinning | File:Bow_S3_21.png | https://static.wikia.nocookie.net/inanimateinsanity/images/9/9f/Bow_S3_21.png/revision/latest?cb=20210914214711 |
+| `canon/bow/bow-point.png` (214x191) | Bow: leaning in, an arm up | File:Bow.png | https://static.wikia.nocookie.net/inanimateinsanity/images/6/65/Bow.png/revision/latest?cb=20250707200243 |
+| `canon/bow/bow-step.png` (200x205) | Bow: a step, grinning | File:Bow!.png | https://static.wikia.nocookie.net/inanimateinsanity/images/4/4c/Bow%21.png/revision/latest?cb=20140411220127 |
+| `canon/bow/bow-cast.png` (202x196) | Bow: a little wave | File:BowCastIdle.png | https://static.wikia.nocookie.net/inanimateinsanity/images/3/30/BowCastIdle.png/revision/latest?cb=20121105180331 |
+| `canon/bow/bow-cre.png` (188x192) | Bow: walking, smiling | File:BowCreation.png | https://static.wikia.nocookie.net/inanimateinsanity/images/f/ff/BowCreation.png/revision/latest?cb=20130301044514 |
+| `canon/bow/bow-jump.png` (219x202) | Bow: a jump, grinning | File:BowNewWikiIdleJump.png | https://static.wikia.nocookie.net/inanimateinsanity/images/3/36/BowNewWikiIdleJump.png/revision/latest?cb=20121108201313 |
+| `canon/bow/bow-side.png` (170x174) | Bow: side on (her turn) | File:Bow19.png | https://static.wikia.nocookie.net/inanimateinsanity/images/c/ca/Bow19.png/revision/latest?cb=20230506070553 |
+| `canon/bow/bow-smug.png` (205x164) | Bow: a pleased, sly grin | File:Bow_10.png | https://static.wikia.nocookie.net/inanimateinsanity/images/c/c6/Bow_10.png/revision/latest?cb=20120415140934 |
+| `canon/bow/bow-smirk.png` (198x160) | Bow: a smirk | File:Bow_11.png | https://static.wikia.nocookie.net/inanimateinsanity/images/0/07/Bow_11.png/revision/latest?cb=20120415140944 |
+| `canon/bow/bow-strain.png` (191x160) | Bow: eyes screwed shut, straining | File:Bow_12.png | https://static.wikia.nocookie.net/inanimateinsanity/images/8/86/Bow_12.png/revision/latest?cb=20120503173958 |
+| `canon/bow/bow-glance.png` (189x190) | Bow: a sideways grin | File:Bow_2.png | https://static.wikia.nocookie.net/inanimateinsanity/images/3/36/Bow_2.png/revision/latest?cb=20120302012255 |
+| `canon/bow/bow-bliss.png` (173x181) | Bow: eyes shut, smiling | File:Bow_3.png | https://static.wikia.nocookie.net/inanimateinsanity/images/3/30/Bow_3.png/revision/latest?cb=20120302015117 |
+| `canon/bow/bow-worry.png` (200x173) | Bow: worried | File:Bow_5.png | https://static.wikia.nocookie.net/inanimateinsanity/images/5/5a/Bow_5.png/revision/latest?cb=20120303180842 |
+| `canon/bow/bow-shout.png` (209x169) | Bow: shouting | File:Bow_6.png | https://static.wikia.nocookie.net/inanimateinsanity/images/d/d6/Bow_6.png/revision/latest?cb=20260818122113 |
+| `canon/bow/bow-grump.png` (225x163) | Bow: a cross frown | File:Bow_7.png | https://static.wikia.nocookie.net/inanimateinsanity/images/4/46/Bow_7.png/revision/latest?cb=20120306160144 |
+| `canon/bow/bow-holler.png` (231x215) | Bow: yelling, arm up | File:Bow_8.png | https://static.wikia.nocookie.net/inanimateinsanity/images/6/63/Bow_8.png/revision/latest?cb=20120306160152 |
+| `canon/bow/bow-wince.png` (194x179) | Bow: wincing | File:Bow_9.png | https://static.wikia.nocookie.net/inanimateinsanity/images/9/97/Bow_9.png/revision/latest?cb=20120306160200 |
+| `canon/bow/bow-grit.png` (182x165) | Bow: gritted, determined | File:Bow_Angry.png | https://static.wikia.nocookie.net/inanimateinsanity/images/7/7d/Bow_Angry.png/revision/latest?cb=20120901162451 |
+| `canon/bow/bow-yelp.png` (188x157) | Bow: screaming (hit by a chair) | File:Bow's_Face_when_Getting_Hit_by_a_Chair_(S1RE10).png | https://static.wikia.nocookie.net/inanimateinsanity/images/e/e0/Bow%27s_Face_when_Getting_Hit_by_a_Chair_%28S1RE10%29.png/revision/latest?cb=20260414054828 |
+| `canon/bow/bow-derp.png` (169x180) | Bow: dazed | File:Bow_derp.png | https://static.wikia.nocookie.net/inanimateinsanity/images/d/d6/Bow_derp.png/revision/latest?cb=20241116235757 |
+| `canon/bow/bow-dive.png` (169x177) | Bow: eyes shut, content | File:Bow_dive.png | https://static.wikia.nocookie.net/inanimateinsanity/images/0/0e/Bow_dive.png/revision/latest?cb=20241116235522 |
+| `canon/bow/bow-hmm.png` (190x165) | Bow: a small smile | File:Bowy.png | https://static.wikia.nocookie.net/inanimateinsanity/images/0/09/Bowy.png/revision/latest?cb=20121011161026 |
+| `canon/bow/bow-grin2.png` (181x185) | Bow: an arm up, grinning | File:BowNormal2017Pose2.png | https://static.wikia.nocookie.net/inanimateinsanity/images/9/93/BowNormal2017Pose2.png/revision/latest?cb=20170502021839 |
+| `canon/bow/bow-idle2.png` (187x181) | Bow: standing, grinning | File:Bow_New_Idle.png | https://static.wikia.nocookie.net/inanimateinsanity/images/9/92/Bow_New_Idle.png/revision/latest?cb=20160623045810 |
+| `canon/bow/bow-flat.png` (248x133) | Bow: flattened | File:Bow_Flattened.png | https://static.wikia.nocookie.net/inanimateinsanity/images/6/60/Bow_Flattened.png/revision/latest?cb=20260217050528 |
+| `canon/bow/bow-ghost.png` (207x198) | Bow: her ghost, grinning | File:BowGhost2017Pose.png | https://static.wikia.nocookie.net/inanimateinsanity/images/f/fd/BowGhost2017Pose.png/revision/latest?cb=20260614151046 |
+| `canon/bow/bow-ghost3.png` (206x185) | Bow: her ghost, laughing | File:Bow_ghost.png | https://static.wikia.nocookie.net/inanimateinsanity/images/6/63/Bow_ghost.png/revision/latest?cb=20140411220435 |
+| `canon/bow/bow-ghost4.png` (206x194) | Bow: her ghost, happy | File:GhostBowBannerPose.png | https://static.wikia.nocookie.net/inanimateinsanity/images/0/04/GhostBowBannerPose.png/revision/latest?cb=20260614145308 |
