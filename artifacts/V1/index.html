@@ -99044,14 +99044,15 @@ function umvBurst(c, x, y, r0, r1, n, fill, rot){
 // Her smash, throws and the mark they leave are unchanged (Define's mark, applyHit, still pays for those).
 const UMV_MEAN = { rv:60, dmg:11, dmgRv:14 };
 function umvMeanRv(f){ return !!f.lastHitBy && fighters.indexOf(f.lastHitBy) >= 0 && hazardT - (f._lastHitT || -9999) <= UMV_MEAN.rv; }
-UMV.lookup = { n:'Look It Up', d:'flips open and looks herself up: the word MEAN bursts out of her page and slams forward', tot:11, x:'', pose:'cast', st:14, act:4, end:20, aim:120,
+UMV.lookup = { n:'Look It Up', d:'flips open and looks herself up: the word MEAN bursts out of her page and slams forward', tot:11, x:'', pose:'cast', st:11, act:4, end:20, aim:120,   // (startup 14 -> 11 after the CPU games: see reports/useless-moves-replaced.md)
   pre:function(f){ f._umvRv = umvMeanRv(f) ? 1 : 0; },
   boxes:[{ s:MvO(48, -6, 30), g:'a', when:function(f){ return !f._umvRv; }, dmg:11, kb:[7.5, -4.5], stun:24 },
     { s:MvO(48, -6, 30), g:'a', when:function(f){ return !!f._umvRv; }, dmg:14, dmgFn:function(f, t){ return f.lastHitBy === t ? UMV_MEAN.dmgRv : UMV_MEAN.dmg; }, kb:[8.5, -5], stun:24 }] };
 NSV_LIFE.u_lookup = 38;
 NSV_DRAW.u_lookup = function(A, t, f){
   const c = ctx, d = f.face < 0 ? -1 : 1, hx = f.x + d*f.r*0.55, hy = f.y - 6;
-  if(t < 14){   // THE TELL: her pages riffle -- three loose pages flipping over at her open edge
+  const S0 = UMV.lookup.st;
+  if(t < S0){   // THE TELL: her pages riffle -- three loose pages flipping over at her open edge
     for(let i = 0; i < 3; i++){
       const a = ((t*0.5 + i*1.05) % 3.1), L = f.r*0.95, ex = hx + d*Math.cos(a)*L, ey = hy - Math.sin(a)*L*0.55;
       c.beginPath(); c.moveTo(hx, hy - 12); c.lineTo(ex, ey - 12); c.lineTo(ex, ey + 12); c.lineTo(hx, hy + 12); c.closePath();
@@ -99059,7 +99060,7 @@ NSV_DRAW.u_lookup = function(A, t, f){
     }
     return;
   }
-  const u = Math.min(1, (t - 14)/3), a = t > 30 ? Math.max(0, 1 - (t - 30)/8) : 1;
+  const u = Math.min(1, (t - S0)/3), a = t > S0 + 16 ? Math.max(0, 1 - (t - S0 - 16)/8) : 1;
   c.globalAlpha = a;
   const cx = f.x + d*(f.r*0.5 + (48 - f.r*0.5)*u), h = 8 + 18*u;
   umvBurst(c, cx, hy, 16 + 14*u, 30 + 22*u, 9, '#f4f1e6', t*0.02);
@@ -99301,6 +99302,24 @@ NSV_DRAW.u_ping = function(A, t, f){   // the logo glowing up through the startu
   for(let i = 2; i >= 0; i--){ c.beginPath(); c.arc(x, y, 5 + k*(6 + i*5), 0, 7); c.fillStyle = i === 0 ? '#ffffff' : i === 1 ? '#bfe6ff' : '#7fc4f0'; c.globalAlpha = 0.5 + 0.5*k; c.fill(); }
   c.globalAlpha = 1; c.beginPath(); c.arc(x, y, 5 + k*16, 0, 7); nsvInk(c, 2); c.stroke();
 };
+// ---- BOOK'S CPU (USELESS MOVES REPLACED, measured 2026-12-01): with the shared reads the CPU threw Look It Up 152 times in 16 games and
+// landed about 1 in 8 (14 frames of startup at a foe walking past), and Rope Drop 164 times for about 1 in 25 (26 frames to land on a
+// foe who moves). Now each is pressed only on an opening the move can reach in time: a foe in hitstun, in landing or end lag, deep in
+// a swing, charging a smash -- for longer than the move takes to arrive -- level with her and inside its reach (she turns to them).
+function umvOpen(t, n){ return (t.hitstun > n && Math.hypot(t.vx || 0, t.vy || 0) < 2.5) || (t._lag || 0) > n || (t.atkCd > n && t._atkAnim > 0) || t.smashHold > 0 || !!t._smQ; }   // (hitstun only on a foe not flying off: a launched foe is gone before the move lands)
+function umvFoeOk(t){ return !!t && !t.dead && !t._isBoss && !(t.invuln > 0) && !(t._zsOn > 0); }
+function umvLookWant(f, t){ if(!umvFoeOk(t)) return false; const adx = Math.abs(t.x - f.x), ady = Math.abs(t.y - f.y); return adx > 16 && adx < 84 && ady < 34 && umvOpen(t, UMV.lookup.st - 2); }
+function umvRopeWant(f, t){ if(!umvFoeOk(t) || !f.onground || !t.onground) return false; const adx = Math.abs(t.x - f.x), ady = Math.abs(t.y - f.y); return adx > 82 && adx < 138 && ady < 40 && umvOpen(t, UMV_ROPE.at - 4); }
+function aiBookOut(f, inp, B, L, t, fight){
+  if(inp.special && !inp.attack && !inp.up){
+    if(inp.down){ if(!umvRopeWant(f, t)){ inp.special = false; inp.down = false; } }
+    else if(!umvLookWant(f, t)) inp.special = false;
+  }
+  if(!fight || !t || f._windup || f._mv || f.spCd > 0 || inp.special || inp.attack || inp.smash || inp.grab || inp.fin || hazardT < B.specAt) return;
+  const dir = t.x < f.x ? -1 : 1;
+  if(umvLookWant(f, t) && fxRand(f, 151) < 0.5*L.kit){ brainTap(B, brainFace({ special:true }, dir), 3); Object.assign(inp, B.press.keys); B.specAt = hazardT + brainSpecGap(f, L); return; }
+  if(umvRopeWant(f, t) && fxRand(f, 152) < 0.5*L.kit){ brainTap(B, brainFace({ special:true, down:true }, dir), 3); Object.assign(inp, B.press.keys); B.specAt = hazardT + brainSpecGap(f, L); }
+}
 const DOUGH_SMASH_WINDOW = 300;   // Dough: how long after a foe's smash the Knockoff can still copy it (5 s)
 const KNOCKOFF_FRAMES = 90;   // Dough: how long a copy stays "weaker" (case "copycat"): Candle's 32-frame hold and Bonesaw's three strokes fit inside
 // THE STARTUP (stupK): while a wind-up runs the fighter's body winds up and glows in `color` -- nothing is drawn where it will hit or round
@@ -101277,7 +101296,7 @@ FB_FRAME_DATA['blackmail.neutral'] = [6, 1, 19, 10];
 Object.assign(FB_FRAME_DATA, { 'counter.smash':[30, 13, 16, 16], 'counter.down':[7, 4, 34, 34] });   // Needle's Triple Thrust and Pin Drop (on the floor), 2026-11-27: measured as the rows above (frame 0 = the move's start; the smash's charge, 24, counted in)
 Object.assign(FB_FRAME_DATA, { 'airrel.down':[11, 1, 23, 8] });   // Balloon's POP! (BALLOON REWORK 2026-11-30), measured: the ring on frame 12 from the press (11 + FB_PRESS_ADD's 1), one frame; end lag 23 on a miss, 8 after the hit freeze on a hit (ENDLAG_ADD 24, cut by ENDLAG.hitK)
 // USELESS MOVES REPLACED (2026-12-01), measured with the keys on a still Pen (frame 0 = the move's start; a hit's end lag after the hit freeze):
-Object.assign(FB_FRAME_DATA, { 'define.neutral':[14, 4, 20, 7] });   // Book's Look It Up: the word lands 14 frames in
+Object.assign(FB_FRAME_DATA, { 'define.neutral':[11, 4, 20, 7] });   // Book's Look It Up: the word lands 11 frames in
 Object.assign(FB_FRAME_DATA, { 'thorn.down':[7, 3, 18, 6] });   // Rose's Thorny Bow
 Object.assign(FB_FRAME_DATA, { 'define.down':[26, 1, 0, 0] });   // Book's Rope Drop: the weight lands 26 frames in; she is free on frame 19, before it lands
 Object.assign(FB_FRAME_DATA, { 'fluff.down':[6, 4, 16, 6] });   // Pillow's Pillow Fight
@@ -137491,6 +137510,7 @@ function brainOut(f, inp, B, L, t, fight){
   if(sp==='stopshot' && awake) aiEightOut(f, inp, B, L, t, fight);   // 8-BALL: Stop Shot and the Bite only on their reads, the spin held as long as it wants; Break Shot with two foes near (EVENT FIGHTERS: 8-BALL)
   if(sp==='accrete' && awake) aiBlackHoleOut(f, inp, B, L, t, fight);   // BLACK HOLE: Accretion with nobody close, Slingshot from range, Singularity against a wind-up, the Wormhole's aim (EVENT FIGHTERS: BLACK HOLE)
   if(sp==='clockhands' && awake) aiClockOut(f, inp, B, L, t, fight);   // CLOCK: Clock Hands at three quarters of Natural Time with a foe in the sweep, Alarm with a foe inside its ring, Strike Twelve within 140 px (EVENT FIGHTERS: CLOCK; QUARTER HOURS)
+  if(sp==='define' && awake) aiBookOut(f, inp, B, L, t, fight);   // BOOK (USELESS MOVES REPLACED): Look It Up and Rope Drop only on a foe that will still be there when they land (umvLookWant, umvRopeWant)
   if(sp==='cumulus' && awake) aiCloudyOut(f, inp, B, L, t, fight);   // CLOUDY: above his foe, the rain and the bolt on a foe under him, the Earth at range; nothing over a drop (EVENT FIGHTERS: CLOUDY)
   if(sp==='pieberry' && awake) aiPieOut(f, inp, B, L, t, fight);   // PIE: a berry at 120-320 px, Set Them Off beside her berries, Taffy Snap 60-190 px ahead; the fork within about 80 px (EVENT FIGHTERS: PIE)
   if(sp==='stapler' && awake) aiStapyOut(f, inp, B, L, t, fight);   // STAPY: the staple at 120-480 px, Stapler Instincts within about 200 px, Heavy-Duty Clack 40-110 px ahead; the ladder at 100-260 px (EVENT FIGHTERS: STAPY)
