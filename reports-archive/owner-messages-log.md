@@ -1424,6 +1424,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: push the down tilt fix when done
 - **2026-12-01**: push bottle and reflectors when done
 - **2026-12-01 (box: push Jammy week + Chair Slam)**: Push both now
+- 2026-12-01 (push Beach Ball's week + real-meters-only cards when checks pass?): "Push when checks pass (Recommended)"
 
 ## Status questions & check-ins
 
