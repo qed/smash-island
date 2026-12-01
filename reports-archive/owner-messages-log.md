@@ -738,6 +738,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: there is no shielding in the air. also, remove reflectors.
 - **2026-12-01 (box: remove reflectors -- what do the nine get)**: Normal shield (Recommended)
 - **2026-12-01 (box: Bottle kit A/B/C)**: trust fall finisher, ferris wheel up-c, and the rest is death preventer
+- **2026-12-01**: also, book neutral special is useless
+- **2026-12-01**: check for other useless moves
 
 ## Bosses, Boss Rush & secrets
 
@@ -971,6 +973,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (lead: down-tilt lock on 19 of 19 fighters; Black Hole easy kill confirm from 100%)**: fix the down tilt lock for everyone. it's fine for black hole, it's aerials, so you can just fastfall out of it
 - **2026-12-01**: do a study if you can escape the kill confirm by di-ing and fastfalling
 - **2026-12-01 (lead: escape study tests DI, SDI, fastfall, air jump, airdodge)**: we dont have airdodges
+- **2026-12-01 (lead: Book nair x24 is precise (2-frame windows); Bot dt/nair; TB and Starfruit 2-move kill confirms)**: start the bottle kit now. for book, that's like saying the footstool combo on pyra is skilled. it's the same move, over and over. same for bot. for tb and starfruit, i guess, but if it pushes them over the edge, i'd prefer for them to have it at least 3 moves, to make it more skilled
 
 ## Art, animation & polish
 
@@ -1387,6 +1390,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: push the money nerf when done too
 - **2026-11-30 (lead: Fern, Sticker week, camera fix ready)**: push them all
 - **2026-12-01**: push batch 12 when done
+- **2026-12-01**: push bottle when done
+- **2026-12-01**: push the reflector change when done
+- **2026-12-01**: push the down tilt fix when done
 
 ## Status questions & check-ins
 
@@ -1711,6 +1717,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29**: how is vwa
 - **2026-11-29 (clarifying the previous question)**: (vwa=vercel web analytics)
 - **2026-12-01**: also, how much of the study is done?
+- **2026-12-01**: anything found on anything so far?
 
 ## Working rules, budget & agents
 
@@ -1782,6 +1789,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: start the KO job now
 - **2026-11-30**: pause batch 11. also, what are the win rates?
 - **2026-11-30**: start the audit now
+- **2026-12-01 (lead suggested tests after the cap: win-rate re-measure, oppression re-check, combined online check)**: queue the first three
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
