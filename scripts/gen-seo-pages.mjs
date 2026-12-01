@@ -306,6 +306,8 @@ const CSS = `
   table.fd th{ color:var(--muted); font-weight:700 }
   table.fd td,table.fd th{ padding:3px 12px 3px 0 }
   .hb{ margin:0 0 14px }
+  .sw{ margin:2px 0 6px; font-size:14px }
+  .sw b{ color:#ff5e00 }
   .hb img{ display:block; max-width:100%; height:auto; border-radius:8px; background:#0e131c }
   .hb p{ margin:4px 0 0 }
   .key{ display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin:0 4px 0 10px }
@@ -441,8 +443,19 @@ function hitboxHtml(r, row) {
   return `<div class="hb"><img src="/fighters/hitbox/${esc(h.file)}" width="${h.w}" height="${h.h}" loading="lazy" decoding="async" alt="${esc(`${r.name}'s ${nm}: hurtbox and hit areas frame by frame`)}">
     <p class="small">${esc(parts.join(' '))}</p></div>`;
 }
+// SWEET AND SOUR SPOTS (the owner, 2026-12-01: "also, on the wiki, show sweetspots"): a move whose hit the game splits by where (or when)
+// it lands says both numbers, from the same recording as its picture (scripts/dump-hitboxes.mjs: each hit area's own damage and knockback).
+function sweetHtml(r, row) {
+  const h = HB_MOVES[r.name + '|' + row.key], s = h && h.sweet;
+  if (!s) return '';
+  const pc = (v) => `${Math.round(v * 10) / 10}%`, km = (k) => Math.hypot(k[0], k[1]);
+  const same = Math.abs(s.sweet.d - s.sour.d) < 0.05, kr = km(s.sweet.k) > 0 ? Math.round(km(s.sour.k) / km(s.sweet.k) * 100) : 100;
+  const a = same ? `${pc(s.sweet.d)}, full launch` : pc(s.sweet.d), b = same ? `${pc(s.sour.d)}, ${kr}% of the launch` : pc(s.sour.d);
+  return `<p class="sw"><b>★ Sweetspot: ${esc(a)}</b> (${esc(s.where)}) / Sourspot: ${esc(b)} (${esc(s.sourWhere)})</p>
+    `;
+}
 const HB_LEGEND = [['#3f7d5a', 'startup'], ['#b8332b', 'hit area out'], ['#46557a', 'end lag'], ['#ffd23f', 'hurtbox'], ['#ff4d3d', 'hit'], ['#3b9cff', 'grab'],
-  ['#ffa630', 'shot or trap (dashed: trap)'], ['#c49bff', 'pull (dashed)'], ['#4ade80', 'invincible'], ['#e879f9', 'armour'], ['#22d3ee', 'counter or reflect']]
+  ['#ff5e00', '★ sweetspot'], ['#ffc9bd', 'sourspot'], ['#ffa630', 'shot or trap (dashed: trap)'], ['#c49bff', 'pull (dashed)'], ['#4ade80', 'invincible'], ['#e879f9', 'armour'], ['#22d3ee', 'counter or reflect']]
   .map(([c, t]) => `<span class="key" style="background:${c}"></span>${esc(t)}`).join(' ');
 function fighterPage(r, i) {
   const m = MOVES[r.name];
@@ -457,7 +470,7 @@ function fighterPage(r, i) {
     const nm = nameOf(row);
     return `    <div class="move"><h3>${esc(nm)}${NO_KEY.has(row.key) ? '' : `<kbd>${esc(row.key)}</kbd>`}</h3>
     <p>${esc(safeLine(row.text, nm))}</p>
-    ${frameHtml(row, m)}${hitboxHtml(r, row)}</div>`;
+    ${sweetHtml(r, row)}${frameHtml(row, m)}${hitboxHtml(r, row)}</div>`;
   };
   const tips = [
     SHIELD_BREAKERS[r.kit.special] ? 'The smash breaks a raised shield in one hit.' : 'The smash does not break shields: wear the bubble down or grab.',
