@@ -1408,6 +1408,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: push the reflector change when done
 - **2026-12-01**: push the down tilt fix when done
 - **2026-12-01**: push bottle and reflectors when done
+- **2026-12-01 (box: push Jammy week + Chair Slam)**: Push both now
 
 ## Status questions & check-ins
 
