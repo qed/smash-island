@@ -1061,6 +1061,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 (box: what is max percent?)**: uhhhh, each fighter has a limit of % tey can reach before being instantly koed
 - **2026-11-30**: also, star ko should be same length as its smash counterpart
 - **2026-11-30 (lead showed Leafy's frame-by-frame test sheet)**: and leafy is good
+- **2026-12-01**: even with all the improvements, bow's fbf does not feel like the bow i know from the show.
+- **2026-12-01 (box: what is off with Bow FBF)**: Her shape, Her personality, Use show pictures
 
 ## Online, UI & players
 
