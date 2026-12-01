@@ -75615,6 +75615,7 @@ function step(){
   if(isBigFFA()) updateSpawnZones();
   if(FILE_RIDES.length) fileRideStep();   // the big files glide and carry whoever stands on them, before this frame's platforms are gathered (THE BIG FILE)
   finArmTick();   // FINISHER ARMOUR: who is armoured in a finisher this frame (finArmTick)
+  for(const g of fighters) if(g._saT != null) saSettle(g);   // SUPER ARMOUR: last step's absorbed hits add no stun (saSettle)
   if(FINX.length) finxStep();   // the finishers running (FINISHERS V2): their tells, hits and holds, and what they leave behind
   finC1_holeSync();   // Saw's cut ledges, from the rows (FIN lane c1)
   const gy=groundY(); let plats=platRects();   // (let: re-read inside each fighter's frame on Moon Caves)
@@ -75630,6 +75631,7 @@ function step(){
   if(MCAVE && MCAVE.on) mcThinkPass();   // MOON CAVES (M7): the CPUs think first, sharing their eyes (mcThinkPass)
   for(const f of fighters){
     if(f.dead){ f._hitStop = 0; f._hsBuf = null; continue; }
+    if(f._saT != null) saSettle(f);   // SUPER ARMOUR: a hit taken on the armour this step adds no stun
     if(f._fsLock && fsLockHold(f)) continue;   // CATCH, THEN CINEMATIC: caught by a Final Smash, they cannot move or act (fsLockHold)
     const fst = f.st || STAT_ONE;   // FIGHTER STATS
     if(TESTMODE.active) trainingPin(f);   // Training: the dummy's damage held where the player set it
@@ -78021,7 +78023,7 @@ const SMASHES = {
 // the cost does NOT shrink with the charge — committing badly is punished the same either way.
 // An EFFECT stun, as opposed to the hitstun every hit carries: it writes hitstun and marks it, so the
 // icon row can show that this fighter was stunned by something, not merely hit.
-function stunFx(t, n){ t.hitstun = Math.max(t.hitstun||0, n); t._stunFx = Math.max(t._stunFx||0, n); }
+function stunFx(t, n){ if(t._saT === hazardT) return; t.hitstun = Math.max(t.hitstun||0, n); t._stunFx = Math.max(t._stunFx||0, n); }
 // A burst that pops everyone within R of the fighter straight up: dmg%, a small push away, a lift, and `stun` frames of hitstun so a follow-up links
 // (kit-roles: Silver Spoon's Glowing Gold, Loser's Stay Cool). A boss in reach takes the damage. Returns how many fighters it popped.
 function popUpBurst(f, R, dmg, stun, color){
@@ -78062,7 +78064,7 @@ const SM_FX = {
   // Profily's smash (SMASH_SPEC.pricetag): "the price goes up". A foe already wearing his Price Tag is launched PRICEHIKE_KB times farther by the hit
   // that just landed (the effect runs right after it, so the launch is in t.vx / t.vy); an untagged foe is only tagged, as `define` does.
   soak:    (t,f,n)=>{ soakApply(t, n||SOAK.min); },   // SOAKED (EVENT FIGHTERS: SHARED PIECES): Spongy's Wring Out and Big Squish
-  pricehike:(t,f,n)=>{ if(t.defined > 0 && !t.dead){ t.vx *= PRICEHIKE_KB; t.vy *= PRICEHIKE_KB; for(let i=0;i<6;i++) puff(t.x, t.y-8, '#ffc2dd', 4); }
+  pricehike:(t,f,n)=>{ if(t.defined > 0 && !t.dead && t._saT !== hazardT){ t.vx *= PRICEHIKE_KB; t.vy *= PRICEHIKE_KB; for(let i=0;i<6;i++) puff(t.x, t.y-8, '#ffc2dd', 4); }
     t.defined=Math.max(t.defined||0,600); t.defineStacks=Math.min((t.defineStacks||0)+(n||2),5); },
   weaken:  (t,f,n)=>{ t.weakened=Math.max(t.weakened||0, n||180); },
   scramble:(t,f,n)=>{ applyCtrlRev(t, n||70); },
@@ -78076,7 +78078,7 @@ const SM_FX = {
                       S.armor = Math.max(S.armor, t.armor||0); S.countering = Math.max(S.countering, t.countering||0); S.reflecting = Math.max(S.reflecting, t.reflecting||0);
                       S.until = hazardT + SCRUB_PAUSE; t.armor = 0; t.countering = 0; t.reflecting = 0; },
   drain:   (t,f,n)=>{ if(f && !f.dead) f.pct=Math.max(0, f.pct-healRoom(f, n||4)); },   // HEAL CAP: one move's drains, all the foes it reaches together, heal 5% at most (healRoom)
-  knockdown:(t,f,n)=>{ t.onground=false; t.vy=Math.min(t.vy,-3); stunFx(t, n||30); },
+  knockdown:(t,f,n)=>{ if(t._saT === hazardT) return; t.onground=false; t.vy=Math.min(t.vy,-3); stunFx(t, n||30); },
   crush:   (t,f,n)=>{ metagWall(f, t.x + f.face*(t.r + (n||90)), feetY(t)); },   // MeTag's smash: the wall goes up behind the foe it hit (metagWall)
   // Test Tube's tranquilizer dart (case "testtube"): a knock-out is the engine's stun for `n` frames, and a foe who has just woken is groggy
   // -- no second dart puts them under again until DART_GROGGY frames after they are up (`_koLock`, as _freezeLock and _revLock do).
@@ -82079,19 +82081,14 @@ function finxLetGo(f, all){
 }
 // FINISHER ARMOUR (the owner, 2026-11-27: "some finishers are too interruptible"). One rule for every finisher (V + C; not the Final Smashes), while its
 // user is still committed to it -- the finisher's lock (_fxLock) with a record of its own out, its move row, its wind-up or a lunge it started:
-//   STARTUP, before it has landed anything: LIGHT ARMOUR. One weak hit -- FIN_ARM.light % or less after every multiplier, about a jab (the measured jabs
-//   are 2 to 4.4%) -- does its damage and neither flinches nor cancels; every hit of that same move (a multi-hit jab) is taken the same way. A stronger
-//   hit, a second weak move, a grab or a Final Smash still knocks the user out of it, so a finisher's startup is still punishable.
-//   CONNECTED -- it holds a foe (a catch, a reel, a hold, a cinematic) or has landed a hit in the last FIN_ARM.gap frames (a multi-hit string: the measured
-//   gaps between one hit and the next of a string are 7 to 20 frames): HEAVY ARMOUR. Every hit still does its damage, and none flinches, launches or cancels
-//   it, so a third fighter can no longer knock the caught foe free. Once its last hit is FIN_ARM.gap frames old with nothing held, the recovery that
-//   follows is open as before (Bomby flat on his back): no armour. A grab still breaks it
+//   SUPER ARMOUR since 2026-12-01 (the owner: "moves with armour should be like super armour"; saKeep): in its STARTUP, and while it CONNECTS (it holds
+//   a foe -- a catch, a reel, a hold, a cinematic -- or has landed a hit in the last FIN_ARM.gap frames), every hit does its damage and none flinches,
+//   launches or cancels it. (Until then the startup had LIGHT armour only: one hit of FIN_ARM.light % or less.) Once its last hit is FIN_ARM.gap frames
+//   old with nothing held, the recovery that follows is open as before (Bomby flat on his back): no armour. A grab still breaks it
 //   (holdStart lets the finisher go: grabs beat armour), and so does a Final Smash (its hit is never armoured, and its catch lets go: fsLockOn).
-//   A finisher that locks its user again later from something it left out (Bell's doorbell, rung: she comes down her string) is a new startup: light
-//   armour again, unless that record has already landed a hit.
-//   A burn or poison tick never knocks the user out of it (a tick gives a 4-frame stun, which cancelled a finisher). Hits from no fighter (a hazard,
-//   a boss) are not armoured. Damage, launch and timing of every finisher are unchanged.
-// The user is drawn with a flat outline while armoured (white for light, orange for heavy) and a flat white flash on the body as a hit is taken on it
+//   A finisher that locks its user again later from something it left out (Bell's doorbell, rung: she comes down her string) is a new startup.
+//   A burn or poison tick never knocks the user out of it. A stage hazard is not armoured. Damage, launch and timing of every finisher are unchanged.
+// The user is drawn with a flat outline while armoured (orange; white was the old light armour) and a flat white flash on the body as a hit is taken on it
 // (drawStanceArt). _faS (the state) and _faT (the frame of the last hit taken on it) ride the snapshot, so a guest draws the same; the host decides.
 const FIN_ARM = { light:5, gap:22, cap:480 };
 function finArmBusy(f){
@@ -82113,24 +82110,37 @@ function finArmTick(){
     }
     if(g._finT0 == null){ if(g._faS) g._faS = 0; continue; }
     if(g.dead || hazardT - g._finT0 > FIN_ARM.cap || (hazardT > g._finT0 + 1 && !finArmBusy(g))){ g._finT0 = null; g._finCon = null; g._finArmBy = null; g._faS = 0; continue; }
-    g._faS = finArmBusy(g) ? (finArmConn(g) ? 2 : (g._finArmBy == null && g._finCon == null ? 1 : 0)) : 0;
+    g._faS = finArmOn(g) ? 2 : 0;   // (SUPER ARMOUR: one kind of armour now, drawn orange)
   }
 }
-// applyHit: the body as it was before this hit (hdNoFlinch's shape), when the finisher's armour takes it; else null.
-function finArmKeep(t, dmg, from, opts, fsSt){
-  if(t._finT0 == null || t.dead || fsSt || t._fsLock || (opts && opts.throwKind) || !finArmBusy(t)) return null;
+// FINISHER ARMOUR's window (SUPER ARMOUR, 2026-12-01): committed to the finisher (finArmBusy), in its startup or while it connects; once its last hit
+// is FIN_ARM.gap frames old with nothing held, its recovery is open. No strength limit any more (it was FIN_ARM.light % in the startup): saKeep.
+function finArmOn(t){ return t._finT0 != null && !t.dead && finArmBusy(t) && (finArmConn(t) || t._finCon == null); }
+// SUPER ARMOUR (the owner, 2026-12-01: "moves with armour should be like super armour; you take damage, but no knockback, and you get to finish your move").
+// ONE rule for every armour, whatever gave it: a move's or a stance's armour frames (f.armor: the braces, armoured specials, smashes, tilts, dashes and
+// recoveries), Bottle's Test Dummy (_btArmor) and a finisher's armour (finArmOn). Each keeps its own window. While it is up, a foe's hit (a fighter, its
+// shots, an assist, a boss) or a burn/poison tick does its FULL damage, and the freeze, the sparks, the flash and the white flash on the body play
+// (_faT, drawStanceArt; it rides the snapshot), but it does not launch, stun or flinch, and what the fighter was doing goes on (hdNoFlinch's put-back:
+// speed, footing, stun, wind-up, lunge, end lag). A stun the same hit adds after applyHit (an effect's, a kit's own) is taken back by saSettle before
+// anything of theirs runs. What beats it: a grab or a throw (holdStart strips it, as before), a Final Smash, and a stage hazard (nobody behind it).
+// Lasting statuses a hit leaves (burn, poison, slow, freeze, root, a strip of the armour itself) still land.
+function saUp(t){ return !!t && !t.dead && ((t.armor||0) > 0 || (t._btArmor||0) > hazardT || (t._faS||0) > 0); }
+function saKeep(t, from, opts, fsSt){
+  if(t.dead || fsSt || t._fsLock || (opts && opts.throwKind)) return null;
   const tick = !!(opts && opts.tick);
-  if(!tick && !(from && from !== t && fighters.indexOf(from) >= 0)) return null;
-  const heavy = finArmConn(t);
-  if(!heavy && t._finCon != null) return null;   // its last hit long past: the recovery is open
-  if(!tick && !heavy){
-    if(dmg > FIN_ARM.light) return null;
-    const key = SMASH_PROJ ? SMASH_PROJ : (from.idx + ':' + (from._atkSeq || 0));
-    if(t._finArmBy != null && t._finArmBy !== key) return null;
-    t._finArmBy = key;
-  }
-  if(!tick){ t._faT = hazardT; t._faS = heavy ? 2 : 0; }
-  return { fin:1, vx:t.vx, vy:t.vy, og:t.onground, hs:t.hitstun, hop:t._hop, ff:t._ff, j:t.jumps, ua:t._usedAirSpecial, hj:t._hitJumpV, wu:t._windup, sm:t._sm, el:t._eLag, lag:t._lag };
+  if(!tick && !((from && from !== t) || (opts && opts.bossAtk != null))) return null;   // a stage hazard, or their own blast: not armoured
+  if(!((t.armor||0) > 0 || ((t._btArmor||0) > hazardT && from !== t) || finArmOn(t))) return null;
+  if(!tick) t._faT = hazardT;   // the white flash on the body as the armour takes it
+  if(t._finT0 != null && finArmOn(t)) t._faS = 2;
+  t._saT = hazardT; t._saHs = t.hitstun || 0; t._saFx = t._stunFx || 0;   // (saSettle: the stun they had before it)
+  return { fin:1, sa:1, vx:t.vx, vy:t.vy, og:t.onground, hs:t.hitstun, hop:t._hop, ff:t._ff, j:t.jumps, ua:t._usedAirSpecial, hj:t._hitJumpV, wu:t._windup, sm:t._sm, el:t._eLag, lag:t._lag };
+}
+// The stun a hit the armour took added after applyHit returned (stunFx from its effect, or a kit's own line), taken back: once at the top of the step
+// for last step's hits, and for each fighter before its own frame for this step's. A hit the armour did not take clears _saT (applyHit), a grab too.
+function saSettle(f){
+  if(f._saT == null) return;
+  if(hazardT - f._saT <= 1 && !f.dead){ if(f.hitstun > (f._saHs||0)) f.hitstun = f._saHs||0; if((f._stunFx||0) > (f._saFx||0)) f._stunFx = f._saFx||0; }
+  f._saT = null;
 }
 // An enemy shot that meets what a finisher left (the projectile step, before turrets): the corkboard stops it, the propped mirror turns it back
 // (it becomes Flower's), a hard one pops the bubble, and one on Teardrop's puddle breaks the ambush. True: the shot is done for this frame.
@@ -91582,7 +91592,7 @@ function fxMailCatch(o, f, t, M0){
   if(t._hold){ const h = fighters[t._hold.idx]; holdRelease(t, h && h._heldBy === t.idx ? h : null, 0); }
   if(t._zsOn > 0){ if(isReflector(t)) t._zsOn = 0; else zsGrabTake(t); }   // THROUGH A SHIELD: it drops
   t._zsDropT = 0; t._rfT = 0;
-  t.countering = 0; t.reflecting = 0; t.armor = 0; t._riposte = false; t._windup = null; t._sm = null; t._mv = null; t._gb = null;
+  t.countering = 0; t.reflecting = 0; t.armor = 0; t._saT = null; t._btArmor = 0; t._riposte = false; t._windup = null; t._sm = null; t._mv = null; t._gb = null;
   t._multi = null; t._smQ = null; t.smashHold = 0; t._smBuf = false; t._spPend = 0;
   { let gone = false; for(const q of FINX){ if(q.dead || q.o !== t.idx) continue; const L = FINX_LEFT[q.k]; if(L && L.indexOf(q.ph) >= 0 && q.k !== 'selfie') continue; q.dead = true; fxRelease(q); gone = true; } if(gone) FINX = FINX.filter(function(q){ return !q.dead; }); }   // their own finisher under way ends (as a grab)
   o.ph = 'in'; o.tgt = t.idx; o.ct = hazardT; o.n = 0; o.hx = Math.round(t.x - f.x); o.hy = Math.round(t.y - f.y);
@@ -93720,7 +93730,7 @@ function gbTick(f, inp){
 }
 function holdStart(f, t, G){
   if(t._finT0 != null && finArmBusy(t)){ finxLetGo(t, false); t._finT0 = null; t._finCon = null; t._faS = 0; }   // FINISHER ARMOUR: a grab beats it -- the finisher it was committed to ends, and what it held is let go
-  t.countering = 0; t.reflecting = 0; t.armor = 0; t._riposte = false; t._windup = null; t._sm = null; t._mv = null; t._gb = null;   // a grab beats a stance
+  t.countering = 0; t.reflecting = 0; t.armor = 0; t._saT = null; t._btArmor = 0; t._riposte = false; t._windup = null; t._sm = null; t._mv = null; t._gb = null;   // a grab beats a stance
   { let gone = false; for(const o of FINX){ if(o.dead || o.o !== t.idx) continue; const L = FINX_LEFT[o.k]; if(L && L.indexOf(o.ph) >= 0 && o.k !== 'selfie') continue; o.dead = true; fxRelease(o); gone = true; } if(gone) FINX = FINX.filter(function(o){ return !o.dead; }); }   // GRABBED: their own finisher still under way ends too -- Cammy's Self-Timer photo no longer goes off in the grabber's face (the owner, 2026-11-28: "i grabbed him, and then there was a white box that appeared and knocked me out of the grab"); things it left out in the world (a bubble, a sentry, a mirror) stay
   t._multi = null; t._smQ = null; t.smashHold = 0; t._smBuf = false; t._spPend = 0;   // GRABBED = NO ATTACKING (the owner, 2026-11-28: "why can people attack while being grabbed?"): the rest of a multi-hit jab, a smash being charged and a special already pressed are all lost
   f._gb = null;
@@ -95267,7 +95277,7 @@ function cherPickSpot(f, t, mv, k){
 function cherPickPin(f, t, mv){
   const p = cherPickSpot(f, t, mv, mv.t);
   t.x = f.x + f.face*p[0]; t.y = f.y + p[1]; t.vx = 0; t.vy = 0; t.onground = false; t._ff = false;
-  t.hitstun = Math.max(t.hitstun || 0, 2); t.countering = 0; t.reflecting = 0; t.armor = 0;
+  t.hitstun = Math.max(t.hitstun || 0, 2); t.countering = 0; t.reflecting = 0; t.armor = 0; t._saT = null; t._btArmor = 0;
 }
 function cherPickCatch(f){
   const mv = f._mv; if(!mv) return false;
@@ -96306,7 +96316,7 @@ function bowLassoSpot(f, t, mv, k){
 function bowLassoPin(f, t, mv){
   const p = bowLassoSpot(f, t, mv, mv.t);
   t.x = f.x + f.face*p[0]; t.y = f.y + p[1]; t.vx = 0; t.vy = 0; t.onground = false; t._ff = false;
-  t.hitstun = Math.max(t.hitstun || 0, 2); t.countering = 0; t.reflecting = 0; t.armor = 0;
+  t.hitstun = Math.max(t.hitstun || 0, 2); t.countering = 0; t.reflecting = 0; t.armor = 0; t._saT = null; t._btArmor = 0;
 }
 function bowLassoCatch(f){
   const mv = f._mv; if(!mv || mv.lasso != null) return false;
@@ -111679,7 +111689,7 @@ function applyHit(t, dmg, kbx, kby, from, opts){
   // MeTag's PRECISION FINDING (DOWNSPECIALS.barrier): while the lock holds, every hit of theirs on the foe they track lands MT_TRACK_MULT harder.
   if(from && from !== t && from._g6track && from._g6track.idx === t.idx && from._g6track.until > hazardT && from.kit && from.kit.special==="barrier") dmg *= MT_TRACK_MULT;
   if(t.cloud>0){ dmg*=0.6; kbx*=0.6; kby*=0.6; }   // Teardrop cloud form: -40% dmg & knockback
-  if(t.armor>0){ dmg*=0.6; kbx*=0.4; kby*=0.4; }
+  // (ARMOUR: no cut to the damage or the launch here any more. Every armour is SUPER ARMOUR: full damage, no launch, no stun, the move goes on: saKeep, below)
   if(t._ocBrace > hazardT && from && from !== t && fighters.indexOf(from) >= 0 && !(opts && opts.tick)) ocBraceBack(t, from);   // OC MOVES V3: the Grappler's Brace shoves back whoever hits it (only Brace sets _ocBrace)
   if(t._patch > hazardT && from && from !== t && !(opts && opts.tick)){ dmg*=0.5; kbx*=0.5; kby*=0.5; t._patch = 0; for(let i=0;i<5;i++) puff(t.x, t.y - 6, i%2 ? '#f2d0a0' : '#d94f6a', 3); }   // Needle's patch (Thread the Needle): it halves the next hit, once
   if(t._cutT > hazardT && from !== t && !(opts && opts.tick)){ kbx*=0.5; kby*=0.5; t._cutT = 0; t.frozen = 0; }   // Clapboard's CUT! (ASSIST BATCH A2): the first hit they take ends the freeze, at half the launch
@@ -111730,11 +111740,12 @@ function applyHit(t, dmg, kbx, kby, from, opts){
   }
   const hitGround = t.onground;   // (for the dust a launch kicks up: hitFx)
   if(from !== t) t._backAir = false;   // hit by someone else: the respawn's ceiling is over (ONE FALL, ONE STOCK, in step)
-  const hdKeep = hdNoFlinch(t, dmg, from, opts) || (t._finT0 != null ? finArmKeep(t, dmg, from, opts, fsSt) : null);   // (FINISHER ARMOUR: finArmKeep, the same put-back)   // HOT DOG: a hit that interrupts no one (Not Leaving, a retry, Through You's slide, the TOO STUBBORN TO FLINCH twist): put back below
+  const hdKeep = hdNoFlinch(t, dmg, from, opts) || saKeep(t, from, opts, fsSt);   // SUPER ARMOUR: every armour (saKeep) -- the same put-back   // HOT DOG: a hit that interrupts no one (Not Leaving, a retry, Through You's slide, the TOO STUBBORN TO FLINCH twist): put back below
   if(MATCH_TWIST && from && from !== t && Number.isFinite(from.x)){ const tk = stkTwistKbK(t, from); if(tk !== 1){ kbx *= tk; kby *= tk; } }
   if(CONTEST && from && from !== t){ const ck = contestKbK(t, from); if(ck !== 1){ kbx *= ck; kby *= ck; } }   // A CONTEST: a holder's knockback (Cloudy's: the jam jar, the house set's shield, the crate)   // STICKER'S TWISTS: BACKSTAB (a hit to the back, 30% farther) and SUNSET (up to 25% with the light)
   if(!LKF && from && from !== t && from._asTy === 'heavy'){ kbx *= AS_TY_HEAVY; kby *= AS_TY_HEAVY; }   // EVERYWHERE: a regular match's HEAVY real assist launches farther (AS_TY_HEAVY)
-  const _btArm = t._btArmor > hazardT && dmg < BT.dummy.armor && from !== t;   // Bottle's Test Dummy: weak hits do not stop her (EVENT FIGHTERS: BOTTLE)
+  const _btArm = !!(hdKeep && hdKeep.sa);   // SUPER ARMOUR: no launch at all (Bottle's Test Dummy is one of them now: saKeep)
+  if(!_btArm) t._saT = null;   // (a hit the armour did not take: its stun stands -- saSettle)
   knock(t, _btArm ? 0 : kbx*scale, _btArm ? 0 : kby*scale - kp*0.025);
   if(SETTINGS.mode==='ctf') ctfBigHit(t, from);   // a big enough launch makes a flag carrier drop the flag
   // The stun, the chain and the hit-grace this hit gives are all set by stampHit: the one place that says what a hit does to its target's grace, which a
@@ -111744,7 +111755,7 @@ function applyHit(t, dmg, kbx, kby, from, opts){
   stampHit(t, dmg*fsRow, from, isTick, opts && opts.stun, opts && opts.mvKey);   // (fsRow: a Final Smash's hit stamps its row's own size)
   if(t._jyNoKb || t._tlid) jmyHitOut(t, from, isTick);   // Jammy covered: no launch; LIDS ON (an event twist): the first launching hit of a stock only pops the lid (EVENT FIGHTERS: JAMMY)
   if(hdKeep) hdKeepBody(t, hdKeep);   // (HOT DOG: its speed, footing, jumps and stun as they were)
-  if(from && from !== t && !isTick){ bottleHitAfter(t, from, dmg); if(_btArm){ t.hitstun = 0; t._stunFx = 0; } }   // Bottle: a hit out of hiding from behind stuns; a hit ends her hiding; Test Dummy shrugs off a weak one (EVENT FIGHTERS: BOTTLE)
+  if(from && from !== t && !isTick){ bottleHitAfter(t, from, dmg);  }   // Bottle: a hit out of hiding from behind stuns; a hit ends her hiding; Test Dummy shrugs off a weak one (EVENT FIGHTERS: BOTTLE)
   if(!isTick && from && from !== t){ if(from._cvN) from._cvN = 0; if(opts && opts.clvFly) cloverChainCatch(t, from); }   // CLOVER CHAIN SCALE: landing a hit gets a foe out of the chain; a butterfly's catch is one more link (cloverChainCatch)
   if(PCAM.on) pcHit(t, dmg*fsRow, from, opts, fsSt, pcStun);   // PLAYS CAMERA: the plays (read only)
   if(t._fsLock) fsLockKeep(t, dmg*fsRow);   // CATCH, THEN CINEMATIC: a locked foe's launch waits for the let-go (fsLockOff)...
@@ -111761,7 +111772,7 @@ function applyHit(t, dmg, kbx, kby, from, opts){
   if(!isTick && from && from !== t && t._eLag){ t._eLag = null; if(t._lag > 0) t._lag = 0; }   // FRAME BUDGET: a hit taken in end lag -- the hitstun takes over
   if(!isTick && t._sm && t._sm.drive) t._sm = null;   // a lunge / dash / hop is lost to a hit (the dash's i-frames mostly spare it)
   if(hdKeep) hdKeepMove(t, hdKeep);   // (HOT DOG: and what it was winding up or doing)
-  t._hurtAnim = (hdKeep && hdKeep.fin) ? 0 : HURT_ANIM;   // (FINISHER ARMOUR: a hit taken on the armour does not flinch, so no hurt pose)   // render-only: the one unambiguous "was HIT" signal (see wasHit)
+  t._hurtAnim = (hdKeep && hdKeep.fin) ? 0 : HURT_ANIM;   // (SUPER ARMOUR too: fin is set on its keep)   // (FINISHER ARMOUR: a hit taken on the armour does not flinch, so no hurt pose)   // render-only: the one unambiguous "was HIT" signal (see wasHit)
   t._hurt=90;   // any hit suppresses heal-over-time (Fern) for ~1.5s so aggression can break through
   if(LKF && from && from._lkFam) lkTouch(from, t);   // 8-BALL'S CONTEST: a contest assist's landed hit gives its family's touch (lkTouch)
   else if(LKF && from && from._lkTri && from._lkTP && from.idx >= 0 && fighters[from.idx] === from) lkTouch(from._lkTP, t);   // ...and TYPE POWER: 3 of a type out, your own hit gives it too
@@ -136081,7 +136092,7 @@ function brainFight(f, t, inp, B, L, dx, dy, adx, ady, dist, sp){
   if(f.oc && ocBrainFight(f, t, B, L, K, adx, ady, dist, toward, ready, open)) return;   // OC CPU RULES: an escape from a swing seen, the smash from its own band
   if(inReach || (simRand() < L.miss && brainInReach(f, t, 30))){   // (a swing from too far is one of its mistakes)
     // a grab instead, now and then (more against a foe it sees in a stance)
-    const stanced = (t.countering > 0 || t.armor > 0 || t.reflecting > 0), shielded = t._zsOn > 0;   // (a raised bubble: a grab breaks it but stuns the grabber (SHIELD_GRAB_STUN), so no extra liking for it: the plain rate)
+    const stanced = (t.countering > 0 || saUp(t) || t.reflecting > 0), shielded = t._zsOn > 0;   // (a raised bubble: a grab breaks it but stuns the grabber (SHIELD_GRAB_STUN), so no extra liking for it: the plain rate)
     if(f.onground && !t._isBoss && t.onground !== false && adx < f.r + (t.r||24) + 20 && ady < 30 && simRand() < L.grab*(shielded ? 1 : stanced ? 3 : 1)){ brainTap(B, { grab:true }, 3); B.next = now + 30; return; }
     // its special up close, when it lands up close (BRAIN_SPEC: not Cammy's far flash, not a warp, a catch or a stance), now and then --
     // more often when it is a launcher (10% or more) and the kit's smash is no swing (Teardrop's THE KICK, 14%, beside a cloud for a smash:
