@@ -266,6 +266,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: oh, and go to hot dawg
 - 2026-12-01: "it would make events more worthwhile" (follow-up to making event fighters A+ tier)
 - 2026-12-01: "its okay to make new moves, if they arent overpowered" (event-fighter A+ buff)
+- 2026-12-01: "and moves that are cool, rather than moves which you will not like or see" (event-fighter new moves)
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
