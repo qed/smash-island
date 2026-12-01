@@ -957,6 +957,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 (box: how to nerf Money's Jackpot Spread)**: Coins arc and land (Recommended)
 - **2026-11-30**: answer honestly: does bow need to be nerfed?
 - **2026-12-01 (lead: Bow 75th of 117 in CPU 1v1; no nerf by the numbers)**: start new jobs. by other's ai prespective, she is like sonic in ultimate
+- **2026-12-01**: how is the bow study going? what fighter does she correspond to in smash
+- **2026-12-01 (box: Bow nerf -- ground Teleport end lag / longer cooldown / shorter trip / none)**: End lag on ground Teleport (Recommended)
 
 ## Art, animation & polish
 
@@ -1372,6 +1374,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: push the win rates when done too. how are the win rates so far?
 - **2026-11-30**: push the money nerf when done too
 - **2026-11-30 (lead: Fern, Sticker week, camera fix ready)**: push them all
+- **2026-12-01**: push batch 12 when done
 
 ## Status questions & check-ins
 
