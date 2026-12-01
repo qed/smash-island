@@ -960,6 +960,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (lead: Bow 75th of 117 in CPU 1v1; no nerf by the numbers)**: start new jobs. by other's ai prespective, she is like sonic in ultimate
 - **2026-12-01**: how is the bow study going? what fighter does she correspond to in smash
 - **2026-12-01 (box: Bow nerf -- ground Teleport end lag / longer cooldown / shorter trip / none)**: End lag on ground Teleport (Recommended)
+- **2026-12-01**: push the bow change when done. can we do similar studies to find if characters are too oppressive or damage you for existing(like smash 4 bayonetta)
 
 ## Art, animation & polish
 
