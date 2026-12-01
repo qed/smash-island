@@ -752,6 +752,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: start the meter study now
 - 2026-12-01 (meter-fighter study, TB's recommended design was "Rally Score"): "tb's thing should be based around his gadget rack"
 - 2026-12-01 (asked how TB's gadget-rack meter should work: Rack slots fill / Spare Parts / Gadget heat): "i feel like we should elaborate on the gadget theme. anyways, all 3 of these are equal imo. so try and make them better, and teh moves cooler. cooler, not stronger."
+- 2026-12-01 (super armour questions: should boss attacks break it? should it block freeze?): "yeah bosses should break super armour. no, it should not block freeze"
 
 ## Bosses, Boss Rush & secrets
 
