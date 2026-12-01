@@ -734,6 +734,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 (lead: audit ranked Goo, Loser, Balloon, Poppy, Foldy...; Foldy finisher self-destructs)**: fix foldy, and rework goo and balloon. do the next event week
 - **2026-11-30 (box: Goo and Balloon rework directions)**: Goo: Everything sticks (Recommended); Balloon: Pop! (Recommended)
 - **2026-11-30 (box: Goo hold / Balloon names / push)**: Goo: Keep 1.5 s + mash-out (Recommended); Balloon: "Dismissed!" is fine (skin may still attack); Push all three
+- **2026-12-01 (box: what Bottle gets for being light -- speed & frame data / kill power / heavier)**: speed, and a new kit.
 
 ## Bosses, Boss Rush & secrets
 
@@ -961,6 +962,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: how is the bow study going? what fighter does she correspond to in smash
 - **2026-12-01 (box: Bow nerf -- ground Teleport end lag / longer cooldown / shorter trip / none)**: End lag on ground Teleport (Recommended)
 - **2026-12-01**: push the bow change when done. can we do similar studies to find if characters are too oppressive or damage you for existing(like smash 4 bayonetta)
+- **2026-12-01**: push the oppression study fixes when done. also, 0-to-ko's are fine, as long as they are razor precise, because then they promote competition. so are true combos
+- **2026-12-01**: but ladder combos are not fine
+- **2026-12-01**: i figured out why bottle is bad: she is a paperweight without anything to show for it
+- **2026-12-01 (lead: down-tilt lock on 19 of 19 fighters; Black Hole easy kill confirm from 100%)**: fix the down tilt lock for everyone. it's fine for black hole, it's aerials, so you can just fastfall out of it
 
 ## Art, animation & polish
 
@@ -1700,6 +1705,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (about the owner's CTF defence)**: and i run candle because of teh command grab
 - **2026-11-29**: how is vwa
 - **2026-11-29 (clarifying the previous question)**: (vwa=vercel web analytics)
+- **2026-12-01**: also, how much of the study is done?
 
 ## Working rules, budget & agents
 
