@@ -78261,6 +78261,24 @@ function cloverChainCatch(t, from){   // called from applyHit right after the st
   const k = CLOVER_CHAIN_SCALE[Math.min(t._cvN, CLOVER_CHAIN_SCALE.length) - 1];
   if(k < 1 && t.hitstun > 0){ t.hitstun = Math.max(3, Math.round(t.hitstun*k)); if(t._stunFx > t.hitstun) t._stunFx = t.hitstun; }
 }
+// DOWN-TILT DECAY (2026-12-01; the owner: "fix the down tilt lock for everyone. it's fine for black hole, it's aerials, so you can just fastfall out of
+// it"). Every fighter's down-tilt row carries its own long stun (Bow's dt: 26, +6 like every fighter's hit = 32 frames on a 14-frame move), so down-tilt
+// pressed again and again was an easy true combo from 0% on every fighter checked: 6 to 10 links to 24-53%, rising only about 35 px, 10-13 frame windows.
+// Now a down-tilt that hits the same foe again soon after the same fighter's last down-tilt on them (DT_DECAY_GAP frames or fewer, and the foe has not
+// landed a hit since) gives less stun: DT_DECAY_SCALE[0] for the first, [1] for the second, ... and the last number for every later one. The FIRST
+// down-tilt is untouched (its damage and stun as they were), so a down-tilt still starts a real combo; only its repeat runs out. Damage, knockback and
+// grace are not touched. Aerials are not touched. The same for every fighter and every OC (their down-tilt is the move row 'dt' too). Online: the host
+// runs it, and the stun rides the snapshot as every stun does.
+// TUNE HERE: 1 = the stun it always had.
+const DT_DECAY_SCALE = [1, 0.55, 0.3];
+const DT_DECAY_GAP = 60;   // frames since the same fighter's last down-tilt hit on this foe: further apart is a fresh start
+function dtDecayHit(t, from){   // applyHit, right after the stun is stamped, for a fighter's down-tilt hit (move row 'dt')
+  const open = t._dtBy === from.idx && t._dtN > 0 && hazardT - (t._dtAt||0) <= DT_DECAY_GAP;
+  if(!(open && t._dtSeq === from._atkSeq)) t._dtN = open ? t._dtN + 1 : 1;   // (a down-tilt's own later hit is the same press: not a repeat)
+  t._dtBy = from.idx; t._dtAt = hazardT; t._dtSeq = from._atkSeq;
+  const k = DT_DECAY_SCALE[Math.min(t._dtN, DT_DECAY_SCALE.length) - 1];
+  if(k < 1 && t.hitstun > 0){ t.hitstun = Math.max(3, Math.round(t.hitstun*k)); if(t._stunFx > t.hitstun) t._stunFx = t.hitstun; }
+}
 // THE JAB LOCK (the owner, 2026-10-28: "Yes, stop the jab lock" -- jab-study.md option 3). A jab cannot combo into your own jab: while a foe is
 // still in the stun of your jab, your next jab does not land on them (it passes through, as a hit into their grace does, and so it is a whiff with
 // the whiff's 22-frame recovery). Holding X and walking forward used to carry a foe from the middle of the stage off the edge (2 to 13 jabs in a
@@ -111737,7 +111755,7 @@ function applyHit(t, dmg, kbx, kby, from, opts){
   if(t._jyNoKb || t._tlid) jmyHitOut(t, from, isTick);   // Jammy covered: no launch; LIDS ON (an event twist): the first launching hit of a stock only pops the lid (EVENT FIGHTERS: JAMMY)
   if(hdKeep) hdKeepBody(t, hdKeep);   // (HOT DOG: its speed, footing, jumps and stun as they were)
   if(from && from !== t && !isTick){ bottleHitAfter(t, from, dmg); if(_btArm){ t.hitstun = 0; t._stunFx = 0; } }   // Bottle: a hit out of hiding from behind stuns; a hit ends her hiding; Test Dummy shrugs off a weak one (EVENT FIGHTERS: BOTTLE)
-  if(!isTick && from && from !== t){ if(from._cvN) from._cvN = 0; if(opts && opts.clvFly) cloverChainCatch(t, from); }   // CLOVER CHAIN SCALE: landing a hit gets a foe out of the chain; a butterfly's catch is one more link (cloverChainCatch)
+  if(!isTick && from && from !== t){ if(from._cvN) from._cvN = 0; if(from._dtN) from._dtN = 0; if(opts && opts.clvFly) cloverChainCatch(t, from); if(opts && opts.mvKey === 'dt' && fighters[from.idx] === from) dtDecayHit(t, from); }   // CLOVER CHAIN SCALE: landing a hit gets a foe out of the chain; a butterfly's catch is one more link (cloverChainCatch); DOWN-TILT DECAY: the same for a down-tilt's repeat (dtDecayHit)
   if(PCAM.on) pcHit(t, dmg*fsRow, from, opts, fsSt, pcStun);   // PLAYS CAMERA: the plays (read only)
   if(t._fsLock) fsLockKeep(t, dmg*fsRow);   // CATCH, THEN CINEMATIC: a locked foe's launch waits for the let-go (fsLockOff)...
   else if(fsSt && !t.dead){ t._fsHitT = hazardT; if(fsKoFlight(t)) fsSlowStart(t); }   // ...and a launch that will carry them out plays slowed down
