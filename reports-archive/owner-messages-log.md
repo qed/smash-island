@@ -737,6 +737,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (box: what Bottle gets for being light -- speed & frame data / kill power / heavier)**: speed, and a new kit.
 - **2026-12-01**: there is no shielding in the air. also, remove reflectors.
 - **2026-12-01 (box: remove reflectors -- what do the nine get)**: Normal shield (Recommended)
+- **2026-12-01 (box: Bottle kit A/B/C)**: trust fall finisher, ferris wheel up-c, and the rest is death preventer
 
 ## Bosses, Boss Rush & secrets
 
