@@ -261,6 +261,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29**: assists shouldnt be able to force-teleport ppl
 - **2026-11-29 (after MePad's teleport was removed)**: wb credit card
 - **2026-11-30**: oh yeah, go to needy's week
+- **2026-12-01**: and go to bottle's week
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
