@@ -750,6 +750,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: push super armour and meters when done. and i think that we could base the meter fighters around meters a bit more. like hero and banjo
 - **2026-12-01**: cuz having the limit is NOT a meter to base around; other stuff is. ooh! we could base TB about it
 - **2026-12-01**: start the meter study now
+- 2026-12-01 (meter-fighter study, TB's recommended design was "Rally Score"): "tb's thing should be based around his gadget rack"
+- 2026-12-01 (asked how TB's gadget-rack meter should work: Rack slots fill / Spare Parts / Gadget heat): "i feel like we should elaborate on the gadget theme. anyways, all 3 of these are equal imo. so try and make them better, and teh moves cooler. cooler, not stronger."
 
 ## Bosses, Boss Rush & secrets
 
@@ -1117,6 +1119,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-25 (the lead asked what the guest lag looks like: own fighter late, others snapping, or low frame rate; normal match or event?)**: how long until the guest lag fix is done? nothing happened for me, for your questions. it was perfectly smoth.
 - **2026-12-01**: what does clock's time meter do? make meters clearer
 - **2026-12-01**: also, on the wiki, show sweetspots
+- 2026-12-01 (after seeing meters-clearer.png, chips under the feet): "oh.... the meters should be at the fighter things that show %, which should be bigger in ffa and with the fighter pictures on them"
 
 ## Bugs & fixes
 
@@ -1740,6 +1743,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-29 (clarifying the previous question)**: (vwa=vercel web analytics)
 - **2026-12-01**: also, how much of the study is done?
 - **2026-12-01**: anything found on anything so far?
+- 2026-12-01: "what is done for meter?"
 
 ## Working rules, budget & agents
 
