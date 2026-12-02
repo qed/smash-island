@@ -31,4 +31,4 @@ save(trim(load('hammer')), 'rphammer', 100)
 save(trim(load('piggy')), 'rppiggy', 110)
 save(trim(load('sack')), 'rpsack', 100)
 save(trim(load('pillow')), 'rppillow', 120)
-save(trim(load('cart')).transpose(Image.FLIP_LEFT_RIGHT), 'rpcart', 110)   # turned to push to the right
+save(trim(load('cart')), 'rpcart', 110)   # handle to the right: she has it behind her
