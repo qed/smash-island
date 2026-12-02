@@ -756,6 +756,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01 (super armour questions: should boss attacks break it? should it block freeze?): "yeah bosses should break super armour. no, it should not block freeze"
 - 2026-12-01: "also, are we basing clock about his meter?"
 - 2026-12-01 (Clock's meter design): "Quarter Hours (Recommended)"
+- 2026-12-01 (TB rack build speed): "About 2.9 s (Recommended)"
+- 2026-12-01 (TB trebuchet + plain-ball fallback): "Keep both (Recommended)"
+- 2026-12-01 (Clock Quarter Hours, combine with event buff and re-measure): "Yes, combine + measure (Recommended)"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1429,6 +1432,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: push bottle and reflectors when done
 - **2026-12-01 (box: push Jammy week + Chair Slam)**: Push both now
 - 2026-12-01 (push Beach Ball's week + real-meters-only cards when checks pass?): "Push when checks pass (Recommended)"
+- 2026-12-01 (push TB and Clock when tuned and checked?): "Push when done (Recommended)"
 
 ## Status questions & check-ins
 
