@@ -766,6 +766,21 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "what meter-BASED(emphasis on based) fighters are we building"
 - 2026-12-02 (which of Spongy, Paintbrush, Paper, Beach Ball, Cheesy, Needy to build around their meters; TB at 2.4 s?): "build all six, and 2.4 is fine. push tb when done. remove the meter for money."
 - 2026-12-02 (event fighters at ~53%, target 75% on average): "also, if kits are weak, then remake them around another aspect of the show"
+- 2026-12-02: "2 things: ive been trying out paintbrush, and he is really cool. what does the rage meter do? also, i like his smash. it has just the right effects for the motion eh does."
+- 2026-12-02 (after I explained Paintbrush's rage, live and new): "push paintbrush when the tests are done. also, for paintbrush, it should not be naturally expended. it should be reduced when USED."
+- 2026-12-02 (correcting me: how Paintbrush's rage goes down): "no, it fades if you use any burn move(up-c, down-c, neutral c at high rage, smashes)"
+- 2026-12-02 (Paintbrush's rage costs, after I suggested 25 / 15 / 15): "uhhh, not that much rage. for up-c and down-c, 10 of 100, for neutral c, yeah 15. smashes 15 at the start, and at high rage 20"
+- 2026-12-02 (Paintbrush, next): "oh, and if you use up-c and down c without rage, then you go up(barely) and you go helpless. and for down-c, it should become channel rage."
+- 2026-12-02 (after the Paintbrush rage rules): "this is the template for meter-based fighters. you can change it to charge-based, or other gain conditions."
+- 2026-12-02: "oh, and tb is annoying. how do you know what gadget what will use. it could be changed."
+- 2026-12-02 (sent instead of answering my Tennis Ball box): "oh, and for cheesy, it isnt really meter based. that's just 1 move"
+- 2026-12-02 (when I said I'd redo Cheesy's meter): "NO DONT CHANGE IT IT'S FINE" (= Cheesy stays exactly as he is; he is simply not a meter-based fighter)
+- 2026-12-02 (on Cheesy): "that just means he isnt meter based. we dont want 10 or 15 meter based fighters"
+- 2026-12-02 (TENNIS BALL PARTS, box 1: option 2 was 'Parts, not gadgets'): "down-c opens a menu, and you can select a part to get with it. 15 part slots. each special uses 2 parts. ask me more questions to clarify. otherwise, 2."
+- 2026-12-02 (TENNIS BALL PARTS, box 2): menu picks "Kinds of parts, which mix (Recommended)" (a special uses your next 2 parts and the pair decides what comes out); parts come "From the menu (Recommended)"; menu control "8 different parts, choose 1 of 4 per menu."; while open "Stands still, can be hit (Recommended)"
+- 2026-12-02 (TENNIS BALL PARTS, box 3): pairs "all have recepies. but some might be obsolete, so it would reduce the number of feasible pairs."; parts "These 8 (Recommended)" (ball, spring, battery, powder, rocket, glue, magnet, weight); up + C "1, and some parts combined together could make something unpredictable. like fan+rocket would make a zig-zag rocket." (1 = parts change the hop too); start "4 random parts (Recommended)"
+- 2026-12-02 (TENNIS BALL PARTS, box 4): "Fan replaces magnet (Recommended)" (the 8 parts: ball, spring, battery, powder, rocket, glue, fan, weight). Recipe list shown to the owner: reports/tb-parts-recipes.md
+- 2026-12-02 (on the 36 Tennis Ball recipes, reports/tb-parts-recipes.md): "the list is good, build tb next. actually, pairs should be IMPLICITLY bad, not EXPLICITLY bad." (= no joke/dud recipes: every pair is a real gadget, some are just less useful in play)
 
 ## Bosses, Boss Rush & secrets
 
@@ -1849,6 +1864,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: now on power
 - **2026-12-01**: start new jobs. compress worktrees.
 - 2026-12-02 (while 5 jobs ran): "dude, im using my computer now"
+- 2026-12-02 (after the tests were held): "im done with my computer, start the tests again"
+- 2026-12-02 (after the tests were held): "oh, and keep session awake" ... (the session then restarted) "Try again"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
