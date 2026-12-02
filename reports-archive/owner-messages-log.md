@@ -1031,6 +1031,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (1 push Smash Balls with items off; 2 the Paintbrush and Spongy stat cuts, or every meter fighter even Paper?): "1, 2. not paper."
 - 2026-12-02: "also, paper should maybe get the nerf. because 1 combo is enough to set up a kill move. and due to not needing loads of time wasting or getting hit, it is easy to set up."
 - 2026-12-02 (Paper: 1 half as much meter per hit, 2 worse stats, 3 both): "1, push it"
+- 2026-12-02 (Beach Ball wins 18 of 32: another round of buffs, or leave?): "it's fine for beach ball, she'll just be one of teh weaker ones"
 
 ## Art, animation & polish
 
@@ -1475,6 +1476,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "push the props when the checks pass"
 - 2026-12-02: "push tb when its done."
 - 2026-12-02: "push beach ball and needy when done"
+- 2026-12-02: "push the contests when they're done."
 
 ## Status questions & check-ins
 
