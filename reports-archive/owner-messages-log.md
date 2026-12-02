@@ -1025,6 +1025,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01 (event buff at 57.5%, Hot Dog/Beach Ball/Needy still weak): "Push it + new moves for the weak 3 (Recommended)"
 - 2026-12-01 (Black Hole 15/16): "Nerf to about 75% (Recommended)"
 - 2026-12-02 (1. push Hot Dog/Beach Ball/Needy's new moves + Black Hole's small nerf now? 2. make Black Hole lighter, he is at 83% and you picked 75%?): "yeah for 1. a reminder that it's ON AVERAGE 75, not everyone exactly 75."
+- 2026-12-02: "rage should only boost damage by 15%." (Paintbrush)
 
 ## Art, animation & polish
 
@@ -1869,6 +1870,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (while 5 jobs ran): "dude, im using my computer now"
 - 2026-12-02 (after the tests were held): "im done with my computer, start the tests again"
 - 2026-12-02 (after the tests were held): "oh, and keep session awake" ... (the session then restarted) "Try again"
+- 2026-12-02: "it's a number change, so no checks. that's a rule btw."
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
