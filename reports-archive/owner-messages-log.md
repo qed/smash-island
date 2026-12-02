@@ -1027,6 +1027,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01 (Black Hole 15/16): "Nerf to about 75% (Recommended)"
 - 2026-12-02 (1. push Hot Dog/Beach Ball/Needy's new moves + Black Hole's small nerf now? 2. make Black Hole lighter, he is at 83% and you picked 75%?): "yeah for 1. a reminder that it's ON AVERAGE 75, not everyone exactly 75."
 - 2026-12-02: "rage should only boost damage by 15%." (Paintbrush)
+- 2026-12-02: "also, to compensate for their buffs, meter fighters could have worse stats"
+- 2026-12-02 (1 push Smash Balls with items off; 2 the Paintbrush and Spongy stat cuts, or every meter fighter even Paper?): "1, 2. not paper."
 
 ## Art, animation & polish
 
