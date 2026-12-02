@@ -782,6 +782,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (TENNIS BALL PARTS, box 4): "Fan replaces magnet (Recommended)" (the 8 parts: ball, spring, battery, powder, rocket, glue, fan, weight). Recipe list shown to the owner: reports/tb-parts-recipes.md
 - 2026-12-02 (on the 36 Tennis Ball recipes, reports/tb-parts-recipes.md): "the list is good, build tb next. actually, pairs should be IMPLICITLY bad, not EXPLICITLY bad." (= no joke/dud recipes: every pair is a real gadget, some are just less useful in play)
 - 2026-12-02 (Tennis Ball parts): "oh, and for the up-c, add more recipies"
+- 2026-12-02 (Paper's V + C: 1 Don't Say It!, 2 keep the cranes): "1, push paper."
 
 ## Bosses, Boss Rush & secrets
 
@@ -1162,6 +1163,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "also, it shouldnt show skins that arent active rn"
 - 2026-12-02 (next): "even with nickle"
 - 2026-12-02 (after I looked at the fighter Nickel): "no, nickLe" (= the NICKLE code that gives every skin: even with it on, skins out of season should not show)
+- 2026-12-02: "make smash balls compatible even without items"
 
 ## Bugs & fixes
 
