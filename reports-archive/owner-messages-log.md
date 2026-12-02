@@ -1029,6 +1029,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "rage should only boost damage by 15%." (Paintbrush)
 - 2026-12-02: "also, to compensate for their buffs, meter fighters could have worse stats"
 - 2026-12-02 (1 push Smash Balls with items off; 2 the Paintbrush and Spongy stat cuts, or every meter fighter even Paper?): "1, 2. not paper."
+- 2026-12-02: "also, paper should maybe get the nerf. because 1 combo is enough to set up a kill move. and due to not needing loads of time wasting or getting hit, it is easy to set up."
+- 2026-12-02 (Paper: 1 half as much meter per hit, 2 worse stats, 3 both): "1, push it"
 
 ## Art, animation & polish
 
@@ -1471,6 +1473,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (box, skin fixes push): "Now (Recommended)"
 - 2026-12-02: "push paintbrush when its done"
 - 2026-12-02: "push the props when the checks pass"
+- 2026-12-02: "push tb when its done."
 
 ## Status questions & check-ins
 
