@@ -1474,6 +1474,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "push paintbrush when its done"
 - 2026-12-02: "push the props when the checks pass"
 - 2026-12-02: "push tb when its done."
+- 2026-12-02: "push beach ball and needy when done"
 
 ## Status questions & check-ins
 
@@ -1879,6 +1880,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (after the tests were held): "oh, and keep session awake" ... (the session then restarted) "Try again"
 - 2026-12-02: "it's a number change, so no checks. that's a rule btw."
 - 2026-12-02: "plugged in"
+- 2026-12-02 (a stuck test run): "kill it"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
