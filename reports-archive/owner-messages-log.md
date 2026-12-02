@@ -267,6 +267,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01: "it would make events more worthwhile" (follow-up to making event fighters A+ tier)
 - 2026-12-01: "its okay to make new moves, if they arent overpowered" (event-fighter A+ buff)
 - 2026-12-01: "and moves that are cool, rather than moves which you will not like or see" (event-fighter new moves)
+- 2026-12-01: "go to beach ball"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -753,6 +754,11 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01 (meter-fighter study, TB's recommended design was "Rally Score"): "tb's thing should be based around his gadget rack"
 - 2026-12-01 (asked how TB's gadget-rack meter should work: Rack slots fill / Spare Parts / Gadget heat): "i feel like we should elaborate on the gadget theme. anyways, all 3 of these are equal imo. so try and make them better, and teh moves cooler. cooler, not stronger."
 - 2026-12-01 (super armour questions: should boss attacks break it? should it block freeze?): "yeah bosses should break super armour. no, it should not block freeze"
+- 2026-12-01: "also, are we basing clock about his meter?"
+- 2026-12-01 (Clock's meter design): "Quarter Hours (Recommended)"
+- 2026-12-01 (TB rack build speed): "About 2.9 s (Recommended)"
+- 2026-12-01 (TB trebuchet + plain-ball fallback): "Keep both (Recommended)"
+- 2026-12-01 (Clock Quarter Hours, combine with event buff and re-measure): "Yes, combine + measure (Recommended)"
 
 ## Bosses, Boss Rush & secrets
 
@@ -991,6 +997,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (box: Chair Slam -- remove stun / landing lag / less damage / measure)**: Remove the stun (Recommended), Less damage
 - **2026-12-01**: should we make the event fighters stronger on average than most?
 - **2026-12-01 (lead: event fighters avg 33% wins vs 55% base; recommend middle, not above)**: no, not overpowered, but the average tier could be a bit higher, A+ tier instead of B+. they wont be overpowered, a bit more like fighters pass 1 and sora+sepiroth
+- 2026-12-01 (Book fell to ~5/16 after Define was replaced; how to restore?): "Look It Up leaves the mark (Recommended)"
+- 2026-12-01 (Book: mark-on-hit tested 1/16): "Mark + raise her moves (Recommended)"
+- 2026-12-01 (event buff at 57.5%, Hot Dog/Beach Ball/Needy still weak): "Push it + new moves for the weak 3 (Recommended)"
+- 2026-12-01 (Black Hole 15/16): "Nerf to about 75% (Recommended)"
 
 ## Art, animation & polish
 
@@ -1121,6 +1131,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: what does clock's time meter do? make meters clearer
 - **2026-12-01**: also, on the wiki, show sweetspots
 - 2026-12-01 (after seeing meters-clearer.png, chips under the feet): "oh.... the meters should be at the fighter things that show %, which should be bigger in ffa and with the fighter pictures on them"
+- 2026-12-01 (after meters on the % cards went live): "why are there meters for nearly every character?"
+- 2026-12-01 (asked what the % cards should show): "Real meters only (Recommended)" -- drop the shield chip and the everyone-cooldown chips
 
 ## Bugs & fixes
 
@@ -1419,6 +1431,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: push the down tilt fix when done
 - **2026-12-01**: push bottle and reflectors when done
 - **2026-12-01 (box: push Jammy week + Chair Slam)**: Push both now
+- 2026-12-01 (push Beach Ball's week + real-meters-only cards when checks pass?): "Push when checks pass (Recommended)"
+- 2026-12-01 (push TB and Clock when tuned and checked?): "Push when done (Recommended)"
 
 ## Status questions & check-ins
 
