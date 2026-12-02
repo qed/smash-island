@@ -781,6 +781,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (TENNIS BALL PARTS, box 3): pairs "all have recepies. but some might be obsolete, so it would reduce the number of feasible pairs."; parts "These 8 (Recommended)" (ball, spring, battery, powder, rocket, glue, magnet, weight); up + C "1, and some parts combined together could make something unpredictable. like fan+rocket would make a zig-zag rocket." (1 = parts change the hop too); start "4 random parts (Recommended)"
 - 2026-12-02 (TENNIS BALL PARTS, box 4): "Fan replaces magnet (Recommended)" (the 8 parts: ball, spring, battery, powder, rocket, glue, fan, weight). Recipe list shown to the owner: reports/tb-parts-recipes.md
 - 2026-12-02 (on the 36 Tennis Ball recipes, reports/tb-parts-recipes.md): "the list is good, build tb next. actually, pairs should be IMPLICITLY bad, not EXPLICITLY bad." (= no joke/dud recipes: every pair is a real gadget, some are just less useful in play)
+- 2026-12-02 (Tennis Ball parts): "oh, and for the up-c, add more recipies"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1463,6 +1464,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01 (push TB and Clock when tuned and checked?): "Push when done (Recommended)"
 - 2026-12-02: "push the meter fighters when done."
 - 2026-12-02 (box, skin fixes push): "Now (Recommended)"
+- 2026-12-02: "push paintbrush when its done"
 
 ## Status questions & check-ins
 
