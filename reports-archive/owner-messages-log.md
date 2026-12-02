@@ -759,6 +759,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01 (TB rack build speed): "About 2.9 s (Recommended)"
 - 2026-12-01 (TB trebuchet + plain-ball fallback): "Keep both (Recommended)"
 - 2026-12-01 (Clock Quarter Hours, combine with event buff and re-measure): "Yes, combine + measure (Recommended)"
+- 2026-12-02: "what meter-BASED(emphasis on based) fighters are we building"
+- 2026-12-02 (which of Spongy, Paintbrush, Paper, Beach Ball, Cheesy, Needy to build around their meters; TB at 2.4 s?): "build all six, and 2.4 is fine. push tb when done. remove the meter for money."
 
 ## Bosses, Boss Rush & secrets
 
