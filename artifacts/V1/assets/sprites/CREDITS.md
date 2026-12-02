@@ -1229,6 +1229,29 @@ Show sprites, batch 4 (drawn props, 2026-11-12; art A4). Five more drawn props n
 
 Show sprites, art 8 (drawn props, 2026-11-18). A further prop is drawn from the show's own picture on the Battle for Dream Island wiki (battlefordreamisland.fandom.com; Fandom community asset, jacknjellify's design), trimmed, mirrored and scaled to 128 px on the long side: `attacks/megaphone.png` (127x128, File:Megaphone (BFB 17).png, Yellow Face's megaphone in Buy Now!). The Evil Leafy ending's thrown monitor now reuses `attacks/monitor.png` (batch 3). The drawn shapes show until a file loads.
 
+Real props (2026-12-02). Named things from the show that the game drew as plain code shapes now use the show's own pictures (Battle for Dream Island wiki, battlefordreamisland.fandom.com; Fandom community assets, jacknjellify's designs). The drawn shape shows until a picture loads, or if it is missing.
+
+| File | What it is | Source file | Source URL |
+|---|---|---|---|
+| `attacks/ferriswheel.png` (480x480), `attacks/ferriscar.png` (150x84), `attacks/ferrisstand.png` (383x365) | TPOT 17's Ferris wheel: its rim and spokes, one car, its stand (Bottle's Ferris Wheel; the wheel in Two's park). ADAPTED: there is no clean asset of this wheel, so `scripts/make-ferris-wheel.py` cuts it out of the episode's frame; what the cars and the stand cover in the frame is filled from the same wheel's clear parts | File:TheFerrisWheel.jpeg | https://static.wikia.nocookie.net/battlefordreamisland/images/4/42/TheFerrisWheel.jpeg/revision/latest?cb=20250416202137 |
+| `attacks/rpboard.png` (66x220) | Pin's corkboard (her Corkboard Slam finisher); the picture's two framed edges put together into the narrow board the move needs | File:Blank Board (BFDI 8).png | https://static.wikia.nocookie.net/battlefordreamisland/images/7/79/Blank_Board_%28BFDI_8%29.png/revision/latest?cb=20210621165906 |
+| `attacks/rpmirror.png` (86x130) | Flower's hand mirror (her Vanity Mirror finisher) | File:Flower's Mirror (BFDI 24).png | https://static.wikia.nocookie.net/battlefordreamisland/images/c/cd/Flower%27s_Mirror_%28BFDI_24%29.png/revision/latest?cb=20210315233232 |
+| `attacks/rpskillet.png` (130x24) | the skillet (Gelatin's Hot Skillet) | File:BFDIA 15 Skillet 3d.png | https://static.wikia.nocookie.net/battlefordreamisland/images/e/ef/BFDIA_15_Skillet_3d.png/revision/latest?cb=20250425062701 |
+| `attacks/rpcarton.png` (87x120) | a carton of fries (Fries' Carton finisher) | File:TPOT 5 Fries.png | https://static.wikia.nocookie.net/battlefordreamisland/images/8/8d/TPOT_5_Fries.png/revision/latest?cb=20240511225351 |
+| `attacks/rpshovel.png` (200x57) | the shovel (Fries' Final Smash) | File:Shovel (BFB 29).png | https://static.wikia.nocookie.net/battlefordreamisland/images/0/0f/Shovel_%28BFB_29%29.png/revision/latest?cb=20210902164901 |
+| `attacks/rpboulder.png` (130x127) | the boulder (Blueberry's finisher) | File:Boulder.png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/21/Boulder.png/revision/latest?cb=20140427003206 |
+| `attacks/rpbelt.png` (128x32) | the conveyor belt seen from the side: its two ends, the middle stretched between them (Roboty's press finisher) | File:Conveyor Belt Side (BFDI 14).png | https://static.wikia.nocookie.net/battlefordreamisland/images/3/3b/Conveyor_Belt_Side_%28BFDI_14%29.png/revision/latest?cb=20210717140506 |
+| `attacks/rpmic.png` (27x64) | the microphone (Starfruit) | File:Mic 1 (BFB 18).png | https://static.wikia.nocookie.net/battlefordreamisland/images/2/29/Mic_1_%28BFB_18%29.png/revision/latest?cb=20210207002749 |
+| `attacks/rpcandle.png` (22x90) | the birthday candle (Cake's up tilt) | File:Candle (BFDI 13).png | https://static.wikia.nocookie.net/battlefordreamisland/images/8/8b/Candle_%28BFDI_13%29.png/revision/latest?cb=20210410150149 |
+| `attacks/rpclub.png` (24x110) | the golf club (Golf Ball's up air) | File:Golf club.png | https://static.wikia.nocookie.net/battlefordreamisland/images/7/71/Golf_club.png/revision/latest?cb=20210106142248 |
+| `attacks/rphammer.png` (62x100) | the hammer (Naily) | File:Hammer (BFB 16).png | https://static.wikia.nocookie.net/battlefordreamisland/images/e/ec/Hammer_%28BFB_16%29.png/revision/latest?cb=20210306051952 |
+| `attacks/rppiggy.png` (102x110) | the Piggy Bank, official recommended-character art (Money's finisher) | File:Piggy Bank.png | https://static.wikia.nocookie.net/battlefordreamisland/images/a/a3/Piggy_Bank.png/revision/latest?cb=20210301092245 |
+| `attacks/rpsack.png` (100x68) | the bag of money (Silver Spoon's finisher) | File:Money Bag (BFDIA 5e).png | https://static.wikia.nocookie.net/battlefordreamisland/images/1/1c/Money_Bag_%28BFDIA_5e%29.png/revision/latest?cb=20210303185642 |
+| `attacks/rppillow.png` (120x92) | the pillow (Pillow's Sleepover Smack) | File:Pillow (BFDI 15).png | https://static.wikia.nocookie.net/battlefordreamisland/images/f/f2/Pillow_%28BFDI_15%29.png/revision/latest?cb=20210621175041 |
+| `attacks/rpcart.png` (110x73) | the shopping cart, official recommended-character art (Marshmallow's back air) | File:Shopping Cart Asset.png | https://static.wikia.nocookie.net/battlefordreamisland/images/a/aa/Shopping_Cart_Asset.png/revision/latest?cb=20200408162145 |
+
+Also in this round, pictures the game already had (credited above and below) took the place of more drawn shapes: `anntosser.png` and the slice of cake (Cake's Cake Tosser), `chair.png` (Bow's chairs), `dodgeball.png` (Bot's finisher) and `pfacemagnet.png` (Magnet's mark). The fifteen `rp*.png` files are cut and shrunk by `scripts/make-real-props.py`.
+
 ## Assist trophies
 
 "sprites for assist trophies." The thirteen assists of ASSIST_ROSTER are BFDI characters; twelve have a render on
