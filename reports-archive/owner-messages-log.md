@@ -994,6 +994,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (box: Chair Slam -- remove stun / landing lag / less damage / measure)**: Remove the stun (Recommended), Less damage
 - **2026-12-01**: should we make the event fighters stronger on average than most?
 - **2026-12-01 (lead: event fighters avg 33% wins vs 55% base; recommend middle, not above)**: no, not overpowered, but the average tier could be a bit higher, A+ tier instead of B+. they wont be overpowered, a bit more like fighters pass 1 and sora+sepiroth
+- 2026-12-01 (Book fell to ~5/16 after Define was replaced; how to restore?): "Look It Up leaves the mark (Recommended)"
+- 2026-12-01 (Book: mark-on-hit tested 1/16): "Mark + raise her moves (Recommended)"
+- 2026-12-01 (event buff at 57.5%, Hot Dog/Beach Ball/Needy still weak): "Push it + new moves for the weak 3 (Recommended)"
+- 2026-12-01 (Black Hole 15/16): "Nerf to about 75% (Recommended)"
 
 ## Art, animation & polish
 
