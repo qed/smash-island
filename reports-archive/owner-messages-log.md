@@ -1003,6 +1003,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01 (Book: mark-on-hit tested 1/16): "Mark + raise her moves (Recommended)"
 - 2026-12-01 (event buff at 57.5%, Hot Dog/Beach Ball/Needy still weak): "Push it + new moves for the weak 3 (Recommended)"
 - 2026-12-01 (Black Hole 15/16): "Nerf to about 75% (Recommended)"
+- 2026-12-02 (1. push Hot Dog/Beach Ball/Needy's new moves + Black Hole's small nerf now? 2. make Black Hole lighter, he is at 83% and you picked 75%?): "yeah for 1. a reminder that it's ON AVERAGE 75, not everyone exactly 75."
 
 ## Art, animation & polish
 
