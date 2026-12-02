@@ -270,6 +270,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01: "go to beach ball"
 - 2026-12-02: "here are my issues with the events: needy: there is no counterplay to getting hit with the syringe. jammy: it's just first to grab the crown wins. hot dog: it encourages players to ignore each other. black hole: you removed the platforming. foldy: sure, it's got great platforming, but it gets repetitive. clock: yeah it's fine, but killing ppl doesnt immediately reward you with cogs. you have to get them, and typically they fall off the stage. also, no specific or cool ways to get cogs apart from the trees."
 - 2026-12-02 (right after the six contest issues): "beach ball: cannot fundamentaly be a bad contest."
+- 2026-12-02 (box, contest fixes): NEEDY: "Fight it off (Recommended)" (the serum takes about 5 s to kick in; hit whoever injected you before then and you push it out and stay clean). JAMMY: "Hold court (Recommended)" + "Heavy crown" (crown time only counts in a royal spot shown on the map that moves every 30 s; the longer you reign the slower you are and the easier it falls off). HOT DOG: all three ("Make them break it", "KOs steal points", "Rules about fighting") + "2 should make it so that obeying gives roughly the same amount of points over the same period as actively seeking out ppl to kill. more rules about fighting." FOLDY: "Each area plays differently (Recommended)" + "Big moments" (not the shorter race)
+- 2026-12-02 (box, contest fixes 2): BLACK HOLE: "Each layer climbs differently (Recommended)" + "Bring back the old pieces" (Yoyleland crumbling rocks; Goiky swinging and sliding ledges; clouds bouncy; Moon long floaty jumps; space ledges orbiting in rings; and the moving rings, breaking ledges, satellites and asteroid belt cut on Nov 18 come back). CLOCK: "Clock tower climb (Recommended)" + "Change the past" (and a KO sends the victim's dropped cogs straight to the killer).
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -1445,6 +1447,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01 (push Beach Ball's week + real-meters-only cards when checks pass?): "Push when checks pass (Recommended)"
 - 2026-12-01 (push TB and Clock when tuned and checked?): "Push when done (Recommended)"
 - 2026-12-02: "push the meter fighters when done."
+- 2026-12-02 (box, skin fixes push): "Now (Recommended)"
 
 ## Status questions & check-ins
 
