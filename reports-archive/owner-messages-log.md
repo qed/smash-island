@@ -1848,6 +1848,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (lead suggested tests after the cap: win-rate re-measure, oppression re-check, combined online check)**: queue the first three
 - **2026-12-01**: now on power
 - **2026-12-01**: start new jobs. compress worktrees.
+- 2026-12-02 (while 5 jobs ran): "dude, im using my computer now"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
