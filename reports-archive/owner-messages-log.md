@@ -1465,6 +1465,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "push the meter fighters when done."
 - 2026-12-02 (box, skin fixes push): "Now (Recommended)"
 - 2026-12-02: "push paintbrush when its done"
+- 2026-12-02: "push the props when the checks pass"
 
 ## Status questions & check-ins
 
