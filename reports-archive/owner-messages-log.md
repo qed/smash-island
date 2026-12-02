@@ -268,6 +268,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01: "its okay to make new moves, if they arent overpowered" (event-fighter A+ buff)
 - 2026-12-01: "and moves that are cool, rather than moves which you will not like or see" (event-fighter new moves)
 - 2026-12-01: "go to beach ball"
+- 2026-12-02: "here are my issues with the events: needy: there is no counterplay to getting hit with the syringe. jammy: it's just first to grab the crown wins. hot dog: it encourages players to ignore each other. black hole: you removed the platforming. foldy: sure, it's got great platforming, but it gets repetitive. clock: yeah it's fine, but killing ppl doesnt immediately reward you with cogs. you have to get them, and typically they fall off the stage. also, no specific or cool ways to get cogs apart from the trees."
+- 2026-12-02 (right after the six contest issues): "beach ball: cannot fundamentaly be a bad contest."
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -761,6 +763,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01 (Clock Quarter Hours, combine with event buff and re-measure): "Yes, combine + measure (Recommended)"
 - 2026-12-02: "what meter-BASED(emphasis on based) fighters are we building"
 - 2026-12-02 (which of Spongy, Paintbrush, Paper, Beach Ball, Cheesy, Needy to build around their meters; TB at 2.4 s?): "build all six, and 2.4 is fine. push tb when done. remove the meter for money."
+- 2026-12-02 (event fighters at ~53%, target 75% on average): "also, if kits are weak, then remake them around another aspect of the show"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1095,6 +1098,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (box: what is off with Bow FBF)**: Her shape, Her personality, Use show pictures
 - **2026-12-01 (lead: Bow rebuild from show pictures started, puppet retired)**: but use f-b-f stuff, and adapt the frames, dont draw new ones
 - **2026-12-01**: push bow when done. and keep teh rules in mind(from the prompt before the one before this one)
+- 2026-12-02: "issue: some assets are done wrong: the ferris part of ferris wheel is not an actuall asset"
 
 ## Online, UI & players
 
@@ -1136,6 +1140,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-01 (after seeing meters-clearer.png, chips under the feet): "oh.... the meters should be at the fighter things that show %, which should be bigger in ffa and with the fighter pictures on them"
 - 2026-12-01 (after meters on the % cards went live): "why are there meters for nearly every character?"
 - 2026-12-01 (asked what the % cards should show): "Real meters only (Recommended)" -- drop the shield chip and the everyone-cooldown chips
+- 2026-12-02: "also, it shouldnt show skins that arent active rn"
+- 2026-12-02 (next): "even with nickle"
+- 2026-12-02 (after I looked at the fighter Nickel): "no, nickLe" (= the NICKLE code that gives every skin: even with it on, skins out of season should not show)
 
 ## Bugs & fixes
 
@@ -1170,6 +1177,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-10 20:17 UTC**: open up a local with the oc fixes
 - **2026-11-12 13:28 UTC** *(part)*: fix that evil forest thing.
 - **2026-11-29 (lead: re-score found the CPU flying straight up during its own finisher (Blocky, Rocky; 11-24) has no fix on record)**: fix the cpu flying up bug
+- 2026-12-02: "oh yeah, skins frm the show render as those blobs from the first version of teh game"
 
 ## Updates, pushes & process
 
@@ -1436,6 +1444,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (box: push Jammy week + Chair Slam)**: Push both now
 - 2026-12-01 (push Beach Ball's week + real-meters-only cards when checks pass?): "Push when checks pass (Recommended)"
 - 2026-12-01 (push TB and Clock when tuned and checked?): "Push when done (Recommended)"
+- 2026-12-02: "push the meter fighters when done."
 
 ## Status questions & check-ins
 
