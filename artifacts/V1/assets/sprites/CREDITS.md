@@ -1229,6 +1229,12 @@ Show sprites, batch 4 (drawn props, 2026-11-12; art A4). Five more drawn props n
 
 Show sprites, art 8 (drawn props, 2026-11-18). A further prop is drawn from the show's own picture on the Battle for Dream Island wiki (battlefordreamisland.fandom.com; Fandom community asset, jacknjellify's design), trimmed, mirrored and scaled to 128 px on the long side: `attacks/megaphone.png` (127x128, File:Megaphone (BFB 17).png, Yellow Face's megaphone in Buy Now!). The Evil Leafy ending's thrown monitor now reuses `attacks/monitor.png` (batch 3). The drawn shapes show until a file loads.
 
+Real props (2026-12-02). Named things from the show that the game drew as plain code shapes now use the show's own pictures (Battle for Dream Island wiki, battlefordreamisland.fandom.com; Fandom community assets, jacknjellify's designs). The drawn shape shows until a picture loads, or if it is missing.
+
+| File | What it is | Source file | Source URL |
+|---|---|---|---|
+| `attacks/ferriswheel.png` (480x480), `attacks/ferriscar.png` (150x84), `attacks/ferrisstand.png` (383x365) | TPOT 17's Ferris wheel: its rim and spokes, one car, its stand (Bottle's Ferris Wheel; the wheel in Two's park). ADAPTED: there is no clean asset of this wheel, so `scripts/make-ferris-wheel.py` cuts it out of the episode's frame; what the cars and the stand cover in the frame is filled from the same wheel's clear parts | File:TheFerrisWheel.jpeg | https://static.wikia.nocookie.net/battlefordreamisland/images/4/42/TheFerrisWheel.jpeg/revision/latest?cb=20250416202137 |
+
 ## Assist trophies
 
 "sprites for assist trophies." The thirteen assists of ASSIST_ROSTER are BFDI characters; twelve have a render on

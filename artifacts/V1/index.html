@@ -66355,6 +66355,7 @@ function twoDrawFence(gy){
 function twoPopK(t, cue){ const u = clamp((t - cue)/30, 0, 1); return u <= 0 ? 0 : (u >= 1 ? 1 : 1 + 0.12*Math.sin(Math.PI*u)*(1 - u)*3 - (1 - u)*(1 - u)); }
 function twoDrawFerris(cx, cy, R, t, k){
   if(k <= 0.02) return;
+  if(ferrisPics()){ ctx.save(); ctx.translate(cx, cy + R*1.455); ctx.scale(1, k); ctx.translate(-cx, -cy - R*1.455); ferrisDraw(ctx, cx, cy, R, t*0.004); ctx.restore(); return; }   // the show's own wheel (TPOT 17); the drawn one until it loads
   const foot = cy + R + 16, pal = ['#4cc86a', '#f4f4fa', '#8a90e8', '#f3df6a'];   // Green, White, Periwinkle, & Yellow
   ctx.save(); ctx.translate(cx, foot); ctx.scale(1, k); ctx.translate(-cx, -foot);
   ctx.strokeStyle = '#5fbf6e'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - R*0.5, foot); ctx.moveTo(cx, cy); ctx.lineTo(cx + R*0.5, foot); ctx.stroke(); ctx.lineCap = 'butt';   // the green A-frame
@@ -110628,6 +110629,32 @@ const BT_FW_ROW = (function(){
   return { n:'Ferris Wheel', d:"she rides half a turn of the park's Ferris wheel, up and forward; her arms on the rim hit", pose:'uppercut', st:P.st, act:P.act, end:P.end, land:6, ac:P.st + P.act,
     boxes:[{ s:MvO(14, -6, 34), g:'a', dmg:P.dmg, kb:P.kb, stun:14 }], mv:mv };
 })();
+// THE WHEEL'S PICTURE (REAL PROPS): TPOT 17's own wheel, rim radius R (to the cars' middles), turned by `rot`; the cars always hang upright, the stand stands
+// still in front of them. `skip` leaves one car out (hers: FIGHTER_ANIM.Bottle.over draws it, over her). False until all three pictures have loaded.
+function ferrisPics(){ const w = attackImage('ferriswheel'), c = attackImage('ferriscar'), s = attackImage('ferrisstand'); return w && c && s ? [w, c, s] : null; }
+function ferrisDraw(c, cx, cy, R, rot, skip){
+  const P = ferrisPics(); if(!P) return false;
+  const s = R/436;   // one pixel of the show's frame
+  c.save(); c.translate(cx, cy);
+  c.save(); c.rotate(rot); c.drawImage(P[0], -470*s, -470*s, 940*s, 940*s); c.restore();
+  for(let i = 0; i < 12; i++){ if(i === skip) continue; const a = rot + i*Math.PI/6; c.drawImage(P[1], Math.cos(a)*R - 105.5*s, Math.sin(a)*R - 55*s, 211*s, 118*s); }
+  c.drawImage(P[2], -380.5*s, -92*s, 766*s, 730*s);
+  c.restore(); return true;
+}
+// Where the wheel of her up special stands: it grows up at her feet, stays there while she rides her car from the bottom round the front to the top (rolling
+// a little after her at the end, so she stays on its rim), and shrinks away once she is off. Drawing only: the spot is taken from her own path, kept on the screen's side.
+const BT_FW_R = 75, BT_FW_AT = [];
+function bottleWheelAt(f){
+  if(!(f._atkAnim > 0) || f._atkMove !== 'bottle.up') return null;
+  const P = BTK.fw, n = f._atkLen || 35, fr = n - f._atkAnim, k = clamp(fr - P.st + 1, 0, P.act), u = k/P.act, d = f.face < 0 ? -1 : 1;
+  let W = BT_FW_AT[f.idx]; if(!W || Math.abs(W.t - (hazardT - fr)) > 3) W = BT_FW_AT[f.idx] = { t:hazardT - fr, d:d, x:f.x - d*Math.min(7.2*k, 91), y:f.y + P.up*(1 - Math.cos(Math.PI*u))/2 };   // (her path so far, back to where she took off)
+  return { x:W.x + W.d*50*u*u, y:W.y + f.r - 109, u:u, d:W.d, a:Math.PI/2 - W.d*Math.PI*u, k:clamp((fr + 2)/P.st, 0, 1)*clamp(f._atkAnim/6, 0, 1) };
+}
+function bottleWheelBehind(f){
+  const W = bottleWheelAt(f); if(!W) return;
+  ctx.save(); const fy = W.y + BT_FW_R*1.455; ctx.translate(W.x, fy); ctx.scale(W.k, W.k); ctx.translate(-W.x, -fy);
+  ferrisDraw(ctx, W.x, W.y, BT_FW_R, W.a, 0); ctx.restore();
+}
 function bottleWheel(f){
   if(f._mv) return; const fromFloor = f.onground || (!!f._jmp0 && f._jmp0.t === hazardT && f._jmp0.ground);   // (up + C on the floor: the jump key's own hop this frame is not an air start)
   if(!mvStart(f, BT_FW_ROW, 'up')) return; if(fromFloor) f._mv.air = false;   // (a wheel from the floor is not ended by touching the floor in its first frames)
@@ -145057,7 +145084,15 @@ const FIGHTER_ANIM = {
       else if(mv === 'bottle.special'){ for(const yy of [-8, 4]) btArm(ctx, shx, shy + yy, face*(R*0.42 + 34), shy + yy*0.5 - 4, R, 0.15); }   // I'LL PREVENT YOUR DEATH!: arms out to catch
       else if(mv === 'bottle.down'){ btArm(ctx, shx, shy, face*(R*0.42 + 30), shy - 10, R, 0.15); btArm(ctx, bx, shy, -face*(R*0.42 + 16), shy - 18, R, 0.13); }   // ...AND YOU'RE DEAD!: arms flung out
       else if(mv === 'bottle.up'){   // FERRIS WHEEL: the wheel's rim and spokes behind her, her hands up on the car's bar
-        ctx.save(); ctx.globalAlpha = a0*0.8; ctx.strokeStyle = '#7a5aa8'; ctx.lineWidth = 3; const cx = -face*R*0.2, cy = R*0.9 + 40;
+        const cp = ferrisPics(), W = cp && bottleWheelAt(f);
+        if(W){   // the show's wheel (it is drawn behind her: bottleWheelBehind); here the car she rides, over her, and her hands on its lip
+          const s = 1.5*BT_FW_R/436, ly = R*0.6 - Math.max(0, 12 - BTK.fw.up*(1 - Math.cos(Math.PI*W.u))/2), hw = 105.5*s;   // (a little higher up her while she is still at the floor)
+          ctx.save(); cpFollow(f, ctx);   // (in her body's own space: the car goes where the swing puts her)
+          ctx.globalAlpha = a0*Math.min(1, W.k*1.6); ctx.drawImage(cp[1], -hw, ly, 2*hw, 118*s); ctx.globalAlpha = a0;
+          for(const sd of [-1, 1]) btArm(ctx, sd*R*0.4, shy, sd*hw*0.82, ly + 1, R, 0.14);
+          ctx.restore(); return;
+        }
+        ctx.save(); ctx.globalAlpha = a0*0.8; ctx.strokeStyle = '#7a5aa8'; ctx.lineWidth = 3; const cx = -face*R*0.2, cy = R*0.9 + 40;   // (until the pictures have loaded: the drawn wheel)
         ctx.beginPath(); ctx.arc(cx, cy, 62, -Math.PI*0.95, -Math.PI*0.05); ctx.stroke();
         for(let i = 0; i < 5; i++){ const a = -Math.PI*(0.1 + i*0.2) + face*u*Math.PI; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a)*62, cy + Math.sin(a)*62); ctx.stroke(); }
         ctx.restore(); ctx.globalAlpha = a0;
@@ -158540,7 +158575,8 @@ function drawFighter(f){
     if(tim){ if(tsp.flip) ctx.scale(-1,1); ctx.drawImage(tim, -tw/2, f.r - th, tw, th); }
     else { ctx.fillStyle='#8a6a3a'; ctx.fillRect(-f.r*0.35, f.r - th*0.6, f.r*0.7, th*0.6); ctx.fillStyle='#4a9c3a'; ctx.beginPath(); ctx.arc(0, f.r - th*0.62, f.r*1.1, 0, 7); ctx.fill(); }
     ctx.restore();
-  } else if(f.fsId) fsaB_behind(f);   // FSA lane b: Grassy's Final Smash entrance grows Tree up behind him (the special's own tree, above, is already there)
+  } else if(f._atkMove === 'bottle.up') bottleWheelBehind(f);   // FERRIS WHEEL: the show's wheel behind Bottle
+  else if(f.fsId) fsaB_behind(f);   // FSA lane b: Grassy's Final Smash entrance grows Tree up behind him (the special's own tree, above, is already there)
   ctx.translate(f.x,f.y);
   if(f._nsv) nsvBodyDeform(f);   // UNIQUE NEUTRAL SMASHES v2: Bonesaw under the floor, Goo splatted flat
   if(FS_TURN) ctx.rotate(FS_TURN);   // (Bow's Final Smash turns her round the foe: fsChairBody)
@@ -159033,6 +159069,10 @@ const ATTACK_SPRITES = {
   mic: { src:'assets/sprites/attacks/dodgeball.png', h:16 },                                      // Microphone's dodgeball (File:Dodgeball.png)
   pickle: { src:'assets/sprites/attacks/needle.png', h:22, aim:true, rot:-R90, rest:0 },          // Pickle's needle, point first (File:Needle - huh.png, legs cut off)
   bigfire: { src:'assets/sprites/attacks/fireball.png', h:26, aim:true, rot:-R90, rest:0 },       // Firey Jr.'s big fireball: Firey's own fireball picture, bigger
+  // REAL PROPS (2026-12-02, the owner: "the ferris part of ferris wheel is not an actual asset"): the show's own pictures of things that were code shapes; CREDITS.md, "Real props"
+  ferriswheel: { src:'assets/sprites/attacks/ferriswheel.png', h:480 },   // TPOT 17's Ferris wheel (File:TheFerrisWheel.jpeg), in the parts that move: the rim, spokes and ring (940 px of the frame across)
+  ferriscar:   { src:'assets/sprites/attacks/ferriscar.png',   h:84 },    // ...one car (211 x 118 px of the frame)
+  ferrisstand: { src:'assets/sprites/attacks/ferrisstand.png', h:365 },   // ...the green stand with Two on its hub (766 x 730 px of the frame, the hub's middle at 380.5, 92)
   springbot: { src:'assets/sprites/attacks/springbot.png', h:38, cap:1.7 },   // Spring-Bot (File:Springbot.png): the toy that listens and plays back, 65 px tall at its radius of 24
 };
 const ATTACK_IMG = {};
