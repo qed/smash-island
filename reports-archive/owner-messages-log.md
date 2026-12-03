@@ -279,6 +279,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "no, go to bh's week" (correcting how "go to bh's contest" was read)
 - 2026-12-03 (playing Black Hole's week, Back to the Top): "once in space the platforming should still get harder and different."
 - 2026-12-03: "any contests that should be upped? bcs i feel like bottle could be better with a bigger, more varying map, and 10 players with 2 seekers"
+- 2026-12-03 (Pie's 500 Steps next? the others left alone): "yeah, the others are good."
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
