@@ -1033,6 +1033,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (Paper: 1 half as much meter per hit, 2 worse stats, 3 both): "1, push it"
 - 2026-12-02 (Beach Ball wins 18 of 32: another round of buffs, or leave?): "it's fine for beach ball, she'll just be one of teh weaker ones"
 - 2026-12-02: "paintbrush isnt just strong, he's oppressive. we need to change him."
+- 2026-12-03: (Paintbrush box: which changes?) "Rage has a downside (Recommended),Less rage from getting hit (Recommended)" (from 67 rage they take 15% more damage and fly farther; about 100% damage fills the bar, not 40%). (What feels the most oppressive?) "1 and 3." = can't get near them + they kill too early
 
 ## Art, animation & polish
 
