@@ -276,6 +276,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: (Needy's rework: the syringe with doses / the evil serum / too lazy to care?) "ehhhh, actually remove needy from teh meter fighters list."
 - 2026-12-03: (Needy's rework plan: her needle injects you and you crash a few seconds later; C on an injected foe crashes them right away; no doses, no lazy/trying; up + C always works; Draw Back hits harder on an injected foe; V + C injects; down throw injects for a short time; smashes always full strength. Does it look right?) "yeah."
 - 2026-12-03: "go to bh's contest"
+- 2026-12-03: "no, go to bh's week" (correcting how "go to bh's contest" was read)
+- 2026-12-03 (playing Black Hole's week, Back to the Top): "once in space the platforming should still get harder and different."
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -506,6 +508,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: why is the bottom ko line not the bottom of the screen?
 - **2026-11-30 (box: bottom KO line -- keep + marker / move to screen bottom / halfway)**: no, becuase the camera shifts to show, so it doesnt work. also, 1.
 - 2026-12-03: "yoyle needle's reconfiguration is not reconfiguring much."
+- 2026-12-03: "1, 2, 3, 4." (Yoyle Needle's levers: every room moves on every pull; levers in all four versions; four or five layouts instead of two; rooms move up and down too)
 
 ## Moves, smashes & Final Smashes
 
