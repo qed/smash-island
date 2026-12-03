@@ -130732,91 +130732,240 @@ function hgRingMini(c, mx, my, mw, mh, sx, sy){
 }
 // ---------- EVENT FIGHTERS: 500 STEPS (Pie's CONTEST, her third event match: a rule in CONTEST_RULES, 'steps', with its own world STEPS) ----------
 // SIMPLIFIED (the owner, 2026-11-18: "the contests should have 5ish features"; for this one "1, but you race to 1000 steps. keep the name tho." = the five offered:
-// the core, the crumble, thrown pies, lifts and oven vents, now up to 1000 steps). THE CORE: a race up a tall staircase inside a walled tower to the gold top step.
-// STPK.n one-way steps climb in a zigzag over four columns (0 1 2 3 2 1 0 ...), each STPK.rise px above the last (one jump from the one below), with a wide landing
-// every ten; every step counts STPK.per, so the top is 1000. ONE STOCK. A hit only throws you, usually back down the stairs: the percent stops at STPK.pctCap and
-// damage never KOs. WIN: land on the top step (wide, gold, a pie on it); at STPK.time the highest fighter wins (a tie goes to whoever got that high first).
-// THE CRUMBLE (the owner, 2026-11-13 and 2026-11-15): the bottom steps crumble upward, faster over time, chasing closer (CRK, unchanged); caught = out.
-// THROWN PIES: throwables (pies, in this match) grow in on the steps near the fighters, STPK.items at most at once, and never time out.
-// LIFTS on landings (the left lane, stepsLifts): one ride in STPU.brk breaks down halfway: sparks and a buzz first, then it jams for STPU.stall frames and slides
-// back to its landing (jump out onto the stairs beside the shaft, or ride it back down).
-// OVEN VENTS in the kitchen (stepsVentList): they glow and hiss, then blast you up the column, to the step of the same column above.
-// The three floors' walls (bakery, kitchen, pantry, a third of the tower each) and the step signs over the landings are scenery.
-// A fighter's count f._stN is how high it STANDS now in steps (its feet over the floor, by STPK.rise; the top step alone counts STPK.n); it keeps the last while in the air.
-// CPUs (want, focus): climb the next step; at a lift's landing they take it by level (STPU.cpu.short); they wait at a docked lift, jump out of a broken one, stand on
-// a glowing vent; a foe close by on its own level is fought in bursts (STPU.fight); a throwable on its own step is picked up. Nothing in the match is a word but the
-// panel and the signs. Not online (startEventMatch refuses in a room): nothing rides the snapshot.
-let STEPS = null;   // null in every other match; else the tower (stepsBuildWorld): steps, lifts, vents, the crumble and the tallies (S.st)
-const STPK = { n:250, rise:92, w:190, dx:230, topW:260, h:14, wall:80, top:330, pctCap:300, items:4, itemEvery:300, itemFirst:180, time:21600, per:4, L:1480, sx:300, span:880, bands:3 };
+// the core, the crumble, thrown pies, lifts and oven vents, now up to 1000 steps). THE CORE: a race up a walled tower to the gold top step. ONE STOCK. A hit only throws you:
+// the percent stops at STPK.pctCap and damage never KOs. WIN: land on the top step; at STPK.time the highest fighter wins (a tie goes to whoever got that high first).
+// EACH FLOOR CLIMBS ITS OWN WAY (the owner, 2026-12-03, about the old one zigzag with the three rooms only painted behind it). The tower is STP_SECS, laid by hand: five parts a floor,
+// easy first, the last one the hardest; each part is mirrored or not by the match's dice. A landing between parts; most parts have a safe way and a quicker, riskier one ('!').
+//  THE BAKERY: 'dough' (stand on it: it wobbles, then rises under you, then sinks), 'pin' (a rolling pin: it rolls to and fro and its turning carries you off its front), 'sack' (a flour sack: it
+//   splits, then bursts; a new one comes back). Set piece: THE BIG TUB of dough that lifts everyone in it; and a cake in four tiers.
+//  THE KITCHEN: 'pan' (pans and ladles swinging on hooks), 'belt' (a conveyor), 'toaster' (stand on it: the lever drops, it glows, it throws you up), the oven VENTS (p.vent: on a still ledge; they glow
+//   and hiss, then blast you up to a ledge high above). Set piece: THE DISH LINE, four long belts whose piles of plates come at you as you run up them.
+//  THE PANTRY: 'shelf' (on one nail: it tips to the side you stand on and you slide), 'jar' (it skates along its rail to the far end once you stand on it), 'tins' (a stack that leans, then topples: ride it
+//   across), 'hoist' (two pans on one rope: one goes down as the other goes up). Set piece: THE GREAT TIN TOWER.
+// A RIVAL: what one fighter uses up (a burst sack, a jar at its far end, a toppled stack) the next has to wait for; a hit throws you down to whatever is under you (they fall back, not out).
+// THE COUNT f._stN (0 to 1000) is how high a fighter's feet are, in steps of S.rise px (the tower's height / 1000, notched on both walls): the top is 1000.
+// THE CRUMBLE (the owner, 2026-11-13 and 2026-11-15): the bottom falls away upward, faster over time (CRK, unchanged); caught = out.
+// THROWN PIES: throwables (pies, in this match) grow in on still ledges near the fighters, STPK.items at most at once, and never time out.
+// LIFTS (a part with lift:true, one a floor): from its landing to the next; one ride in STPU.brk breaks down halfway: sparks and a buzz first, then it jams for STPU.stall frames and slides back.
+// CPUs (want, focus): stepsFly flies their own two jumps at the next piece as it will be; they go when it says they land (how close they cut it is their level), and wait on the piece till then.
+// Not online (startEventMatch refuses in a room): nothing rides the snapshot.
+let STEPS = null;   // null in every other match; else the tower (stepsBuildWorld): steps (every piece), act (the ones there now), secs, lifts, vents, the crumble and the tallies (S.st)
+const STPK = { n:1000, h:14, wall:80, top:330, pctCap:300, items:4, itemEvery:300, itemFirst:180, time:21600, L:1480, sx:300, bands:3 };
 // THE CRUMBLE (the owner's speed-up, 2026-11-13: "the bottom steps crumble upward, faster over time"): the line starts depth px UNDER the floor, then climbs v0 px a frame and
 // faster every frame (acc), so its height over the floor is -depth + v0*t + acc*t*t/2. A piece shakes, cracks and reddens for the last tell frames (never under tellMin px)
 // before it falls away; a fighter whose feet are on or under the line falls (stepsCrumble). CHASES CLOSER (owner 2026-11-15): acc 0.00025.
 const CRK = { depth:600, v0:0.55, acc:0.00025, tell:50, tellMin:100, chunks:60 };
-// THE NUMBERS (mine). x in px from the tower's left edge (the layout is STPK.L wide, centred in the world), heights as step indices. The lifts and vents repeat over the
-// taller tower (stepsLifts, stepsVentList): a lift from landing 9 to 29 and from 49 to 69 in every hundred steps; a vent every sixth step through the kitchen (the middle third).
 const STPU = {
   liftX:190, cap:3, up:5, down:7, half:70, brk:0.35, go:45, stall:150, top:50,
-  ventEvery:6, vent:{ idle:240, warn:60, blast:45, w:50, up:620, vy:-11 },
-  fight:{ reach:240, on:150, off:120, danger:3 },
-  cpu:{ short:[0.35, 0.6, 0.85, 0.95], vent:[0.15, 0.45, 0.75, 0.9], react:[80, 40, 15, 6] },
+  vent:{ idle:140, warn:60, blast:45, w:50 },
+  dough:{ tell:24, up:3.6, hold:90, down:3.2, rest:24 }, tub:{ tell:45, up:3.2, hold:110, down:5, rest:60 },
+  pin:{ drag:0.45 }, sack:{ life:62, tell:34, back:240 }, plates:{ w:70, h:72, gap:400 },
+  toaster:{ tell:45, cool:40 }, shelf:{ max:19, v:0.5, back:0.35, slide:2.6, wait:8 }, jar:{ tell:9, v:5.6, back:3, empty:45 },
+  tins:{ tell:32, fall:66, back:230, off:1.2 }, tower:{ tell:45, fall:110, back:300, off:1.15 }, hoist:{ v:2.4, back:1.1, keep:110 },
+  fight:{ reach:240, on:150, off:120, dangerPx:276 },
+  cpu:{ fast:[0.15, 0.35, 0.6, 0.8], lift:[0.35, 0.6, 0.85, 0.95], vent:[0.15, 0.45, 0.75, 0.9], react:[26, 14, 6, 2], slop:[26, 12, 2, -4], stuck:420 },
 };
+// THE TOWER. A part: { h: its height, lift, w: its top landing's width, start: the first pieces, p: [[name, kind, middle x (0..1100), height over the part's floor, width, next pieces, more]] }.
+// Next pieces: names; '!' before one: the quicker, riskier way; '*' the landing at the top. Most rises are 95 to 135 px (two jumps of the weakest jumper reach about 185).
+const STP_SECS = [
+  // ---- THE BAKERY
+  { b:0, h:1165, w:880, start:'a', p:[ ['a', 's', 285, 115, 230, 'b'], ['b', 's', 560, 235, 190, 'c'], ['c', 'dough', 825, 350, 170, 'd', { D:200 }], ['d', 's', 560, 695, 330, 'e'],
+    ['e', 'pin', 285, 820, 130, 'f', { amp:110, per:300 }], ['f', 's', 490, 945, 170, 'g'], ['g', 's', 735, 1055, 200, '*'] ] },
+  { b:0, h:1650, w:1000, lift:true, start:'a !s1', p:[ ['a', 's', 240, 130, 200, 'b'], ['b', 'pin', 355, 265, 130, 'c', { amp:120, per:260 }], ['c', 's', 205, 390, 170, 'd'], ['d', 's', 435, 510, 180, 'e'],
+    ['e', 'dough', 240, 625, 160, 'f', { D:200 }], ['f', 's', 480, 970, 300, 'g !t1'],
+    ['s1', 'sack', 900, 130, 140, 's2'], ['s2', 'sack', 725, 270, 130, 's3'], ['s3', 'sack', 900, 405, 130, 's4'], ['s4', 'sack', 725, 550, 130, 's5'], ['s5', 'sack', 885, 695, 130, 's6'], ['s6', 'sack', 690, 830, 130, 'f'],
+    ['g', 'pin', 275, 1100, 130, 'h', { amp:100, per:230 }], ['h', 's', 490, 1220, 150, 'i'], ['i', 'dough', 735, 1330, 160, '*', { D:200 }],
+    ['t1', 'sack', 700, 1100, 130, 't2'], ['t2', 'sack', 895, 1245, 130, 't3'], ['t3', 'sack', 715, 1380, 130, 't4'], ['t4', 'sack', 895, 1520, 130, '*'] ] },
+  // THE BIG TUB: ride the dough up with everyone, or climb its sides ahead of it
+  { b:0, h:1485, w:760, art:'tub', start:'dt !w1 !r1', p:[ ['dt', 'tub', 550, 75, 560, 'T', { D:760 }], ['T', 's', 550, 975, 260, 'x1 !y1'],
+    ['w1', 's', 200, 145, 110, 'w2'], ['w2', 'sack', 60, 285, 110, 'w3'], ['w3', 's', 200, 430, 110, 'w4'], ['w4', 'sack', 60, 570, 110, 'w5'], ['w5', 's', 200, 710, 110, 'w6'], ['w6', 's', 350, 840, 90, 'T'],
+    ['r1', 'dough', 940, 110, 150, 'r2', { D:185 }], ['r2', 's', 910, 435, 130, 'r3'], ['r3', 'dough', 1010, 550, 140, 'r4', { D:175 }], ['r4', 's', 790, 865, 120, 'T'],
+    ['x1', 'pin', 260, 1100, 130, 'x2', { amp:130, per:270 }], ['x2', 's', 480, 1220, 150, 'x3'], ['x3', 'sack', 740, 1355, 130, '*'], ['y1', 'sack', 790, 1105, 120, 'y2'], ['y2', 'sack', 960, 1230, 120, 'x3'] ] },
+  { b:0, h:1650, w:900, start:'a', p:[ ['a', 's', 825, 125, 170, 'b !q1'], ['b', 'pin', 595, 260, 140, 'c', { amp:140, per:300, ph:0 }], ['c', 'pin', 330, 395, 140, 'd', { amp:140, per:300, ph:3.14 }], ['d', 's', 145, 530, 140, 'e'],
+    ['e', 'dough', 310, 645, 150, 'f', { D:200 }], ['f', 's', 560, 980, 200, 'g !h1'], ['g', 'pin', 825, 1110, 130, 'i', { amp:130, per:290, ph:0 }], ['i', 'pin', 560, 1250, 130, 'j', { amp:140, per:290, ph:3.14 }], ['j', 's', 285, 1385, 150, 'k'], ['k', 'sack', 480, 1525, 140, '*'],
+    ['q1', 'sack', 970, 265, 120, 'q2'], ['q2', 'sack', 815, 405, 120, 'q3'], ['q3', 'sack', 970, 550, 120, 'q4'], ['q4', 'sack', 815, 695, 120, 'q5'], ['q5', 'sack', 680, 835, 120, 'f'],
+    ['h1', 'sack', 400, 1110, 120, 'h2'], ['h2', 'sack', 225, 1250, 120, 'j'] ] },
+  // THE CAKE: up its tiers (candles beside them), then off the top
+  { b:0, h:1265, w:880, art:'cake', start:'t1', p:[ ['t1', 's', 550, 155, 860, 'c1 c9'], ['c1', 's', 180, 255, 70, 't2', { cd:1 }], ['c9', 's', 920, 255, 70, 't2', { cd:1 }], ['t2', 's', 550, 350, 620, 'c2 c8'], ['c2', 's', 295, 455, 64, 't3', { cd:1 }], ['c8', 's', 805, 455, 64, 't3', { cd:1 }],
+    ['t3', 's', 550, 550, 400, 'c3 c7'], ['c3', 's', 400, 650, 60, 't4', { cd:1 }], ['c7', 's', 700, 650, 60, 't4', { cd:1 }], ['t4', 's', 550, 750, 200, 'p1 !v1'],
+    ['p1', 'pin', 830, 880, 130, 'p2', { amp:130, per:270 }], ['p2', 's', 1010, 1005, 120, 'p3'], ['p3', 'sack', 800, 1145, 130, '*'], ['v1', 'sack', 340, 885, 120, 'v2'], ['v2', 'sack', 160, 1025, 120, 'v3'], ['v3', 'sack', 350, 1150, 120, '*'] ] },
+  // ---- THE KITCHEN
+  { b:1, h:1265, w:880, start:'a', p:[ ['a', 's', 330, 120, 220, 'b'], ['b', 'belt', 665, 235, 380, 'c', { v:-2.4 }], ['c', 's', 945, 350, 140, 'd'], ['d', 'pan', 735, 485, 130, 'e', { arm:190, amp:0.7, per:260 }], ['e', 's', 445, 615, 200, 'f !m', { vent:'m' }],
+    ['f', 'pan', 225, 750, 130, 'h', { arm:190, amp:0.6, per:210 }], ['h', 's', 435, 880, 150, 'j'], ['j', 'belt', 735, 995, 340, 'k', { v:-2.2 }], ['k', 's', 955, 1120, 130, '*'], ['m', 's', 445, 1115, 160, '*'] ] },
+  { b:1, h:1650, w:1000, lift:true, start:'a !tt', p:[ ['a', 's', 225, 130, 180, 'p1'], ['p1', 'pan', 455, 270, 130, 'p2', { arm:190, amp:0.65, per:220 }], ['p2', 's', 225, 400, 150, 'p3'], ['p3', 'belt', 490, 520, 300, 'p4', { v:-2.4 }], ['p4', 's', 725, 645, 150, 'm'], ['tt', 'toaster', 865, 100, 150, 'p4', { pop:600 }],
+    ['m', 's', 505, 770, 240, 'n1 !n5', { vent:'n5', vdx:-70 }], ['n1', 'pan', 285, 900, 120, 'n2', { arm:200, amp:0.75, per:230, ph:0 }], ['n2', 'pan', 630, 1035, 120, 'n3', { arm:200, amp:0.75, per:230, ph:3.14 }], ['n3', 's', 860, 1165, 150, 'n4'], ['n4', 'belt', 630, 1285, 300, 'n5', { v:2.4 }],
+    ['n5', 's', 420, 1415, 170, 'n6'], ['n6', 's', 610, 1530, 130, '*'] ] },
+  // THE DISH LINE: run up the belts against the piles of plates
+  { b:1, h:1300, w:760, art:'dish', start:'b1', p:[ ['b1', 'belt', 550, 130, 760, 's1 !b2', { v:2.4, plates:1 }], ['s1', 's', 90, 235, 120, 'b2'], ['b2', 'belt', 550, 335, 760, 's2 !b3', { v:-2.4, plates:1 }], ['s2', 's', 1010, 440, 120, 'b3'], ['b3', 'belt', 550, 540, 760, 's3 !b4', { v:2.4, plates:1 }],
+    ['s3', 's', 90, 645, 120, 'b4'], ['b4', 'belt', 550, 745, 760, 's4 !R', { v:-2.4, plates:1 }], ['s4', 's', 1010, 850, 120, 'R'], ['R', 's', 560, 950, 440, 'z1'], ['z1', 'pan', 880, 1075, 120, 'z2', { arm:180, amp:0.7, per:210 }], ['z2', 's', 600, 1190, 140, '*'] ] },
+  { b:1, h:1650, w:900, start:'a', p:[ ['a', 'belt', 330, 130, 360, 'b', { v:-2.6 }], ['b', 's', 630, 260, 140, 'c'], ['c', 'pan', 840, 390, 110, 'd2 !d', { arm:210, amp:0.8, per:200 }], ['d', 'toaster', 595, 515, 140, 'e', { pop:505 }], ['d2', 's', 970, 520, 120, 'd3'],
+    ['d3', 'pan', 770, 655, 110, 'd4', { arm:190, amp:0.7, per:230 }], ['d4', 'belt', 525, 785, 260, 'e', { v:2.4 }], ['e', 's', 285, 915, 170, 'f !i', { vent:'i' }], ['f', 'pan', 525, 1045, 110, 'g', { arm:200, amp:0.75, per:210 }], ['g', 'belt', 790, 1170, 280, 'h', { v:-2.6 }],
+    ['h', 's', 965, 1300, 120, 'i2'], ['i2', 'pan', 735, 1430, 120, 'i3', { arm:190, amp:0.65, per:200 }], ['i3', 's', 490, 1535, 150, '*'], ['i', 's', 285, 1395, 150, 'i3'] ] },
+  { b:1, h:1155, w:880, start:'a', p:[ ['a', 's', 225, 125, 130, 'b'], ['b', 'pan', 445, 260, 110, 'c', { arm:190, amp:0.75, per:210, ph:0 }], ['c', 'pan', 735, 390, 110, 'e1 !d', { arm:190, amp:0.75, per:210, ph:3.14 }], ['d', 'toaster', 955, 505, 130, 'f', { pop:475 }], ['e1', 's', 490, 520, 120, 'e2'],
+    ['e2', 'belt', 240, 650, 240, 'e3', { v:-2.6 }], ['e3', 's', 470, 770, 110, 'f'], ['f', 's', 680, 880, 150, 'g'], ['g', 'pan', 885, 1010, 110, '*', { arm:180, amp:0.7, per:200 }] ] },
+  // ---- THE PANTRY
+  { b:2, h:1245, w:880, start:'a', p:[ ['a', 'shelf', 285, 120, 240, 'b'], ['b', 's', 560, 255, 150, 'c'], ['c', 'jar', 675, 375, 90, 'd', { to:910 }], ['d', 's', 980, 500, 120, 'e1'], ['e1', 'hoist', 770, 615, 110, 'e2 g', { T:130, mate:'e2' }], ['e2', 'hoist', 575, 615, 110, 'e1 g', { T:130, mate:'e1' }],
+    ['g', 's', 675, 825, 200, 'h'], ['h', 'shelf', 400, 955, 220, 'i'], ['i', 's', 170, 1095, 150, '*'] ] },
+  { b:2, h:1650, w:1000, lift:true, start:'a', p:[ ['a', 's', 190, 120, 130, 'tb'], ['tb', 's', 385, 130, 170, 's1 !u1'], ['t', 'tins', 385, 130, 110, 'c', { R:255, dir:1, rims:[['u1', -82, 125, 't']] }], ['s1', 'shelf', 630, 255, 200, 's2'], ['s2', 's', 865, 370, 120, 'c'],
+    ['c', 's', 760, 490, 170, 'd !q1'], ['d', 'jar', 610, 605, 90, 'e', { to:305 }], ['e', 's', 170, 725, 130, 'f1'], ['f1', 'hoist', 355, 840, 110, 'f2 g', { T:130, mate:'f2' }], ['f2', 'hoist', 540, 840, 110, 'f1 g', { T:130, mate:'f1' }], ['g', 's', 450, 1050, 190, 'h'],
+    ['q1', 's', 945, 615, 56, 'q2', { peg:1 }], ['q2', 's', 830, 760, 56, 'q3', { peg:1 }], ['q3', 's', 955, 900, 56, 'q4', { peg:1 }], ['q4', 's', 825, 1045, 56, 'h', { peg:1 }],
+    ['h', 'shelf', 725, 1175, 220, 'i'], ['i', 's', 955, 1310, 120, 'j'], ['j', 'jar', 795, 1430, 90, 'k', { to:460 }], ['k', 's', 310, 1540, 140, '*'] ] },
+  // THE GREAT TIN TOWER: up its lids, ride it as it topples; or the shelves beside it
+  { b:2, h:1595, w:760, art:'tower', start:'r1 !tw1', p:[ ['tw', 'tower', 250, 65, 130, 'x1 !y2', { R:715, dir:1, rims:[['tw1', 95, 145, 'tw2'], ['tw2', -95, 285, 'tw3'], ['tw3', 95, 430, 'tw4'], ['tw4', -95, 570, 'tw']] }],
+    ['r1', 'shelf', 660, 130, 200, 'r2'], ['r2', 's', 920, 260, 130, 'r3'], ['r3', 'shelf', 680, 385, 180, 'r4'], ['r4', 's', 930, 515, 120, 'r5'], ['r5', 's', 700, 645, 110, 'x1'], ['x1', 's', 930, 765, 200, 'y1'],
+    ['y1', 'hoist', 740, 880, 110, 'y2 y3', { T:130, mate:'y2' }], ['y2', 'hoist', 530, 880, 110, 'y1 y3', { T:130, mate:'y1' }], ['y3', 's', 640, 1090, 170, 'y4'], ['y4', 'jar', 500, 1210, 90, 'y5', { to:220 }], ['y5', 's', 90, 1335, 110, 'y6'], ['y6', 'shelf', 330, 1465, 200, '*'] ] },
+  { b:2, h:1430, w:880, start:'a', p:[ ['a', 'shelf', 770, 120, 200, 'b'], ['b', 'shelf', 490, 255, 200, 'c'], ['c', 's', 215, 380, 120, 'tb'], ['tb', 's', 400, 500, 170, 'd1 !u1'], ['t', 'tins', 400, 500, 110, 'e', { R:255, dir:1, rims:[['u1', -82, 125, 't']] }], ['d1', 'jar', 570, 625, 90, 'd2', { to:850 }], ['d2', 's', 970, 750, 110, 'e'],
+    ['e', 's', 780, 865, 150, 'f1'], ['f1', 'hoist', 610, 975, 110, 'f2 g', { T:130, mate:'f2' }], ['f2', 'hoist', 425, 975, 110, 'f1 g', { T:130, mate:'f1' }], ['g', 's', 520, 1180, 140, 'h'], ['h', 'shelf', 770, 1310, 180, '*'] ] },
+  // THE LAST HUNDRED STEPS AND A LITTLE: hardly a still ledge, then the gold one
+  { b:2, h:1695, w:260, start:'a', p:[ ['a', 's', 180, 125, 100, 'b'], ['b', 'jar', 320, 250, 84, 'c', { to:610 }], ['c', 'shelf', 805, 375, 180, 'd'], ['d', 's', 980, 510, 80, 'e1'], ['e1', 'hoist', 815, 625, 100, 'e2 g', { T:130, mate:'e2' }], ['e2', 'hoist', 630, 625, 100, 'e1 g', { T:130, mate:'e1' }], ['g', 's', 720, 835, 100, 'h'],
+    ['h', 'shelf', 470, 965, 170, 'tb'], ['tb', 's', 235, 1090, 140, 'j1 !u1'], ['t', 'tins', 235, 1090, 100, 'm', { R:255, dir:1, rims:[['u1', -82, 125, 't']] }], ['j1', 'jar', 400, 1215, 84, 'j2', { to:640 }], ['j2', 's', 780, 1335, 80, 'm'], ['m', 's', 610, 1450, 100, 'n'], ['n', 'shelf', 825, 1575, 170, '*'] ] },
+];
 function stepsWanted(){ return !!EVENT_RUN && !inNetSession() && !!EVENT_RUN.m && EVENT_RUN.m.contest === 'steps'; }
-function stepsCol(i){ return [0, 1, 2, 3, 2, 1][i % 6]; }
-function stepsYOf(i){ return Math.round(STEPS.gy - (i + 1)*STPK.rise); }
-function stepsLifts(){ const out = []; for(let h = 0; h + 29 < STPK.n - 1; h += 100){ out.push([h + 9, h + 29]); if(h + 69 < STPK.n - 1) out.push([h + 49, h + 69]); } return out; }
-function stepsVentList(){ const out = [], K = STPK; for(let i = Math.ceil(K.n/K.bands) + 1; i < Math.floor(2*K.n/K.bands); i += STPU.ventEvery) if((i + 1) % 10 !== 0) out.push(i); return out; }
-function stepsBand(i){ return Math.min(STPK.bands - 1, Math.floor(i*STPK.bands/STPK.n)); }
-// The world (from setupWorld, in place of the stage's own): the tower's two walls, the floor, the steps, the lifts and the vents.
+function stepsBand(y){ const S = STEPS; return y > S.by[1] ? 0 : y > S.by[2] ? 1 : 2; }
+// The world (from setupWorld, in place of the stage's own): the tower's two walls, the floor, the pieces, the lifts and the vents.
 function stepsBuildWorld(){
-  const K = STPK, U = STPU;
+  const K = STPK, U = STPU, tall = STP_SECS.reduce((a, q) => a + q.h, 0);
   WW = Math.max(K.L, Math.round(W*1.4)); camX = 0; camY = 0; bases = []; floors = []; worldZones = []; spawnZones = [];
-  WH = Math.round((K.top + K.n*K.rise)/0.82);   // (groundY = WH*0.82 is the floor: the top step's y is K.top)
-  const gy = groundY(), ox = Math.round((WW - K.L)/2), X = v => ox + v, yOf = i => Math.round(gy - (i + 1)*K.rise), steps = [];
-  const xl = X(K.wall), xr = X(K.L - K.wall);
+  WH = Math.round((K.top + tall)/0.82);   // (groundY = WH*0.82 is the floor: the top step's y is K.top)
+  const gy = groundY(), ox = Math.round((WW - K.L)/2), X = v => ox + v, xl = X(K.wall), xr = X(K.L - K.wall), steps = [], vents = [], veh = [], secs = [], by = [gy + 400];
   worldPlats = [
     { x:-400, y:-400, w:xl + 400, h:WH + 800, solid:true, spWall:true },
     { x:xr, y:-400, w:WW - xr + 400, h:WH + 800, solid:true, spWall:true },
   ];
-  const lifts = stepsLifts(), landL = {}; for(const L of lifts){ landL[L[0]] = true; landL[L[1]] = true; }
-  for(let i = 0; i < K.n; i++){
-    const top = i === K.n - 1, land = (i + 1) % 10 === 0 && !top;
-    let x, w;
-    if(land){ const eL = landL[i] ? K.sx - K.wall : 0; x = X(K.sx - eL); w = K.span + eL; }   // (a lift's landing reaches the wall: the lift stands there)
-    else { const bx = X(K.sx + stepsCol(i)*K.dx); w = top ? K.topW : K.w; x = top ? bx + K.w/2 - K.topW/2 : bx; }
-    const p = { x:Math.round(x), y:yOf(i), w:w, h:K.h, solid:false, stp:true, i:i, land:land, band:stepsBand(i) };
-    worldPlats.push(p); steps.push(p);
-  }
-  const veh = lifts.map((L, n) => {
-    const pts = [{ x:X(U.liftX), y:yOf(L[0]) }, { x:X(U.liftX), y:yOf(L[1]) }], len = pts[0].y - pts[1].y;
-    return { id:'e' + n, kind:'lift', cap:U.cap, up:U.up, down:U.down, half:U.half, brkP:U.brk, go:U.go, from:L[0], pts:pts, L:len, s:0, st:'dock', t:0, t0:null, riders:[], brk:false, doom:false, gone:false, cx:pts[0].x, cy:pts[0].y, uses:0, breaks:0 };
+  const mk = (k, cx, y, w, o) => { const p = Object.assign({ x:Math.round(cx - w/2), y:Math.round(y), w:w, h:K.h, solid:false, stp:true, i:steps.length, k:k, bx:Math.round(cx), by:Math.round(y), w0:w, live:true, gone:false, nx:[], fast:[], st:0, t:0, o:0, vx:0, vy:0, band:0 }, o || {}); steps.push(p); return p; };
+  let y0 = gy, land = null, first = null;
+  STP_SECS.forEach((Q, si) => {
+    const mir = simRand() < 0.5, sg = mir ? -1 : 1, off = Q.lift ? K.sx : 190, cxOf = u => X(mir ? K.L - off - u : off + u), top = si === STP_SECS.length - 1, names = {}, sec = { q:Q, i:si, y0:y0, y1:y0 - Q.h, mir:mir, b:Q.b, cx:cxOf, ps:[] };
+    if(si && Q.b !== STP_SECS[si - 1].b) by[Q.b] = y0;
+    for(const r of Q.p){
+      const o = Object.assign({}, r[6] || {}), k = r[1], cx = cxOf(r[2]); let y = y0 - r[3]; o.band = Q.b; o.sec = si;
+      if(k === 'belt') o.v = sg*o.v;
+      if(k === 'jar') o.to = cxOf(o.to);
+      if(k === 'tins' || k === 'tower'){ o.dir = sg*o.dir; o.base = y; o.big = k === 'tower'; y -= o.R; }
+      const p = mk(k === 'tower' ? 'tins' : k, cx, y, r[4], o); p.nm = r[0]; p.link = r[5]; names[r[0]] = p; sec.ps.push(p);
+      if(p.k === 'tins'){ p.lidX = 0; p.lidH = p.R; p.parts = [p]; p.n = Math.round(p.R/(p.big ? 72 : 46));
+        for(const q of (p.rims || [])){ const z = mk('lid', cx + sg*q[1], p.base - q[2], o.big ? 96 : 76, { band:Q.b, sec:si, tin:p, lidX:sg*q[1], lidH:q[2], base:p.base }); z.nm = q[0]; z.link = q[3]; names[q[0]] = z; p.parts.push(z); sec.ps.push(z); } }
+      if((k === 'pan' || k === 'pin') && p.ph == null) p.ph = ((si*37 + r[3]) % 63)/10;
+    }
+    const nl = mk(top ? 'top' : 'land', WW/2, y0 - Q.h, Q.w, { band:top ? Q.b : STP_SECS[si + 1].b, land:true, sec:si });   // (its top landing; the last one is the gold step)
+    names['*'] = nl; sec.ps.push(nl); sec.land = nl;
+    const link = (p, s) => { for(const t of s.split(' ')){ const f = t[0] === '!'; (f ? p.fast : p.nx).push(names[f ? t.slice(1) : t]); } };
+    for(const p of sec.ps) if(p.link) link(p, p.link);
+    const from = land || { nx:[], fast:[] }; link(from, Q.start); if(!land) first = from;
+    for(const p of sec.ps){
+      if(p.mate) p.mate = names[p.mate];   // (a hoist's other pan)
+      if(p.vent){ const to = names[p.vent]; p.vent = { p:p, x:p.bx + sg*(p.vdx || 0), y:p.y, up:p.by - to.by + 60, to:to, off:vents.length*97, ph:'idle' }; vents.push(p.vent); }
+      if(p.plates){ const n = Math.floor(p.w/U.plates.gap) + 1; p.pile = []; for(let q = 0; q < n; q++){ const z = mk('plates', p.bx, p.by - U.plates.h, U.plates.w, { band:Q.b, sec:si, on:p, q:q }); z.nx = p.nx; z.fast = p.fast; p.pile.push(z); } }
+    }
+    if(Q.lift) veh.push({ sec:sec, side:mir ? 1 : -1, from:land });
+    secs.push(sec); land = nl; y0 -= Q.h;
   });
-  const vehById = {}; for(const V of veh) vehById[V.id] = V;
-  const vents = stepsVentList().map((i, n) => {
-    let to = -1; for(let j = i + 1; j < K.n; j++){ if(!steps[j].land && stepsCol(j) === stepsCol(i)){ to = j; break; } }
-    return { i:i, x:steps[i].x + steps[i].w/2, y:steps[i].y, off:n*97, to:to, ph:'idle' };
+  // the lifts: in the lane beside their part; both their landings reach the wall there
+  const cars = veh.map((q, n) => {
+    const lx = X(q.side < 0 ? U.liftX : K.L - U.liftX), a = q.sec.y0, b = q.sec.y1;
+    for(const p of [q.from, q.sec.land]){ const x0 = q.side < 0 ? xl : p.x, x1 = q.side < 0 ? p.x + p.w : xr; p.x = x0; p.w = p.w0 = x1 - x0; p.bx = x0 + p.w/2; }
+    return { id:'e' + n, kind:'lift', cap:U.cap, up:U.up, down:U.down, half:U.half, brkP:U.brk, go:U.go, from:q.from, pts:[{ x:lx, y:a }, { x:lx, y:b }], L:a - b, s:0, st:'dock', t:0, t0:null, riders:[], brk:false, doom:false, gone:false, cx:lx, cy:a, uses:0, breaks:0 };
   });
-  const ventAt = {}; for(const v of vents) ventAt[v.i] = v;
-  STEPS = { steps:steps, veh:veh, vehById:vehById, vents:vents, ventAt:ventAt, ox:ox, X:X, xl:xl, xr:xr, gy:gy, rings:[], nextItem:K.itemFirst,
-    ly:gy + CRK.depth, v:CRK.v0, tellPx:CRK.tellMin, gone:0, floorGone:false, chunks:[], caught:0,
-    st:{ rides:0, breaks:0, jumpOuts:0, vent:0 } };
+  const vehById = {}; for(const V of cars) vehById[V.id] = V;
+  STEPS = { steps:steps, act:steps.slice(), secs:secs, floor:first, tall:tall, rise:tall/K.n, by:by, veh:cars, vehById:vehById, vents:vents, ox:ox, X:X, xl:xl, xr:xr, gy:gy, rings:[], nextItem:K.itemFirst,
+    ly:gy + CRK.depth, v:CRK.v0, tellPx:CRK.tellMin, floorGone:false, chunks:[], caught:0,
+    st:{ rides:0, breaks:0, jumpOuts:0, vent:0, dough:0, sacks:0, toast:0, topples:0 } };
+  for(const p of steps){ stepsPlace(p, 0); worldPlats.push(p); }
   FLOOR_SEGS = [{ x0:xl, x1:xr }];   // (the tower's floor, wall to wall, until the crumble takes it)
   SIDE_ROOM = 0;
 }
-// The step a fighter's feet are on, or -1.
-function stepsUnder(f){
-  const feet = f.y + f.r;
-  for(const p of STEPS.steps){ if(!p.gone && Math.abs(p.y - feet) <= 3 && f.x > p.x - 4 && f.x < p.x + p.w + 4) return p.i; }
-  return -1;
+// ---- THE PIECES
+// The ones on a clock: [middle, top] at frame t; the others carry their own state (p.o, p.a).
+function stepsClock(p, t){
+  if(p.k === 'pin') return [p.bx + p.amp*Math.sin(6.283*t/p.per + p.ph), p.by];
+  if(p.k === 'pan'){ const a = p.amp*Math.sin(6.283*t/p.per + p.ph); return [p.bx + p.arm*Math.sin(a), p.by - p.arm*(1 - Math.cos(a))]; }
+  return null;
 }
+function stepsPileAt(z, t){   // a pile of plates: how far along its belt it is (s), whether it is on it, its middle
+  const b = z.on, G = STPU.plates.gap, len = b.pile.length*G, s = (t*Math.abs(b.v) + z.q*G) % len;
+  return { s:s, on:s > 4 && s < b.w0 - 4, x:b.v > 0 ? b.x + s : b.x + b.w0 - s };
+}
+function stepsPlace(p, t){
+  const q = stepsClock(p, t);
+  if(q){ p.x = q[0] - p.w/2; p.y = q[1]; }
+  else if(p.k === 'dough' || p.k === 'tub') p.y = p.by - p.o;
+  else if(p.k === 'hoist') p.y = p.by + p.o;
+  else if(p.k === 'jar') p.x = p.bx + (p.to - p.bx)*p.o - p.w/2;
+  else if(p.k === 'plates'){ const s = stepsPileAt(p, t); p.x = s.x - p.w/2; p.y = p.on.y - STPU.plates.h; }
+  else if(p.k === 'tins') for(const z of p.parts){ const a = p.dir*(p.a || 0), s = Math.sin(a), c = Math.cos(a); z.x = p.bx + z.lidX*c + z.lidH*s - z.w/2; z.y = p.base - z.lidH*c + z.lidX*s; }
+}
+// A piece's top at x (a shelf is turned p.rot degrees about its middle).
+function stepsTopAt(p, x){ return p.rot ? p.y + p.h/2 + Math.tan(p.rot*Math.PI/180)*(x - p.x - p.w/2) - (p.h/2)/Math.cos(p.rot*Math.PI/180) : p.y; }
+function stepsStands(p, f){ return f.onground && f.x > p.x - 4 && f.x < p.x + p.w + 4 && Math.abs(stepsTopAt(p, f.x) - f.y - f.r) <= (p.rot ? 12 : 3); }
+function stepsOff(p){ if(!p.live) return; p.live = false; const i = worldPlats.indexOf(p); if(i >= 0) worldPlats.splice(i, 1); }
+function stepsBack(p){ if(p.live || p.gone) return; p.live = true; worldPlats.push(p); }
+// Once a frame: every piece does its thing and carries whoever stands on it.
+function stepsPieces(live){
+  const S = STEPS, U = STPU, t = hazardT;
+  for(const p of S.act){
+    if(p.k === 's' || p.land || p.k === 'lid') continue;
+    const ox = p.x, oy = p.y, on = p.live ? live.filter(f => !f._ride && stepsStands(p, f)) : [], was = p.st; p.t++;
+    if(p.k === 'dough' || p.k === 'tub'){   // 0 flat, 1 wobbling (the tell), 2 rising, 3 up, 4 sinking
+      const C = U[p.k];
+      if(p.st === 0){ if(on.length && p.t > C.rest) p.st = 1; }
+      else if(p.st === 1){ if(p.t >= C.tell){ p.st = 2; S.st.dough++; } }
+      else if(p.st === 2){ p.o = Math.min(p.D, p.o + C.up*Math.min(1, 0.25 + p.t/20)); if(p.o >= p.D) p.st = 3; }
+      else if(p.st === 3){ if(p.t >= C.hold) p.st = 4; }
+      else { p.o = Math.max(0, p.o - C.down); if(p.o <= 0) p.st = 0; }
+      if(p.st !== was){ p.t = 0; if(p.st === 1) stepsSnd(p.y, () => tone(150, 0.4, 'sine', 0.1, 0, 220)); else if(p.st === 2) stepsSnd(p.y, () => tone(220, 0.9, 'sine', 0.08, 0, 460)); else if(p.st === 4) stepsSnd(p.y, () => noise(0.8, 0.05, 900, 0, 200)); }
+    } else if(p.k === 'sack'){
+      const C = U.sack;
+      if(p.live){
+        if(on.length || p.o > C.life - C.tell) p.o++;   // (once it has split, it goes)
+        if(on.length && (p.o === 4 || p.o === C.life - C.tell)) stepsSnd(p.y, () => noise(0.12, 0.08, 1600, 0, 500));
+        if(p.o >= C.life){ stepsOff(p); p.t = 0; S.st.sacks++; for(let k = 0; k < 12; k++) puff(p.x + p.w*(k + 0.5)/12, p.y + 10 + (k % 3)*10, '#fffaf0', 6); stepsSnd(p.y, () => noise(0.4, 0.2, 1200, 0, 200)); }
+      } else if(p.t >= C.back){ p.o = 0; stepsBack(p); }
+    } else if(p.k === 'toaster'){   // 0 ready, 1 hot (the tell), 2 just popped
+      if(p.st === 0){ if(on.length){ p.st = 1; stepsSnd(p.y, () => { tone(420, 0.08, 'square', 0.1); noise(0.6, 0.04, 3000, 0.1, 1500); }); } }
+      else if(p.st === 1){ if(p.t >= U.toaster.tell){ p.st = 2; S.st.toast++; for(const f of on){ f.vy = -Math.sqrt(2*GRAV*p.pop); f.onground = false; f.jumps = 2; f._usedAirSpecial = false; f._hop = false; f._ff = false; f._stTg = p.nx[0]; } stepsSnd(p.y, () => { tone(1320, 0.3, 'triangle', 0.16); tone(180, 0.14, 'square', 0.14, 0, 520); }); } }
+      else if(p.t >= U.toaster.cool) p.st = 0;
+      if(p.st !== was) p.t = 0;
+    } else if(p.k === 'shelf'){
+      let m = 0; for(const f of on) m += (f.x - p.x - p.w/2)/(p.w/2); p.o = on.length ? p.o + 1 : 0;
+      const C = U.shelf, r = p.rot || 0, want = on.length ? (p.o > C.wait ? clamp(m*1.5, -1, 1)*C.max : r) : 0, d = clamp(want - r, -(on.length ? C.v : C.back), on.length ? C.v : C.back);
+      p.rot = Math.abs(r + d) < 0.05 ? 0 : r + d; if(p.o === 2) stepsSnd(p.y, () => tone(190, 0.2, 'triangle', 0.08, 0, 150));
+      if(p.rot) for(const f of on) f.x += Math.sin(p.rot*Math.PI/180)*C.slide;
+      continue;
+    } else if(p.k === 'jar'){   // 0 at home, 2 skating to the far end, 3 there, 4 on its way back (p.wt: it rattles first)
+      const C = U.jar, len = Math.abs(p.to - p.bx);
+      if(p.st === 0 || p.st === 4){ if(p.st === 4){ p.o = Math.max(0, p.o - C.back/len); if(p.o <= 0) p.st = 0; } p.wt = on.length ? (p.wt || 0) + 1 : 0; if(p.wt >= C.tell){ p.st = 2; p.wt = 0; stepsSnd(p.y, () => noise(0.5, 0.07, 2400, 0, 900)); } }
+      else if(p.st === 2){ p.o = Math.min(1, p.o + C.v*Math.min(1, 0.3 + p.t/14)/len); if(p.o >= 1){ p.st = 3; stepsSnd(p.y, () => tone(900, 0.08, 'triangle', 0.12, 0, 700)); } }
+      else { if(on.length) p.t = 0; if(p.t >= C.empty) p.st = 4; }
+      if(p.st !== was) p.t = 0;
+    } else if(p.k === 'hoist'){
+      if(p.mate.i > p.i && !p.mate.gone){ const q = p.mate, b = live.filter(f => !f._ride && stepsStands(q, f)), w = on.length - b.length, C = U.hoist, qy = q.y;
+        if(w){ p.way = Math.sign(w)*p.T; p.keep = C.keep; } else if(p.keep > 0) p.keep--; else if(!on.length) p.way = 0;   // (once it goes, it goes all the way, and waits there)
+        const want = p.way || 0, v = want ? C.v : C.back; p.vo = clamp(want - p.o, -v, v); p.o += p.vo; q.o = -p.o; q.vo = -p.vo; q.y = q.by + q.o; for(const f of b) f.y += q.y - qy;
+        if(p.vo && t % 24 === 0 && w) stepsSnd(p.y, () => tone(260 + 40*Math.sign(p.vo), 0.05, 'triangle', 0.05)); }
+    } else if(p.k === 'tins'){   // 0 standing, 1 leaning back (the tell), 2 falling, 3 down
+      const C = p.big ? U.tower : U.tins, T = p.parts, all = []; for(const z of T) if(z.live) for(const f of live) if(!f._ride && stepsStands(z, f)) all.push([f, z, z.x, z.y]);
+      if(p.st === 0){ p.a = (p.big ? 0.012 : 0.006)*Math.sin(t*0.03); if(on.length) p.st = 1; }
+      else if(p.st === 1){ p.a = -0.05*Math.sin(Math.min(1, p.t/C.tell)*1.57) + 0.008*Math.sin(p.t*0.9); if(p.t % 12 === 0) stepsSnd(p.y, () => tone(300, 0.06, 'square', 0.05, 0, 240)); if(p.t >= C.tell){ p.st = 2; S.st.topples++; stepsSnd(p.y, () => tone(200, 1.2, 'sawtooth', 0.06, 0, 70)); } }
+      else if(p.st === 2){ const u = p.t/C.fall; p.a = -0.05 + 1.62*u*u; if(p.a >= C.off){ for(const z of T) stepsOff(z); p.st = 3; stepsSnd(p.y, () => { for(let k = 0; k < 5; k++) noise(0.12, 0.16, 2600, k*0.07, 600); }); if(stepsNear(p.y)) shake(p.big ? 5 : 2); } }
+      else if(p.t >= C.back){ p.st = 0; p.a = 0; stepsPlace(p, t); for(const z of T) stepsBack(z); }
+      if(p.st !== was) p.t = 0;
+      stepsPlace(p, t); for(const q of all) if(q[1].live){ q[0].x += q[1].x - q[2]; q[0].y += q[1].y - q[3]; } p.vx = p.x - ox; p.vy = p.y - oy;
+      continue;
+    } else if(p.k === 'belt'){ for(const f of on) f.x += p.v; continue; }
+    else if(p.k === 'plates'){ const s = stepsPileAt(p, t), ok = s.on && !p.on.gone; if(p.live && !ok){ stepsOff(p); if(!p.on.gone) S.chunks.push({ x:p.x + p.vx*4, y:p.y + 20, w:56, vx:p.on.v, vy:0, rot:0, spin:0.1*Math.sign(p.on.v), age:20, pl:1 }); } else if(!p.live && ok) stepsBack(p); }
+    stepsPlace(p, t); p.vx = p.x - ox; p.vy = p.y - oy; if(p.k === 'plates' && Math.abs(p.vx) > 20) p.vx = 0;
+    for(const f of on){ if(!f.onground) continue; f.x += p.vx + (p.k === 'pin' ? p.vx*U.pin.drag : 0); f.y += p.vy; }
+  }
+}
+// The piece a fighter's feet are on, or null (a pile of plates before its belt).
+function stepsOnPiece(f){ if(!f.onground) return null; let b = null; for(const p of STEPS.act){ if(p.live && stepsStands(p, f) && (!b || p.k === 'plates')) b = p; } return b; }
 // The world's centre line on the screen (for the sounds: only what is near the view is heard).
 function stepsNear(y){ const z = CAM_ZOOM || 1; return Math.abs(y - (camY + H/2)) < H/z; }
 function stepsSnd(y, fn){ if(!stepsNear(y)) return; try{ fn(); }catch(e){} }
-// After a fighter has moved (the physics): the walls hold, the top is a ceiling; a seated rider is held in its lift; the vents push.
+// After a fighter has moved (the physics): the walls hold, the top is a ceiling; a seated rider is held in its lift; the plates shove; the vents push.
 function stepsHold(f){
   const S = STEPS, U = STPU;
   if(f.y - f.r < 8){ f.y = 8 + f.r; if(f.vy < 0) f.vy = 0; }
-  const lo = S.xl + f.r, hi = S.xr - f.r;
-  if(f.x < lo){ f.x = lo; if(f.vx < 0) f.vx = 0; } else if(f.x > hi){ f.x = hi; if(f.vx > 0) f.vx = 0; }
   if(f._ride){
     const V = S.vehById[f._ride];
     if(!V || V.gone || V.riders.indexOf(f) < 0 || f.dead) f._ride = null;
@@ -130825,11 +130974,15 @@ function stepsHold(f){
     else { const k = V.riders.indexOf(f), n = V.riders.length, off = V.cap > 1 ? (k - (n - 1)/2)*40 : 0; f.x = V.cx + off; f.y = V.cy - f.r; f.vx = 0; f.vy = 0; f.onground = true; f.jumps = 2; return; }
   }
   const feet = f.y + f.r;
+  for(const b of S.act){ if(!b.pile || feet > b.y + 3 || feet < b.y - U.plates.h + 12) continue;   // THE DISH LINE: a pile shoves whoever stands in its way (jump over it, or onto it)
+    for(const z of b.pile){ const d = f.x - z.x - z.w/2, m = z.w/2 + f.r*0.7; if(z.live && Math.abs(d) < m) f.x = z.x + z.w/2 + (d < 0 ? -m : m); } }
+  const lo = S.xl + f.r, hi = S.xr - f.r;
+  if(f.x < lo){ f.x = lo; if(f.vx < 0) f.vx = 0; } else if(f.x > hi){ f.x = hi; if(f.vx > 0) f.vx = 0; }
   for(const v of S.vents){
-    if(v.ph !== 'blast' || S.steps[v.i].gone || Math.abs(f.x - v.x) > U.vent.w || feet > v.y + 4 || feet < v.y - U.vent.up) continue;
-    f.vy = Math.min(f.vy, U.vent.vy); f.onground = false;
+    if(v.ph !== 'blast' || Math.abs(f.x - v.x) > U.vent.w || feet > v.y + 4 || feet < v.y - v.up) continue;
+    f.vy = Math.min(f.vy, -11); f.onground = false;
     if(!f._stVentT || hazardT - f._stVentT > 60) S.st.vent++;
-    f._stVentT = hazardT; if(v.to >= 0) f._stTg = S.steps[v.to];
+    f._stVentT = hazardT; f._stTg = v.to;
   }
 }
 function stepsHighest(){
@@ -130837,42 +130990,37 @@ function stepsHighest(){
   for(const f of fighters){ if(f.dead) continue; if(!best || (f._stN || 0) > (best._stN || 0) || ((f._stN || 0) === (best._stN || 0) && (f._stT || 0) < (best._stT || 0))) best = f; }
   return best;
 }
-// The lowest whole step clear of the crumble's tell, or null.
-function stepsSafe(){ const S = STEPS; for(const p of S.steps){ if(!p.gone && p.y < S.ly - S.tellPx - 20) return p; } return null; }
-// A throwable (a pie) grows in on a step near a random fighter (within three steps of its count), not on a step that already holds one.
+// The lowest still ledge clear of the crumble's tell, or null.
+function stepsSafe(){ const S = STEPS; let b = null; for(const p of S.act){ if((p.k === 's' || p.land) && p.y < S.ly - S.tellPx - 20 && (!b || p.y > b.y)) b = p; } return b; }
+// A throwable (a pie) grows in on a still ledge near a random fighter (within 300 px of its feet), not on one that already holds one.
 function stepsSpawnItem(){
-  const S = STEPS, K = STPK, live = fighters.filter(f => !f.dead); if(!live.length) return;
-  const f = live[Math.floor(simRand()*live.length)], n = f._stN || 0, cand = [];
-  for(let i = Math.max(0, n - 3); i <= Math.min(K.n - 2, n + 3); i++){
-    const p = S.steps[i]; if(p.gone || p.y >= S.ly - S.tellPx) continue;
-    if(items.some(it => !it.taken && it.life > 0 && Math.abs(it.y - (p.y - 16)) < 40 && it.x > p.x - 20 && it.x < p.x + p.w + 20)) continue;
-    cand.push(p);
-  }
+  const S = STEPS, live = fighters.filter(f => !f.dead); if(!live.length) return;
+  const f = live[Math.floor(simRand()*live.length)], feet = f.y + f.r, cand = S.act.filter(p => (p.k === 's' || p.k === 'land') && Math.abs(p.y - feet) < 300 && p.y < S.ly - S.tellPx
+    && !items.some(it => !it.taken && it.life > 0 && Math.abs(it.y - (p.y - 16)) < 40 && it.x > p.x - 20 && it.x < p.x + p.w + 20));
   if(!cand.length) return;
-  const p = cand[Math.floor(simRand()*cand.length)], lx = p.land ? S.X(STPK.sx) : p.x, lw = p.land ? STPK.span : p.w, x = Math.round(lx + lw*(0.2 + simRand()*0.6));
+  const p = cand[Math.floor(simRand()*cand.length)], x = Math.round(p.x + p.w*(0.2 + simRand()*0.6));
   items.push({ kind:'throw', x:x, y:p.y - 16, vx:0, vy:0, r:16, taken:false, life:1e9, _land:true, _stair:p.y, _born:hazardT, _pie:true });
   S.rings.push({ x:x, y:p.y - 16, t:hazardT });
   for(let k = 0; k < 6; k++) puff(x, p.y - 16, '#ffd23f', 3);
 }
 // A drop through the crumble: put a fighter on the lowest safe step.
-function stepsPutSafe(f){ const b = stepsSafe(); if(!b) return false; const lx = b.land ? STEPS.X(STPK.sx) : b.x, lw = b.land ? STPK.span : b.w; f.x = Math.round(lx + lw/2); f.y = b.y - f.r; f.vx = 0; f.vy = 0; f.onground = true; return true; }
-// The crumble, once a frame: the line climbs; the floor and every step it passes fall away (their throwables with them); a fighter on or under it falls (eliminate: with
-// the row's one stock that is out; if a stock were left it is put back on the lowest whole step above the line, my default).
+function stepsPutSafe(f){ const b = stepsSafe(); if(!b) return false; f.x = Math.round(b.x + b.w/2); f.y = b.y - f.r; f.vx = 0; f.vy = 0; f.onground = true; return true; }
+function stepsCount(y){ return clamp(Math.floor((STEPS.gy - y)/STEPS.rise + 0.5), 0, STPK.n - 1); }
+// The crumble, once a frame: the line climbs; the floor and every piece it passes fall away (their throwables with them; a stack of tins when it reaches its foot); a fighter on or under
+// it falls (eliminate: with the row's one stock that is out; if a stock were left it is put back on the lowest whole step above the line, my default).
 function stepsCrumble(){
-  const S = STEPS, K = STPK, R = CRK, t = hazardT, h = -R.depth + R.v0*t + 0.5*R.acc*t*t;
+  const S = STEPS, R = CRK, t = hazardT, h = -R.depth + R.v0*t + 0.5*R.acc*t*t;
   S.ly = S.gy - h; S.v = R.v0 + R.acc*t; S.tellPx = Math.max(R.tellMin, R.tell*S.v);
   if(h >= 0 && !S.floorGone){ S.floorGone = true; FLOOR_SEGS = []; for(let k = 0; k < 14; k++) puff(S.xl + 60 + (S.xr - S.xl - 120)*k/13, S.gy, '#8a7a68', 5); }
-  const drop = (p, w, x) => {
-    const wi = worldPlats.indexOf(p); if(wi >= 0) worldPlats.splice(wi, 1);
-    S.chunks.push({ x:x, y:p.y, w:w, vx:(simRand() < 0.5 ? 1 : -1)*0.4, vy:0, rot:0, spin:(simRand() - 0.5)*0.06, age:0 });
-    if(S.chunks.length > R.chunks) S.chunks.shift();
-    for(let k = 0; k < 4; k++) puff(x + w*(k + 0.5)/4, p.y + 6, '#a9a2b8', 3);
-  };
-  while(S.gone < K.n && S.steps[S.gone].y >= S.ly){
-    const p = S.steps[S.gone++]; p.gone = true;
-    drop(p, Math.min(p.w, 400), p.land ? S.X(K.sx) + 240 : p.x);
-    for(const it of items){ if(!it.taken && it._stair === p.y){ it.taken = true; it.life = 0; } }
+  let gone = false;
+  for(const p of S.act){
+    if((p.base != null ? p.base : p.y) < S.ly) continue;
+    if(p.live){ const w = Math.min(p.w, 400); S.chunks.push({ x:p.x + p.w/2 - w/2, y:p.y, w:w, vx:(simRand() < 0.5 ? 1 : -1)*0.4, vy:0, rot:0, spin:(simRand() - 0.5)*0.06, age:0 }); for(let k = 0; k < 4; k++) puff(p.x + p.w*(k + 0.5)/4, p.y + 6, '#a9a2b8', 3); }
+    stepsOff(p); p.gone = gone = true;
+    for(const it of items){ if(!it.taken && it._stair === p.y && it.x > p.x - 20 && it.x < p.x + p.w + 20){ it.taken = true; it.life = 0; } }
   }
+  while(S.chunks.length > R.chunks) S.chunks.shift();
+  if(gone) S.act = S.act.filter(p => !p.gone);
   for(let i = S.chunks.length - 1; i >= 0; i--){ const q = S.chunks[i]; q.vy += 0.5; q.x += q.vx; q.y += q.vy; q.rot += q.spin; if(++q.age > 70) S.chunks.splice(i, 1); }
   for(const f of fighters){
     if(f.dead || f.y + f.r < S.ly) continue;
@@ -130880,7 +131028,7 @@ function stepsCrumble(){
     S.caught++;
     for(let k = 0; k < 10; k++) puff(f.x, f.y, '#8a7a68', 5);
     eliminate(f);
-    if(!f.dead && stepsPutSafe(f)){ f._stN = Math.max(0, Math.round((S.gy - f.y - f.r)/K.rise)); f._stT = hazardT; }
+    if(!f.dead && stepsPutSafe(f)){ f._stN = stepsCount(f.y + f.r); f._stT = hazardT; }
   }
 }
 // ---- THE LIFTS. A lift runs from its landing (pts[0]) up to the one above; a fighter standing in it while it waits there sits in it; a seat is let go by a jump
@@ -130931,12 +131079,12 @@ function stepsCars(){
     const p = stepsCarAt(V, V.s); V.cx = p.x; V.cy = p.y;
   }
 }
-// ---- THE KITCHEN'S VENTS: idle, then glow and hiss (the warning), then blast (stepsHold pushes whoever is in the column up).
+// ---- THE OVEN VENTS: idle, then glow and hiss (the warning), then blast (stepsHold pushes whoever is in the column up).
 function stepsVents(){
   const S = STEPS, U = STPU.vent, P = U.idle + U.warn + U.blast;
   for(const v of S.vents){
     const ph = (hazardT + v.off) % P, was = v.ph;
-    v.ph = S.steps[v.i].gone ? 'gone' : ph < U.idle ? 'idle' : (ph < U.idle + U.warn ? 'warn' : 'blast');
+    v.ph = v.p.gone ? 'gone' : ph < U.idle ? 'idle' : (ph < U.idle + U.warn ? 'warn' : 'blast');
     if(v.ph !== was){ if(v.ph === 'warn') stepsSnd(v.y, () => noise(0.6, 0.06, 5000, 0, 3000)); else if(v.ph === 'blast') stepsSnd(v.y, () => { noise(0.6, 0.2, 1800, 0, 600); tone(140, 0.5, 'sawtooth', 0.06, 0, 260); }); }
     if(v.ph === 'warn' && hazardT % 6 === 0) puff(v.x + (cosRand() - 0.5)*60, v.y - 6, '#f0f0f0', 1);
   }
@@ -130952,52 +131100,56 @@ function stepsPiePic(c, x, y, r, rot){
   c.restore();
 }
 function stepsLabel(){ const t = Math.max(0, Math.ceil((STPK.time - hazardT)/60)); return Math.floor(t/60) + ':' + ('0' + (t % 60)).slice(-2); }
-// ---- THE CPU's WAY UP: what it stands on, and the next piece to go for.
-function stepsOn(f){
-  const S = STEPS, feet = f.y + f.r;
-  if(f._ride) return { k:'ride' };
-  if(!S.floorGone && feet >= S.gy - 3) return { k:'floor' };
-  const i = stepsUnder(f); return i >= 0 ? { k:'step', i:i } : null;
+// ---- THE CPU's WAY UP
+// Where a piece will be in d frames: [left, top, width] (the ones on a clock exactly; the others as they move now).
+function stepsAt(p, d){
+  const q = stepsClock(p, hazardT + d); if(q) return [q[0] - p.w/2, q[1], p.w];
+  if(p.k === 'hoist') return [p.x, p.by + clamp(p.o + (p.vo || 0)*Math.min(d, 30), -p.T, p.T), p.w];
+  if(p.k === 'dough' || p.k === 'tub') return [p.x, p.st === 2 ? Math.max(p.by - p.D, p.y - STPU[p.k].up*d) : p.st === 4 ? Math.min(p.by, p.y + STPU[p.k].down*d) : p.y, p.w];
+  if(p.k === 'jar') return [p.x + p.vx*Math.min(d, 20), p.y, p.w];
+  if(p.k === 'plates') return [p.x + p.on.v*d, p.y, p.w];
+  return [p.x, p.y, p.w];
 }
-function stepsNext(i){ return STEPS.steps[Math.min(STPK.n - 1, i + 1)]; }
-function stepsGoal(f, at){
-  const S = STEPS, K = STPK;
-  if(at && at.k === 'floor') return stepsNext(-1);
-  if(at && at.k === 'step'){
-    const V = f._stRt && S.vehById[f._stRt];
-    if(V && V.from === at.i) return { x:V.pts[0].x - 10, w:20, y:S.steps[at.i].y, walk:true, board:V };
-    return stepsNext(at.i);
+// A fighter's own flight at piece g: from here, with a jump now (first), and with its air jump now or at the top of the first (second). -1: it does not land on it; else the frame it lands.
+function stepsFly(f, g, first, second, slop){
+  const st = f.st || STAT_ONE, J = -JUMP*st.jump, J2 = J*recV(f), cap = Math.max(MAXVX*st.air, Math.min(Math.abs(f.vx), MAXVX*st.run)), acc = MOVE*st.air, gr = GRAV*(lowGravOn() ? 0.7 : 1);
+  let x = f.x, y = f.y + f.r, vx = f.vx, vy = f.vy, sec = second;
+  if(first) vy = -J; else if(sec){ vy = -J2; sec = false; }
+  for(let i = 1; i < 120; i++){
+    if(sec && vy > -0.8){ vy = -J2; sec = false; }
+    const a = stepsAt(g, i), tx = clamp(x, a[0] + 16, a[0] + a[2] - 16);
+    if(tx > x + 3) vx = Math.min(cap, vx + acc); else if(tx < x - 3) vx = Math.max(-cap, vx - acc);
+    vy += vy > 0 ? gr*st.fall : gr; x = clamp(x + vx, STEPS.xl + f.r, STEPS.xr - f.r); const y1 = y + vy;
+    if(vy >= 0 && y <= a[1] + 6 && y1 >= a[1] && x > a[0] - slop && x < a[0] + a[2] + slop) return i;
+    y = y1; if(vy > 0 && y > a[1] + 30 && !sec) return -1;
   }
-  return stepsNext(Math.max(0, Math.round((S.gy - f.y - f.r)/K.rise)) - 1);
+  return -1;
 }
-// A lift at a landing, chosen once per visit by level.
-function stepsDecide(f, i, lv){
-  const S = STEPS, U = STPU;
-  if(f._stDecJ === i) return; f._stDecJ = i;
-  f._stRt = null;
-  const opts = S.veh.filter(V => V.from === i && stepsCarFree(V));
-  if(!opts.length || simRand() >= U.cpu.short[lv]) return;
-  f._stRt = opts[Math.floor(simRand()*opts.length)].id;
+// The piece a falling fighter can still get to (the highest of those below or beside it), with its air jump if it has one.
+function stepsLandOn(f, slop){
+  const feet = f.y + f.r; let best = null;
+  for(const p of STEPS.act){ if(!p.live || p.y < feet - 150 || p.y > feet + 700 || (best && p.y >= best.y)) continue; if(stepsFly(f, p, false, false, slop) > 0 || (f.jumps > 0 && stepsFly(f, p, false, true, slop) > 0)) best = p; }
+  return best;
 }
 CONTEST_RULES.steps = {
   begin(){
     const S = STEPS; if(!S) return;
-    const live = fighters.filter(f => !f.dead), x0 = S.X(STPK.sx + 60), x1 = S.X(STPK.sx + STPK.span - 60);
+    const live = fighters.filter(f => !f.dead), x0 = S.X(360), x1 = S.X(1120);
     const slot = live.map((f, i) => i); for(let i = slot.length - 1; i > 0; i--){ const j = Math.floor(simRand()*(i + 1)); const t = slot[i]; slot[i] = slot[j]; slot[j] = t; }   // (the start spots are dealt at random: no slot, the player's included, has a head start)
     live.forEach((f, i) => { f.x = Math.round(x0 + (x1 - x0)*(slot[i] + 1)/(live.length + 1)); f.y = S.gy - f.r; f.vx = 0; f.vy = 0; f.onground = true; f.face = f.x < WW/2 ? 1 : -1; });
-    for(const f of fighters){ f._stN = 0; f._stT = 0; f._ride = null; f._stRt = null; f._stDecJ = null; f._stTg = null; f._rideCd = 0; }
+    for(const f of fighters){ f._stN = 0; f._stT = 0; f._ride = null; f._stLift = null; f._stAt = undefined; f._stTg = null; f._rideCd = 0; }
   },
   step(){
     const S = STEPS, K = STPK, C = CONTEST; if(!S || C.winner != null) return;
     stepsCrumble();
     for(const it of items){ if(!it.taken && it.life < 1e8) it.life = 1e9; }   // (a throwable never times out)
-    stepsCars(); stepsVents();
+    stepsPieces(fighters.filter(f => !f.dead)); stepsCars(); stepsVents();
+    const top = S.secs[S.secs.length - 1].land;
     for(const f of fighters){
       if(f.dead) continue;
       if(f.pct > K.pctCap) f.pct = K.pctCap;
       if(f.onground || f._ride){
-        let c = clamp(Math.round((S.gy - f.y - f.r)/K.rise), 0, K.n - 1);
-        if(f.onground && !f._ride && stepsUnder(f) === K.n - 1) c = K.n;
+        const c = !f._ride && stepsStands(top, f) ? K.n : stepsCount(f.y + f.r);
         if(c !== f._stN){ f._stN = c; f._stT = hazardT; }
       }
       if((f._stN || 0) >= K.n){ contestWin(f); return; }
@@ -131009,7 +131161,7 @@ CONTEST_RULES.steps = {
     if(hazardT >= K.time){ const b = stepsHighest(); if(b) contestWin(b); }
   },
   score(f){ return (f._stN || 0)*1000 - (f._stT || 0)/100; },
-  winText(f){ return (f._stN || 0) >= STPK.n ? f.name + ' climbed ' + STPK.n*STPK.per + ' steps!' : f.name + ' climbed highest: ' + (f._stN || 0)*STPK.per + ' steps!'; },
+  winText(f){ return (f._stN || 0) >= STPK.n ? f.name + ' climbed ' + STPK.n + ' steps!' : f.name + ' climbed highest: ' + (f._stN || 0) + ' steps!'; },
   // The panel (top right): the clock, a row per fighter with its count (you first); and the tower bar down the right edge, with the crumbled part rising.
   hud(c){
     const S = STEPS, rows = fighters.slice().sort((a, b) => (a.you ? -1 : 0) - (b.you ? -1 : 0)), K = STPK;
@@ -131021,158 +131173,111 @@ CONTEST_RULES.steps = {
       const y = py + 22 + rh*i + rh/2;
       c.globalAlpha = f.dead ? 0.4 : 0.9; c.fillStyle = f.color || '#fff'; c.beginPath(); c.arc(px + 14, y, 5, 0, 7); c.fill();
       c.font = (f.you ? "800" : "700") + " 11px 'Baloo 2', system-ui"; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText((f.you ? 'YOU' : f.name).slice(0, 8), px + 24, y);
-      c.textAlign = 'right'; c.fillText((f._stN || 0)*K.per + ' / ' + K.n*K.per, px + pw - 10, y);
+      c.textAlign = 'right'; c.fillText((f._stN || 0) + ' / ' + K.n, px + pw - 10, y);
     });
-    const bw = 12, bh = 190, bx = W - 14 - bw, by = py + ph + 12, bc = ['#c98d5a', '#9cc4dc', '#8a5e34'];
+    const bw = 12, bh = 190, bx = W - 14 - bw, by = py + ph + 12, bc = ['#c98d5a', '#9cc4dc', '#8a5e34'], at = v => by + bh*(1 - clamp(v, 0, 1));
     c.globalAlpha = 0.85; c.fillStyle = '#1c1c1c'; c.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
-    for(let b = 0; b < K.bands; b++){ c.fillStyle = bc[b % 3]; c.fillRect(bx, by + bh*(1 - (b + 1)/K.bands), bw, bh/K.bands); }
+    if(S){ const e = [0, (S.gy - S.by[1])/S.tall, (S.gy - S.by[2])/S.tall, 1]; for(let b = 0; b < K.bands; b++){ c.fillStyle = bc[b]; c.fillRect(bx, at(e[b + 1]), bw, at(e[b]) - at(e[b + 1])); } }
     c.fillStyle = '#ffd23f'; c.fillRect(bx, by, bw, 4); c.globalAlpha = 1;
-    if(S){ const L = clamp((S.gy - S.ly)/K.rise/K.n, 0, 1), yl = by + 4 + (bh - 8)*(1 - L); if(L > 0){ c.fillStyle = '#14101c'; c.fillRect(bx, yl, bw, by + bh - yl); c.fillStyle = '#d6643c'; c.fillRect(bx, yl, bw, 2); } }   // (the crumbled part of the tower, rising)
-    c.strokeStyle = '#ffffff55'; c.lineWidth = 1; c.beginPath(); for(let r = 50; r < K.n; r += 50){ const y = by + bh*(1 - r/K.n); c.moveTo(bx, y); c.lineTo(bx + bw, y); } c.stroke();
+    if(S){ const L = clamp((S.gy - S.ly)/S.tall, 0, 1), yl = by + 4 + (bh - 8)*(1 - L); if(L > 0){ c.fillStyle = '#14101c'; c.fillRect(bx, yl, bw, by + bh - yl); c.fillStyle = '#d6643c'; c.fillRect(bx, yl, bw, 2); } }   // (the crumbled part of the tower, rising)
+    c.strokeStyle = '#ffffff55'; c.lineWidth = 1; c.beginPath(); for(let r = 200; r < K.n; r += 200){ c.moveTo(bx, at(r/K.n)); c.lineTo(bx + bw, at(r/K.n)); } c.stroke();
     const dot = f => { const y = by + 4 + (bh - 8)*(1 - Math.min(K.n, f._stN || 0)/K.n); c.fillStyle = f.color || '#fff'; c.beginPath(); c.arc(bx + bw/2, y, 4, 0, 7); c.fill(); if(f.you){ c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); } };
     for(const f of fighters) if(!f.dead && !f.you) dot(f);
     for(const f of fighters) if(!f.dead && f.you) dot(f);
     c.restore();
   },
   badge(f, c){
-    const n = (f._stN || 0)*STPK.per, base = nameTagShown(f) ? -(f.r + (f.you ? 28 : 16)) - 9 : -f.r - 6;
+    const n = f._stN || 0, base = nameTagShown(f) ? -(f.r + (f.you ? 28 : 16)) - 9 : -f.r - 6;
     c.save(); c.translate(f.x, f.y + base - 10); c.globalAlpha = 0.85; c.fillStyle = 'rgba(28,28,28,0.75)'; itemRoundRect(c, -16, -8, 32, 16, 8); c.fill();
     c.font = "800 10px 'Baloo 2', system-ui"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(String(n), 0, 0.5); c.restore();
   },
   world(c, layer){ if(!STEPS) return; if(layer === 'under') stepsDrawUnder(c); else if(layer === 'over') stepsDrawOver(c); },
-  // The highest fighter within two steps of this one is the one it fights.
+  // The highest fighter within about two ledges of this one is the one it fights.
   focus(f, foes){
     let lead = null; const n = f._stN || 0;
-    for(const o of foes){ if(Math.abs((o._stN || 0) - n) <= 2 && (!lead || (o._stN || 0) > (lead._stN || 0))) lead = o; }
+    for(const o of foes){ if(Math.abs((o._stN || 0) - n) <= 9 && (!lead || (o._stN || 0) > (lead._stN || 0))) lead = o; }
     if(lead && f.aiTarget !== lead){ f.aiTarget = lead; f.aiTimer = 45; }
   },
   // The climb: true when it took the keys.
   want(f, inp, t, dist){
-    const S = STEPS, K = STPK, U = STPU; if(!S || f.dead || f.hitstun > 0 || (f._stN || 0) >= K.n) return false;
-    const lv = brainLevel(f), feet = f.y + f.r;
-    // seated: ride; out of a broken lift onto the stairs beside the shaft
+    const S = STEPS, U = STPU, C = U.cpu; if(!S || f.dead || f.hitstun > 0 || (f._stN || 0) >= STPK.n) return false;
+    const lv = brainLevel(f), feet = f.y + f.r, now = hazardT, slop = C.slop[lv], danger = S.ly - feet < U.fight.dangerPx;
+    const go = x => { if(x < f.x - 5) inp.left = true; else if(x > f.x + 5) inp.right = true; };
+    // seated: ride; out of a broken lift onto the ledges beside the shaft
     if(f._ride){
       const V = S.vehById[f._ride];
       if(V && (V.st === 'stall' || V.st === 'fall')){
-        if(f._stOutAt == null) f._stOutAt = hazardT + U.cpu.react[lv];
-        if(hazardT >= f._stOutAt){
-          let best = null, bd = 1e9; for(const p of S.steps){ if(p.gone || p.y < feet - 30 || p.y > feet + 300) continue; const d = Math.abs(p.y - feet) + Math.abs(p.x - f.x)*0.5; if(d < bd){ bd = d; best = p; } }
-          if(best){ f._stOut = true; inp.jump = true; f._stTg = best; if(best.x + best.w/2 > f.x) inp.right = true; else inp.left = true; }
+        if(f._stOutAt == null) f._stOutAt = now + C.react[lv]*2;
+        if(now >= f._stOutAt){
+          let best = null, bd = 1e9; for(const p of S.act){ if(!p.live || p.y < feet - 60 || p.y > feet + 400) continue; const d = Math.abs(p.y - feet) + Math.max(0, p.x - f.x, f.x - p.x - p.w); if(d < bd){ bd = d; best = p; } }
+          if(best){ f._stOut = true; inp.jump = true; f._stTg = best; go(best.x + best.w/2); }
         }
       }
       return true;
     }
-    // the watchdog: no long stand-stills (a CPU that has not moved 12 px in 2.5 s drops its plan and hops toward the next step)
-    if(f._stWt == null || Math.hypot(f.x - f._stWx, f.y - f._stWy) > 12){ f._stWx = f.x; f._stWy = f.y; f._stWt = hazardT; }
-    else if(hazardT - f._stWt > 150 && !(f._stWait > hazardT - 2)){ f._stRt = null; f._stUnst = hazardT + 40; f._stWt = hazardT; }
-    const at = f.onground ? stepsOn(f) : null;
-    if(at && at.k === 'step') stepsDecide(f, at.i, lv);
-    if(f._stRt && S.vehById[f._stRt] && !stepsCarFree(S.vehById[f._stRt], 180)) f._stRt = null;
-    let G = f.onground ? stepsGoal(f, at) : (f._stTg || stepsGoal(f, null));
-    if(f.onground) f._stTg = G;
-    if((f._stUnst || 0) > hazardT){ G = stepsGoal(f, null); if(f.onground) inp.jump = true; }
-    let wait = false;
-    // the kitchen's vents: stand on a glowing one and ride the blast
-    if(f.onground && at && at.k === 'step' && S.ventAt[at.i]){
-      const v = S.ventAt[at.i];
-      if(v.ph === 'warn' && v.to >= 0){ if(f._stVD !== v.i + ':' + Math.floor(hazardT/345)){ f._stVD = v.i + ':' + Math.floor(hazardT/345); f._stVG = simRand() < U.cpu.vent[lv]; } if(f._stVG){ G = { x:v.x - 6, w:12, y:v.y, walk:true }; wait = Math.abs(f.x - v.x) < 10; } }
+    if(!f.onground){   // IN THE AIR: at its piece; with the air jump once the first will not do; past it, the best it can still land on
+      let g = f._stTg; if(g && (!g.live || (f.vy > 0 && feet > g.y + 40))) g = null;
+      const s2 = Math.max(slop, 0) + 4;
+      let T = g ? stepsFly(f, g, false, false, s2) : -1;
+      if(g && T < 0 && f.jumps > 0 && f.vy > -1.2){ if(stepsFly(f, g, false, true, s2) > 0 || f.vy > 2){ inp.jump = !f._jp; } }
+      else if(g && T < 0 && f.jumps <= 0 && f.vy > 0) g = null;
+      if(!g && (f._stLk == null || now - f._stLk > 8)){ f._stLk = now; f._stTg = g = stepsLandOn(f, 8); if(g && stepsFly(f, g, false, false, 8) < 0 && f.vy > 1) inp.jump = !f._jp; }
+      if(g){ const a = stepsAt(g, T > 0 ? T : 6); go(clamp(f.x, a[0] + 18, a[0] + a[2] - 18)); }
+      return true;
     }
-    // waiting at a lift's landing for it (it is there, or on its way back down)
-    if(G && G.board && Math.abs(f.x - G.board.pts[0].x) < 16) wait = true;
-    if(wait) f._stWait = hazardT;
-    const busy = wait || (G && G.board);
-    // the fight: a foe close by on its own level and not behind it, in bursts (STPU.fight: fight, then climb a while), never with the crumble close below, nor while
-    // waiting on a lift or a vent
-    if(f.onground && !busy){
-      const foe = f.aiTarget, FT = U.fight, danger = S.ly - feet < FT.danger*K.rise;
-      if(!danger && dist < FT.reach && foe && !foe.dead && Math.abs(foe.y - f.y) < 150 && (foe._stN || 0) >= (f._stN || 0) - 1){
-        if(f._stFt == null || hazardT - (f._stFl || 0) > 30) f._stFt = hazardT;
-        f._stFl = hazardT;
-        if(hazardT - f._stFt >= FT.on + FT.off) f._stFt = hazardT;
-        if(hazardT - f._stFt < FT.on) return false;
+    const at = stepsOnPiece(f), L = at || S.floor;
+    if(!at && S.floorGone && f._stAt === null) return false;   // (on something that is not the tower's: a foe's block)
+    if(f._stAt !== at){   // a new piece: which way from here, and whether to take the lift
+      f._stAt = at; f._stAtT = now; f._stLift = null;
+      f._stFast = L.fast.length > 0 && simRand() < (at && at.vent ? C.vent : C.fast)[lv];
+      if(at && at.land){ const V = S.veh.find(V => V.from === at && stepsCarFree(V)); if(V && simRand() < C.lift[lv]) f._stLift = V.id; }
+    }
+    const been = now - f._stAtT, V = f._stLift && S.vehById[f._stLift];
+    if(V){ if(!stepsCarFree(V, 180) || been > 500) f._stLift = null; else if(!danger){ go(V.pts[0].x); return true; } }
+    const late = been > C.stuck, still = !at || at.k === 's' || at.land || at.k === 'tub' || at.k === 'belt';
+    // the fight: a foe close by on its own level and not behind it, in bursts (STPU.fight), never with the crumble close below, nor on a piece that will not wait
+    if(still && !danger && !late){
+      const foe = f.aiTarget, FT = U.fight;
+      if(dist < FT.reach && foe && !foe.dead && Math.abs(foe.y - f.y) < 150 && (foe._stN || 0) >= (f._stN || 0) - 4){
+        if(f._stFt == null || now - (f._stFl || 0) > 30) f._stFt = now;
+        f._stFl = now;
+        if(now - f._stFt >= FT.on + FT.off) f._stFt = now;
+        if(now - f._stFt < FT.on) return false;
       }
-    }
-    // a throwable on its own level
-    if(f.onground && !busy){
+      // a throwable on its own ledge
       let it0 = null, bd = 160;
-      for(const it of items){ if(it.taken || !(it.life > 0) || Math.abs(it.y - f.y) > 40) continue; const d = Math.abs(it.x - f.x); if(d < bd){ bd = d; it0 = it; } }
-      if(it0){ if(it0.x < f.x) inp.left = true; else inp.right = true; return true; }
+      for(const it of items){ if(it.taken || !(it.life > 0) || Math.abs(it.y - f.y) > 40 || (at && (it.x < at.x || it.x > at.x + at.w))) continue; const d = Math.abs(it.x - f.x); if(d < bd){ bd = d; it0 = it; } }
+      if(it0){ go(it0.x); return true; }
     }
-    if(!G) return false;
-    // the way there
-    const cx = G.x + G.w/2;
-    if(!wait){ if(cx < f.x - 6) inp.left = true; else if(cx > f.x + 6) inp.right = true; }
-    if(!G.walk){
-      const gap = Math.max(0, G.x - f.x, f.x - (G.x + G.w));
-      if(G.y < feet - 10){
-        if(f.onground){ if(gap < 100) inp.jump = true; }
-        else if(f.vy > 0 && f.jumps > 0 && feet > G.y - 6 && gap < 160) inp.jump = (hazardT % 4) < 2;   // (it fell short: the second jump)
-      }
+    // the vent: onto it as it glows, and it throws you
+    const vt = at && at.vent;
+    if(vt && f._stFast && !late){ go(vt.x); return true; }
+    // the way on
+    let way = (f._stFast ? L.fast : L.nx); if(late || danger || !way.some(g => g.live)) way = L.nx.concat(L.fast);
+    way = way.filter(g => g.live && !(g === (at && at.mate) && at.y - g.y < 62)).sort((a, b) => a.y - b.y);
+    const bad = at && (at.k === 'sack' ? at.o > 20 : false);
+    if(been >= (bad || danger ? 0 : C.react[lv])) for(const g of way){
+      const s2 = slop + (late ? 24 : 0), one = stepsFly(f, g, true, false, s2);
+      if(one > 0 || stepsFly(f, g, true, true, s2) > 0){ f._stTg = g; inp.jump = !f._jp; const a = stepsAt(g, 30); go(clamp(f.x, a[0] + 18, a[0] + a[2] - 18)); return true; }
     }
+    // not yet: where to wait for it
+    const g = way[way.length - 1] || L.nx[0]; if(!g) return false;
+    const a = stepsAt(g, 10), gx = clamp(f.x, a[0] + 16, a[0] + a[2] - 16);
+    if(!at){ go(gx); return true; }
+    if(at.k === 'pin'){ go(at.x + at.w/2 + at.vx*8); return true; }
+    if(at.k === 'shelf') go(at.x + at.w/2 + Math.sign(gx - f.x)*at.w*0.26);
+    else if(at.k === 'tins' || at.k === 'jar' || at.k === 'toaster') go(at.x + at.w/2);
+    else {
+      const m = at.k === 'land' ? 20 : 16; go(clamp(gx, at.x + m, at.x + at.w - m));
+      const b = at.k === 'plates' ? null : at.pile; if(b){ const dir = inp.right ? 1 : inp.left ? -1 : 0; for(const z of b) if(z.live && Math.abs(z.x + z.w/2 - f.x) < 78 && (z.x + z.w/2 - f.x)*(dir || -Math.sign(at.v)) > 0){ inp.jump = !f._jp; f._stTg = at; } }   // over a pile of plates
+    }
+    if(late && been % 60 === 0) inp.jump = !f._jp;
     return true;
   },
 };
 // ---------- THE DRAWING (the tower: a picture per piece, no words but the step signs' numbers) ----------
 function stepsView(){ const z = CAM_ZOOM || 1, cx = camX + W/2, cy = camY + H/2; return { x0:cx - W/(2*z) - 120, x1:cx + W/(2*z) + 120, y0:cy - H/(2*z) - 160, y1:cy + H/(2*z) + 160 }; }
-const STPA = { wall:['#e2b27a', '#dfe9f0', '#b4844f'], line:['#c48c56', '#b7cad6', '#8f6234'], top:['#f1d19a', '#ffffff', '#cf9b5c'], face:['#c9a26b', '#e3ebf0', '#a8743f'], side:['#9f7a48', '#aebfcb', '#7c522a'] };
-function stepsBandY(b){ const S = STEPS, K = STPK, edge = k => stepsYOf(Math.round(K.n*k/K.bands) - 1) - 46; return [b === K.bands - 1 ? -400 : edge(b + 1), b === 0 ? S.gy + 400 : edge(b)]; }
-// Behind the platforms (from draw(), before the platforms' own paint): the three floors' walls and their things, the lifts' shafts, the step signs.
-function stepsDrawBack(){
-  const S = STEPS; if(!S) return;
-  const c = ctx, K = STPK, V = stepsView(), X = S.X, xa = S.xl, xb = S.xr;
-  c.save();
-  if(WW > K.L){ c.fillStyle = '#4a4458'; c.fillRect(-400, V.y0, S.xl + 400, V.y1 - V.y0); c.fillRect(S.xr, V.y0, WW - S.xr + 400, V.y1 - V.y0); }
-  for(let b = 0; b < K.bands; b++){
-    const yr = stepsBandY(b), y0 = Math.max(yr[0], V.y0), y1 = Math.min(yr[1], V.y1); if(y1 <= y0) continue;
-    c.fillStyle = STPA.wall[b]; c.fillRect(xa, y0, xb - xa, y1 - y0);
-    c.strokeStyle = STPA.line[b]; c.lineWidth = 2; c.beginPath();
-    if(b === 0){ for(let y = Math.floor(y0/26)*26; y < y1; y += 26){ c.moveTo(xa, y); c.lineTo(xb, y); const off = (Math.floor(y/26) % 2)*30; for(let x = xa + off; x < xb; x += 60){ c.moveTo(x, y); c.lineTo(x, y + 26); } } }
-    else if(b === 1){ for(let y = Math.floor(y0/48)*48; y < y1; y += 48){ c.moveTo(xa, y); c.lineTo(xb, y); } for(let x = xa; x < xb; x += 48){ c.moveTo(x, y0); c.lineTo(x, y1); } }
-    else { for(let x = xa; x < xb; x += 64){ c.moveTo(x, y0); c.lineTo(x, y1); } }
-    c.stroke();
-  }
-  // the floors' own things on the back wall, one set per ten steps
-  for(let j = 4; j < K.n; j += 10){
-    const y = stepsYOf(j), b = S.steps[j].band; if(y < V.y0 - 200 || y > V.y1 + 200) continue;
-    const px = X(K.sx + ((j*37) % 3)*300 + 120);
-    c.strokeStyle = '#1c1c1c'; c.lineWidth = 3;
-    if(b === 0){   // an oven of bricks with its fire, and a rack of loaves
-      c.fillStyle = '#a0522d'; c.beginPath(); c.moveTo(px - 60, y + 40); c.lineTo(px - 60, y - 20); c.arc(px, y - 20, 60, Math.PI, 0); c.lineTo(px + 60, y + 40); c.closePath(); c.fill(); c.stroke();
-      c.fillStyle = '#2a1408'; c.beginPath(); c.arc(px, y + 10, 30, Math.PI, 0); c.lineTo(px + 30, y + 40); c.lineTo(px - 30, y + 40); c.closePath(); c.fill();
-      c.fillStyle = (hazardT >> 3) % 2 ? '#ff9a3a' : '#ffcf4a'; c.beginPath(); c.moveTo(px - 18, y + 40); c.quadraticCurveTo(px - 8, y + 6, px, y + 22); c.quadraticCurveTo(px + 8, y + 4, px + 18, y + 40); c.closePath(); c.fill();
-      const rx = px + 160; c.fillStyle = '#7a5230'; c.fillRect(rx, y - 60, 6, 100); c.fillRect(rx + 110, y - 60, 6, 100); c.fillRect(rx, y - 20, 116, 5); c.fillRect(rx, y + 20, 116, 5);
-      c.fillStyle = '#e0a25a'; for(let k = 0; k < 3; k++){ c.beginPath(); c.ellipse(rx + 22 + k*36, y - 30, 15, 9, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.ellipse(rx + 22 + k*36, y + 10, 15, 9, 0, 0, 7); c.fill(); c.stroke(); }
-    } else if(b === 1){   // an oven door, and pots on hooks
-      c.fillStyle = '#c0c8cf'; c.fillRect(px - 60, y - 70, 120, 110); c.strokeRect(px - 60, y - 70, 120, 110);
-      c.fillStyle = '#2c3038'; c.fillRect(px - 44, y - 40, 88, 60); c.strokeRect(px - 44, y - 40, 88, 60); c.fillStyle = 'rgba(255,140,40,0.55)'; c.fillRect(px - 40, y - 4, 80, 20);
-      c.fillStyle = '#1c1c1c'; c.fillRect(px - 40, y - 58, 80, 6);
-      for(let k = 0; k < 3; k++){ const hx = px + 150 + k*60; c.beginPath(); c.moveTo(hx, y - 90); c.lineTo(hx, y - 60); c.stroke(); c.fillStyle = ['#b87333', '#8a8f96', '#d04a3a'][k]; c.beginPath(); c.arc(hx, y - 40, 22, 0, Math.PI); c.lineTo(hx - 22, y - 50); c.lineTo(hx + 22, y - 50); c.closePath(); c.fill(); c.stroke(); }
-    } else {   // pantry shelves of jars and cans
-      for(let r = 0; r < 2; r++){ const sy = y - 30 + r*50; c.fillStyle = '#6e4724'; c.fillRect(px - 80, sy, 260, 8); c.strokeRect(px - 80, sy, 260, 8);
-        for(let k = 0; k < 6; k++){ const jx = px - 66 + k*42; c.fillStyle = ['#d04a3a', '#f2c033', '#7bc043', '#e0e6ea', '#9b59b6', '#e67e22'][(k + r + j) % 6]; c.fillRect(jx, sy - 30, 26, 30); c.strokeRect(jx, sy - 30, 26, 30); c.fillStyle = '#5a3a1c'; c.fillRect(jx - 2, sy - 36, 30, 7); } }
-    }
-  }
-  // the lifts' shafts
-  for(const Vh of S.veh){
-    const a = Vh.pts[0], b = Vh.pts[1]; if(b.y - 160 > V.y1 || a.y + 20 < V.y0) continue;
-    c.fillStyle = 'rgba(40,36,52,0.35)'; c.fillRect(a.x - Vh.half - 8, b.y - 150, 2*Vh.half + 16, a.y - b.y + 150);
-    c.strokeStyle = '#3a3448'; c.lineWidth = 5; c.beginPath(); c.moveTo(a.x - Vh.half - 4, b.y - 150); c.lineTo(a.x - Vh.half - 4, a.y + 10); c.moveTo(a.x + Vh.half + 4, b.y - 150); c.lineTo(a.x + Vh.half + 4, a.y + 10); c.stroke();
-    c.fillStyle = '#3a3448'; c.fillRect(a.x - 30, b.y - 160, 60, 14);
-  }
-  // the step signs: a big number over every landing, and the top's over the top
-  for(let i = 9; i < K.n; i += 10){
-    const P = S.steps[i], y = P.y - 170; if(y < V.y0 - 100 || y > V.y1 + 100) continue;
-    const x = i === K.n - 1 ? P.x + P.w/2 : X(K.sx + K.span/2), top = i === K.n - 1;
-    c.fillStyle = '#5a4030'; c.fillRect(x - 4, y + 30, 8, 40);
-    c.fillStyle = top ? '#ffd23f' : '#fff6e0'; c.strokeStyle = '#1c1c1c'; c.lineWidth = 4; itemRoundRect(c, x - 70, y - 34, 140, 68, 12); c.fill(); c.stroke();
-    c.font = "900 44px 'Baloo 2', system-ui"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1c1c1c'; c.fillText(String((i + 1)*K.per), x, y + 3);
-  }
-  c.restore();
-}
-// ---- 500 STEPS (Pie's tower, art only): every ten steps a floor of its third's own things on the back wall, chosen per floor so no two floors look alike -- THE BAKERY
-// (a glass counter of cakes, a curtained window on the street, flour sacks, a picture menu, a mixer, a basket of baguettes, a tiered cake stand), THE KITCHEN (a stove and hood,
-// a fridge, a sink under a window on the garden, a rack of knives and spoons, a wall clock, cupboards, a spice rack) and THE PANTRY (barrels, strings of garlic and onions, crates of
-// apples, potato sacks, cheese wheels, a lantern, cobwebs, a window on the night). A handrail follows the climb, a lamp hangs over every landing.
+const STPA = { wall:['#f0d2a6', '#e4eef4', '#a8794c'], line:['#e2bd8a', '#cfdee8', '#966a40'], top:['#f1d19a', '#ffffff', '#cf9b5c'], face:['#c9895a', '#e3ebf0', '#8a5a30'], side:['#8f5a34', '#9fb3c2', '#5f3d20'], ink:'#1c1c1c' };
 const STEPS_DECO = [['counter', 'window', 'sacks', 'menu', 'mixer', 'baguettes', 'cakestand'], ['stove', 'fridge', 'sink', 'knives', 'clock', 'cupboards', 'spices'], ['barrels', 'garlic', 'crates', 'potatoes', 'cheese', 'lantern', 'cobweb', 'window']];
 function stepsPropPaint(g, kind, b, cx, by){
   const ink = '#1c1c1c'; g.strokeStyle = ink; g.lineWidth = 3; g.lineJoin = 'round';
@@ -131220,43 +131325,130 @@ function stepsPropPaint(g, kind, b, cx, by){
   else if(kind === 'cobweb'){ g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.5; const x = cx - 110, y = by - 230; g.beginPath(); for(let q = 0; q < 5; q++){ const a = q*Math.PI/8; g.moveTo(x, y); g.lineTo(x + Math.cos(a)*120, y + Math.sin(a)*120); } for(let r = 30; r <= 120; r += 30){ g.moveTo(x + r, y); for(let q = 1; q < 5; q++){ const a = q*Math.PI/8; g.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r); } } g.stroke();
     g.fillStyle = '#1c1c1c'; g.beginPath(); g.arc(x + 60, y + 40, 6, 0, 7); g.fill(); g.strokeStyle = '#1c1c1c'; g.beginPath(); g.moveTo(x + 60, y + 34); g.lineTo(x + 60, y + 10); g.stroke(); }
 }
-function stepsFloorOf(y){ return Math.floor((STEPS.gy - y)/(10*STPK.rise)); }
-// Behind the platforms, over the back wall (decoBack): each floor's own pieces (two per floor, picked per floor), the handrail up the climb, a lamp over each landing.
-function dcStepsBack(c){
-  const S = STEPS, K = STPK, V = stepsView(), X = S.X, t = hazardT;
+// Behind the platforms (from draw(), before the platforms' own paint): the three floors' walls, the lifts' shafts, the step signs and the notches of the thousand steps.
+function stepsDrawBack(){
+  const S = STEPS; if(!S) return;
+  const c = ctx, K = STPK, V = stepsView(), X = S.X, xa = S.xl, xb = S.xr, edge = [S.gy + 400, S.by[1], S.by[2], -400];
   c.save();
-  const f0 = Math.max(0, stepsFloorOf(V.y1) - 1), f1 = Math.min(Math.ceil(K.n/10), stepsFloorOf(V.y0) + 1);
-  for(let f = f0; f <= f1; f++){
-    const ib = f*10, b = stepsBand(Math.min(K.n - 1, ib + 5)), L = STEPS_DECO[b];
-    for(let q = 0; q < 2; q++){
-      const i = ib + (q ? 7 : 0); if(i >= K.n - 1) continue;
-      const kind = L[Math.floor(dcH(f*2 + q, 17)*L.length)], lx = q ? (dcH(f, 18) < 0.5 ? 430 : 1170) : (dcH(f, 19) < 0.5 ? 1170 : 520), by = stepsYOf(i) + 40;
-      const s = dcSprite('stp.' + b + '.' + kind, 300, 320, g => stepsPropPaint(g, kind, b, 150, 310));
-      c.drawImage(s.cv, X(lx) - 150, by - 310);
-    }
-    const li = ib + 9; if(li < K.n - 1){ const P = S.steps[li], lx = X(K.sx + K.span*0.25), ly = P.y - 250; c.strokeStyle = '#3a3448'; c.lineWidth = 2; c.beginPath(); c.moveTo(lx, ly - 140); c.lineTo(lx, ly); c.stroke();
-      c.fillStyle = ['#e8503a', '#7ab0e0', '#6e4724'][b]; c.strokeStyle = '#1c1c1c'; c.lineWidth = 3; c.beginPath(); c.moveTo(lx - 30, ly + 24); c.lineTo(lx - 12, ly); c.lineTo(lx + 12, ly); c.lineTo(lx + 30, ly + 24); c.closePath(); c.fill(); c.stroke();
-      c.fillStyle = 'rgba(255,226,140,' + (0.75 + 0.15*Math.sin(t*0.05 + f)).toFixed(3) + ')'; c.beginPath(); c.arc(lx, ly + 28, 8, 0, 7); c.fill(); }
+  if(WW > K.L){ c.fillStyle = '#4a4458'; c.fillRect(-400, V.y0, S.xl + 400, V.y1 - V.y0); c.fillRect(S.xr, V.y0, WW - S.xr + 400, V.y1 - V.y0); }
+  for(let b = 0; b < K.bands; b++){
+    const y0 = Math.max(edge[b + 1], V.y0), y1 = Math.min(edge[b], V.y1); if(y1 <= y0) continue;
+    c.fillStyle = STPA.wall[b]; c.fillRect(xa, y0, xb - xa, y1 - y0);
+    c.strokeStyle = STPA.line[b]; c.lineWidth = 2; c.beginPath();
+    if(b === 0){ for(let y = Math.floor(y0/40)*40; y < y1; y += 40){ c.moveTo(xa, y); c.lineTo(xb, y); const off = (Math.floor(y/40) % 2)*45; for(let x = xa + off; x < xb; x += 90){ c.moveTo(x, y); c.lineTo(x, y + 40); } } }
+    else if(b === 1){ for(let y = Math.floor(y0/64)*64; y < y1; y += 64){ c.moveTo(xa, y); c.lineTo(xb, y); } for(let x = xa; x < xb; x += 64){ c.moveTo(x, y0); c.lineTo(x, y1); } }
+    else { for(let x = xa; x < xb; x += 88){ c.moveTo(x, y0); c.lineTo(x, y1); } for(let y = Math.floor(y0/210)*210; y < y1; y += 210) for(let x = xa; x < xb; x += 88){ const q = y + dcH(Math.round(x), 5)*180; c.moveTo(x, q); c.lineTo(x + 88, q); } }
+    c.stroke();
   }
-  // the handrail: a rail over the steps' middles and a post down to each step
-  const i0 = Math.max(0, Math.floor((S.gy - V.y1)/K.rise) - 2), i1 = Math.min(K.n - 1, Math.ceil((S.gy - V.y0)/K.rise) + 1);
-  const rc = ['#8a5a32', '#9aa4b0', '#7a6a4a'];
-  for(let i = i0; i < i1; i++){
-    const A = S.steps[i], B = S.steps[i + 1]; if(!A || !B || A.gone) continue;
-    const ax = A.land ? X(K.sx + K.span - 40) : A.x + A.w/2, bx = B.land ? X(K.sx + 40) : B.x + B.w/2, ay = A.y - 46, by2 = B.y - 46;
-    c.strokeStyle = rc[A.band]; c.lineWidth = 5; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by2); c.stroke();
-    c.lineWidth = 3; c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax, A.y); c.stroke();
-    c.fillStyle = rc[A.band]; c.beginPath(); c.arc(ax, ay, 5, 0, 7); c.fill();
+  // the notches: one a step, a longer one every ten, a number every fifty
+  const n0 = Math.max(0, Math.floor((S.gy - V.y1)/S.rise)), n1 = Math.min(K.n, Math.ceil((S.gy - V.y0)/S.rise));
+  c.strokeStyle = 'rgba(40,30,30,0.35)'; c.lineWidth = 2; c.beginPath(); for(let n = n0; n <= n1; n++){ const y = S.gy - n*S.rise, l = n % 50 === 0 ? 40 : n % 10 === 0 ? 24 : 10; c.moveTo(xa, y); c.lineTo(xa + l, y); c.moveTo(xb, y); c.lineTo(xb - l, y); } c.stroke();
+  c.fillStyle = 'rgba(40,30,30,0.5)'; c.font = "800 20px 'Baloo 2', system-ui"; c.textBaseline = 'middle';
+  for(let n = Math.ceil(n0/50)*50; n <= n1; n += 50){ if(!n) continue; const y = S.gy - n*S.rise; c.textAlign = 'left'; c.fillText(String(n), xa + 46, y); c.textAlign = 'right'; c.fillText(String(n), xb - 46, y); }
+  // the lifts' shafts
+  for(const q of S.veh){
+    const a = q.pts[0], b = q.pts[1]; if(b.y - 160 > V.y1 || a.y + 20 < V.y0) continue;
+    c.fillStyle = 'rgba(40,36,52,0.35)'; c.fillRect(a.x - q.half - 8, b.y - 150, 2*q.half + 16, a.y - b.y + 150);
+    c.strokeStyle = '#3a3448'; c.lineWidth = 5; c.beginPath(); c.moveTo(a.x - q.half - 4, b.y - 150); c.lineTo(a.x - q.half - 4, a.y + 10); c.moveTo(a.x + q.half + 4, b.y - 150); c.lineTo(a.x + q.half + 4, a.y + 10); c.stroke();
+    c.fillStyle = '#3a3448'; c.fillRect(a.x - 30, b.y - 160, 60, 14);
   }
   c.restore();
 }
-// The steps' own stuff, by third (from stepsSlab, over the slab's paint): bakery planks with grain and nails, kitchen tiles with a coloured trim, pantry stone with cracks and moss.
-function stepsSlabDeco(c, x, y, w, b){
-  const K = STPK; c.save(); c.lineWidth = 1.5;
-  if(b === 0){ c.strokeStyle = '#a8743f'; c.beginPath(); c.moveTo(x + 4, y + 9); c.lineTo(x + w - 4, y + 9); for(let k = x + 46; k < x + w - 10; k += 62){ c.moveTo(k, y + 4); c.lineTo(k, y + K.h); } c.stroke(); c.fillStyle = '#5a3a1c'; for(let k = x + 12; k < x + w; k += 62){ c.fillRect(k, y + 5, 2, 2); } }
-  else if(b === 1){ c.fillStyle = '#7ab0e0'; c.fillRect(x, y + K.h - 4, w, 3); }
-  else { c.strokeStyle = '#5a4a32'; c.beginPath(); const s = (x*7) % 40; c.moveTo(x + 20 + s, y + 4); c.lineTo(x + 28 + s, y + 10); c.lineTo(x + 24 + s, y + K.h); c.moveTo(x + w - 40 - s/2, y + 4); c.lineTo(x + w - 46 - s/2, y + K.h); c.stroke(); c.fillStyle = '#6a8a3a'; c.fillRect(x + 2, y + K.h, 16, 3); c.fillRect(x + w - 30, y + K.h, 12, 3); }
+// Is this box clear of every piece, wherever it moves, and of the lifts?
+function stepsFree(x0, y0, x1, y1){
+  const S = STEPS; if(x0 < S.xl + 90 || x1 > S.xr - 90) return false;
+  for(const q of S.veh) if(x1 > q.cx - 90 && x0 < q.cx + 90 && y1 > q.pts[1].y - 170 && y0 < q.pts[0].y) return false;
+  for(const p of S.steps){
+    let a = p.bx - p.w/2, b = p.bx + p.w/2, t = p.by, z = p.by + 44;
+    if(p.k === 'plates' || p.k === 'lid') continue; if(p.k === 'pin'){ a -= p.amp; b += p.amp; } else if(p.k === 'pan'){ a -= p.arm*p.amp; b += p.arm*p.amp; t -= p.arm + 10; } else if(p.k === 'jar'){ a = Math.min(a, p.to - 45); b = Math.max(b, p.to + 45); }
+    else if(p.k === 'tins'){ t = p.base - p.R; z = p.base + 20; a -= 60; b += 60; } else if(p.k === 'hoist'){ t -= p.T + 70; z += p.T; } else if(p.k === 'sack') t -= 60; else if(p.D) t -= p.D;
+    if(x1 > a && x0 < b && y1 > t && y0 < z) return false;
+  }
+  return true;
+}
+// Behind the platforms, over the back wall (decoBack): each floor's own things, faded into its wall (what you climb stands out); and the big pieces' backs.
+function dcStepsBack(c){
+  const S = STEPS, V = stepsView(), X = S.X, t = hazardT;
+  c.save();
+  for(const q of S.secs){
+    if(q.y1 - 300 > V.y1 || q.y0 + 60 < V.y0) continue;
+    const b = q.b, L = STEPS_DECO[b], rows = Math.floor((q.q.h - 120)/330);
+    stepsRoomBack(c, q, t);
+    if(!q.q.art || q.q.art === 'tower') for(let k = 0; k < rows*2; k++){   // two a row, off the middle; the room's big piece has one place of its own
+      if(k === 3) continue; const kind = L[(q.i*3 + k*2 + (k >> 1)) % L.length], lu = (k % 2 ? 960 : 300) + dcH(q.i*9 + k, 18)*200, lx = q.mir ? STPK.L - lu : lu, by = q.y0 - 40 - (k >> 1)*330 - (k % 2)*130, s = dcSprite('stp2.' + b + '.' + kind, 300, 320, g => stepsPropPaint(g, kind, b, 150, 310));
+      c.globalAlpha = 0.42; c.drawImage(s.cv, X(lx) - 150, by - 310); c.globalAlpha = 1;
+    }
+    if(q.q.art === 'tub') stepsTubBack(c, q);
+    else if(q.q.art === 'cake') stepsCakeBack(c, q);
+    else if(q.q.art === 'dish') stepsDishBack(c, q, t);
+  }
+  // the step signs: the count over every landing, and the top's over the top; the sign of a new floor's room beside it
+  for(const q of S.secs){
+    const P = q.land, top = P.k === 'top', y = P.y - (top ? 240 : 190); if(y < V.y0 - 140 || y > V.y1 + 140) continue;
+    if(q.sx == null) q.sx = [0, 190, -190, 300, -300, 420, -420, 520, -520].map(d => WW/2 + d).find(x => stepsFree(x - 84, y - 92, x + 84, y + 42)) || WW/2;   // (where no piece is in front of it)
+    const x = q.sx; c.strokeStyle = STPA.ink; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 44, y - 34); c.lineTo(x - 44, y - 90); c.moveTo(x + 44, y - 34); c.lineTo(x + 44, y - 90); c.stroke();
+    c.fillStyle = top ? '#ffd23f' : '#fff6e0'; c.lineWidth = 4; itemRoundRect(c, x - 70, y - 34, 140, 68, 12); c.fill(); c.stroke();
+    c.font = "900 44px 'Baloo 2', system-ui"; c.textAlign = 'center'; c.fillStyle = STPA.ink; c.fillText(String(top ? K.n : stepsCount(P.y)), x, y + 3);
+  }
+  // a lamp at either end of every landing
+  for(const q of S.secs){ const P = q.land; if(P.y < V.y0 - 60 || P.y > V.y1 + 400) continue; for(const s of [-1, 1]){ const lx = P.x + P.w/2 + s*P.w*0.36, ly = P.y - 230; if(Math.abs(lx - q.sx) < 120 || !stepsFree(lx - 34, ly - 40, lx + 34, ly + 40)) continue;
+    c.strokeStyle = '#3a3448'; c.lineWidth = 2; c.beginPath(); c.moveTo(lx, ly - 120); c.lineTo(lx, ly); c.stroke();
+    c.fillStyle = ['#e8503a', '#7ab0e0', '#6e4724'][P.band]; c.strokeStyle = STPA.ink; c.lineWidth = 3; c.beginPath(); c.moveTo(lx - 30, ly + 24); c.lineTo(lx - 12, ly); c.lineTo(lx + 12, ly); c.lineTo(lx + 30, ly + 24); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,226,140,' + (0.75 + 0.15*Math.sin(t*0.05 + q.i)).toFixed(3) + ')'; c.beginPath(); c.arc(lx, ly + 28, 8, 0, 7); c.fill(); } }
   c.restore();
+}
+// Each part's room: a tiled band along its floor, and one big thing on its back wall (the bakery's brick oven, the kitchen's pipes and hood, the pantry's beams and lanterns), faded like the rest.
+function stepsRoomBack(c, q, t){
+  const S = STEPS, b = q.b, xa = S.xl, xb = S.xr, y = q.y0, X = S.X, ink = STPA.ink;
+  c.save(); c.globalAlpha = 0.5;
+  if(b === 0){ for(let k = 0, x = xa; x < xb; x += 60, k++){ c.fillStyle = k % 2 ? '#fff3df' : '#eb8f74'; c.fillRect(x, y - 96, Math.min(60, xb - x), 96); } c.fillStyle = '#c9895a'; c.fillRect(xa, y - 106, xb - xa, 12); }
+  else if(b === 1){ for(let r = 0; r < 3; r++) for(let k = 0, x = xa; x < xb; x += 40, k++){ c.fillStyle = (k + r) % 2 ? '#ffffff' : '#9cc6e6'; c.fillRect(x, y - 108 + r*36, Math.min(40, xb - x), 36); } c.fillStyle = '#7f98aa'; c.fillRect(xa, y - 116, xb - xa, 9); }
+  else { for(let x = xa, k = 0; x < xb; x += 74, k++){ c.fillStyle = k % 2 ? '#87592f' : '#7b5029'; c.fillRect(x, y - 110, Math.min(74, xb - x), 110); } c.fillStyle = '#5f3d20'; c.fillRect(xa, y - 120, xb - xa, 12); }
+  if(q.q.art !== 'cake' && q.q.art !== 'dish' && q.q.art !== 'tub'){
+    const cx = X((q.mir ? STPK.L - 1 : 0) + (q.mir ? -1 : 1)*1020), yb = y - 500; c.lineWidth = 4; c.strokeStyle = ink; c.lineJoin = 'round';
+    if(b === 0){   // the brick oven, its fire low in the mouth
+      c.fillStyle = '#c0694a'; c.beginPath(); c.moveTo(cx - 170, yb); c.lineTo(cx - 170, yb - 150); c.quadraticCurveTo(cx - 160, yb - 300, cx, yb - 300); c.quadraticCurveTo(cx + 160, yb - 300, cx + 170, yb - 150); c.lineTo(cx + 170, yb); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#9a4c34'; c.lineWidth = 3; c.beginPath(); for(let r = 1; r < 8; r++){ const w = r > 5 ? 120 - (r - 5)*30 : 164; c.moveTo(cx - w, yb - r*36); c.lineTo(cx + w, yb - r*36); } c.stroke();
+      c.strokeStyle = ink; c.lineWidth = 4; c.fillStyle = '#8a8e98'; c.fillRect(cx - 34, yb - 420, 68, 124); c.strokeRect(cx - 34, yb - 420, 68, 124);
+      c.fillStyle = '#2c1a14'; c.beginPath(); c.moveTo(cx - 104, yb - 40); c.lineTo(cx - 104, yb - 110); c.quadraticCurveTo(cx - 90, yb - 200, cx, yb - 200); c.quadraticCurveTo(cx + 90, yb - 200, cx + 104, yb - 110); c.lineTo(cx + 104, yb - 40); c.closePath(); c.fill(); c.stroke();
+      for(let k = 0; k < 5; k++){ const x = cx - 72 + k*36, h = 46 + 16*Math.sin(t*0.11 + k*2); c.fillStyle = k % 2 ? '#ffb02e' : '#ff7a2a'; c.beginPath(); c.moveTo(x - 20, yb - 42); c.quadraticCurveTo(x - 12, yb - 42 - h*0.6, x, yb - 42 - h); c.quadraticCurveTo(x + 12, yb - 42 - h*0.6, x + 20, yb - 42); c.closePath(); c.fill(); }
+      c.fillStyle = '#e0a25a'; for(const k of [-44, 20]){ c.beginPath(); c.ellipse(cx + k, yb - 50, 34, 18, 0, 0, 7); c.fill(); c.stroke(); } }
+    else if(b === 1){   // the hood over a long cooker, its duct up the wall; copper pipes beside it
+      c.fillStyle = '#b8c6d0'; c.fillRect(cx - 46, yb - 620, 92, 330); c.strokeRect(cx - 46, yb - 620, 92, 330); c.beginPath(); c.moveTo(cx - 60, yb - 290); c.lineTo(cx + 60, yb - 290); c.lineTo(cx + 170, yb - 200); c.lineTo(cx - 170, yb - 200); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#e8eef2'; c.fillRect(cx - 170, yb - 90, 340, 90); c.strokeRect(cx - 170, yb - 90, 340, 90); c.fillStyle = '#2c3038'; for(const k of [-84, 84]){ c.fillRect(cx + k - 60, yb - 64, 120, 50); } c.fillRect(cx - 176, yb - 102, 352, 12);
+      for(let k = 0; k < 3; k++){ const x = cx - 110 + k*110; c.fillStyle = ['#d04a3a', '#8a8f96', '#c8803a'][k]; c.fillRect(x - 36, yb - 148, 72, 46); c.strokeRect(x - 36, yb - 148, 72, 46); c.fillStyle = 'rgba(255,255,255,0.8)'; const u = (t*0.6 + k*30) % 80; c.beginPath(); c.arc(x + 6*Math.sin(u*0.12), yb - 152 - u*0.6, 6 + u*0.1, 0, 7); c.fill(); }
+      c.strokeStyle = '#c8763a'; c.lineWidth = 12; c.beginPath(); c.moveTo(cx + 210, y - 110); c.lineTo(cx + 210, yb - 420); c.lineTo(cx + 46, yb - 420); c.stroke(); c.strokeStyle = '#8a4c20'; c.lineWidth = 4; for(const k of [0, 180, 360]){ c.beginPath(); c.moveTo(cx + 200, yb + 200 - k); c.lineTo(cx + 220, yb + 200 - k); c.stroke(); } }
+    else {   // posts, a beam and braces; a string of lanterns along it
+      c.fillStyle = '#6a4423'; for(const k of [-430, 30, 490]){ const x = WW/2 + k - 30; c.fillRect(x - 20, yb - 260, 40, 760); } c.fillRect(xa, yb - 300, xb - xa, 44); c.lineWidth = 22; c.strokeStyle = '#6a4423'; c.beginPath(); for(const k of [-430, 30, 490]) for(const s of [-1, 1]){ const x = WW/2 + k - 30; c.moveTo(x + s*10, yb - 130); c.lineTo(x + s*130, yb - 260); } c.stroke();
+      c.lineWidth = 3; c.strokeStyle = ink; for(let k = 0; k < 6; k++){ const x = xa + 130 + k*210, y1 = yb - 256, sw = 4*Math.sin(t*0.02 + k); c.beginPath(); c.moveTo(x, y1); c.lineTo(x + sw, y1 + 40); c.stroke(); c.fillStyle = '#ffd67a'; c.beginPath(); c.arc(x + sw, y1 + 58, 18, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#3a3a3a'; c.fillRect(x + sw - 12, y1 + 36, 24, 8); } }
+  }
+  c.restore();
+}
+// THE BIG TUB's frame: two marked uprights with a whisk and a spoon across, open at the sides.
+function stepsTubBack(c, q){
+  const p = q.ps[0], x0 = p.x - 16, x1 = p.x + p.w + 16, yb = p.by + 50, yt = p.by - p.D - 60; c.strokeStyle = STPA.ink; c.lineWidth = 3;
+  c.fillStyle = 'rgba(255,250,236,0.5)'; c.fillRect(x0, yt, x1 - x0, yb - yt);
+  c.strokeStyle = 'rgba(160,110,60,0.55)'; c.lineWidth = 3; c.beginPath(); for(let y = p.by - 70; y > yt; y -= 70){ const l = Math.round((p.by - y)/70) % 2 ? 40 : 90; c.moveTo(x0 + 16, y); c.lineTo(x0 + 16 + l, y); c.moveTo(x1 - 16, y); c.lineTo(x1 - 16 - l, y); } c.stroke();
+  c.strokeStyle = STPA.ink; for(const x of [x0 - 8, x1 - 8]){ c.fillStyle = '#b5713c'; c.fillRect(x, yt - 20, 16, yb - yt + 20); c.strokeRect(x, yt - 20, 16, yb - yt + 20); c.fillStyle = '#e8503a'; c.beginPath(); c.arc(x + 8, yt - 28, 13, 0, 7); c.fill(); c.stroke(); }
+  c.fillStyle = '#c9895a'; c.fillRect(x0 - 8, yt + 6, x1 - x0 + 16, 12); c.strokeRect(x0 - 8, yt + 6, x1 - x0 + 16, 12);
+}
+// THE CAKE's body, tier by tier, icing dripping over each edge.
+function stepsCakeBack(c, q){
+  const T = q.ps.filter(p => /^t[1-4]$/.test(p.nm)), col = ['#f7b6cf', '#fff1dc', '#b98ae0', '#f7b6cf'], ic = ['#fff8f2', '#e8608a', '#fff8f2', '#ffd23f'];
+  c.strokeStyle = STPA.ink; c.lineWidth = 4;
+  T.forEach((p, i) => { if(p.gone) return; const y1 = i ? T[i - 1].y : q.y0, x = p.x, w = p.w; c.fillStyle = col[i]; c.fillRect(x, p.y, w, y1 - p.y); c.strokeRect(x, p.y, w, y1 - p.y);
+    c.fillStyle = 'rgba(0,0,0,0.08)'; c.fillRect(x + w*0.82, p.y, w*0.18, y1 - p.y); c.fillStyle = ic[i]; for(let k = x + 34; k < x + w - 20; k += 68){ c.beginPath(); c.arc(k, y1 - 26, 11, 0, 7); c.fill(); }
+    c.beginPath(); c.moveTo(x - 6, p.y + 4); for(let k = 0, n = Math.round(w/43); k < n; k++){ const a = x - 6 + (w + 12)*k/n, b = x - 6 + (w + 12)*(k + 1)/n, d = 26 + 30*dcH(k + i*31, 3); c.lineTo(a, p.y + d*0.5); c.quadraticCurveTo((a + b)/2, p.y + d*1.6, b, p.y + d*0.5); } c.lineTo(x + w + 6, p.y + 4); c.closePath(); c.fill(); c.lineWidth = 3; c.stroke(); c.lineWidth = 4; });
+}
+// THE DISH LINE's machine: its steel frame, the hood, the sprays over the belts.
+function stepsDishBack(c, q, t){
+  const B = q.ps.filter(p => p.plates), x0 = B[0].x - 30, x1 = B[0].x + B[0].w + 30, yt = B[3].y - 170, yb = q.y0; c.strokeStyle = STPA.ink; c.lineWidth = 4;
+  c.fillStyle = 'rgba(150,185,205,0.5)'; c.fillRect(x0, yt, x1 - x0, yb - yt);
+  c.fillStyle = '#b9c6cf'; for(const x of [x0 - 12, x1 - 12]){ c.fillRect(x, yt, 24, yb - yt); c.strokeRect(x, yt, 24, yb - yt); }
+  for(const b of B){ if(b.gone) continue; const y = b.y - 176; c.fillStyle = '#8fa0ac'; c.fillRect(x0, y, x1 - x0, 10); c.lineWidth = 2; c.strokeRect(x0, y, x1 - x0, 10);
+    for(let k = 0; k < 7; k++){ const x = x0 + 60 + k*(x1 - x0 - 120)/6; c.fillStyle = '#5d6b78'; c.fillRect(x - 7, y + 10, 14, 10); c.strokeRect(x - 7, y + 10, 14, 10); c.fillStyle = 'rgba(255,255,255,0.75)'; for(let d = 0; d < 3; d++){ const u = ((t*2.4 + k*37 + d*46) % 138); c.beginPath(); c.arc(x + (d - 1)*u*0.14, y + 24 + u, 2.6, 0, 7); c.fill(); } } }
+  c.lineWidth = 4; c.fillStyle = '#d8e2e8'; c.beginPath(); c.moveTo(x0 - 20, yt); c.lineTo(x0 + 120, yt - 46); c.lineTo(x1 - 120, yt - 46); c.lineTo(x1 + 20, yt); c.closePath(); c.fill(); c.stroke();
+  for(let k = 0; k < 4; k++){ const u = ((t*0.6 + k*40) % 160)/160; c.fillStyle = 'rgba(255,255,255,' + (0.5*(1 - u)).toFixed(2) + ')'; c.beginPath(); c.arc(x0 + 200 + k*130 + Math.sin(u*6 + k)*14, yt - 56 - u*90, 14 + u*22, 0, 7); c.fill(); }
 }
 // The tower's two walls: stone blocks with a lit edge (from stepsDrawUnder, over their flat paint).
 function stepsWallDeco(c, V){
@@ -131264,43 +131456,130 @@ function stepsWallDeco(c, V){
   for(const x0 of [S.xl - K.wall, S.xr]) for(let y = y0; y < V.y1; y += 40){ c.moveTo(x0, y); c.lineTo(x0 + K.wall, y); const o = (Math.floor(y/40) % 2) ? 20 : 60; c.moveTo(x0 + o, y); c.lineTo(x0 + o, y + 40); }
   c.stroke(); c.fillStyle = '#8a8296'; c.fillRect(S.xl - 6, V.y0, 6, V.y1 - V.y0); c.fillRect(S.xr, V.y0, 6, V.y1 - V.y0); c.restore();
 }
-function stepsSlab(c, x, y, w, b, u, top){
-  const K = STPK;
-  if(u > 0){ c.save(); c.translate(Math.sin(hazardT*1.7 + x*0.01)*u*3.5, Math.cos(hazardT*2.3 + x*0.02)*u*1.5); }
-  c.fillStyle = top ? '#cdb25a' : STPA.face[b]; c.fillRect(x, y, w, K.h);
-  c.fillStyle = top ? '#8e7a32' : STPA.side[b]; c.fillRect(x + 3, y + K.h, w - 6, 14);
-  c.fillStyle = top ? '#f1dc86' : STPA.top[b]; c.fillRect(x, y, w, 4);
-  if(b === 1 && !top){ c.strokeStyle = '#9fb3c2'; c.lineWidth = 1; c.beginPath(); for(let k = x + 24; k < x + w; k += 24){ c.moveTo(k, y); c.lineTo(k, y + K.h); } c.stroke(); }
-  if(!top) stepsSlabDeco(c, x, y, w, b);   // (planks, tiles or stone by the third: art only)
-  c.strokeStyle = '#1c1c1c'; c.lineWidth = 3; c.strokeRect(x, y, w, K.h); c.strokeRect(x + 3, y + K.h, w - 6, 14);
-  if(u > 0){
-    c.fillStyle = 'rgba(214,80,50,' + (0.5*u).toFixed(2) + ')'; c.fillRect(x, y, w, K.h + 14);
-    if(u > 0.2){ c.strokeStyle = '#2a1c1c'; c.lineWidth = 2; c.beginPath(); for(let k = 1; k <= 3; k++){ const cx = x + w*k/4 + ((x*7 + k*11) % 13) - 6; c.moveTo(cx, y); c.lineTo(cx - 5, y + 8); c.lineTo(cx + 4, y + 14); c.lineTo(cx - 3, y + 22); } c.stroke(); }
-    c.restore();
+// A plain board with a lit top and a dark foot: the landings, and under many of the ledges.
+function stepsBoard(c, x, y, w, a, b, d, h){ c.fillStyle = b; c.fillRect(x, y, w, h); c.fillStyle = d; c.fillRect(x, y + h*0.62, w, h*0.38); c.fillStyle = a; c.fillRect(x, y, w, 5); c.strokeRect(x, y, w, h); }
+// A still ledge, its floor's own things: loaves, trays and counters; chopping boards, pots and racks; crates, barrels and planks.
+function stepsLedge(c, p){
+  const x = p.x, y = p.y, w = p.w, b = p.band, v = (p.i*7 + p.sec) % 3, ink = STPA.ink; c.lineWidth = 3; c.strokeStyle = ink;
+  if(p.cd){ const y1 = y + 92; for(let k = 0; k < 8; k++){ c.fillStyle = k % 2 ? '#ffffff' : '#e8304a'; c.fillRect(x + w/2 - 9, y + 10 + k*10.2, 18, 10.4); } c.strokeRect(x + w/2 - 9, y + 10, 18, y1 - y - 10); c.fillStyle = '#e8b878'; itemRoundRect(c, x, y, w, 14, 6); c.fill(); c.stroke(); c.strokeStyle = '#b5793a'; c.lineWidth = 1.5; c.beginPath(); for(let k = x + 10; k < x + w - 4; k += 11){ c.moveTo(k, y + 3); c.lineTo(k, y + 11); } c.stroke(); return; }
+  if(p.peg){ c.fillStyle = '#8a8f96'; c.beginPath(); c.moveTo(x + w/2 - 7, y + 10); c.lineTo(x + w/2 + 7, y + 10); c.lineTo(x + w/2, y + 54); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#c0c6cc'; itemRoundRect(c, x, y, w, 12, 5); c.fill(); c.stroke(); return; }
+  if(p.nm && /^t[1-4]$/.test(p.nm) && STEPS.secs[p.sec].q.art === 'cake'){ c.fillStyle = '#fffaf4'; itemRoundRect(c, x - 6, y, w + 12, 12, 6); c.fill(); c.stroke(); return; }
+  if(b === 0){
+    if(w >= 200){ stepsBoard(c, x, y, w, '#f7dcae', '#c9895a', '#8f5a34', 22); c.lineWidth = 2; const n = Math.round(w/30), s = w/n; for(let k = 0; k < n; k++){ c.fillStyle = k % 2 ? '#ffffff' : '#e8503a'; c.beginPath(); c.moveTo(x + k*s, y + 22); c.lineTo(x + (k + 1)*s, y + 22); c.lineTo(x + (k + 1)*s, y + 36); c.arc(x + (k + 0.5)*s, y + 36, s/2, 0, Math.PI); c.closePath(); c.fill(); c.stroke(); } }
+    else if(v === 0){ c.fillStyle = '#d18a42'; c.beginPath(); c.moveTo(x + 8, y); c.lineTo(x + w - 8, y); c.quadraticCurveTo(x + w + 8, y + 22, x + w - 14, y + 42); c.lineTo(x + 14, y + 42); c.quadraticCurveTo(x - 8, y + 22, x + 8, y); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#f0c078'; c.fillRect(x + 9, y + 2, w - 18, 6); c.strokeStyle = '#8a5220'; c.lineWidth = 4; c.beginPath(); for(let k = x + 26; k < x + w - 16; k += 30){ c.moveTo(k, y + 12); c.lineTo(k - 10, y + 32); } c.stroke(); }
+    else { stepsBoard(c, x, y, w, '#e6ebf0', '#b9c2cb', '#8a949e', 14); c.lineWidth = 3; const n = Math.max(2, Math.floor(w/44)); for(let k = 0; k < n; k++){ c.fillStyle = v === 1 ? '#e0a052' : '#f2c9a0'; c.beginPath(); c.arc(x + w*(k + 0.5)/n, y + 15, 16, 0, Math.PI); c.closePath(); c.fill(); c.stroke(); } }
+  } else if(b === 1){
+    if(w >= 200){ stepsBoard(c, x, y, w, '#ffffff', '#dfe8ee', '#a8bcca', 24); c.fillStyle = '#4a90d0'; c.fillRect(x + 2, y + 10, w - 4, 5); c.lineWidth = 2; for(let k = x + 26; k < x + w - 16; k += 46){ c.strokeStyle = ink; c.beginPath(); c.moveTo(k, y + 24); c.lineTo(k, y + 38); c.stroke(); c.fillStyle = ['#d04a3a', '#8a8f96', '#b87333'][Math.round(k) % 3]; c.beginPath(); c.arc(k, y + 48, 11, 0, 7); c.fill(); c.stroke(); } }
+    else if(v === 0){ stepsBoard(c, x, y, w, '#f6dca8', '#d9a860', '#b07c38', 18); c.fillStyle = '#e4eef4'; c.beginPath(); c.arc(x + w - 15, y + 9, 5, 0, 7); c.fill(); c.stroke(); }
+    else if(v === 1){ c.fillStyle = '#d04a3a'; c.beginPath(); c.moveTo(x + 6, y + 8); c.lineTo(x + w - 6, y + 8); c.lineTo(x + w - 16, y + 48); c.lineTo(x + 16, y + 48); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#f0f4f6'; c.fillRect(x, y, w, 11); c.strokeRect(x, y, w, 11); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(x + 24, y + 16, 8, 24); }
+    else { stepsBoard(c, x, y, w, '#ffffff', '#c3ced6', '#8c9ba6', 12); c.lineWidth = 2; c.beginPath(); for(let k = x + 10; k < x + w; k += 16){ c.moveTo(k, y + 12); c.lineTo(k, y + 28); } c.moveTo(x + 4, y + 28); c.lineTo(x + w - 4, y + 28); c.stroke(); }
+  } else {
+    if(w >= 160){ stepsBoard(c, x, y, w, '#dcae72', '#8a5a30', '#5f3d20', 18); c.fillStyle = '#5f3d20'; for(const k of [x + 20, x + w - 34]){ c.beginPath(); c.moveTo(k, y + 18); c.lineTo(k + 14, y + 18); c.lineTo(k + 7, y + 44); c.closePath(); c.fill(); c.stroke(); } }
+    else if(v === 1){ c.fillStyle = '#9a6430'; c.beginPath(); c.moveTo(x + 8, y + 6); c.lineTo(x + w - 8, y + 6); c.quadraticCurveTo(x + w + 6, y + 32, x + w - 12, y + 58); c.lineTo(x + 12, y + 58); c.quadraticCurveTo(x - 6, y + 32, x + 8, y + 6); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#4a4a52'; c.lineWidth = 5; c.beginPath(); c.moveTo(x + 2, y + 20); c.lineTo(x + w - 2, y + 20); c.moveTo(x + 3, y + 46); c.lineTo(x + w - 3, y + 46); c.stroke(); c.strokeStyle = ink; c.lineWidth = 3; c.fillStyle = '#d8a868'; c.fillRect(x, y, w, 9); c.strokeRect(x, y, w, 9); }
+    else { c.fillStyle = '#c08a4a'; c.fillRect(x + 4, y + 6, w - 8, 46); c.strokeRect(x + 4, y + 6, w - 8, 46); c.strokeStyle = '#7a4c22'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 4, y + 28); c.lineTo(x + w - 4, y + 28); c.moveTo(x + 18, y + 8); c.lineTo(x + 18, y + 50); c.moveTo(x + w - 18, y + 8); c.lineTo(x + w - 18, y + 50); c.stroke(); c.strokeStyle = ink; c.fillStyle = '#e0b070'; c.fillRect(x, y, w, 10); c.strokeRect(x, y, w, 10); }
   }
 }
+function stepsLanding(c, p){
+  const x = p.x, y = p.y, w = p.w, b = p.band, top = p.k === 'top'; c.lineWidth = 4; c.strokeStyle = STPA.ink;
+  if(top){ stepsBoard(c, x, y, w, '#fff3b0', '#ffd23f', '#c8901e', 34); c.fillStyle = '#fff3b0'; for(let k = 0; k < 5; k++){ const a = x + 26 + k*(w - 52)/4; c.beginPath(); for(let q = 0; q < 10; q++){ const r = q % 2 ? 4 : 9, g = q*Math.PI/5 - 1.57; c.lineTo(a + Math.cos(g)*r, y + 21 + Math.sin(g)*r); } c.closePath(); c.fill(); } return; }
+  stepsBoard(c, x, y, w, STPA.top[b], STPA.face[b], STPA.side[b], 34); c.lineWidth = 2;
+  if(b === 0){ c.strokeStyle = '#8f5a34'; c.beginPath(); for(let k = x + 60; k < x + w; k += 96){ c.moveTo(k, y + 5); c.lineTo(k, y + 21); } c.stroke(); c.strokeStyle = STPA.ink; const n = Math.round(w/38), s = w/n; for(let k = 0; k < n; k++){ c.fillStyle = k % 2 ? '#fffaf0' : '#e8503a'; c.beginPath(); c.moveTo(x + k*s, y + 34); c.lineTo(x + (k + 1)*s, y + 34); c.lineTo(x + (k + 0.5)*s, y + 56); c.closePath(); c.fill(); c.stroke(); } }
+  else if(b === 1){ c.strokeStyle = '#b4c6d2'; c.beginPath(); for(let k = x + 34; k < x + w; k += 34){ c.moveTo(k, y + 5); c.lineTo(k, y + 34); } c.stroke(); c.fillStyle = '#4a90d0'; c.fillRect(x + 2, y + 15, w - 4, 6); }
+  else { c.strokeStyle = '#4a2e16'; c.beginPath(); for(let k = x + 80; k < x + w; k += 130){ c.moveTo(k, y + 5); c.lineTo(k - 4, y + 34); } c.stroke(); c.strokeStyle = STPA.ink; for(let k = x + 70; k < x + w - 40; k += 150){ c.beginPath(); c.moveTo(k, y + 34); c.lineTo(k, y + 48); c.stroke(); c.fillStyle = k % 2 < 1 ? '#f4ecd8' : '#c8803a'; c.beginPath(); c.ellipse(k, y + 60, 10, 13, 0, 0, 7); c.fill(); c.stroke(); } }
+}
+// A tin of food (its middle at 0, 0), w wide and h high; kind picks the label.
+function stepsTin(c, w, h, k){
+  const col = ['#d04a3a', '#f2c033', '#7bc043', '#9b59b6', '#3f8fd0'][k % 5]; c.fillStyle = '#c3c9d0'; c.fillRect(-w/2, -h/2, w, h); c.fillStyle = col; c.fillRect(-w/2, -h/2 + h*0.16, w, h*0.68); c.fillStyle = '#fff8ea'; c.beginPath(); c.ellipse(0, 0, w*0.24, h*0.25, 0, 0, 7); c.fill();
+  c.fillStyle = col; c.beginPath(); if(k % 3 === 0) c.arc(0, 0, h*0.13, 0, 7); else if(k % 3 === 1){ c.ellipse(-w*0.06, 0, w*0.06, h*0.12, 0.5, 0, 7); c.ellipse(w*0.07, 0, w*0.06, h*0.12, 0.5, 0, 7); } else { c.moveTo(0, -h*0.16); c.lineTo(h*0.15, h*0.13); c.lineTo(-h*0.15, h*0.13); } c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(-w*0.4, -h/2, w*0.08, h); c.strokeRect(-w/2, -h/2, w, h);
+}
+// The moving pieces.
+function stepsPiece(c, p, t){
+  const x = p.x, y = p.y, w = p.w, ink = STPA.ink, m = x + w/2; c.strokeStyle = ink; c.lineWidth = 3; c.lineJoin = 'round';
+  if(p.k === 'dough' || p.k === 'tub'){
+    const big = p.k === 'tub', u = p.o/p.D, wob = p.st === 1 ? Math.sin(p.t*0.8)*4 : p.st === 2 ? Math.sin(p.t*0.35)*2 : 0, yb = p.by + (big ? 46 : 30), hw = w/2 - (big ? 0 : 10*u);
+    c.fillStyle = '#f6e3bd'; c.beginPath(); c.moveTo(m - w/2 + 12, yb); c.quadraticCurveTo(m - hw - 10 + wob, (y + yb)/2, m - hw + 2, y + 10); c.quadraticCurveTo(m - hw + 4, y, m - hw + 18, y); c.lineTo(m + hw - 18, y); c.quadraticCurveTo(m + hw - 4, y, m + hw - 2, y + 10); c.quadraticCurveTo(m + hw + 10 + wob, (y + yb)/2, m + w/2 - 12, yb); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#d9b87e'; c.lineWidth = 4; c.beginPath(); for(let k = 1; k <= Math.floor((yb - y)/60); k++){ const q = y + k*60 - 20; c.moveTo(m - hw*0.5, q); c.quadraticCurveTo(m + wob*3, q + 12, m + hw*0.5, q); } c.stroke(); c.strokeStyle = ink; c.lineWidth = 3;
+    if(p.st === 1) for(let k = 0; k < (big ? 7 : 3); k++){ const bx = x + w*(k + 0.5)/(big ? 7 : 3), r = 5 + 7*((p.t*0.05 + k*0.37) % 1); c.fillStyle = '#fff4d8'; c.beginPath(); c.arc(bx, y + 2, r, Math.PI, 0); c.closePath(); c.fill(); c.stroke(); }
+    c.fillStyle = big ? '#c9895a' : '#b9c2cb'; c.beginPath(); c.moveTo(m - w/2 - 6, p.by + (big ? 26 : 14)); c.lineTo(m + w/2 + 6, p.by + (big ? 26 : 14)); c.lineTo(m + w/2 - 14, p.by + (big ? 66 : 46)); c.lineTo(m - w/2 + 14, p.by + (big ? 66 : 46)); c.closePath(); c.fill(); c.stroke();
+    if(p.st === 0 && !big){ c.fillStyle = 'rgba(110,70,30,0.55)'; c.beginPath(); c.moveTo(m, p.by + 18); c.lineTo(m + 10, p.by + 30); c.lineTo(m + 4, p.by + 30); c.lineTo(m + 4, p.by + 40); c.lineTo(m - 4, p.by + 40); c.lineTo(m - 4, p.by + 30); c.lineTo(m - 10, p.by + 30); c.closePath(); c.fill(); }
+  } else if(p.k === 'pin'){   // its spiral groove runs the way it carries you
+    c.fillStyle = '#e8c898'; for(const s of [-1, 1]){ const hx = s < 0 ? x - 26 : x + w; c.fillStyle = '#e8503a'; itemRoundRect(c, hx, y + 9, 26, 14, 6); c.fill(); c.stroke(); }
+    c.save(); itemRoundRect(c, x, y, w, 32, 8); c.fillStyle = '#e0b070'; c.fill(); c.clip(); c.fillStyle = '#b87a3a'; const o = ((p.x*1.45) % 36 + 36) % 36; for(let k = -2; k < w/36 + 2; k++){ const a = x + k*36 + o; c.beginPath(); c.moveTo(a, y); c.lineTo(a + 12, y); c.lineTo(a - 4, y + 32); c.lineTo(a - 16, y + 32); c.closePath(); c.fill(); } c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x, y + 3, w, 5); c.restore(); itemRoundRect(c, x, y, w, 32, 8); c.stroke();
+  } else if(p.k === 'sack'){
+    const C = STPU.sack, u = p.live ? clamp((p.o - (C.life - C.tell))/C.tell, 0, 1) : 0, g = p.live ? 1 : clamp((p.t - C.back + 40)/40, 0, 1), sh = u > 0 ? Math.sin(t*1.7)*2.5*u : 0;
+    c.strokeStyle = '#8a6a3a'; c.lineWidth = 4; c.beginPath(); for(const s of [-1, 1]){ c.moveTo(m, y - 64); c.lineTo(m + s*(p.live ? w/2 - 14 : 10), p.live ? y + 8 : y - 10); } c.stroke(); c.fillStyle = '#8a8f96'; c.strokeStyle = ink; c.lineWidth = 3; c.beginPath(); c.arc(m, y - 66, 7, 0, 7); c.fill(); c.stroke();
+    if(g > 0){ c.save(); c.translate(m + sh, y); c.scale(g, g); const h = w/2, b = u*8; c.fillStyle = '#f4ead0'; c.beginPath(); c.moveTo(-h + 4, 0); c.lineTo(h - 4, 0); c.quadraticCurveTo(h + 10 + b, 34, h - 10, 60); c.lineTo(-h + 10, 60); c.quadraticCurveTo(-h - 10 - b, 34, -h + 4, 0); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#d8b878'; c.fillRect(-h + 4, 0, w - 8, 9); c.strokeRect(-h + 4, 0, w - 8, 9); c.strokeStyle = '#b5793a'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 20); c.lineTo(0, 50); for(const k of [26, 36, 46]){ c.moveTo(0, k); c.quadraticCurveTo(-13, k - 2, -14, k - 12); c.moveTo(0, k); c.quadraticCurveTo(13, k - 2, 14, k - 12); } c.stroke();
+      if(u > 0){ c.strokeStyle = ink; c.fillStyle = '#fffdf6'; c.beginPath(); c.moveTo(-h*0.7*u, 14); c.lineTo(-h*0.3*u, 24); c.lineTo(0, 12); c.lineTo(h*0.35*u, 25); c.lineTo(h*0.7*u, 14); c.lineTo(h*0.3*u, 34); c.lineTo(0, 24); c.lineTo(-h*0.35*u, 36); c.closePath(); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,253,246,0.9)'; for(let k = 0; k < 4; k++) c.fillRect(-h*0.5 + k*h*0.33, 34 + ((t*3 + k*17) % 50), 5, 9); } c.restore(); }
+  } else if(p.k === 'pan'){
+    const hx = p.bx, hy = p.by - p.arm, pot = w <= 115; c.strokeStyle = '#5a626b'; c.lineWidth = 4; c.beginPath(); c.moveTo(hx, hy); c.lineTo(x + 8, y + 4); c.moveTo(hx, hy); c.lineTo(x + w - 8, y + 4); c.stroke(); c.strokeStyle = ink; c.lineWidth = 3; c.fillStyle = '#8a949e'; c.beginPath(); c.arc(hx, hy, 9, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = pot ? '#c8783a' : '#3f454d'; c.beginPath(); if(pot){ c.moveTo(x + 4, y + 4); c.lineTo(x + w - 4, y + 4); c.lineTo(x + w - 8, y + 44); c.quadraticCurveTo(m, y + 58, x + 8, y + 44); } else { c.moveTo(x + 2, y + 4); c.lineTo(x + w - 2, y + 4); c.quadraticCurveTo(x + w - 8, y + 30, x + w - 26, y + 30); c.lineTo(x + 26, y + 30); c.quadraticCurveTo(x + 8, y + 30, x + 2, y + 4); } c.closePath(); c.fill(); c.stroke();
+    if(!pot){ c.fillStyle = '#b5713c'; itemRoundRect(c, x + w - 4, y + 6, 44, 10, 5); c.fill(); c.stroke(); } c.fillStyle = pot ? '#f0b070' : '#aab4be'; c.fillRect(x, y, w, 8); c.strokeRect(x, y, w, 8); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(x + 18, y + 13, 7, 12);
+  } else if(p.k === 'belt'){
+    const d = Math.sign(p.v), o = ((t*Math.abs(p.v)*d) % 46 + 46) % 46; c.fillStyle = '#5d6b78'; for(let k = x + 40; k < x + w - 20; k += Math.max(120, (w - 80)/3)){ c.fillRect(k, y + 24, 10, 26); c.strokeRect(k, y + 24, 10, 26); }
+    c.save(); itemRoundRect(c, x - 4, y, w + 8, 28, 14); c.fillStyle = '#3c434b'; c.fill(); c.clip(); c.fillStyle = '#ffd23f'; for(let k = -1; k < w/46 + 2; k++){ const a = x + k*46 + o; c.beginPath(); c.moveTo(a, y + 8); c.lineTo(a + d*12, y + 14); c.lineTo(a, y + 20); c.lineTo(a + d*6, y + 14); c.closePath(); c.fill(); } c.fillStyle = '#7d8894'; c.fillRect(x - 4, y, w + 8, 5); c.restore(); itemRoundRect(c, x - 4, y, w + 8, 28, 14); c.stroke();
+    for(const q of [x + 10, x + w - 10]){ c.save(); c.translate(q, y + 14); c.rotate(t*p.v/14); c.fillStyle = '#b9c6cf'; c.beginPath(); c.arc(0, 0, 9, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-7, 0); c.lineTo(7, 0); c.stroke(); c.restore(); }
+  } else if(p.k === 'plates'){
+    for(let k = 0; k < 6; k++){ const q = y + 62 - k*11, s = Math.sin(k*2.1 + p.q)*2; c.fillStyle = k % 2 ? '#ffffff' : '#dcebf5'; c.beginPath(); c.ellipse(m + s, q + 4, w/2 - 1, 6.5, 0, 0, 7); c.fill(); c.lineWidth = 2; c.stroke(); } c.fillStyle = '#ffffff'; c.lineWidth = 3; itemRoundRect(c, x, y, w, 8, 4); c.fill(); c.stroke(); c.fillStyle = '#4a90d0'; c.fillRect(x + 12, y + 3, w - 24, 2);
+  } else if(p.k === 'toaster'){
+    const hot = p.st === 1, u = hot ? p.t/STPU.toaster.tell : 0, sh = hot ? Math.sin(t*1.3)*1.5*u : 0, pop = p.st === 2 ? Math.max(0, 1 - p.t/24) : 0; for(const s of [-1, 1]){ const tx = m + s*w*0.22; c.fillStyle = hot ? '#e8a050' : '#f0c888'; itemRoundRect(c, tx - w*0.17, y + (hot ? 2 : 0) - pop*120, w*0.34, 34, 8); c.fill(); c.stroke(); }
+    c.save(); c.translate(sh, 0); c.fillStyle = '#d3dbe2'; itemRoundRect(c, x - 8, y + 12, w + 16, 74, 18); c.fill(); c.stroke(); c.fillStyle = '#9aa8b4'; c.fillRect(x + 4, y + 66, w - 8, 9); c.fillStyle = hot ? 'rgba(255,' + Math.round(170 - 90*u) + ',40,' + (0.4 + 0.6*u).toFixed(2) + ')' : '#2c3038'; for(const s of [-1, 1]){ c.fillRect(m + s*w*0.22 - w*0.17, y + 14, w*0.34, 7); c.strokeRect(m + s*w*0.22 - w*0.17, y + 14, w*0.34, 7); }
+    c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(x + 6, y + 28, 8, 30); for(let k = 0; k < 3; k++){ c.fillStyle = hot && u > k/3 ? '#ff5a2a' : '#5d6b78'; c.beginPath(); c.arc(m - 24 + k*24, y + 46, 7, 0, 7); c.fill(); c.stroke(); } c.fillStyle = '#e8503a'; itemRoundRect(c, x + w + 4, y + (hot ? 56 : 24), 18, 12, 4); c.fill(); c.stroke(); c.restore();
+  } else if(p.k === 'shelf'){
+    const yc = y + p.h/2; c.save(); c.translate(m, yc); c.rotate((p.rot || 0)*Math.PI/180); for(const q of [[-w*0.3, 0], [w*0.28, 1]]){ c.fillStyle = q[1] ? '#e67e22' : '#7bc043'; c.fillRect(q[0] - 12, 12, 24, 22); c.strokeRect(q[0] - 12, 12, 24, 22); c.strokeStyle = '#8a6a3a'; c.beginPath(); c.moveTo(q[0] - 10, 8); c.lineTo(q[0] + 10, 8); c.stroke(); c.strokeStyle = ink; }
+    stepsBoard(c, -w/2, -p.h/2, w, '#f0c88a', '#b07840', '#7a4c22', 15); c.restore(); c.fillStyle = '#c0c6cc'; c.beginPath(); c.arc(m, yc, 10, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(m - 5, yc - 5); c.lineTo(m + 5, yc + 5); c.stroke();
+  } else if(p.k === 'jar'){
+    const sh = p.wt ? Math.sin(t*2)*2.5 : 0, col = ['#7bc043', '#d04a7a', '#f2a033'][p.i % 3]; c.save(); c.translate(sh, 0); c.fillStyle = 'rgba(235,248,255,0.85)'; itemRoundRect(c, x + 4, y + 10, w - 8, 60, 12); c.fill(); c.stroke(); c.fillStyle = col; itemRoundRect(c, x + 9, y + 26, w - 18, 39, 8); c.fill(); c.fillStyle = 'rgba(0,0,0,0.18)'; for(let k = 0; k < 3; k++){ c.beginPath(); c.ellipse(x + 24 + k*(w - 48)/2, y + 44, 8, 13, 0.3*k, 0, 7); c.fill(); } c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(x + 14, y + 18, 6, 40); c.fillStyle = '#e8503a'; itemRoundRect(c, x, y, w, 14, 5); c.fill(); c.stroke(); c.restore();
+  } else if(p.k === 'hoist'){
+    c.fillStyle = '#b5793a'; stepsBoard(c, x, y, w, '#f0c88a', '#b5793a', '#7a4c22', 15); c.strokeStyle = '#8a6a3a'; c.lineWidth = 4; c.beginPath(); c.moveTo(m, y - 74); c.lineTo(x + 6, y + 4); c.moveTo(m, y - 74); c.lineTo(x + w - 6, y + 4); c.stroke(); c.strokeStyle = ink; c.lineWidth = 3; c.fillStyle = '#a8865a'; c.beginPath(); c.moveTo(m - 8, y + 17); c.quadraticCurveTo(m - 34, y + 40, m - 24, y + 62); c.lineTo(m + 24, y + 62); c.quadraticCurveTo(m + 34, y + 40, m + 8, y + 17); c.closePath(); c.fill(); c.stroke();
+  } else if(p.k === 'tins'){
+    const C = p.big ? STPU.tower : STPU.tins, h = p.R/p.n, cw = p.big ? 124 : w - 12;
+    if(p.st === 3){ const back = clamp((p.t - C.back + 90)/90, 0, 1), n = Math.floor(back*p.n + 0.001); for(let k = 0; k < n; k++){ c.save(); c.translate(p.bx, p.base - h*(k + 0.5)); stepsTin(c, cw, h, k + p.i); c.restore(); } if(n < p.n && back > 0){ const u = (back*p.n) % 1; c.save(); c.translate(p.bx, p.base - h*(n + 0.5) - (1 - u)*160); stepsTin(c, cw, h, n + p.i); c.restore(); }
+      for(let k = 0; k < p.n && p.t < 70; k++){ const a = p.dir*1.2, d = h*(k + 0.5), u = p.t; c.save(); c.globalAlpha = 1 - u/70; c.translate(p.bx + Math.sin(a)*d + p.dir*u*(1 + k*0.3), p.base - Math.cos(a)*d - u*3 + u*u*0.3); c.rotate(a + p.dir*u*0.12*(1 + k % 3)); stepsTin(c, cw, h, k + p.i); c.restore(); } }
+    else { c.save(); c.translate(p.bx, p.base); c.rotate(p.dir*(p.a || 0)); for(let k = 0; k < p.n; k++){ c.save(); c.translate(p.st === 1 ? Math.sin(t*0.9 + k)*1.2 : 0, -h*(k + 0.5)); stepsTin(c, cw, h, k + p.i); c.restore(); }
+      for(const z of p.parts) if(z !== p){ c.fillStyle = '#d8dee4'; const s = Math.sign(z.lidX); itemRoundRect(c, z.lidX - z.w/2, -z.lidH, z.w, 10, 4); c.fill(); c.stroke(); c.strokeStyle = '#8a949e'; c.beginPath(); for(let q = 0; q*19 + 20 < z.w; q++){ c.moveTo(z.lidX - z.w/2 + 10 + q*19, -z.lidH + 4); c.lineTo(z.lidX - z.w/2 + 19 + q*19, -z.lidH + 4); } c.stroke(); c.strokeStyle = ink; c.beginPath(); c.moveTo(z.lidX + s*20, -z.lidH + 10); c.lineTo(s*cw/2, -z.lidH + 34); c.stroke(); }
+      c.fillStyle = '#eef2f5'; itemRoundRect(c, -w/2, -p.R, w, 11, 5); c.fill(); c.stroke(); c.restore();
+      if(p.st === 0){ c.fillStyle = 'rgba(255,255,255,0.7)'; const ax = p.bx + p.dir*(cw/2 + 16), ay = p.base - p.R*0.8; c.beginPath(); c.moveTo(ax, ay - 8); c.lineTo(ax + p.dir*16, ay + 2); c.lineTo(ax, ay + 12); c.closePath(); c.fill(); c.lineWidth = 2; c.stroke(); } }   // (the arrow: the way it falls)
+  }
+}
+// What the pieces hang on and run along, behind them: rails, hooks' bars, the hoists' wheels, the tins' foot.
+function stepsRig(c, p){
+  const ink = STPA.ink; c.strokeStyle = ink; c.lineWidth = 3; c.lineJoin = 'round';
+  if(p.k === 'pin'){ const a = p.bx - p.amp - p.w/2 - 20, w = 2*p.amp + p.w + 40; c.fillStyle = 'rgba(143,90,52,0.75)'; c.fillRect(a, p.by + 33, w, 8); c.strokeRect(a, p.by + 33, w, 8); }
+  else if(p.k === 'pan'){ const y = p.by - p.arm; c.fillStyle = '#7d8894'; c.fillRect(p.bx - 40, y - 14, 80, 8); c.strokeRect(p.bx - 40, y - 14, 80, 8); }
+  else if(p.k === 'jar'){ const a = Math.min(p.bx, p.to) - p.w/2 - 10, b = Math.max(p.bx, p.to) + p.w/2 + 10; c.fillStyle = 'rgba(95,61,32,0.85)'; c.fillRect(a, p.by + 70, b - a, 9); c.strokeRect(a, p.by + 70, b - a, 9); c.fillStyle = '#c0c6cc'; for(const q of [a, b - 8]){ c.fillRect(q, p.by + 50, 8, 29); c.strokeRect(q, p.by + 50, 8, 29); } c.fillStyle = 'rgba(255,240,210,0.8)'; const d = Math.sign(p.to - p.bx); for(let k = 1; k < 4; k++){ const q = p.bx + (p.to - p.bx)*k/4; c.beginPath(); c.moveTo(q - d*5, p.by + 60); c.lineTo(q + d*7, p.by + 65); c.lineTo(q - d*5, p.by + 70); c.fill(); } }
+  else if(p.k === 'hoist' && p.mate.i > p.i && !p.mate.gone){ const q = p.mate, y = p.by - p.T - 130, cx = (p.bx + q.bx)/2, r = 26; c.strokeStyle = '#8a6a3a'; c.lineWidth = 4; c.beginPath(); c.moveTo(p.bx, p.y - 74); c.lineTo(p.bx, y); c.lineTo(q.bx, y); c.lineTo(q.bx, q.y - 74); c.stroke(); c.strokeStyle = ink; c.lineWidth = 3; for(const x of [p.bx, q.bx]){ const s = x < cx ? 1 : -1; c.save(); c.translate(x + s*r*0.9, y + r*0.2); c.rotate(p.o*0.04); c.fillStyle = '#9a6430'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-r + 6, 0); c.lineTo(r - 6, 0); c.moveTo(0, -r + 6); c.lineTo(0, r - 6); c.stroke(); c.restore(); } }
+  else if(p.k === 'tins' && p.big){ c.fillStyle = '#8a5a30'; c.fillRect(p.bx - 110, p.base, 220, 18); c.strokeRect(p.bx - 110, p.base, 220, 18); c.fillRect(p.bx - 80, p.base + 18, 16, 42); c.strokeRect(p.bx - 80, p.base + 18, 16, 42); c.fillRect(p.bx + 64, p.base + 18, 16, 42); c.strokeRect(p.bx + 64, p.base + 18, 16, 42); }
+}
 function stepsDrawUnder(c){
-  const S = STEPS, K = STPK, U = STPU, V = stepsView(), tellFrom = S.ly - S.tellPx;
-  const uOf = y => y >= tellFrom ? clamp((y - tellFrom)/S.tellPx, 0, 1) : 0;
+  const S = STEPS, K = STPK, U = STPU, V = stepsView(), tellFrom = S.ly - S.tellPx, t = hazardT;
+  const uOf = y => y >= tellFrom ? clamp((y - tellFrom)/S.tellPx, 0, 1) : 0, seen = p => p.k === 'tins' || p.k === 'tub' || p.k === 'dough' ? (p.y < V.y1 + 40 && (p.base || p.by) > V.y0 - 100) : p.k === 'pan' || p.k === 'hoist' ? (p.y > V.y0 - 100 && p.by - 260 < V.y1) : (p.y > V.y0 && p.y < V.y1);
   // the walls: stone
   c.save();
   c.fillStyle = '#6c6478'; c.fillRect(S.xl - K.wall, V.y0, K.wall, V.y1 - V.y0); c.fillRect(S.xr, V.y0, K.wall, V.y1 - V.y0);
   stepsWallDeco(c, V);   // (stone blocks and a lit edge)
   c.restore();
-  // the steps (landings and the top among them)
-  for(const s of S.steps){
-    if(s.gone || s.y < V.y0 || s.y > V.y1) continue;
-    stepsSlab(c, s.x, s.y, s.w, s.band, uOf(s.y), s.i === K.n - 1);
-    if(s.i === K.n - 1){ stepsPiePic(c, s.x + s.w/2, s.y - 12, 16, 0); }
+  // the pieces: first what they hang on, then each (shaking, red and cracked as the crumble comes up to it)
+  const vis = S.act.filter(seen); for(const p of vis) stepsRig(c, p);
+  for(const p of vis){
+    if(p.k === 'lid' || (!p.live && p.k !== 'sack' && p.k !== 'tins')) continue;
+    const u = uOf(p.base != null ? p.base : p.y); c.save(); if(u > 0) c.translate(Math.sin(t*1.7 + p.x*0.01)*u*3.5, Math.cos(t*2.3 + p.x*0.02)*u*1.5);
+    if(p.k === 's') stepsLedge(c, p); else if(p.land) stepsLanding(c, p); else stepsPiece(c, p, t);
+    if(u > 0){ const y = p.y, h = p.base != null ? p.base - p.y : 24; c.fillStyle = 'rgba(214,80,50,' + (0.5*u).toFixed(2) + ')'; c.fillRect(p.x, y, p.w, h); if(u > 0.2){ c.strokeStyle = '#2a1c1c'; c.lineWidth = 2; c.beginPath(); for(let k = 1; k <= 3; k++){ const q = p.x + p.w*k/4 + ((p.i*7 + k*11) % 13) - 6; c.moveTo(q, y); c.lineTo(q - 5, y + 8); c.lineTo(q + 4, y + 14); c.lineTo(q - 3, y + 22); } c.stroke(); } }
+    c.restore();
+    if(p.k === 'top'){ stepsPiePic(c, p.x + p.w/2, p.y - 46, 70, 0); const ph = t*0.03; for(let k = 0; k < 6; k++){ const a = ph + k*1.047; c.fillStyle = '#fff3b0'; c.beginPath(); c.arc(p.x + p.w/2 + Math.cos(a)*120, p.y - 60 + Math.sin(a)*60, 4, 0, 7); c.fill(); } }
   }
   // the vents: a grate; glowing and steaming (the warning); a column of heat (the blast)
   for(const v of S.vents){
-    if(v.ph === 'gone' || v.y < V.y0 || v.y > V.y1 + 600) continue;
-    c.save(); c.fillStyle = v.ph === 'idle' ? '#3a3e46' : '#ff8a2a'; c.strokeStyle = '#1c1c1c'; c.lineWidth = 2; c.fillRect(v.x - 30, v.y - 3, 60, 7); c.strokeRect(v.x - 30, v.y - 3, 60, 7);
-    c.strokeStyle = '#1c1c1c'; c.beginPath(); for(let k = -20; k <= 20; k += 10){ c.moveTo(v.x + k, v.y - 3); c.lineTo(v.x + k, v.y + 4); } c.stroke();
-    if(v.ph === 'warn'){ c.globalAlpha = 0.3 + 0.3*Math.sin(hazardT*0.5); c.fillStyle = '#ff9a3a'; c.beginPath(); c.ellipse(v.x, v.y - 6, 40, 12, 0, 0, 7); c.fill(); }
-    if(v.ph === 'blast'){ const g = c.createLinearGradient(0, v.y, 0, v.y - U.vent.up); g.addColorStop(0, 'rgba(255,150,60,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(v.x - U.vent.w, v.y - U.vent.up, 2*U.vent.w, U.vent.up);
-      c.fillStyle = 'rgba(255,255,255,0.6)'; for(let k = 0; k < 6; k++){ const yy = v.y - ((hazardT*9 + k*103) % U.vent.up); c.beginPath(); c.arc(v.x + Math.sin(k*2 + hazardT*0.2)*20, yy, 10 + k*2, 0, 7); c.fill(); } }
+    if(v.ph === 'gone' || v.y < V.y0 || v.y > V.y1 + 700) continue;
+    c.save(); c.strokeStyle = STPA.ink; c.lineWidth = 3; c.fillStyle = '#5d6b78'; c.fillRect(v.x - 46, v.y + 2, 92, 32); c.strokeRect(v.x - 46, v.y + 2, 92, 32); c.fillStyle = v.ph === 'idle' ? '#2c3038' : '#ff8a2a'; c.fillRect(v.x - 36, v.y + 12, 72, 16); c.strokeRect(v.x - 36, v.y + 12, 72, 16);
+    c.fillStyle = v.ph === 'idle' ? '#3a3e46' : '#ff8a2a'; c.lineWidth = 2; c.fillRect(v.x - 46, v.y - 2, 92, 8); c.strokeRect(v.x - 46, v.y - 2, 92, 8);
+    c.beginPath(); for(let k = -36; k <= 36; k += 12){ c.moveTo(v.x + k, v.y - 2); c.lineTo(v.x + k, v.y + 6); } c.stroke();
+    if(v.ph === 'idle'){ c.strokeStyle = 'rgba(255,138,42,0.35)'; c.lineWidth = 4; for(let k = 1; k < 4; k++){ const y = v.y - k*v.up/4; c.beginPath(); c.moveTo(v.x - 14, y + 10); c.lineTo(v.x, y - 4); c.lineTo(v.x + 14, y + 10); c.stroke(); } }   // (faint chevrons up its column: where it goes)
+    if(v.ph === 'warn'){ c.globalAlpha = 0.3 + 0.3*Math.sin(t*0.5); c.fillStyle = '#ff9a3a'; c.beginPath(); c.ellipse(v.x, v.y - 6, 54, 14, 0, 0, 7); c.fill(); }
+    if(v.ph === 'blast'){ const g = c.createLinearGradient(0, v.y, 0, v.y - v.up); g.addColorStop(0, 'rgba(255,150,60,0.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(v.x - U.vent.w, v.y - v.up, 2*U.vent.w, v.up);
+      c.fillStyle = 'rgba(255,255,255,0.6)'; for(let k = 0; k < 6; k++){ const yy = v.y - ((t*9 + k*103) % v.up); c.beginPath(); c.arc(v.x + Math.sin(k*2 + t*0.2)*20, yy, 10 + k*2, 0, 7); c.fill(); } }
     c.restore();
   }
   // the lifts: a cage (its lamp flickers red when it is about to break)
@@ -131316,7 +131595,7 @@ function stepsDrawUnder(c){
     c.restore();
   }
   // the crumbling bottom: chunks falling, the floor's tell, the dark below the line with its jagged lip
-  for(const q of S.chunks){ c.save(); c.translate(q.x + q.w/2, q.y + 7); c.rotate(q.rot); c.globalAlpha = Math.max(0, 1 - q.age/70); c.fillStyle = '#7d7690'; c.fillRect(-q.w/2, -7, q.w, 14); c.strokeStyle = '#1c1c1c'; c.lineWidth = 3; c.strokeRect(-q.w/2, -7, q.w, 14); c.restore(); }
+  for(const q of S.chunks){ c.save(); c.translate(q.x + q.w/2, q.y + 7); c.rotate(q.rot); c.globalAlpha = Math.max(0, 1 - q.age/70); c.fillStyle = q.pl ? '#ffffff' : '#7d7690'; c.fillRect(-q.w/2, -7, q.w, 14); c.strokeStyle = '#1c1c1c'; c.lineWidth = 3; c.strokeRect(-q.w/2, -7, q.w, 14); c.restore(); }
   if(!S.floorGone && S.ly - S.gy < S.tellPx){ const u = clamp(1 - (S.ly - S.gy)/S.tellPx, 0, 1); c.fillStyle = 'rgba(214,80,50,' + (0.5*u).toFixed(2) + ')'; c.fillRect(S.xl, S.gy, S.xr - S.xl, 8); }
   if(S.ly <= S.gy + 40){
     const lx0 = S.xl, lx1 = S.xr; c.fillStyle = '#14101c'; c.beginPath(); c.moveTo(lx0, S.ly + 3000);
@@ -131338,7 +131617,7 @@ function stepsDrawOver(c){
     const h = 130; c.save(); c.strokeStyle = 'rgba(28,28,28,0.7)'; c.lineWidth = 3; c.beginPath(); for(let x = Vh.cx - Vh.half + 10; x < Vh.cx + Vh.half; x += 22){ c.moveTo(x, Vh.cy - h); c.lineTo(x, Vh.cy - (Vh.st === 'dock' ? h - 10 : 0)); } c.stroke(); c.restore();
   }
 }
-EVENT_TWIST_WORDS['contest:steps'] = { icon:'🪜', short:"Pie's contest: 500 steps", words:"Pie's contest: race up 1000 steps to the gold top step while the bottom crumbles away behind you. Lifts (that sometimes break) and the kitchen's oven vents get you up faster; throw pies to knock rivals down. One stock, damage never KOs. First to the top wins.", goal:'First to the top step wins' };
+EVENT_TWIST_WORDS['contest:steps'] = { icon:'🪜', short:"Pie's contest: 500 steps", words:"Pie's contest: race up 1000 steps to the gold top step while the bottom crumbles away behind you. Each floor climbs its own way: the bakery's dough, rolling pins and flour sacks; the kitchen's belts, swinging pans, toasters and oven vents; the pantry's tipping shelves, rolling jars, hoists and toppling tins. Lifts are quicker but may break; throw pies to knock rivals down. One stock, damage never KOs. First to the top wins.", goal:'First to the top step wins' };
 // ---------- EVENT FIGHTERS: BLACK HOLE'S CONTEST, BACK TO THE TOP (rebuilt 2026-11-13 to the owner's own words; THE BIG UPGRADE 2026-11-17, the owner's picks after "impress me") ----------
 // THE CONCEPT (kept, the owner's): a BLACK HOLE at the bottom of an ENDLESS climb pulls everyone down; it RISES, faster and faster, and swallows what it passes. Ledges keep spawning above the climbers: there is
 // NO FINISH, the LAST FIGHTER WITH STOCKS WINS (the engine's own last-standing end). COMETS (the debris) matter: a hit knocks you down a ledge and does damage. A HIT knocks you toward the hole ONLY when the attacker is
@@ -142243,7 +142522,7 @@ function draw(){
   if(RRT) rtDrawTown(ctx);   // RULES ARE RULES (Hot Dog's contest): the town's buildings, roads, traffic lights and signs, under the platforms
   if(CONTEST && CONTEST.rule === 'cheat') stkrWorld(ctx, 'behind');   // CHEATERS PROSPER: its scenery, behind the shots and summons (its ledges and cheats stay in the contest's under layer)
   decoBack(ctx);   // CONTEST MAP DECORATION: a contest map's set pieces behind its platforms (art only)
-  if(SETTINGS.mode==='ctf') ctfDrawWorld(); else for(const p of worldPlats) if(!p.dg && !p.di && !p.yn && !p.si && !p.tl && !p.wn && !p.cb && !p.crn && !p.crw && p.ttw == null) paintPlat(ctx, p, platStyle);   // Capture the Flag paints its map from cached tiles (THE DIG GAMES paints its own: hgDrawWorld)
+  if(SETTINGS.mode==='ctf') ctfDrawWorld(); else for(const p of worldPlats) if(!p.dg && !p.di && !p.yn && !p.si && !p.tl && !p.wn && !p.cb && !p.crn && !p.crw && !p.stp && p.ttw == null) paintPlat(ctx, p, platStyle);   // Capture the Flag paints its map from cached tiles (THE DIG GAMES paints its own: hgDrawWorld)
   decoMid(ctx);   // CONTEST MAP DECORATION: a contest map's ledges, floors and bridges in its own stuff, over the platforms' paint (art only: the same rectangles)
   if(STG) stgDrawOver();   // STAGES A: Dream Island's grass caps
   if(DRM_VIS) diDrawPlats();   // DREAM ISLAND TEAMS: islands, planks (cracked, ghost) and the drifting islands
@@ -172514,18 +172793,22 @@ const CCARD_ART = {
      function(c, x, y, s){ c.save(); const R = s*0.34; c.fillStyle = '#fffaf0'; c.strokeStyle = '#c8901e'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.stroke(); c.strokeStyle = CC_INK; c.lineCap = 'round'; c.lineWidth = 5; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - R*0.55); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - R*0.82); c.stroke(); c.restore(); },
      '=', function(c, x, y, s){ ccMe(c, x, y + s*0.1, s*0.5); for(let i = 0; i < 4; i++) ttDrawGear(c, x - s*0.3 + i*s*0.2, y - s*0.3, s*0.07, i); }, '>', 'win']
   ]; },
-  // PIE (simplified 2026-11-18): race up 1000 steps to win; lifts get you up faster (a lift can break); thrown pies knock you back down; the bottom crumbles behind you
+  // PIE: race up 1000 steps to win; each floor climbs its own way (dough lifts you, a toaster throws you, a stack of tins topples and you ride it); a lift can break; thrown pies knock you back down
   steps:function(){
-    const stair = function(c, x, y, s){ c.save(); c.fillStyle = '#c9a26b'; c.strokeStyle = CC_INK; c.lineWidth = 3; const n = 6, sw = s*0.15, sh = s*0.12;
-      for(let i = 0; i < n; i++){ c.fillRect(x - s*0.45 + i*sw, y + s*0.4 - (i + 1)*sh, sw, (i + 1)*sh); c.strokeRect(x - s*0.45 + i*sw, y + s*0.4 - (i + 1)*sh, sw, (i + 1)*sh); } c.restore(); };
+    const box = function(c, x, y, w, h, col){ c.fillStyle = col; c.strokeStyle = CC_INK; c.lineWidth = 3; c.fillRect(x, y, w, h); c.strokeRect(x, y, w, h); };
+    const stair = function(c, x, y, s){ c.save(); const n = 6, sw = s*0.15, sh = s*0.12; for(let i = 0; i < n; i++) box(c, x - s*0.45 + i*sw, y + s*0.4 - (i + 1)*sh, sw, (i + 1)*sh, '#c9a26b'); c.restore(); };
     const cage = function(c, x, y, s, bad){ c.save(); c.strokeStyle = CC_INK; c.lineWidth = 3; c.fillStyle = 'rgba(80,90,110,0.35)'; c.fillRect(x - s*0.22, y - s*0.3, s*0.44, s*0.6); c.strokeRect(x - s*0.22, y - s*0.3, s*0.44, s*0.6);
       c.beginPath(); c.moveTo(x, y - s*0.3); c.lineTo(x, y - s*0.5); c.stroke(); c.fillStyle = bad ? '#ff2a2a' : '#7ae582'; c.beginPath(); c.arc(x, y - s*0.36, s*0.04, 0, 7); c.fill(); c.stroke(); c.restore(); };
+    const dough = function(c, x, y, s){ c.save(); c.fillStyle = '#f6e3b4'; c.strokeStyle = CC_INK; c.lineWidth = 3; c.beginPath(); c.moveTo(x - s*0.28, y + s*0.4); c.bezierCurveTo(x - s*0.4, y - s*0.1, x + s*0.4, y - s*0.1, x + s*0.28, y + s*0.4); c.closePath(); c.fill(); c.stroke(); box(c, x - s*0.32, y + s*0.3, s*0.64, s*0.14, '#c9793c'); c.restore(); ccMe(c, x, y - s*0.16, s*0.36); ccArrow(c, x + s*0.46, y, s*0.5, '#7ae582', -Math.PI/2); };
+    const toast = function(c, x, y, s){ c.save(); box(c, x - s*0.1, y - s*0.02, s*0.2, s*0.16, '#d99a4e'); box(c, x - s*0.24, y + s*0.1, s*0.48, s*0.32, '#b9c6cf'); box(c, x + s*0.24, y + s*0.28, s*0.07, s*0.07, '#e8322c'); c.restore(); ccMe(c, x, y - s*0.22, s*0.36); ccArrow(c, x + s*0.46, y, s*0.5, '#7ae582', -Math.PI/2); };
+    const tins = function(c, x, y, s){ c.save(); c.translate(x - s*0.12, y + s*0.42); c.rotate(0.42); for(let i = 0; i < 3; i++) box(c, -s*0.12, -s*0.19*(i + 1), s*0.24, s*0.19, ['#e0503a', '#6fb7ff', '#7ae582'][i]); c.restore(); ccMe(c, x + s*0.2, y - s*0.24, s*0.34); ccArrow(c, x + s*0.46, y + s*0.12, s*0.45, '#7ae582', 1.1); };
     return [
     [function(c, x, y, s){ stair(c, x, y, s); stepsPiePic(c, x + s*0.4, y - s*0.42, s*0.08, 0); ccMe(c, x - s*0.3, y + s*0.12, s*0.3); ccArrow(c, x - s*0.02, y - s*0.1, s*0.5, '#7ae582', -0.7); },
      '>', function(c, x, y, s){ ccNum(c, x, y - s*0.1, s*0.7, '1000'); }, '>', 'win'],
+    [dough, toast, tins],
     [function(c, x, y, s){ cage(c, x - s*0.05, y, s, false); ccMe(c, x - s*0.05, y + s*0.05, s*0.3); ccArrow(c, x + s*0.32, y - s*0.05, s*0.42, '#7ae582', -Math.PI/2); },
-     '>', function(c, x, y, s){ cage(c, x, y, s, true); ccSpark(c, x + s*0.2, y - s*0.3, s*0.22); ccArrow(c, x + s*0.34, y + s*0.05, s*0.42, '#ff6a5a', Math.PI/2); }],
-    [function(c, x, y, s){ stair(c, x, y, s); stepsPiePic(c, x + s*0.05, y - s*0.15, s*0.1, 0.5); ccFoe(c, x - s*0.3, y + s*0.18, s*0.3, 0); ccArrow(c, x - s*0.05, y - s*0.3, s*0.4, '#ff6a5a', 2.5); }]
+     '>', function(c, x, y, s){ cage(c, x, y, s, true); ccSpark(c, x + s*0.2, y - s*0.3, s*0.22); ccArrow(c, x + s*0.34, y + s*0.05, s*0.42, '#ff6a5a', Math.PI/2); },
+     function(c, x, y, s){ stair(c, x, y, s); stepsPiePic(c, x + s*0.05, y - s*0.15, s*0.1, 0.5); ccFoe(c, x - s*0.3, y + s*0.18, s*0.3, 0); ccArrow(c, x - s*0.05, y - s*0.3, s*0.4, '#ff6a5a', 2.5); }]
   ]; },
   // STAPY: climb the four lighthouses and light each piece of your emblem; first to light all four wins; outside, the sea storm's waves
   lights:function(){ const me = { name:(chosen && chosen.name) || '', color:(chosen && chosen.color) || '#ffd23f' }; return [
