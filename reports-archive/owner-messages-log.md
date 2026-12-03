@@ -796,6 +796,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "also, i noticed that sometimes on marsh's smash, it can put them into a shieldbreak anim, but that isn't on teh wiki"
 - 2026-12-03: (Spell out what "Breaks shields" means for all 12 breakers on the wiki?) "Yes, all 12 (Recommended)"
 - 2026-12-03 (Stapy's new Closing Wall): "oh! so stapy has an incineroar-style command grab?"
+- 2026-12-03 (Spongy: 1. armour also keeps the water in? 2. no jab ever budges him? 3. put him live after 1?): "1, it's alright, yeah, as you said"
 
 ## Bosses, Boss Rush & secrets
 
