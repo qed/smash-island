@@ -274,6 +274,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (box, contest fixes 2): BLACK HOLE: "Each layer climbs differently (Recommended)" + "Bring back the old pieces" (Yoyleland crumbling rocks; Goiky swinging and sliding ledges; clouds bouncy; Moon long floaty jumps; space ledges orbiting in rings; and the moving rings, breaking ledges, satellites and asteroid belt cut on Nov 18 come back). CLOCK: "Clock tower climb (Recommended)" + "Change the past" (and a KO sends the victim's dropped cogs straight to the killer).
 - 2026-12-03: (Needy box: what should I do with her?) "rework time!"
 - 2026-12-03: (Needy's rework: the syringe with doses / the evil serum / too lazy to care?) "ehhhh, actually remove needy from teh meter fighters list."
+- 2026-12-03: (Needy's rework plan: her needle injects you and you crash a few seconds later; C on an injected foe crashes them right away; no doses, no lazy/trying; up + C always works; Draw Back hits harder on an injected foe; V + C injects; down throw injects for a short time; smashes always full strength. Does it look right?) "yeah."
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
