@@ -280,6 +280,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03 (playing Black Hole's week, Back to the Top): "once in space the platforming should still get harder and different."
 - 2026-12-03: "any contests that should be upped? bcs i feel like bottle could be better with a bigger, more varying map, and 10 players with 2 seekers"
 - 2026-12-03 (Pie's 500 Steps next? the others left alone): "yeah, the others are good."
+- 2026-12-03: "go to the currently worst contest"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -1231,6 +1232,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-12 13:28 UTC** *(part)*: fix that evil forest thing.
 - **2026-11-29 (lead: re-score found the CPU flying straight up during its own finisher (Blocky, Rocky; 11-24) has no fix on record)**: fix the cpu flying up bug
 - 2026-12-02: "oh yeah, skins frm the show render as those blobs from the first version of teh game"
+- 2026-12-03: "credit card still teleports me"
+- 2026-12-03: "no, just in general" (Credit Card teleporting: not only in 8-Ball's contest)
 
 ## Updates, pushes & process
 
@@ -1506,6 +1509,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "push the contests when they're done."
 - 2026-12-02: "push the event fighters when they're done."
 - 2026-12-03: (Should I push Paintbrush now? the two picks + no floor fire) "yeah"
+- 2026-12-03: "push it." (the Credit Card / no-teleport assists fix)
 
 ## Status questions & check-ins
 
@@ -1917,6 +1921,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "oh, compress worktrees"
 - 2026-12-03: (after my "Nothing is wrong" lines each time the reminder was relayed) "WHY ARE YOU SAYING NOTHING IS WRONG"
 - 2026-12-03: "charging" (the laptop is plugged in: 5 test slots again)
+- 2026-12-03: "let's reduce the nnumber of jobs, bcs they seem to be crawling"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
