@@ -273,6 +273,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (box, contest fixes): NEEDY: "Fight it off (Recommended)" (the serum takes about 5 s to kick in; hit whoever injected you before then and you push it out and stay clean). JAMMY: "Hold court (Recommended)" + "Heavy crown" (crown time only counts in a royal spot shown on the map that moves every 30 s; the longer you reign the slower you are and the easier it falls off). HOT DOG: all three ("Make them break it", "KOs steal points", "Rules about fighting") + "2 should make it so that obeying gives roughly the same amount of points over the same period as actively seeking out ppl to kill. more rules about fighting." FOLDY: "Each area plays differently (Recommended)" + "Big moments" (not the shorter race)
 - 2026-12-02 (box, contest fixes 2): BLACK HOLE: "Each layer climbs differently (Recommended)" + "Bring back the old pieces" (Yoyleland crumbling rocks; Goiky swinging and sliding ledges; clouds bouncy; Moon long floaty jumps; space ledges orbiting in rings; and the moving rings, breaking ledges, satellites and asteroid belt cut on Nov 18 come back). CLOCK: "Clock tower climb (Recommended)" + "Change the past" (and a KO sends the victim's dropped cogs straight to the killer).
 - 2026-12-03: (Needy box: what should I do with her?) "rework time!"
+- 2026-12-03: (Needy's rework: the syringe with doses / the evil serum / too lazy to care?) "ehhhh, actually remove needy from teh meter fighters list."
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -1041,6 +1042,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: (Paintbrush) "oh, and remove the floor fire. WAY too op, damaging you for moving"
 - 2026-12-03: "and also, your tests aren't catching errors found in human hands. spongy is really hard to use, and what does needy do?"
 - 2026-12-03: (Spongy box: which fixes? up + C always works / start with 4 drops / hits don't take water / faster soak) "i mean, he is a superheavy, so let's see what superheavies have in ssbu"
+- 2026-12-03: (Spongy like an SSBU superheavy: which?) "Armour on heavy moves (Recommended),Weak hits don't budge him (Recommended),Soak Up is a real command grab" (not picked: throws that KO). (Keep the dry up + C penalty?) "Keep the penalty"
 
 ## Art, animation & polish
 
