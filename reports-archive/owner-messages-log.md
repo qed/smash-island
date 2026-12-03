@@ -272,6 +272,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (right after the six contest issues): "beach ball: cannot fundamentaly be a bad contest."
 - 2026-12-02 (box, contest fixes): NEEDY: "Fight it off (Recommended)" (the serum takes about 5 s to kick in; hit whoever injected you before then and you push it out and stay clean). JAMMY: "Hold court (Recommended)" + "Heavy crown" (crown time only counts in a royal spot shown on the map that moves every 30 s; the longer you reign the slower you are and the easier it falls off). HOT DOG: all three ("Make them break it", "KOs steal points", "Rules about fighting") + "2 should make it so that obeying gives roughly the same amount of points over the same period as actively seeking out ppl to kill. more rules about fighting." FOLDY: "Each area plays differently (Recommended)" + "Big moments" (not the shorter race)
 - 2026-12-02 (box, contest fixes 2): BLACK HOLE: "Each layer climbs differently (Recommended)" + "Bring back the old pieces" (Yoyleland crumbling rocks; Goiky swinging and sliding ledges; clouds bouncy; Moon long floaty jumps; space ledges orbiting in rings; and the moving rings, breaking ledges, satellites and asteroid belt cut on Nov 18 come back). CLOCK: "Clock tower climb (Recommended)" + "Change the past" (and a KO sends the victim's dropped cogs straight to the killer).
+- 2026-12-03: (Needy box: what should I do with her?) "rework time!"
+- 2026-12-03: (Needy's rework: the syringe with doses / the evil serum / too lazy to care?) "ehhhh, actually remove needy from teh meter fighters list."
+- 2026-12-03: (Needy's rework plan: her needle injects you and you crash a few seconds later; C on an injected foe crashes them right away; no doses, no lazy/trying; up + C always works; Draw Back hits harder on an injected foe; V + C injects; down throw injects for a short time; smashes always full strength. Does it look right?) "yeah."
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -783,6 +786,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (on the 36 Tennis Ball recipes, reports/tb-parts-recipes.md): "the list is good, build tb next. actually, pairs should be IMPLICITLY bad, not EXPLICITLY bad." (= no joke/dud recipes: every pair is a real gadget, some are just less useful in play)
 - 2026-12-02 (Tennis Ball parts): "oh, and for the up-c, add more recipies"
 - 2026-12-02 (Paper's V + C: 1 Don't Say It!, 2 keep the cranes): "1, push paper."
+- 2026-12-03: "also, i noticed that sometimes on marsh's smash, it can put them into a shieldbreak anim, but that isn't on teh wiki"
+- 2026-12-03: (Spell out what "Breaks shields" means for all 12 breakers on the wiki?) "Yes, all 12 (Recommended)"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1035,6 +1040,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "paintbrush isnt just strong, he's oppressive. we need to change him."
 - 2026-12-03: (Paintbrush box: which changes?) "Rage has a downside (Recommended),Less rage from getting hit (Recommended)" (from 67 rage they take 15% more damage and fly farther; about 100% damage fills the bar, not 40%). (What feels the most oppressive?) "1 and 3." = can't get near them + they kill too early
 - 2026-12-03: (I had cut Paintbrush's smash launches about 13% for "they kill too early") "i didnt say to nerf the smash."
+- 2026-12-03: (Paintbrush) "oh, and remove the floor fire. WAY too op, damaging you for moving"
+- 2026-12-03: "and also, your tests aren't catching errors found in human hands. spongy is really hard to use, and what does needy do?"
+- 2026-12-03: (Spongy box: which fixes? up + C always works / start with 4 drops / hits don't take water / faster soak) "i mean, he is a superheavy, so let's see what superheavies have in ssbu"
+- 2026-12-03: (Spongy like an SSBU superheavy: which?) "Armour on heavy moves (Recommended),Weak hits don't budge him (Recommended),Soak Up is a real command grab" (not picked: throws that KO). (Keep the dry up + C penalty?) "Keep the penalty"
 
 ## Art, animation & polish
 
@@ -1172,6 +1181,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (next): "even with nickle"
 - 2026-12-02 (after I looked at the fighter Nickel): "no, nickLe" (= the NICKLE code that gives every skin: even with it on, skins out of season should not show)
 - 2026-12-02: "make smash balls compatible even without items"
+- 2026-12-03: "check vercel web analytics"
 
 ## Bugs & fixes
 
@@ -1481,6 +1491,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "push beach ball and needy when done"
 - 2026-12-02: "push the contests when they're done."
 - 2026-12-02: "push the event fighters when they're done."
+- 2026-12-03: (Should I push Paintbrush now? the two picks + no floor fire) "yeah"
 
 ## Status questions & check-ins
 
@@ -1888,6 +1899,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "plugged in"
 - 2026-12-02 (a stuck test run): "kill it"
 - 2026-12-03: (about the extra Paintbrush nerfs I added beyond the two picks) "dude, you do what i tell you to do"
+- 2026-12-03: "oh, compress worktrees"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
