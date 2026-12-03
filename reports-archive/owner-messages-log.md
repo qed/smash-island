@@ -278,6 +278,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "go to bh's contest"
 - 2026-12-03: "no, go to bh's week" (correcting how "go to bh's contest" was read)
 - 2026-12-03 (playing Black Hole's week, Back to the Top): "once in space the platforming should still get harder and different."
+- 2026-12-03: "any contests that should be upped? bcs i feel like bottle could be better with a bigger, more varying map, and 10 players with 2 seekers"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -793,6 +794,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (Paper's V + C: 1 Don't Say It!, 2 keep the cranes): "1, push paper."
 - 2026-12-03: "also, i noticed that sometimes on marsh's smash, it can put them into a shieldbreak anim, but that isn't on teh wiki"
 - 2026-12-03: (Spell out what "Breaks shields" means for all 12 breakers on the wiki?) "Yes, all 12 (Recommended)"
+- 2026-12-03 (Stapy's new Closing Wall): "oh! so stapy has an incineroar-style command grab?"
 
 ## Bosses, Boss Rush & secrets
 
