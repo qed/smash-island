@@ -276,6 +276,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: (Needy's rework: the syringe with doses / the evil serum / too lazy to care?) "ehhhh, actually remove needy from teh meter fighters list."
 - 2026-12-03: (Needy's rework plan: her needle injects you and you crash a few seconds later; C on an injected foe crashes them right away; no doses, no lazy/trying; up + C always works; Draw Back hits harder on an injected foe; V + C injects; down throw injects for a short time; smashes always full strength. Does it look right?) "yeah."
 - 2026-12-03: "go to bh's contest"
+- 2026-12-03: "no, go to bh's week" (correcting how "go to bh's contest" was read)
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
