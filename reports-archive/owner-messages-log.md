@@ -507,6 +507,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: why is the bottom ko line not the bottom of the screen?
 - **2026-11-30 (box: bottom KO line -- keep + marker / move to screen bottom / halfway)**: no, becuase the camera shifts to show, so it doesnt work. also, 1.
 - 2026-12-03: "yoyle needle's reconfiguration is not reconfiguring much."
+- 2026-12-03: "1, 2, 3, 4." (Yoyle Needle's levers: every room moves on every pull; levers in all four versions; four or five layouts instead of two; rooms move up and down too)
 
 ## Moves, smashes & Final Smashes
 
