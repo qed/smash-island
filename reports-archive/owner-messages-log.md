@@ -1034,6 +1034,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (Beach Ball wins 18 of 32: another round of buffs, or leave?): "it's fine for beach ball, she'll just be one of teh weaker ones"
 - 2026-12-02: "paintbrush isnt just strong, he's oppressive. we need to change him."
 - 2026-12-03: (Paintbrush box: which changes?) "Rage has a downside (Recommended),Less rage from getting hit (Recommended)" (from 67 rage they take 15% more damage and fly farther; about 100% damage fills the bar, not 40%). (What feels the most oppressive?) "1 and 3." = can't get near them + they kill too early
+- 2026-12-03: (I had cut Paintbrush's smash launches about 13% for "they kill too early") "i didnt say to nerf the smash."
 
 ## Art, animation & polish
 
