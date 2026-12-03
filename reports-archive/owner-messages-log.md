@@ -275,6 +275,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: (Needy box: what should I do with her?) "rework time!"
 - 2026-12-03: (Needy's rework: the syringe with doses / the evil serum / too lazy to care?) "ehhhh, actually remove needy from teh meter fighters list."
 - 2026-12-03: (Needy's rework plan: her needle injects you and you crash a few seconds later; C on an injected foe crashes them right away; no doses, no lazy/trying; up + C always works; Draw Back hits harder on an injected foe; V + C injects; down throw injects for a short time; smashes always full strength. Does it look right?) "yeah."
+- 2026-12-03: "go to bh's contest"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -504,6 +505,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-21**: also, blastzones should be bigger
 - **2026-11-30**: why is the bottom ko line not the bottom of the screen?
 - **2026-11-30 (box: bottom KO line -- keep + marker / move to screen bottom / halfway)**: no, becuase the camera shifts to show, so it doesnt work. also, 1.
+- 2026-12-03: "yoyle needle's reconfiguration is not reconfiguring much."
 
 ## Moves, smashes & Final Smashes
 
@@ -1044,6 +1046,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "and also, your tests aren't catching errors found in human hands. spongy is really hard to use, and what does needy do?"
 - 2026-12-03: (Spongy box: which fixes? up + C always works / start with 4 drops / hits don't take water / faster soak) "i mean, he is a superheavy, so let's see what superheavies have in ssbu"
 - 2026-12-03: (Spongy like an SSBU superheavy: which?) "Armour on heavy moves (Recommended),Weak hits don't budge him (Recommended),Soak Up is a real command grab" (not picked: throws that KO). (Keep the dry up + C penalty?) "Keep the penalty"
+- 2026-12-03: "do painty" (= re-test Paintbrush after their change)
 
 ## Art, animation & polish
 
@@ -1900,6 +1903,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (a stuck test run): "kill it"
 - 2026-12-03: (about the extra Paintbrush nerfs I added beyond the two picks) "dude, you do what i tell you to do"
 - 2026-12-03: "oh, compress worktrees"
+- 2026-12-03: (after my "Nothing is wrong" lines each time the reminder was relayed) "WHY ARE YOU SAYING NOTHING IS WRONG"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
