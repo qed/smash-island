@@ -1081,6 +1081,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: (two things still get through armour: 1 carry moves, 2 Spikey's down special and Candle's C; should it stop them?) "no, not until it runs out. for 2, does this impact the game in any significant way?"
 - 2026-12-04: "issue: when i play as tb, even if i just spam random inputs on the tinker menu, i can still easily win. also, how is the round"
 - 2026-12-04: (box: Tennis Ball wins even with random parts; what should change?) -> "remember, some items pay for their strength in startup, like moon shot.,Make choosing matter (Recommended)" (items that work at any moment do clearly less; ones that need the right moment stay strong, and so do ones that pay with startup)
+- 2026-12-04: "what are the win rates?"
 
 ## Art, animation & polish
 
