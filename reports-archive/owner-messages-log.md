@@ -1087,6 +1087,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: (the win rate / kill move / combo document) "and cross classify by weight, air speed, fall speed, ground speed, damage mult, number of effects, fighters with effects, and others."
 - 2026-12-04: (Spongy 24% to 92%) "is the spongy thing just that cpus play superheavies better?"
 - 2026-12-04: "oh yeah, apple is also one of my mains"
+- 2026-12-04: "the spongy thing is real. whenever he has drops, if i hit him, i take damage"
 
 ## Art, animation & polish
 
