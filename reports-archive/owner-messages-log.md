@@ -1084,6 +1084,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: "what are the win rates?"
 - 2026-12-04: "here are fighters I play: marshmallow, naily, tb, bow. also, give what moves ko the most by fighter and archetype. use different stats in a document to cross-classify win rates and kill moves. also, do the same for combos"
 - 2026-12-04: (the win rate / kill move / combo document) "and cross classify by weight, air speed, fall speed, ground speed, damage mult, number of effects, fighters with effects, and others."
+- 2026-12-04: (Spongy 24% to 92%) "is the spongy thing just that cpus play superheavies better?"
 
 ## Art, animation & polish
 
