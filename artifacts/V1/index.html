@@ -19288,10 +19288,12 @@ let KO_GROW = 0;
 const WALKOFF_EXTRA = 262;
 let WALK_ROOM = 0;
 function koGrowWanted(){ return !BOSSRUSH.active && !TUT.active && !(EVENT_RUN && EVENT_RUN.m && EVENT_RUN.m.contest); }
-function koL(){ return -KO_SIDE - SIDE_ROOM - KO_GROW*KO_GROW_SIDE - WALK_ROOM; }
-function koR(){ return WW + KO_SIDE + SIDE_ROOM + KO_GROW*KO_GROW_SIDE + WALK_ROOM; }
+let FP_KOW = null, FP_KOC = null;   // FROZEN POND TEAMS: its own blast lines (fd.ko), read once per plat list; null on every other stage
+function fpKo(){ if(!FP_VIS) return null; if(FP_KOW !== worldPlats){ FP_KOW = worldPlats; FP_KOC = null; for(const p of worldPlats) if(p.fd){ FP_KOC = p.fd.ko || null; break; } } return FP_KOC; }
+function koL(){ const k = fpKo(); return k ? k.l : -KO_SIDE - SIDE_ROOM - KO_GROW*KO_GROW_SIDE - WALK_ROOM; }
+function koR(){ const k = fpKo(); return k ? k.r : WW + KO_SIDE + SIDE_ROOM + KO_GROW*KO_GROW_SIDE + WALK_ROOM; }
 function koB(){ return WH + KO_DROP + KO_GROW*KO_GROW_DROP; }
-function koT(){ return (STG && STG.top != null) ? STG.top : KO_TOP - KO_GROW*KO_GROW_TOP; }   // STAGES A: The TLC's top line is lower (a walled box ends its matches out of the top or down its pits); KO_TOP everywhere else
+function koT(){ const k = fpKo(); return k ? k.t : (STG && STG.top != null) ? STG.top : KO_TOP - KO_GROW*KO_GROW_TOP; }   // STAGES A: The TLC's top line is lower (a walled box ends its matches out of the top or down its pits); KO_TOP everywhere else
 function koRect(){ return { x0:koL(), x1:koR(), y0:koT(), y1:koB() }; }
 function pastSideLine(x){ return x < koL() || x > koR(); }   // past a side KO line: 120 px out from the stage's box, and SIDE_ROOM more (and KO_GROW_SIDE more: BIGGER BLAST ZONES)
 function pastKo(x, y){ return x < koL() || x > koR() || y > koB() || y < koT(); }   // past any of the four (DEADLY GORGES are a fifth, fighter by fighter: gorgeFallKo)
@@ -21031,7 +21033,7 @@ const SIM_SAVE_REF = new Set(['kit', 'poly']);   // keys whose objects are the g
 const SIM_SV = { seen:new Set(), st:[] };
 // (the built-ins it calls for every object, read once: a name looked up on the page's global object is slow in some hosts)
 const SV_KEYS = Object.keys, SV_PROTO = Object.getPrototypeOf, SV_OBJ = Object.prototype, SV_ISARR = Array.isArray, SV_MAP = Map, SV_SET = Set, SV_VIEW = ArrayBuffer.isView, SV_DV = DataView;
-function simSaveOk(){ return SETTINGS.mode !== 'ctf' && !STG && !DRM && !WND && !TL && !SI && !YN && !MATCH_TWIST && !(MCAVE && MCAVE.on); }
+function simSaveOk(){ return SETTINGS.mode !== 'ctf' && !STG && !DRM && !WND && !TL && !SI && !YN && !FP && !MATCH_TWIST && !(MCAVE && MCAVE.on); }
 function simSave(){
   const O = [], K = [], A = [], B = [];
   const seen = SIM_SV.seen, st = SIM_SV.st, REF = SIM_SAVE_REF;
@@ -25093,6 +25095,7 @@ function setupWorld(){
   DRM = null; DRM_VIS = false; DRM_GH = false; DRM_V = -1;   // DREAM ISLAND TEAMS: built by diBuild below, for Teams on Dream Island only
   YN = null; YN_VIS = false;   // YOYLE NEEDLE TEAMS: built by ynBuild below, for Teams on Yoyle Needle only
   WND = null; WND_VIS = false;   // WINDY HEIGHTS TEAMS: built by whBuild below, for Teams on Windy Heights only
+  FP = null; FP_VIS = false; FPM = null; FPN = null;   // FROZEN POND TEAMS: built by fpBuild below, for Teams on Frozen Pond only (hidden: FP_TEAMS_OPEN / FP_DEV)
   TL = null; TL_VIS = false;   // THE TLC TEAMS: built by tcBuild, for Teams on The TLC only (hidden)
   SI = null; SI_VIS = false;   // SHIFTING ISLES TEAMS: built by siBuild below, for Teams on Shifting Isles only
   STG = null;          // STAGES A: built by stgBuild below, for The TLC and Yoyle Needle in a plain FFA match
@@ -25129,6 +25132,7 @@ function setupWorld(){
   if(BOSSRUSH.alg && ALGRUSH.run){ stage = algStage(); if(algBuildBig()) return; }   // Algebralien Rush: its own stage; the big one (rush M3, algBuildBig) builds the whole world and is done
   if(SETTINGS.mode === 'teams' && (MCAVE_DEV || MCAVE_OPEN) && stage && stage.layout === 'disc'){ buildMoonCaves(); return; }   // MOON CAVES (while it is built: MCAVE_DEV only, MCAVE_OPEN once released; Teams only)
   if(whWanted()){ whBuild(); return; }   // WINDY HEIGHTS TEAMS: the Long Span (Teams on Windy Heights only; hidden until WH_TEAMS_OPEN)
+  if(fpWanted()){ fpBuild(); return; }   // FROZEN POND TEAMS: Three Ponds (Teams on Frozen Pond only; hidden)
   if(tcWanted()){ tcBuild(); return; }   // THE TLC TEAMS (hidden until opened): Inside the Chamber, the sealed steel box with the sliding lid
   if(siWanted()){ siBuild(); return; }   // SHIFTING ISLES TEAMS: the Faultline (Teams on Shifting Isles only)
   if(ynWanted()){ ynBuild(); return; }   // YOYLE NEEDLE TEAMS: the inside of the giant needle (Teams on Yoyle Needle only)
@@ -27672,6 +27676,7 @@ function ynNavBuild(key, M0){   // (key 'wn' and the empty M0: Windy Heights Tea
   const solids0 = worldPlats.filter(p=>p.solid);
   for(const p of worldPlats){ if(!p[key] || p.ghost || (key === 'yn' && (p.yn === 'cap' || p.yn === 'plug')) || p.w < 24) continue;
     if(key === 'wn' && p.wn === 'wall') continue;
+    if(key === 'fp' && (p.fp === 'bed' || p.fp === 'under' || fpBuried(p))) continue;   // (FROZEN POND TEAMS: a pond's bed, under its ice or its water)
     if(key === 'yn' && p.solid && !p.mv){ const iv = solids0.filter(s=>s !== p && (Math.abs(s.y + s.h - p.y) <= 2 || (s.y < p.y - 1 && s.y + s.h > p.y + 2)) && s.x < p.x + p.w && s.x + s.w > p.x).map(s=>[Math.max(s.x, p.x), Math.min(s.x + s.w, p.x + p.w)]).sort((a, b)=>a[0] - b[0]);
       let cv = 0, e = p.x; for(const r of iv){ if(r[1] > e){ cv += r[1] - Math.max(r[0], e); e = r[1]; } } if(cv >= p.w - 2) continue; }   // (a solid piece buried flush under others, the hull's feet under the slab and the balcony: no surface, no node)
     if(key === 'yn' && p.yn === 'wall' && solids0.some(s=>s !== p && s.x < p.x + p.w && s.x + s.w > p.x && s.y + s.h > p.y - 60 && s.y + s.h <= p.y + 1)) continue;   // (a wall's top is a place to stand where nothing hangs over it: the eye window's sill runs over one)
@@ -28235,6 +28240,835 @@ function ynLights(o, m){
     const g = o.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); o.fillStyle = g; o.fillRect(x - r, y - r, r*2, r*2);
   };
   for(const d of Y.deco) if(d[0] === 'lamp') cut(d[1], d[2] + 8, d[5] ? 330 : 260, 0.7);   // the lamps are the needle's own light
+}
+
+// ============================================================
+//  FROZEN POND, TEAMS: "THREE PONDS" (the design: reports-archive/teams-maps-next/tlc-and-frozen-pond.md, section 2; built 2026-11-12, remade and opened 2026-12-03)
+//  A SNOWY MOUNTAINSIDE OVER AN ICY LAKE, WITH THREE FROZEN PONDS AT THREE HEIGHTS, each a slippery bowl between solid rims (the stage's own shape): the small TARN up high, the GREAT POND in
+//  the middle (a rock island in a moat of open water, thin ice) and, from six players, the long SKATING LANE down in the grotto, with THE THAW (the lake's open water, crossed on ice floes) at
+//  both its ends. One base per camp, NOT mirrored: NW the Lodge Bluff (highest: the lodge, the chairlift), NE the Icicle Shelf (under a crag, icicles its defenders can shake loose), SW the
+//  Fishing Camp (low: the campfire, the boat landing) and SE the Snow Fort (low: snow walls, an igloo, the rampart stair).
+//  WHY IT WAS REMADE: the first version was 8300 x 3488 at 8 players with its middle 1850 px under the top line and 2800 from the sides, so hits never reached a line (2 to 5 KOs in 3 minutes),
+//  and the water in its floors was either walked into or planked over. Now everything stands within reach of a line, and the OPEN WATER lies behind a hop-high SNOW LIP: nobody slides or walks
+//  into it, a fighter who is hit carries over the lip and in. The same water fills the whole valley, so every channel between two rocks is a fall into the lake.
+//  Teams mode on Frozen Pond only (fpWanted; FP_TEAMS_OPEN hides it). Movers (floes, chairs, shore lifts, curling stones) ride the STG machinery on the match clock, and a guest works them out
+//  itself (fpGuestMovers). Ice is the stage's ICE_FRIC on every pond floor, step, floe and stream (fpOnIce), FRICTION on rock, snow and wood. Thin ice, the fires and the icicles are the host's
+//  (FPM) and ride every snapshot as `fq`; a guest gets the geometry (fp, fd). Nothing here moves a fighter, a floor or a picture unless FP (host) or FP_VIS (the art, a guest too) is set.
+// ============================================================
+const FP_TEAMS_OPEN = true;   // OPENED 2026-12-03 (the owner: "push frozen pond", "no custom teams map for it"); false: Teams on Frozen Pond plays the ordinary Teams map
+const FPK = { period:10800, nightOn:0.55, night:0.72, caveDark:0.5, eH:520,
+  thinTell:60, thinOpen:360, thinMend:80, fireNeed:120, fireHeal:10, fireWarm:720, fireRest:1500, fireR:90,
+  icWobble:42, icDmg:8, icRegrow:900, icTrig:150, stoneDmg:5, stoneCd:60, stoneShove:7, gustIce:2.0, ko:380, deep:44, sink:2.6 };
+let FP = null, FP_VIS = false;   // FP: this match's state (fpBuild; null elsewhere); FP_VIS: paint its art (a guest too)
+const FPQ = { warm:{} };       // idx -> the frame a fighter's warm boots end (host and guest alike: the guest reads it from the snapshot)
+function fpWanted(){
+  return FP_TEAMS_OPEN && SETTINGS.mode === 'teams' && !!(stage && stage.id === 'ice') && !CUSTOM_LEVEL && !TESTMODE.active && !(typeof TUT !== 'undefined' && TUT.active)
+    && !RACE.active && !ONEFIGHT.active && !COBSFIGHT.active;
+}
+function fpSeedVal(){
+  let h = 13; const s = [SETTINGS.teamKey || '', SETTINGS.count, SETTINGS.mapSize || '', SETTINGS.stocks, SETTINGS.fpSeed | 0].join('|');
+  for(let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+  return ((h >>> 3) + (SETTINGS.fpSeed | 0)) & 7;
+}
+// the four variants (the seed picks one, bit 2 of the seed flips the whole map left to right): stone = the curling stones, gust = V3's gusts, night = LIGHTS OUT, tarn / wf = what is in the
+// Tarn's floor and in the Great Pond's west field (plain ice, a fishing hole, thin ice), floes = how many on each side of the lane, fire2 = the small fire on the rock island, bank = extra snow banks
+const FPV = [
+  { name:'CLEAR MORNING', stone:0, gust:0, night:0, tarn:'hole', wf:'ice',  floes:1, fire2:0, bank:0 },
+  { name:'CURLING DAY',   stone:1, gust:0, night:0, tarn:'ice',  wf:'thin', floes:1, fire2:0, bank:0 },
+  { name:'THE THAW',      stone:0, gust:0, night:0, tarn:'thin', wf:'hole', floes:2, fire2:1, bank:0 },
+  { name:'BLIZZARD NIGHT',stone:1, gust:1, night:1, tarn:'hole', wf:'ice',  floes:1, fire2:0, bank:1 },
+];
+function fpNight(t){ const u = (t % FPK.period)/FPK.period; return 0.5 - 0.5*Math.cos(2*Math.PI*u); }
+function fpInfo(){ if(!FP_VIS) return null; if(fpInfo.wp === worldPlats && fpInfo.c) return fpInfo.c; for(const p of worldPlats) if(p.fd){ fpInfo.wp = worldPlats; return fpInfo.c = p.fd; } return null; }   // (always from the plats: a guest's own build may differ from the host's geometry it was sent)
+function fpSizeFlags(){
+  const MSz = mapSize(), cnt = Math.max(4, Math.min(12, SETTINGS.count | 0 || 4));
+  let np = Math.max(0, Math.min(3, Math.round((cnt - 4)/2)));   // 4 players 0, 6: 1, 8: 2, 10+: 3 added places
+  if(MSz.w < 0.9) np = Math.max(0, np - 1);                       // Compact: one place fewer
+  const tall = MSz.h >= 1.35, huge = MSz.w >= 1.35;
+  return { np, lane:np >= 1 || huge ? 1 : 0, arm:np >= 2 || huge ? 1 : 0, summit:np >= 3 || tall || huge ? 1 : 0, caves:tall || huge ? 1 : 0, field:[300, 360, 420, 540][np] + (huge ? 120 : 0) };
+}
+function fpBuild(){
+  const tc = Math.max(2, Math.min(4, (SETTINGS.teamKey || '').split('v').filter(Boolean).length || 2));
+  const sv = fpSeedVal(), v = (SETTINGS.fpVar != null && SETTINGS.fpVar >= 0 && SETTINGS.fpVar <= 3) ? (SETTINGS.fpVar | 0) : (sv & 3), V = FPV[v];
+  const flip = (SETTINGS.fpFlip === 0 || SETTINGS.fpFlip === 1) ? SETTINGS.fpFlip : ((sv >> 2) & 1);
+  const F = fpSizeFlags(), eH = F.caves ? FPK.eH : 0, PI = Math.PI;
+  // ---- WHERE THINGS STAND (the west-to-east run is a cursor: the ponds' ice fields grow with the players, nothing is stretched). y: the Bluff 640, the Tarn's rims 740 and ice 880, the Icicle
+  // Shelf 900, the Great Pond's rims 1240 and ice 1420 (its bed 1610), the camp's and the fort's floors 1340, the lake's water WL (the Skating Lane's ice is level with it)
+  const BLY = 640, RY = 740, TY = 880, SHY = 900, GR = 1240, GY = 1420, GB = 1610, FY = 1340, WL = (F.lane ? 1990 : 1850) + eH, LDY = WL - 50, BOT = WL + 420;
+  const px0 = 1330, gf0 = px0 + 70 + 100 + 192, LW = F.field, LE = F.field + 20;   // the Great Pond: an outer rim step, the rim, three ice steps, the west field, lip, moat, the island, moat, lip, the east field and back up
+  const lipW = gf0 + LW, m1 = lipW + 70, isl = m1 + 140, m2 = isl + 400, lipE = m2 + 140, ef = lipE + 70, gf1 = ef + LE, px1 = gf1 + 192 + 100 + 70;
+  const tx0 = lipE + 70, tf0 = tx0 + 90 + 120, TF = 440, tf1 = tf0 + TF, tx1 = tf1 + 120 + 90;                      // the Tarn, over the east field
+  const sh0 = tx1 + 240, f0 = Math.max(px1 + 330, sh0 - 90), shE = f0 + 880, sA = shE - 100;   // the snow saddle, the Icicle Shelf, the fort under it, the rampart stair at its end
+  const yd0 = sA + 500, core1 = yd0 + (F.arm ? 190 : 200);
+  const AX = core1, end = F.arm ? AX + 180 + 160 + 80 + 70 + 280 + 70 + 80 + 400 : core1;
+  const cw1 = 1230, ce0 = f0 - 230, ce1 = Math.min(end, yd0 + 60);                                                     // the two boat landings (west's end, east's ends), each running under its hoodoo
+  WW = end + 300; WH = WL + 170;
+  camX = 0; camY = 0; floors = []; worldZones = []; spawnZones = []; bases = []; SIDE_ROOM = 0; FLOOR_SEGS = [];
+  const P = [], movers = [], deco = [], kz = [];
+  const R = Math.round, mr = (x, w)=>R(flip ? WW - x - w : x);
+  const solid = (x, y, w, h, kind, extra)=>{ const p = Object.assign({ x:mr(x, w), y:R(y), w:R(w), h:Math.max(10, R(h)), solid:true, floor:0, fp:kind }, extra || {}); P.push(p); return p; };
+  const ice = (x, y, w, h, kind)=>solid(x, y, w, h, kind || 'ice', { ice:1 });
+  const soft = (x, y, w, kind, extra)=>{ const p = Object.assign({ x:mr(x, w), y:R(y), w:R(w), h:26, solid:false, floor:0, fp:kind }, extra || {}); P.push(p); return p; };
+  const dec = (kind, x, y, w, aux)=>{ deco.push([kind, mr(x, w || 0), R(y), w || 0, aux === undefined ? 0 : aux]); };   // (decoration, never solid: [kind, x, y, w, aux], flipped with the map)
+  const mover = (x, y, w, mv, kind, extra)=>{   // a soft plate on a loop: (x, y) is the middle of its travel; the flip mirrors its swing and keeps its up-and-down
+    const p = soft(x, y, w, kind, extra); p.bx = p.x; p.by = p.y; p.mvx = 0; p.mvy = 0;
+    p.mv = { ax:R(mv.ax || 0), ay:R(mv.ay || 0), per:mv.per, ph:(mv.ph || 0) + (flip ? PI : 0), ph2:(mv.ph2 || 0) - (flip ? PI : 0) }; movers.push(p); return p;
+  };
+  const water = (x, w, y)=>{ kz.push([mr(x, w), mr(x, w) + R(w), R(y)]); dec('hole', x, y, w, 0); };   // open water in a pond's floor: [x0, x1, the water's top]
+  let ti = 0; const thin = (x, y, w)=>{ const p = solid(x, y, w, 46, 'thin', { ice:1, ti:ti++ }); kz.push([p.x, p.x + p.w, R(y + 35), p.ti + 1]); return p; };   // (a zone with a fourth number is open only while that panel is broken)
+  // a pond's floor with a hole or a thin panel in its middle: ice, a packed-snow LIP 40 high (a slider stops at it; a hit carries over it), the water, a lip, ice; the rock bed runs under it all
+  const floorRun = (x, w, y, bot, what, at, hw)=>{
+    const hx = at === undefined ? x + (w - hw)/2 : at;
+    if(what === 'ice'){ ice(x, y, w, bot - y); return; }
+    if(what === 'thin'){ ice(x, y, hx - x, bot - y); thin(hx, y, hw); ice(hx + hw, y, x + w - hx - hw, bot - y); solid(hx, y + 130, hw, bot - y - 130, 'bed'); return; }
+    if(what === 'well'){ ice(x, y, hx - x, bot - y); ice(hx + hw, y, x + w - hx - hw, bot - y); return; }   // (the shaft down to the caves)
+    ice(x, y, hx - 56 - x, bot - y); solid(hx - 56, y - 40, 56, bot - y + 40, 'snow'); water(hx, hw, y + 35); solid(hx, y + 130, hw, bot - y - 130, 'bed'); solid(hx + hw, y - 40, 56, bot - y + 40, 'snow'); ice(hx + hw + 56, y, x + w - hx - hw - 56, bot - y);
+  };
+  // ---- NW LODGE BLUFF: a rock buttress over the camp, the lodge (an open log house: walk through it, stand on its roof), the wood pile up to the roof, the chairlift's station
+  const cap = solid(300, BLY, 780, 250, 'rock'); solid(300, BLY + 250, 680, 120, 'rock');   // (the first piece carries the one `fd` record)
+  soft(400, 410, 370, 'roof'); solid(800, BLY - 110, 90, 110, 'logs'); soft(950, BLY - 115, 130, 'station');
+  // ---- SW FISHING CAMP: an alcove under the Bluff, the campfire; the boat landing under it, by the lake
+  solid(300, FY, 700, 110, 'rock'); solid(300, LDY, cw1 - 300, BOT - LDY, 'rock');
+  mover(112, (FY + 4 + LDY)/2, 180, { ay:(LDY - FY - 4)/2, per:Math.max(480, R((LDY - FY)*0.8)) }, 'lift'); mover(112, (BLY + FY - 30)/2, 180, { ay:(FY - 30 - BLY)/2, per:560, ph:PI }, 'lift');   // THE CLIFF LIFTS up the west face: the boat landing to the camp, the camp to the Bluff (two short ones: one long one was a 15-second wait)
+  solid(1130, FY - 20, 70, 84, 'spire');   // a HOODOO on the landing's edge: a balanced rock on a thin stem (the stem is only drawn: walk past it), the way over to the pond's rim, with open water past it
+  // ---- THE GREAT POND
+  solid(px0, GR + 60, 70, GB - GR - 60, 'rock'); solid(px0 + 70, GR, 100, GB - GR, 'rock');
+  for(let i = 0; i < 3; i++){ ice(px0 + 170 + 64*i, GR + 45*(i + 1), 64, GB - GR - 45*(i + 1), 'icestep'); ice(gf1 + 192 - 64*(i + 1), GR + 45*(i + 1), 64, GB - GR - 45*(i + 1), 'icestep'); }
+  floorRun(gf0, LW, GY, GB, F.caves ? 'well' : V.wf, F.caves ? gf0 + LW/2 - 90 : undefined, F.caves ? 180 : V.wf === 'hole' ? 120 : 150);
+  if(V.bank && !F.caves) solid(gf0 + LW/2 - 60, GY - 40, 120, 40, 'snow');
+  solid(lipW, GY - 40, 70, GB - GY + 40, 'snow'); water(m1, 140, GY + 35); solid(m1, GY + 130, 140, GB - GY - 130, 'bed');
+  solid(isl, GY - 60, 100, GB - GY + 60, 'rock'); solid(isl + 100, GY - 150, 200, GB - GY + 150, 'rock'); solid(isl + 300, GY - 60, 100, GB - GY + 60, 'rock');
+  water(m2, 140, GY + 35); solid(m2, GY + 130, 140, GB - GY - 130, 'bed'); solid(lipE, GY - 40, 70, GB - GY + 40, 'snow');
+  floorRun(ef, LE, GY, GB, 'thin', undefined, 150);
+  solid(px1 - 170, GR, 100, GB - GR, 'rock'); solid(px1 - 70, GR + 60, 70, GB - GR - 60, 'rock');
+  for(const [x0, x1, y, h] of [[px0 + 120, px1 - 120, GB, 60], [px0 + 330, px1 - 330, GB + 60, 40]]){   // (the pond's bed tapers under it: the grotto's roof; the shaft down to the caves goes through it)
+    if(F.caves){ const s0 = gf0 + LW/2 - 90, s1 = s0 + 180; if(s0 > x0) solid(x0, y, s0 - x0, h, 'under'); solid(s1, y, x1 - s1, h, 'under'); } else solid(x0, y, x1 - x0, h, 'under');
+  }
+  // ---- THE TARN (a small high bowl on the mountain's shoulder) and THE SNOW SADDLE down to the Icicle Shelf
+  solid(tx0, RY, 90, 330, 'rock'); solid(tx1 - 90, RY, 90, 330, 'rock');
+  for(let i = 0; i < 2; i++){ ice(tx0 + 90 + 60*i, RY + 47*(i + 1), 60, 330 - 47*(i + 1), 'icestep'); ice(tx1 - 90 - 60*(i + 1), RY + 47*(i + 1), 60, 330 - 47*(i + 1), 'icestep'); }
+  floorRun(tf0, TF, TY, RY + 330, V.tarn, undefined, V.tarn === 'thin' ? 140 : 130);
+  solid(tx0 + 120, RY + 330, tx1 - tx0 - 120, 40, 'under');
+  solid(tx1, 795, 120, 315, 'snow'); solid(tx1 + 120, 850, 120, 260, 'snow');
+  // ---- NE ICICLE SHELF: half ice at its west end, under THE CRAG (its icicles hang over the floor); two rock ledges climb the shoulder to the crag's top (the Summit Pool is up there on the big maps)
+  ice(sh0, SHY, 330, 120, 'shelfice'); solid(sh0 + 330, SHY, shE - sh0 - 330, 120, 'rock');
+  const cg0 = sh0 + 210, cgw = Math.min(620, shE - cg0 + 60);
+  soft(sh0 - 110, 735, 130, 'ledge'); soft(sh0 + 60, 615, 130, 'ledge');
+  if(F.summit){ solid(cg0, 500, 70, 140, 'rock'); ice(cg0 + 70, 560, cgw - 140, 80, 'ice'); solid(cg0 + cgw - 70, 500, 70, 140, 'rock'); }
+  else { solid(cg0, 500, cgw, 130, 'rock'); solid(cg0 + cgw*0.5, 450, 130, 50, 'rock'); }
+  // ---- SE SNOW FORT: under the Shelf: a snow wall at the gate, the igloo, the hatch with its shore lift; the rampart (a stepped hill) climbs to the Shelf and over to the yard
+  solid(f0 - 200, FY - 20, 70, 84, 'spire');
+  const hat = sA - 240;
+  solid(f0, FY, hat - f0, 110, 'snowrock'); solid(hat + 190, FY, yd0 - hat - 190, 110, 'snowrock');
+  solid(f0 + 50, FY - 90, 54, 90, 'fortw'); solid(f0 + 190, FY - 105, 150, 105, 'igloo');
+  [1230, 1120, 1010, 1120, 1230].forEach((ty, i)=>solid(sA + 100*i, ty, 100, FY - ty, 'snowrock'));
+  solid(ce0, LDY, ce1 - ce0, BOT - LDY, 'rock');
+  mover(hat + 5, (FY + LDY)/2, 180, { ay:(LDY - FY)/2, per:Math.max(480, R((LDY - FY)*0.8)), ph:PI }, 'lift');
+  solid(yd0, FY, core1 - yd0, F.arm ? BOT - FY : 110, 'rock'); if(!F.arm) solid(yd0, FY + 110, core1 - yd0 - 60, 60, 'under'); else if(ce1 < end) solid(ce1, FY + 110, end - ce1, BOT - FY - 110, 'under');
+  // ---- THE THAW: the lake's open water at both ends of the Skating Lane (six players and more) or round the skerry; only the drifting floes lie on it
+  const fl = (x0, x1, n, y, o)=>{ const w = n > 1 ? 200 : 230, L = (x1 - x0)/n; for(let k = 0; k < n; k++) mover(x0 + L*(k + 0.5) - w/2, y, w, { ax:(L - w)/2 - 10, per:Math.max(380, L*0.85), ph:k*PI + o }, 'floe', { ice:1 }); };   // (two floes each keep to their own half and meet in the middle)
+  if(F.lane){
+    const CH = V.floes > 1 ? 720 : 540, l0 = cw1 + CH, l1 = ce0 - CH, fa = l0 + 90 + 120, fb = l1 - 90 - 120;
+    solid(l0, WL - 140, 90, BOT - WL + 140, 'rock'); solid(l1 - 90, WL - 140, 90, BOT - WL + 140, 'rock');
+    for(let i = 0; i < 2; i++){ ice(l0 + 90 + 60*i, WL - 140 + 47*(i + 1), 60, BOT - WL + 140 - 47*(i + 1), 'icestep'); ice(l1 - 90 - 60*(i + 1), WL - 140 + 47*(i + 1), 60, BOT - WL + 140 - 47*(i + 1), 'icestep'); }
+    if(V.stone){ ice(fa, WL, fb - fa, BOT - WL, 'lane'); mover((fa + fb)/2 - 130, WL - 96, 260, { ax:(fb - fa - 260)/2 - 6, per:2600, ph:0 }, 'stone', { stone:1 }); }
+    else { const h2 = (fb - fa)/3; let x = fa; for(const hx of [fa + h2 - 70, fa + 2*h2 - 70]){ ice(x, WL, hx - 56 - x, BOT - WL, 'lane'); solid(hx - 56, WL - 40, 56, BOT - WL + 40, 'snow'); water(hx, 140, WL + 35); solid(hx, WL + 130, 140, BOT - WL - 130, 'bed'); solid(hx + 140, WL - 40, 56, BOT - WL + 40, 'snow'); x = hx + 196; } ice(x, WL, fb - x, BOT - WL, 'lane'); }
+    fl(cw1, l0, V.floes, LDY - 6, 0); fl(l1, ce0, V.floes, LDY - 6, 1.6);
+    const hh = V.stone ? 170 : Math.min(170, ((fb - fa)/3 - 126)/2); dec('house', fa + hh, WL, 0, 0); dec('house', fb - hh, WL, 0, 1); dec('lanterns', fa, GB + (F.caves ? 560 : 100), fb - fa - (F.caves ? 240 : 0), 0);   // (the huts stand in the middle of their ice; the lanterns hang from the roof over the lane)
+  } else {
+    const mid = (cw1 + ce0)/2, sw = 360; solid(mid - sw/2, LDY - 6, sw, BOT - LDY, 'rock'); solid(mid - 70, LDY - 86, 140, 80, 'rock');
+    fl(cw1, mid - sw/2, V.floes + 1, LDY - 6, 0); fl(mid + sw/2, ce0, V.floes + 1, LDY - 6, 1.6); dec('buoy', mid, LDY - 86, 0, 0);
+  }
+  if(v === 1) mover((tf0 + tf1)/2 - 70, TY - 58, 140, { ax:(TF - 140)/2 - 8, per:1300, ph:1 }, 'stone2', { stone:2 });
+  // ---- THE CHAIRLIFTS: 1 the Bluff down to the pond's west rim; 2 the station across to the Tarn; 3 the Tarn's west rim down to the rock island
+  for(let k = 0; k < 2; k++) mover(1150, (BLY + GR + 20)/2, 120, { ax:50, ay:(GR + 20 - BLY)/2, per:900, ph:k*PI }, 'seat');
+  for(let k = 0; k < 4; k++) mover((1095 + tx0 - 15 - 120)/2, (BLY - 115 + RY)/2, 120, { ax:(tx0 - 135 - 1095)/2, ay:(RY - BLY + 115)/2, per:1700, ph:k*PI/2 }, 'seat');
+  for(let k = 0; k < 2; k++) mover((isl + 400 + tx0)/2 - 60, (RY + GY - 90)/2, 120, { ax:0, ay:(GY - 90 - RY)/2, per:800, ph:k*PI, ph2:0 }, 'seat');
+  // ---- THE EAST ARM (eight players and more): the stream, the ice-fishing hut (a log hut you cross by its roof), the little Duck Pond (a fourth, tiny bowl) and the warming hut with its fire
+  let armFire = null;
+  if(F.arm){
+    let x = AX; ice(x, FY, 180, 110, 'stream'); solid(x, FY + 110, 180, 60, 'under'); x += 180; solid(x, FY - 115, 160, 225, 'hut'); x += 160; solid(x, FY - 50, 80, 220, 'rock'); x += 80;
+    ice(x, FY - 5, 70, 175, 'icestep'); x += 70; ice(x, FY + 40, 280, 130, 'duck'); dec('ducks', x + 40, FY + 40, 200, 0); x += 280; ice(x, FY - 5, 70, 175, 'icestep'); x += 70; solid(x, FY - 50, 80, 220, 'rock'); x += 80;
+    solid(x, FY, 400, 110, 'rock'); soft(x + 40, FY - 235, 270, 'awning'); solid(x + 310, FY - 120, 90, 120, 'logs'); armFire = x + 150;
+  }
+  // ---- THE ICE CAVES (Tall, Huge): a layer of blue rooms between the Great Pond's bed and the lake: a shaft from the pond with its own lift, a well down to the lane, the two mouths open on the channels
+  if(F.caves){
+    const cy = GB + 100 + 370, c0 = px0 + 60, c1 = px1 - 60, wc = F.lane ? ce0 - (V.floes > 1 ? 720 : 540) - 340 : (cw1 + ce0)/2, w2 = wc - 95, clr = (x, w)=>x + w < w2 - 40 || x > w2 + 230;   // (the well down to the lane's east end, or to the skerry)
+    solid(c0, cy, w2 - c0, 90, 'cave'); solid(w2 + 190, cy, c1 - w2 - 190, 90, 'cave');
+    for(const q of [[0.3, 130, 90], [0.36, 150, 180], [0.43, 120, 90], [0.86, 150, 100]]) if(clr(c0 + (c1 - c0)*q[0], q[1])) solid(c0 + (c1 - c0)*q[0], cy - q[2], q[1], q[2], 'cave');
+    { const hx = c0 + (c1 - c0)*0.56; solid(clr(hx, 130) ? hx : w2 + 260, GB + 100, 130, 150, 'cave'); }
+    mover(gf0 + LW/2 - 85, (GY + cy)/2, 170, { ay:(cy - GY)/2, per:540 }, 'lift'); const lo = F.lane ? WL - 46 : LDY - 92; mover(w2 + 10, (cy + lo)/2, 170, { ay:(lo - cy)/2, per:440, ph:PI }, 'lift');
+    for(let k = 0; k < 9; k++){ const x = c0 + 80 + (c1 - c0 - 160)*k/8.5; if(clr(x - 50, 100)) dec('crystal', x, cy, 0, k); }
+  }
+  // ---- DECORATION (never solid; the art reads these records)
+  dec('lodge', 400, BLY, 370, 410); dec('pennant', 340, BLY, 0, 0); dec('skis', 905, BLY, 0, 0);
+  dec('tent', 760, FY, 0, 0); dec('fire', 590, FY, 0, 0); dec('rack', 905, FY, 0, 0); dec('boat', 640, LDY, 0, 0); dec('pennant', 965, FY, 0, 2);
+  dec('stool', lipW + 30, GY - 40, 0, 0); dec('tree', isl + 160, GY - 150, 0, 0); if(V.fire2) dec('fire', isl + 258, GY - 150, 0, 1);
+  dec('goal', gf1 - 60, GY, 0, 0); dec('sled', tf0 + 60, TY, 0, 0);
+  if(V.tarn === 'hole') dec('stool', (tf0 + tf1)/2 - 95, TY - 40, 0, 1);
+  dec('pennant', sh0 + 620, SHY, 0, 1); dec('snowman', f0 + 468, FY, 0, 0); dec('balls', f0 + 130, FY, 0, 0); dec('flag', f0 + 78, FY - 90, 0, 0); dec('pennant', f0 + 372, FY, 0, 3);
+  for(const q of [[tx1 - 40, RY, 2], [tx0 + 40, RY, 0], [sh0 + 280, SHY, 0], [shE - 60, SHY, 1], [px0 + 130, GR, 1], [px1 - 130, GR, 2], [yd0 + 120, FY, 2], [ce0 + 300, LDY, 1], [430, LDY, 0]]) dec('pine', q[0], q[1], 0, q[2]);
+  for(const q of [[360, BLY, 1], [tx1 + 60, 795, 0], [sh0 + 480, SHY, 1], [380, FY, 0], [sA + 250, 1010, 0], [isl + 40, GY - 60, 0], [ce0 + 620, LDY, 1], [820, LDY, 1]]) dec('drift', q[0], q[1], 0, q[2]);
+  if(F.arm){ dec('fossil', AX + 820, FY + 340 + eH*0.4, 0, 0); dec('vein', AX + 330, FY + 390 + eH*0.6, 0, 0); dec('rod', AX + 120, FY, 0, 0); dec('warmhut', AX + 960, FY, 270, 235); dec('fire', armFire, FY, 0, 2); dec('pine', end - 20, FY - 120, 0, 0); dec('hutwin', AX + 180, FY - 115, 160, 0); }
+  for(let i = 0; i < 5; i++) dec('ic', cg0 + 70 + (cgw - 140)*i/4, F.summit ? 640 : 630, 0, 96 - (i % 2)*26);
+  const back = { end, px0, px1, tx0, tx1, sh0, shE, f0, sA, yd0, ce0, cw1, cg0, cgw, GB, GR, WL, LDY, FY, RY, SHY, isl };
+  cap.fd = { v, flip, name:V.name, kz, deco, WL, b:back, ko:{ l:(flip ? WW - end : 300) - FPK.ko, r:(flip ? WW - 300 : end) + FPK.ko, t:-60 },
+    cave:F.caves ? [mr(px0 + 60, px1 - px0 - 120), GB + 100, px1 - px0 - 120, 370] : null, f:{ gust:V.gust, night:V.night, caves:F.caves, lane:F.lane, arm:F.arm, summit:F.summit } };
+  worldPlats = P;
+  // ---- the four bases, by teams: 4: NW, NE, SW, SE; 3: NW, NE and SW; 2: NW and SE. Spawns stand on the base's own floor, clear of its blocks and hatch.
+  const owner = tc === 4 ? { NW:0, NE:1, SW:2, SE:3 } : tc === 3 ? { NW:0, NE:1, SW:2, SE:-1 } : { NW:0, NE:-1, SW:-1, SE:1 };
+  const defs = [
+    { k:'NW', y:BLY, x0:430, x1:780, zone:[300, BLY - 300, 780, 300] }, { k:'NE', y:SHY, x0:sh0 + 350, x1:shE - 40, zone:[sh0, SHY - 270, shE - sh0, 270] },
+    { k:'SW', y:FY, x0:400, x1:980, zone:[300, FY - 330, 700, 330] }, { k:'SE', y:FY, x0:f0 + 350, x1:hat - 10, zone:[f0, FY - 320, sA - f0, 320] },
+  ];
+  const infos = [];
+  for(const d of defs){
+    const team = owner[d.k], w = d.x1 - d.x0, bx = mr(d.x0, w), zr = [mr(d.zone[0], d.zone[2]), d.zone[1], d.zone[2], d.zone[3]], spawns = [];
+    for(let k = 0; k < 6; k++) spawns.push({ x:R(bx + w*(k + 0.5)/6), y:d.y - 30, used:0 });
+    infos.push({ k:d.k, team, x:bx, y:d.y, w });
+    if(team >= 0) bases[team] = { team, x:bx, y:d.y, w, h:18, color:TEAM_COLORS[team % TEAM_COLORS.length], spawnX:R(bx + w/2), spawnY:d.y - 46, floor:0, spawns, zone:{ x:zr[0], y:zr[1], w:zr[2], h:zr[3] } };
+  }
+  cap.fd.own = infos.map(b=>b.team);
+  STG = { kind:'frozen', top:null, t:0, wall:0, movers, statics:[], soft:[] };
+  stgPlace(0);
+  FP = { v, teams:tc, flip, zones:Object.fromEntries(defs.map(d=>[d.k, [mr(d.zone[0], d.zone[2]), d.zone[1], d.zone[2], d.zone[3]]])), fd:cap.fd, infos, movers, owner, crates:0, flags:F, falls:0, splash:0 };
+  FP_VIS = true; FPM = null; FPN = null; FPQ.warm = {}; fpInfo.wp = null; FPA.wp = null;
+}
+const FP_CRATE = { rock:1, ice:1, shelfice:1, lane:1, dock:1, station:1, roof:1, snowrock:1, cave:1, duck:1, hut:1 };
+function fpSpawnItem(){
+  const spots = worldPlats.filter(p=>FP_CRATE[p.fp] && p.w >= 120 && !p.mv && !p.ghost && !fpBuried(p)); if(!spots.length) return;
+  const pl = spots[Math.floor(simRand()*spots.length)], x = pl.x + pl.w*(0.2 + simRand()*0.6);
+  if(worldPlats.some(s=>s.solid && s !== pl && x > s.x - 20 && x < s.x + s.w + 20 && s.y < pl.y - 2 && s.y + s.h > pl.y - 40)) return;   // (not inside a block that stands on it)
+  if(items.some(q=>!q.taken && Math.abs(q.x - x) < 70 && Math.abs(q.y - (pl.y - 16)) < 60)) return;
+  const pool = eventItemPool() || ["heal","heal","marmalade","marmalade","throw","throw","power","power","assist","assist","yoyle","yoyle"];
+  const kind = pool[Math.floor(simRand()*pool.length)], r = kind === "boss" ? 0 : 16;
+  items.push({ kind, x, y:pl.y - r, vx:0, vy:0, r, taken:false, life:60*30, _land:true }); FP.crates++;
+}
+// ============================================================
+//  FROZEN POND TEAMS, THE SET PIECES (host: FPM; a guest reads the same records from the geometry's `fd` and the snapshot's `fq`)
+//  ICE: a pond floor, a floe, a frozen step or a stream (p.ice) is the stage's ICE_FRIC (and ICE_RUN of the run's push), unless the fighter has WARM BOOTS. OPEN WATER: the lake (fd.WL) and the
+//  holes in the ponds' floors (fd.kz) are a knockout once the head is under (FPK.deep): a jump or an up special from the surface still gets out. THIN ICE (the dark crackled panels): a hard landing (a fall-damage drop, or a launched fighter landing hard) cracks it (60 frames of white
+//  lines and a crack), it gives way and is open water for 360 frames, then a faint ghost for 80 and it is ice again (it waits while anyone is in the hole). THE CAMPFIRE: stand by it 2 s: heal
+//  10% and WARM BOOTS for 12 s, then it burns low for 25 s. ICICLES (Icicle Shelf): a fighter hit (or landing hard) near one sets it wobbling 42 frames (the tell), then it falls (8% and a
+//  pop-up) and grows back after 15 s; they never fall on their own. FALL DAMAGE: as Dream Island's (over 1 screen, cap 15%); none on snow. THE CURLING STONE (V1, V3): a mover with a grippy top;
+//  it shoves whoever stands in its body (5%). GUSTS (V3): the Windy Heights rhythm, x2 on ice.
+// ============================================================
+let FPM = null, FPN = null;
+function fpMech(){
+  const Y = fpInfo(); if(!Y) return null; if(FPM && FPM.Y === Y) return FPM;
+  const M = { Y, fire:[], ic:[], thin:[], stones:[], WL:Y.WL };
+  for(const d of Y.deco){
+    if(d[0] === 'fire') M.fire.push({ x:d[1], y:d[2], small:d[4], rest:0, prog:{} });
+    else if(d[0] === 'ic'){ let fy = 1e9; for(const p of worldPlats){ if(!p.solid || d[1] < p.x || d[1] > p.x + p.w || p.y <= d[2] + 40) continue; if(p.y < fy) fy = p.y; } M.ic.push({ x:d[1], y:d[2], len:d[4], st:0, t:0, fy:fy < 1e9 ? fy : d[2] + 420 }); }
+  }
+  for(const p of worldPlats) if(p.fp === 'thin') M.thin.push({ p, st:0, t:0, ti:p.ti | 0 });
+  M.thin.sort((a, b)=>a.ti - b.ti);
+  for(const p of worldPlats) if(p.fp === 'stone' || p.fp === 'stone2') M.stones.push(p);
+  return FPM = M;
+}
+function fpHoleOpen(z){ if(!z[3]) return true; const M = fpMech(), T = M && M.thin.find(q=>q.ti === z[3] - 1); return T ? T.st >= 2 : !worldPlats.some(p=>p.fp === 'thin' && !p.ghost && Math.abs(p.x - z[0]) < 4 && Math.abs(p.y - z[2]) < 60); }   // (a thin panel's water is there only while it is broken)
+function fpCrack(T){
+  if(T.st !== 0) return; T.st = 1; T.t = FPK.thinTell; T.p.crk = true;
+  try{ noise(0.25, 0.22, 3200, 0, 700); tone(520, 0.12, 'square', 0.08, 0, 260); }catch(e){}
+  for(let k = 0; k < 8; k++) particles.push({ x:T.p.x + T.p.w*(k + 0.5)/8, y:T.p.y, vx:(k - 3.5)*0.3, vy:-1.2, life:24, color:'#ffffff', r:2 });
+  if(FPN) fpBlockThin(T, FPK.thinTell + FPK.thinOpen + FPK.thinMend + 30);
+}
+function fpBreak(T){
+  T.st = 2; T.t = FPK.thinOpen; T.p.crk = false; T.p.off = true;
+  const i = worldPlats.indexOf(T.p); if(i >= 0) worldPlats.splice(i, 1);
+  try{ noise(0.5, 0.3, 900, 0, 200); tone(130, 0.35, 'sine', 0.2, 0, 60); }catch(e){}
+  for(let k = 0; k < 14; k++) particles.push({ x:T.p.x + T.p.w*(k + 0.5)/14, y:T.p.y + 6, vx:(k - 6.5)*0.4, vy:-2 - (k % 3)*0.6, life:32, color:'#cfe8f6', r:3 + (k % 2) });
+}
+function fpTell(T){ T.st = 3; T.t = FPK.thinMend; T.p.ghost = true; worldPlats.push(T.p); DRM_GH = true; }
+function fpMend(T){
+  for(const f of fighters) if(!f.dead && f.x > T.p.x - f.r && f.x < T.p.x + T.p.w + f.r && f.y + f.r > T.p.y - 6 && f.y - f.r < T.p.y + T.p.h + 6){ T.t = 1; return; }   // never shut in: it waits while anyone is in the hole
+  T.st = 0; delete T.p.ghost; delete T.p.off; delete T.p.crk; DRM_GH = worldPlats.some(p=>p.ghost);
+  for(let k = 0; k < 6; k++) particles.push({ x:T.p.x + T.p.w*(k + 0.5)/6, y:T.p.y, vx:0, vy:-0.8, life:24, color:'#ffffff', r:3 });
+}
+function fpUnder(f){
+  const feet = f.y + f.r; let best = null;
+  for(const p of worldPlats){ if(!p.fp || p.ghost || f.x < p.x - 2 || f.x > p.x + p.w + 2 || Math.abs(feet - p.y) > 5) continue; if(!best || p.solid) best = p; }
+  return best;
+}
+function fpShake(x, y){
+  const M = fpMech(); if(!M) return;
+  for(const I of M.ic) if(I.st === 0 && Math.abs(x - I.x) < FPK.icTrig && y > I.y - 60 && y < I.fy + 40){ I.st = 1; I.t = FPK.icWobble; try{ tone(1900, 0.18, 'triangle', 0.07, 0, 1500); }catch(e){} }
+}
+// a landing (from the fighter's step, after its collisions): fall damage, and thin ice cracking under a hard one
+function fpLand(f, wasAir, vy){
+  if(f.dead || f._tp || f._tpHang > 0){ f._fpTop = null; return; }
+  if(!f.onground){ f._fpTop = (wasAir && f._fpTop != null) ? Math.min(f._fpTop, f.y) : f.y; return; }
+  const top = f._fpTop; f._fpTop = null;
+  if(!wasAir || top == null) return;
+  const M = fpMech(); if(!M) return;
+  const drop = f.y - top, pl = fpUnder(f), snow = !!(pl && (pl.fp === 'snow' || pl.fp === 'snowrock')), dmg = snow ? 0 : diDamageFor(drop), feet = f.y + f.r;
+  if(dmg > 0){
+    f.pct += dmg; FP.falls++;
+    for(let k = 0; k < 12; k++) particles.push({ x:f.x + (k - 5.5)*5, y:feet - 2, vx:(k - 5.5)*0.5, vy:-0.8 - (k % 3)*0.5, life:22, color:'#e8f4ff', r:3 + (k % 3) });
+    particles.push({ x:f.x, y:f.y - f.r - 8, vx:0, vy:-1.6, life:55, color:'t|#ff8a3a|' + (Math.round(dmg*10)/10) + '%', r:12 });
+    shake(f.you ? 10 : 5);
+  }
+  const hard = dmg > 0 || vy >= DIK.landVy || drop >= DIK.hardDrop;
+  if(pl && pl.fp === 'thin' && (hard || (f.hitstun > 0 && vy >= 9))){ const T = M.thin.find(q=>q.p === pl); if(T) fpCrack(T); }
+  if(hard) fpShake(f.x, f.y);
+}
+function fpSplash(f, y){   // into the open water: a knockout
+  for(let k = 0; k < 16; k++) particles.push({ x:f.x + (k - 7.5)*6, y:y - 6, vx:(k - 7.5)*0.5, vy:-4 - (k % 4), life:32, color:k % 3 ? '#cfe8f6' : '#ffffff', r:3 + (k % 3) });
+  try{ noise(0.4, 0.25, 1250, 0, 300); tone(210, 0.2, 'sine', 0.12, 0, 80); }catch(e){}
+  if(FP) FP.splash++; eliminate(f);
+}
+// once a frame, after the ledges moved (host only)
+function fpStep(){
+  const M = fpMech(); if(!M) return; const t = hazardT, Y = M.Y;
+  for(const T of M.thin){ if(T.st === 0) continue; if(--T.t <= 0){ if(T.st === 1) fpBreak(T); else if(T.st === 2) fpTell(T); else fpMend(T); } }
+  for(const F of M.fire) if(F.rest > 0) F.rest--;
+  for(const I of M.ic){
+    if(I.st === 1){ if(--I.t <= 0){ I.st = 2; I.t = 0; I.vy = 0; I.cy = I.y + I.len; } }
+    else if(I.st === 2){
+      I.vy += 0.9; I.cy += I.vy;
+      for(const f of fighters){ if(f.dead || f.invuln > 0 || Math.abs(f.x - I.x) > f.r + 8 || I.cy < f.y - f.r - 12 || I.cy > f.y + f.r) continue;
+        f.pct += FPK.icDmg; f.vy = -7; f.vx = (f.x < I.x ? -1 : 1)*2; f.hitstun = Math.max(f.hitstun || 0, 16); f.onground = false; I.cy = I.fy; shake(f.you ? 6 : 3); for(let k = 0; k < 8; k++) particles.push({ x:I.x, y:f.y - f.r, vx:(k - 3.5)*0.6, vy:-2, life:20, color:'#e6f6ff', r:3 }); break; }
+      if(I.cy >= I.fy - 1){ I.cy = I.fy; I.st = 3; I.t = FPK.icRegrow; try{ noise(0.15, 0.15, 3000, 0, 1500); }catch(e){} for(let k = 0; k < 8; k++) particles.push({ x:I.x + (k - 3.5)*6, y:I.fy - 4, vx:(k - 3.5)*0.5, vy:-2, life:18, color:'#e6f6ff', r:3 }); }
+    }
+    else if(I.st === 3){ if(--I.t <= 0){ I.st = 0; I.t = 0; } }
+  }
+  if(Y.f.gust){ try{ gustTwistStep(WGUST); }catch(e){} }
+  const g = Y.f.gust ? gustState(WGUST) : null;
+  for(const f of fighters){
+    if(f.dead || f._tp) continue;
+    const wl = fpWaterAt(M, f.x, f.y + f.r); if(wl && f.vy > FPK.sink) f.vy = Math.max(FPK.sink, f.vy*0.72);   // (the icy water slows a sinking body: after a light hit there is time to jump out, after a hard one there is not)
+    if(f.y > M.WL + FPK.deep){ fpSplash(f, M.WL); continue; }   // THE LAKE (a fighter is out once its head is under)
+    let wet = false; for(const z of Y.kz) if(f.x > z[0] && f.x < z[1] && f.y > z[2] + FPK.deep && f.y < z[2] + 120 && fpHoleOpen(z)){ fpSplash(f, z[2]); wet = true; break; }   // open water in a pond's floor
+    if(wet) continue;
+    if(g && g.k > 0 && pullFree(f)) f.x += g.dir*(f.onground ? WGUST.ground : WGUST.air)*g.k*(fpOnIce(f) ? FPK.gustIce : 1);
+    for(const p of M.stones){   // the stone shoves whoever stands in its body (a rider on top is above it)
+      const hh = p.fp === 'stone' ? 96 : 58; if(f.invuln > 0 || (f._fpStoneCd || 0) > t) continue;
+      if(f.x > p.x - f.r*0.5 && f.x < p.x + p.w + f.r*0.5 && f.y > p.y + 2 && f.y - f.r < p.y + hh){ f._fpStoneCd = t + FPK.stoneCd; f.pct += FPK.stoneDmg; f.vx = (p.mvx >= 0 ? 1 : -1)*FPK.stoneShove; f.vy = -4; f.hitstun = Math.max(f.hitstun || 0, 12); f.onground = false; shake(f.you ? 5 : 2); }
+    }
+  }
+}
+// in the fighter's own step, after its collisions: the campfire, and a hit that shakes an icicle
+function fpWaterAt(M, x, feet){ if(feet > M.WL) return M.WL; for(const z of M.Y.kz) if(x > z[0] && x < z[1] && feet > z[2] && feet < z[2] + 150 && fpHoleOpen(z)) return z[2]; return 0; }   // the waterline over these feet, if they are in open water
+function fpFighter(f, inp){
+  const M = fpMech(); if(!M || f.dead) return;
+  const hs = f.hitstun > 0; if(hs && !f._fpHs) fpShake(f.x, f.y); f._fpHs = hs;
+  const feet = f.y + f.r;
+  for(const F of M.fire){
+    if(F.rest > 0) continue;
+    if(Math.abs(f.x - F.x) <= FPK.fireR && feet >= F.y - 70 && feet <= F.y + 8 && f.hitstun <= 0){
+      const n = (F.prog[f.idx] || 0) + 1; F.prog[f.idx] = n;
+      if(n >= FPK.fireNeed){ F.prog[f.idx] = 0; F.rest = FPK.fireRest; f.pct = Math.max(0, f.pct - FPK.fireHeal); FPQ.warm[f.idx] = hazardT + FPK.fireWarm; for(let k = 0; k < 14; k++) particles.push({ x:F.x + (k - 7)*5, y:F.y - 20, vx:(k - 7)*0.3, vy:-2.5, life:30, color:'#ffb347', r:3 }); try{ if(f.you) SFX.jump(); }catch(e){} }
+    } else if(F.prog[f.idx]) F.prog[f.idx] = Math.max(0, F.prog[f.idx] - 2);
+  }
+}
+function fpPack(){
+  const M = fpMech(); if(!M) return null; const w = []; for(const k in FPQ.warm) if(FPQ.warm[k] > hazardT) w.push([+k, FPQ.warm[k] - hazardT]);
+  return { f:M.fire.map(F=>F.rest), i:M.ic.map(I=>[I.st, I.t, Math.round(I.cy || 0)]), w };
+}
+function fpNetIn(q){
+  const M = fpMech(); if(!M || !q) return;
+  (q.f || []).forEach((r, i)=>{ if(M.fire[i]) M.fire[i].rest = r; });
+  (q.i || []).forEach((r, i)=>{ const I = M.ic[i]; if(I){ I.st = r[0]; I.t = r[1]; I.cy = r[2]; } });
+  FPQ.warm = {}; (q.w || []).forEach(r=>{ FPQ.warm[r[0]] = hazardT + r[1]; });
+}
+function fpGuestMovers(){   // ONLINE: a guest works the floes, chairs, lifts and stones out from the match clock, every frame it draws (the same sum stgPlace does; as Windy Heights)
+  if(!FP_VIS) return;
+  for(const p of worldPlats){ const z = p.mvz; if(!z || !p.fp) continue; const a = 2*Math.PI*hazardT/z[4] + z[5]; p.x = Math.round(z[0] + z[2]*Math.sin(a)); p.y = Math.round(z[1] + z[3]*Math.sin(a + z[6])); }
+}
+function fpOnIce(f){
+  const gnd = f.onground !== undefined ? f.onground : f.g; if(!gnd) return false;
+  if(f.idx != null && (FPQ.warm[f.idx] || 0) > hazardT) return false;
+  const feet = f.y + f.r;
+  for(const p of worldPlats){ if(!p.ice || p.ghost) continue; if(f.x >= p.x - 2 && f.x <= p.x + p.w + 2 && Math.abs(feet - p.y) <= 5) return true; }
+  return false;
+}
+function fpDark(){ const Y = fpInfo(); return !!(Y && (Y.f.night || Y.f.caves)); }
+function fpIsNight(t){ const Y = fpInfo(); return !!(Y && Y.f.night && fpNight(t) >= FPK.nightOn); }
+function fpSeeK(f, k){ const Y = fpInfo(); let dk = 0; if(Y){ const r = Y.cave; if(r && f.x >= r[0] && f.x <= r[0] + r[2] && f.y >= r[1] && f.y <= r[1] + r[3]) dk = 1; if(fpIsNight(hazardT)) dk = Math.max(dk, fpNight(hazardT)); } return 1 - (1 - k)*dk; }   // a foe fades in the caves, and everywhere in the blizzard night
+
+// ---- THE CPUs' ROUTE GRAPH: Yoyle Needle's and Windy Heights' builder (ynNavBuild: walk, hop and drop edges checked against the solid pieces, a floor cut where a tall block stands on it, a
+// mover's edges found at eight moments of its trip) over this map's surfaces. Thin ice is a floor node until its crack shows, then blocked until it is ice again (fpBlockThin). A floe or a chair
+// that is LEAVING is not boarded (fpFollow). On ice the CPU brakes so that the slide ends where it wants (fpGo). OPEN WATER: a CPU stops short of a lip or an edge with water past it unless its
+// route hops there (fpEdgeGuard), and one that is falling toward water with its wits about it goes for the nearest floor with its jump, then its up special (fpSave), as a person would.
+const FP_M0 = { bush:[], lev:[], trip:[], zip:null };
+function fpBuried(p){   // a top that is all inside other solids (a bed under a pond's ice): nobody can stand there, so it is no node
+  if(!p.solid) return false;
+  for(let x = p.x + 4; x < p.x + p.w; x += 24){ let c = false; for(const s of worldPlats){ if(s === p || !s.solid) continue; if(x > s.x && x < s.x + s.w && s.y < p.y + 2 && s.y + s.h >= p.y - 2){ c = true; break; } } if(!c) return false; }
+  return true;
+}
+// Keeping off the water is not a fighting press: while fpSave, fpEdgeGuard or a planned hop has the keys (_fpSafe), the hands do not wait their turn behind the last swings (cpuHumanKeys).
+function fpNav(){
+  const Y = fpInfo(); if(!Y) return null; if(FPN && FPN.I === Y) return FPN;
+  const N = Object.assign(ynNavBuild('fp', FP_M0), { I:Y });
+  const wet = (x, y0, y1)=>Y.kz.some(z=>!z[3] && z[2] > y0 && z[2] < y1 && x > z[0] - 26 && x < z[1] + 26);   // no CPU walks off or drops through where there is open water between it and the landing
+  const bad = (A, a)=>{ const e = a.e; if(e.t !== 'drop') return false; for(const x of [e.lx, e.wx, e.tx]) if(x != null && wet(x, A.y - 60, a.to.y + 60)) return true; return false; };
+  for(const A of N.nodes){ A.adj = A.adj.filter(a=>!bad(A, a)); if(N.dyn.has(A)) N.dyn.set(A, N.dyn.get(A).filter(a=>!bad(A, a))); }
+  for(const [A, l] of N.dyn) if(!A.drift) N.dyn.set(A, l.filter(a=>!(a.to.p.fp === 'floe' && a.to.p.by - A.y > 260)));   // (no plan to drop a long way onto a drifting floe: it waited on the rim for a moment that hardly ever came)
+  for(const [A, l] of N.dyn) if(!A.drift) for(const a of l) a.e.c += a.e.per*0.35;   // (it only boards a mover that is coming: a longer wait than the builder reckons, so a way on foot is taken when there is one)
+  return FPN = N;
+}
+function fpBlockThin(T, frames){
+  const N = FPN; if(!N) return; const until = hazardT + frames, hit = (n)=>n.p === T.p;
+  for(const A of N.nodes){ for(const a of A.adj) if(hit(a.to) || hit(A)) N.blocked[A.id + '>' + a.to.id] = until; const d = N.dyn.get(A); if(d) for(const a of d) if(hit(a.to) || hit(A)) N.blocked[A.id + '>' + a.to.id] = until; }
+}
+const _fpAt = [0, 0];
+function fpMvAt(p, dt){ const m = p.mv, a = 2*Math.PI*((STG ? STG.t : hazardT) + dt)/m.per + m.ph; _fpAt[0] = p.bx + m.ax*Math.sin(a); _fpAt[1] = p.by + m.ay*Math.sin(a + (m.ph2 || 0)); return _fpAt; }   // where a mover will be in dt frames (a floe is aimed at where it will be, not where it is)
+// where a fighter falling from (x, feet) at (vx, vy) first meets a floor: null is the water. (Static tops, and the movers where they will be.)
+function fpFallsOn(f, vx){
+  let x = f.x, y = f.y + f.r, vy = f.vy; const fl = fpFallsOn.l || (fpFallsOn.l = []); fl.length = 0;
+  for(const p of worldPlats){ if(p.ghost || p.x > f.x + 900 || p.x + p.w < f.x - 900 || (p.y < y - 4 && !p.mv)) continue; fl.push(p); }
+  const M = fpMech(), WLy = M ? M.WL : 1e9;
+  for(let t = 0; t < 150; t++){ vy = Math.min(vy + GRAV, 24); const y1 = y + vy; x += vx; if(vy > 0) for(const p of fl){ let px = p.x, py = p.y; if(p.mv){ const q = fpMvAt(p, t); px = q[0]; py = q[1]; } if(py >= y - 1 && py <= y1 && x > px + (p.mv ? 14 : 2) && x < px + p.w - (p.mv ? 14 : 2) && p.fp !== 'bed') return p; } y = y1; if(y > WLy + 30) return null; if(M) for(const z of M.Y.kz) if(x > z[0] - 8 && x < z[1] + 8 && y > z[2] - 30 && y < z[2] + 130 && fpHoleOpen(z)) return null; }
+  return null;
+}
+// a CPU in the air over water, not in stun: to the nearest floor it can still get to
+function fpSave(f, inp, N){
+  const feet = f.y + f.r, B = f._br, A = f._fpPlan && f._fpPlan.air;
+  if(A && A.hop && (f.vy < 0 || feet < A.ty - 20) && hazardT < A.until) return false;   // (a planned hop, still above its landing)
+  if(fpFallsOn(f, f.vx) && !(f._fpSv > hazardT)) return false;
+  // the nearest top within a jump (and an up special) of here, level with the feet or below first
+  const M = fpMech(), wy = M ? M.Y.kz.reduce((a, z)=>(f.x > z[0] - 30 && f.x < z[1] + 30 && z[2] > feet - 100) ? Math.min(a, z[2]) : a, M.WL) : 1e9;   // the water under it (or round it)
+  const up = (f.jumps > 0 ? 150 : 0) + (!f._usedAirSpecial && !(f.spCd > 0) ? 170 : 0); let best = null, bd = 1e9;
+  for(const n of N.nodes){ const p = n.p; if(p.ghost || p.off || p.y > wy + 10) continue; let x0 = n.x0, x1 = n.x1, ny = p.y; if(n.drift){ const h0 = Math.max(0, p.y - feet), q = fpMvAt(p, Math.max(8, (-f.vy + Math.sqrt(f.vy*f.vy + 2*GRAV*h0))/GRAV)); x0 = q[0]; x1 = x0 + p.w; ny = q[1]; } const dy = feet - ny; if(dy > up + 20 || dy < -1100) continue;
+    const gx = Math.max(0, x0 + 16 - f.x, f.x - x1 + 16); if(gx > 900) continue;
+    if(gx > 0){ const a = x0 > f.x ? f.x : x1, b = x0 > f.x ? x0 : f.x, hi = feet - up; if(N.solids.some(s=>s !== p && !s.ghost && s.x < b - 2 && s.x + s.w > a + 2 && s.y < hi && s.y + s.h > Math.min(feet, ny) - 60)) continue; }   // (not through a wall)
+    const ahead = Math.sign(f.vx)*Math.sign((x0 + x1)/2 - f.x) < 0 ? Math.abs(f.vx)*14 : 0, d = gx + ahead + (n.drift ? 130 : 0) - (f._fpSvN === n && f._fpSv > hazardT ? 130 : 0) + (dy > 0 ? dy*0.8 : Math.min(120, -dy*0.15)); if(d < bd){ bd = d; best = { n, x0, x1, y:ny }; } }
+  if(!best) return false;
+  f._fpSafe = hazardT; f._fpSv = Math.max(f._fpSv || 0, hazardT + 6); f._fpSvN = best.n; f._fpPlan = null;   // (it keeps to the floor it chose)
+  if(B) B.recT = hazardT;
+  const tx = best.x1 - best.x0 < 44 ? (best.x0 + best.x1)/2 : clamp(f.x, best.x0 + 20, best.x1 - 20); fpAirTo(f, inp, tx, best.y); inp.down = false; inp.attack = false; inp.smash = false; inp.grab = false; inp.special = false; inp.jump = false; inp.up = false;
+  // its jump (then its up special) only when the fall would miss that floor, and as late as it can still use it: one spent over the floor it was about to land on carried it back out
+  const gap = Math.max(0, best.x0 + 4 - f.x, f.x - best.x1 + 4), h = best.y - feet, T = h > 0 ? (-f.vy + Math.sqrt(f.vy*f.vy + 2*GRAV*h))/GRAV : 0, miss = h < -2 || gap > Math.max(0, T - 5)*4.4;
+  const late = h < -2 || feet + Math.max(0, f.vy)*10 + 20 > Math.min(best.y + 55, wy - 12) || feet > wy;
+  if(miss && f.vy > 0.5 && late){ if(f.jumps > 0) inp.jump = !f._jp; else if(!(f.spCd > 0) && !f._usedAirSpecial && B && !brainKit(f).uStance) recCpuUpPress(f, inp, f.kit && f.kit.special); }
+  return true;
+}
+// a CPU on the ground: not off an edge with water under it (by a walk, a slide or a lunge), and not over a snow lip, unless the route says so
+function fpEdgeGuard(f, inp, N, M, route){
+  if(inp.jump && route) return;
+  const feet = f.y + f.r, node = ynNodeAt(N, f, true); if(!node) return;
+  const P = f._fpPlan, i = P ? P.path.indexOf(node) : -1, e = route && i >= 0 ? P.edges[i] : null, dir = inp.right ? 1 : inp.left ? -1 : Math.abs(f.vx) > 1 ? Math.sign(f.vx) : (inp.attack || inp.special || inp.smash) ? f.face : 0; if(!dir) return;
+  if(e && (e.t === 'hop' || e.t === 'drop') && e.lx != null && (e.lx - f.x)*dir > -30) return;   // (its own way on leaves from this end)
+  const x0 = node.drift ? node.p.x : node.x0, x1 = node.drift ? node.p.x + node.p.w : node.x1, dist = dir > 0 ? x1 - f.x : f.x - x0;
+  const icy = fpOnIce(f), lunge = inp.attack || inp.special || inp.smash, stop = Math.abs(f.vx)*(icy ? 24 : 13) + 26 + (lunge ? 90 : 0) + (inp.left || inp.right ? 40 : 0);   // (8 of those frames: its keys change at a person's pace)
+  if(dist > stop) return;
+  const ex = dir > 0 ? x1 + 34 : x0 - 34, q = { x:ex, y:f.y, r:f.r, vy:0 };
+  for(const p of worldPlats) if(!p.ghost && ex > p.x - 4 && ex < p.x + p.w + 4 && p.y < feet + 4 && p.y + (p.solid ? p.h : 10) > feet - 60) return;   // a block or a floor is there: a hop up is no danger
+  if(fpFallsOn(q, dir*Math.min(4, Math.abs(f.vx)*0.7))) return;
+  f._fpSafe = hazardT; const mv = Math.sign(f.vx) === dir && Math.abs(f.vx) > 0.8; inp.left = dir > 0 && mv; inp.right = dir < 0 && mv; if(lunge && dist < 60 + f.r){ inp.attack = false; inp.smash = false; inp.special = false; } inp.jump = false;
+}
+const FP_DK = ['left', 'right', 'jump', 'up', 'down', 'attack', 'special', 'smash', 'grab'];
+// the last word on a CPU's keys (after the Smash Ball chase, which runs after the brain and knows no water; and on the brain's early ways out): its save and its hop stand, and it stops at the edge
+function fpLast(f, inp){
+  if(f.dead || f.hitstun > 0 || f._tp || f._fs || f.controller !== 'ai') return;
+  const K = f._fpK, M = fpMech(), N = fpNav(); if(!M || !N) return;
+  if(K && K.t === hazardT && f._fpSafe === hazardT){ for(const k of FP_DK) inp[k] = K[k]; return; }
+  if(!f.onground){ fpSave(f, inp, N); return; }
+  if(!K || K.t !== hazardT || K.left !== !!inp.left || K.right !== !!inp.right || K.jump !== !!inp.jump) fpEdgeGuard(f, inp, N, M, false);
+}
+function fpBrain(f, inp){ fpBrain1(f, inp); const K = f._fpK || (f._fpK = {}); K.t = hazardT; for(const k of FP_DK) K[k] = !!inp[k]; }
+function fpBrain1(f, inp){
+  if(f.hitstun > 0 || f._tp){ f._fpPlan = null; return; }
+  const M = fpMech(), N = fpNav(); if(!M || !N) return;
+  const feet = f.y + f.r;
+  { const mv = Math.abs(f.x - (f._fpLX === undefined ? f.x : f._fpLX)) + Math.abs(f.y - (f._fpLY === undefined ? f.y : f._fpLY)); f._fpLX = f.x; f._fpLY = f.y; f._fpStill = (mv < 0.5 && f.onground) ? (f._fpStill || 0) + 1 : 0; }
+  if(!f.onground && fpSave(f, inp, N)) return;
+  let foe = f.aiTarget && !f.aiTarget.dead && f.aiTarget.team !== f.team ? f.aiTarget : null;
+  if(!foe){ let bd = 1e9; for(const o of fighters) if(!o.dead && o.team !== f.team){ const d = Math.hypot(o.x - f.x, o.y - f.y); if(d < bd){ bd = d; foe = o; } } }
+  const lo = foe ? Math.min(f.x, foe.x) : 0, hi = foe ? Math.max(f.x, foe.x) : 0;
+  const wet = foe && (M.Y.kz.some(z=>!z[3] && Math.abs(feet - z[2]) < 120 && z[1] > lo && z[0] < hi) || !fpFloorBetween(N, lo, hi, feet));   // a foe across open water is not 'close': the CPU walks the route (a hop over it, a floe), it does not walk in
+  const closeLevel = !f._fpGo && !(f._fpPlan && f._fpPlan.air && !f.onground) && foe && hi - lo < 520 && Math.abs(foe.y - f.y) < 150 && ynLineClear(N, f.x, foe.x, foe.y) && !wet;
+  if(closeLevel && f._fpStill >= 45) f._fpOwn = hazardT + 90;
+  let route = false;
+  if(closeLevel && f._fpStill < 45 && !(f._fpOwn > hazardT)) f._fpPlan = null;   // the foe is in plain sight and level: the usual brain fights
+  else {
+    const j0 = inp.jump, d0 = inp.down; inp.jump = false; inp.down = false;
+    if(fpFollow(f, inp, N, feet, M, foe)){
+      route = true;
+      if(f.onground && f._fpStill > 10 && (inp.left || inp.right)){ inp.jump = (f._fpStill % 30) < 3; f._fpHopDir = inp.right ? 1 : -1; f._fpHopUntil = hazardT + 45; }
+    } else {
+      inp.jump = j0; inp.down = d0;
+      if(!f.onground){ if(f._fpHopUntil > hazardT){ inp.left = f._fpHopDir < 0; inp.right = f._fpHopDir > 0; } }
+      else if(f._fpStill > 90){ const ph = Math.floor((f._fpStill - 90)/45), d = (ph % 2) ? 1 : -1; inp.left = d < 0; inp.right = d > 0; inp.jump = ((f._fpStill - 90) % 45) < 3; inp.down = (ph % 4) === 3; }
+    }
+  }
+  if(f.onground){ fpEdgeGuard(f, inp, N, M, route);
+    for(const T of M.thin) if(T.st === 1 && Math.abs(feet - T.p.y) < 6 && f.x > T.p.x - 60 && f.x < T.p.x + T.p.w + 60){ const d = f.x + f.vx*8 < T.p.x + T.p.w/2 ? -1 : 1; f._fpSafe = hazardT; inp.left = d < 0; inp.right = d > 0; inp.attack = inp.special = inp.smash = inp.grab = false; if(T.t < 34 && f.x > T.p.x - 10 && f.x < T.p.x + T.p.w + 10) inp.jump = !f._jp; } }   // off the ice that is cracking under it
+}
+function fpFloorBetween(N, lo, hi, feet){   // is there a floor all the way between two x, about level (no gap wider than a stride)?
+  for(let x = lo + 20; x < hi; x += 40){ let ok = false; for(const n of N.nodes){ const x0 = n.drift ? n.p.x : n.x0, x1 = n.drift ? n.p.x + n.p.w : n.x1, y = n.drift ? n.p.y : n.y; if(x >= x0 - 30 && x <= x1 + 30 && y > feet - 160 && y < feet + 220 && !n.p.ghost){ ok = true; break; } } if(!ok) return false; }
+  return true;
+}
+function fpAirTo(f, inp, x, y){   // steer a fall to (x, y): the drift that gets there as it lands, and no more (a CPU's keys change at a person's pace: cpuHands; a steering that corrects every frame swings to and fro)
+  const h = Math.max(0, (y == null ? f.y + f.r + 120 : y) - f.y - f.r), vy = f.vy, T = Math.max(14, (-vy + Math.sqrt(vy*vy + 2*GRAV*h))/GRAV), want = clamp((x - f.x)/(T*0.85), -6.5, 6.5) - f.vx; inp.left = want < -1.1; inp.right = want > 1.1;
+}
+function fpGo(f, inp, x, tol){   // toward x; on ice let go early and brake so the slide ends at x, not past it
+  const dx = x - f.x, d = dx > 6 ? 1 : dx < -6 ? -1 : 0;
+  if(!d){ inp.left = false; inp.right = false; return; }
+  if(fpOnIce(f)){
+    const stop = f.vx*20, toward = Math.sign(f.vx) === d, rem = Math.abs(dx);
+    if(toward && Math.abs(stop) > rem - (tol || 0)){ inp.left = f.vx > 0 && Math.abs(stop) > rem + 40; inp.right = f.vx < 0 && Math.abs(stop) > rem + 40; return; }
+  }
+  inp.left = d < 0; inp.right = d > 0;
+}
+function fpFollow(f, inp, N, feet, M, foe){
+  const now = hazardT; let P = f._fpPlan; f._jBuf = null;
+  if(!f.onground){
+    const a = P && P.air;
+    if(a && now < a.until){
+      a.seen = true; f._fpSafe = hazardT; if(a.to && a.to.drift) a.tx = a.to.p.x + a.to.p.w/2; fpAirTo(f, inp, a.tx, a.ty); inp.smash = false; inp.grab = false; inp.down = false;
+      if(a.hop && f.vy < -1.5) inp.jump = true;
+      else if(a.up && f.vy > 0.5 && f.jumps > 0 && feet > a.ty + 6 - Math.abs(a.tx - f.x)*0.25 && !f._jp) inp.jump = true;
+      return true;
+    }
+    return false;
+  }
+  const node = ynNodeAt(N, f, true);
+  if(!node){ f._fpPlan = null; return false; }
+  if(P && P.air){
+    const A = P.air;
+    if(A.seen || now - A.t0 > 30){
+      P.air = null;
+      if(A.from === node){ f._fpFail = (f._fpFail || 0) + 1; if(f._fpFail >= 2){ N.blocked[A.from.id + '>' + A.to.id] = now + 400; N.hopFail++; f._fpPlan = P = null; f._fpFail = 0; } }
+      else f._fpFail = 0;
+    }
+  }
+  if(P && P.air && P.air.hop && !P.air.seen && P.air.from === node && now - P.air.t0 < 14){ const a = P.air; f._fpSafe = now; inp.jump = (now - a.t0) % 7 < 5; inp.left = a.tx < f.x - 6; inp.right = a.tx > f.x + 6; inp.down = false; inp.attack = inp.special = inp.smash = inp.grab = false; return true; }   // (a hop it has chosen is pressed until it goes)
+  if(!P || now - P.at > (node.drift ? 400 : 40) || P.path.indexOf(node) < 0 || (P.side && P.side.fire && P.side.fire.rest > 0)){
+    if(f._fpGoalAt && now - f._fpGoalAt < 20 && !P){ const sg0 = f._fpSide; return !!(sg0 && sg0.n === node && !f._fpGo && fpSideDo(f, inp, sg0)); }
+    f._fpGoalAt = now;
+    let goals = f._fpGo ? new Map([[f._fpGo, f]]) : ynFoeNodes(N, f, true), side = null;   // (_fpGo: a measuring run sends one CPU to one node)
+    const sg = f._fpGo ? null : fpSideGoal(f, N, M, foe);
+    if(sg && sg.n !== node){ goals = new Map([[sg.n, sg]]); side = sg; }
+    else if(sg && sg.n === node) return fpSideDo(f, inp, sg) || false;
+    if(!goals.size || goals.has(node)){ f._fpPlan = null; return false; }
+    N.plans++;
+    P = f._fpPlan = ynPlan(N, node, goals, f.x);
+    if(!P){ N.planFail++; f._fpGoalAt = now + 40; return false; }
+    P.side = side;
+  }
+  const i = P.path.indexOf(node);
+  if(i >= 0 && f._fpStill > 150 && P.path[i + 1] && !P.edges[i].dr){ N.blocked[node.id + '>' + P.path[i + 1].id] = now + 900; f._fpStill = 0; f._fpPlan = null; return false; }   // (standing on a spot for 2.5 s with a plan that does not move it)
+  if(i < 0 || i >= P.path.length - 1){ f._fpPlan = null; return false; }
+  for(const n of N.movers){ n.x0 = n.p.x; n.x1 = n.p.x + n.p.w; n.y = n.p.y; }
+  let e = P.edges[i]; const B = P.path[i + 1];
+  const nearFoe = foe && Math.hypot(foe.x - f.x, foe.y - f.y) < 170;
+  if(!nearFoe){ inp.attack = false; inp.special = false; inp.smash = false; inp.grab = false; }
+  if(e.dr){
+    const wait = ()=>{ f._fpWait = (f._fpWait || 0) + 1; if(f._fpWait > Math.min(1300, Math.max(240, (P.edges[i].per || 0)*1.05))){ f._fpWait = 0; f._fpPlan = null; N.blocked[node.id + '>' + B.id] = now + 400; }
+      const x0 = node.drift ? node.p.x : node.x0, x1 = node.drift ? node.p.x + node.p.w : node.x1, lx = node.drift ? (x0 + x1)/2 : (B.p.bx == null ? e.lx : clamp(B.p.bx + B.p.w/2, x0 + 26, x1 - 26)); if(lx != null && Math.abs(f.x - lx) > 14) fpGo(f, inp, lx, 10); else { inp.left = fpOnIce(f) && f.vx > 1; inp.right = fpOnIce(f) && f.vx < -1; } return true; };   // (it waits at the end of the floor nearest the mover's run, or in the middle of the mover it is on)
+    let kB = null;   // (the mover it hops onto is where it will be in 16 frames, about a hop's length)
+    if(B.drift){ const m = B.p.mv, a = 2*Math.PI*((STG ? STG.t : hazardT) + 16)/m.per + m.ph; kB = [B.x0, B.x1, B.y]; B.x0 = B.p.bx + m.ax*Math.sin(a); B.x1 = B.x0 + B.p.w; B.y = B.p.by + m.ay*Math.sin(a + (m.ph2 || 0)); }
+    const live = ynEdgeFx(node, B, N.near(Math.min(node.x0, B.x0), Math.max(node.x1, B.x1)));
+    if(kB){ B.x0 = kB[0]; B.x1 = kB[1]; B.y = kB[2]; }
+    if(!live) return wait();
+    const gap = Math.max(0, B.x0 - node.x1, node.x0 - B.x1);
+    if(gap > 60){ const dirX = (B.x0 + B.x1) > (node.x0 + node.x1) ? 1 : -1, mvB = B.p.mv ? B.p.mvx : 0, mvA = node.p.mv ? node.p.mvx : 0; if((mvA - mvB)*dirX < 0.2) return wait(); }   // a floe or a chair that is LEAVING is not boarded
+    f._fpWait = 0; live.dr = 1; e = live;
+  }
+  if(e.t === 'walk'){ fpGo(f, inp, e.tx, 0); return true; }
+  const aim = (x)=>{ const W2 = B.x1 - B.x0; return B.drift || W2 < 100 ? (W2 < 100 ? (B.x0 + B.x1)/2 : x) : clamp(x, B.x0 + 40, B.x1 - 40); };   // (aim 40 px inside the landing, the middle of a narrow one)
+  if(e.t === 'drop' && !e.soft){
+    inp.left = e.wx < f.x - 6; inp.right = e.wx > f.x + 6;
+    if(!P.air && Math.abs(f.x - e.lx) < 60) P.air = { tx:aim(e.tx), ty:B.y, up:false, until:now + 90, from:node, to:B, e, t0:now, seen:false };
+    if(P.air) P.air.until = now + 170;   // (a long drop is steered all the way down)
+    return true;
+  }
+  const tolJ = fpOnIce(f) ? Math.max(10, Math.abs(f.vx)*3) : 10;   // on ice a lip is met at speed: jump when it is under the feet, not when the body has stopped
+  if(Math.abs(f.x - e.lx) > tolJ){ fpGo(f, inp, e.lx, 10); return true; }
+  if(e.t === 'drop'){ if(f.onground && !f._drop){ f.dropping = 10; f.vy = 5; f.onground = false; f.y += f.r*0.6; f._drop = true; } if(!P.air) P.air = { tx:aim(e.tx), ty:B.y, up:false, until:now + 90, from:node, to:B, e, t0:now, seen:false }; return true; }
+  const ax = aim(e.tx); f._fpSafe = now; inp.jump = true; inp.left = ax < f.x - 6; inp.right = ax > f.x + 6;
+  if(!P.air) P.air = { tx:ax, ty:B.y, up:true, hop:true, until:now + 80, from:node, to:B, e, t0:now, seen:false };
+  return true;
+}
+function fpSideGoal(f, N, M, foe){   // the campfire, when hurt (or now and then) and it is lit, with no foe on top of it
+  if(f._fpSideAt != null && hazardT - f._fpSideAt < 30) return f._fpSide && !(f._fpSide.fire.rest > 0) ? f._fpSide : null;
+  f._fpSideAt = hazardT; f._fpSide = null;
+  if(foe && Math.hypot(foe.x - f.x, foe.y - f.y) < 320) return null;
+  if(M.fire.length && (f.pct > 40 || (f.idx + Math.floor(hazardT/1800)) % 6 === 0)){
+    let best = null, bd = 1e9; for(const F of M.fire){ if(F.rest > 0) continue; const d = Math.hypot(F.x - f.x, F.y - f.y); if(d < bd && d < 1200){ bd = d; best = F; } }
+    if(best){ const n = ynNodeFor(N, best.x, best.y - 4, true); if(n) f._fpSide = { n, fire:best }; }
+  }
+  return f._fpSide;
+}
+function fpSideDo(f, inp, sg){   // arrived at the fire's floor: walk to it and stand
+  const F = sg.fire; if(F.rest > 0) return false; inp.attack = false; inp.special = false; inp.smash = false; inp.grab = false;
+  if(Math.abs(f.x - F.x) > 40){ fpGo(f, inp, F.x, 10); return true; } inp.left = false; inp.right = false; if(fpOnIce(f) && Math.abs(f.vx) > 1){ inp.left = f.vx > 0; inp.right = f.vx < 0; } f._fpStill = 0; return true;
+}
+// ============================================================
+//  FROZEN POND TEAMS, THE ART (a picture only: it reads the geometry, the deco records and the clock; fixed hashes, never a random number)
+//  Three planes, so nothing floats: the far range and the sky (fpDrawSky), THE MOUNTAIN ITSELF behind the play (fpDrawMountain: its slopes, the grotto under the Great Pond, the frozen waterfall
+//  that feeds it, the chairlift's masts), and the rock, ice and snow the fighters stand on, drawn as one terrain: pieces that touch have no line between them (FPA: each piece's outer edges, worked
+//  out once per map), a snow cap lies only on a top with air over it, rock teeth and icicles hang only from an underside with air under it. A pond is cut open: ice, the dark water under it with
+//  fish in it, and its bed.
+// ============================================================
+const FPC = { rock:'#77849a', rockL:'#93a0b3', rockD:'#55627a', line:'#27354a', snow:'#f7fbff', snow2:'#cfe2f1', ice:'#c9ecfa', ice2:'#8fcbe6', iceLn:'#3f86ad', deep:'#2f6f9c', deep2:'#1c4a74', lake:'#2a6a97', lake2:'#123a5f', cave:'#4a5d80' };
+const FPA = { wp:null };
+const FP_ROCK = { rock:1, under:1, bed:1, spire:1, snowrock:1, cave:1 };
+function fpMvOf(p){ return p.mv ? { bx:p.bx, by:p.by, ax:p.mv.ax, ay:p.mv.ay } : p.mvz ? { bx:p.mvz[0], by:p.mvz[1], ax:p.mvz[2], ay:p.mvz[3] } : null; }
+function fpArt(){   // every still solid's outer edges: [x0, x1, y, piece] for tops and undersides, [y0, y1, x, piece] for sides
+  if(FPA.wp === worldPlats) return FPA;
+  const S = worldPlats.filter(p=>p.fp && p.solid && !p.mv && !p.mvz), top = [], bot = [], lft = [], rgt = [];
+  const cut = (a, b, iv)=>{ iv.sort((p, q)=>p[0] - q[0]); const out = []; let c = a; for(const r of iv){ if(r[0] > c + 1) out.push([c, Math.min(r[0], b)]); c = Math.max(c, r[1]); if(c >= b) break; } if(c < b - 1) out.push([c, b]); return out; };
+  for(const p of S){ if(p.fp === 'thin') continue;
+    const x0 = p.x, x1 = p.x + p.w, y0 = p.y, y1 = p.y + p.h, near = S.filter(s=>s !== p && s.x <= x1 + 1 && s.x + s.w >= x0 - 1 && s.y <= y1 + 1 && s.y + s.h >= y0 - 1);
+    for(const r of cut(x0, x1, near.filter(s=>s.y < y0 - 1 && s.y + s.h >= y0 - 1).map(s=>[s.x, s.x + s.w]))) top.push([r[0], r[1], y0, p]);
+    for(const r of cut(x0, x1, near.filter(s=>s.y <= y1 + 1 && s.y + s.h > y1 + 1).map(s=>[s.x, s.x + s.w]))) bot.push([r[0], r[1], y1, p]);
+    for(const r of cut(y0, y1, near.filter(s=>s.x < x0 - 1 && s.x + s.w >= x0 - 1).map(s=>[s.y, s.y + s.h]))) lft.push([r[0], r[1], x0, p]);
+    for(const r of cut(y0, y1, near.filter(s=>s.x <= x1 + 1 && s.x + s.w > x1 + 1).map(s=>[s.y, s.y + s.h]))) rgt.push([r[0], r[1], x1, p]);
+  }
+  const WLy = fpInfo().WL, open = cut(-1200, WW + 1200, S.filter(s=>s.y <= WLy + 4 && s.y + s.h > WLy + 10).map(s=>[s.x, s.x + s.w]));
+  const join = (ice)=>{ const iv = S.filter(s=>!!s.ice === ice && s.y <= WLy + 4 && s.y + s.h > WLy + 100).map(s=>[s.x, s.x + s.w]).sort((p, q)=>p[0] - q[0]), o = []; for(const r of iv){ const l = o[o.length - 1]; if(l && r[0] <= l[1] + 1) l[1] = Math.max(l[1], r[1]); else o.push(r); } return o; };   // (what stands in the lake, pieces that touch or overlap as one)
+  return Object.assign(FPA, { wp:worldPlats, top, bot, lft, rgt, open, sub:join(false), subI:join(true) });
+}
+function fpMix(a, b, u){ const h = (s, i)=>parseInt(s.slice(1 + i*2, 3 + i*2), 16); u = clamp(u, 0, 1); return 'rgb(' + [0, 1, 2].map(i=>Math.round(h(a, i) + (h(b, i) - h(a, i))*u)).join(',') + ')'; }
+function fpPoly(c, pts, fill, line, lw){ c.beginPath(); for(let i = 0; i < pts.length; i++){ if(i) c.lineTo(pts[i][0], pts[i][1]); else c.moveTo(pts[i][0], pts[i][1]); } c.closePath(); if(fill){ c.fillStyle = fill; c.fill(); } if(line){ c.strokeStyle = line; c.lineWidth = lw || 3; c.stroke(); } }
+function fpEll(c, x, y, rx, ry, fill, line, lw){ c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); if(fill){ c.fillStyle = fill; c.fill(); } if(line){ c.strokeStyle = line; c.lineWidth = lw || 3; c.stroke(); } }
+function fpBox(c, x, y, w, h, r, fill, line, lw){ c.beginPath(); c.roundRect(x, y, w, h, r); if(fill){ c.fillStyle = fill; c.fill(); } if(line){ c.strokeStyle = line; c.lineWidth = lw || 3; c.stroke(); } }
+function fpLine(c, pts, col, lw){ c.beginPath(); for(let i = 0; i < pts.length; i++){ if(i) c.lineTo(pts[i][0], pts[i][1]); else c.moveTo(pts[i][0], pts[i][1]); } c.strokeStyle = col; c.lineWidth = lw; c.stroke(); }
+// ---- THE SKY AND THE FAR RANGE
+function fpDrawSky(c, Y, t, nu, V){
+  const g = c.createLinearGradient(0, -500, 0, WH + 200); g.addColorStop(0, fpMix('#8fc6ea', '#08122c', nu)); g.addColorStop(0.45, fpMix('#cbe7f7', '#1b2f58', nu)); g.addColorStop(1, fpMix('#f4fbff', '#3b5c8c', nu)); c.fillStyle = g; c.fillRect(-1400, -900, WW + 2800, WH + 2200);
+  const px = (camX || 0)*0.55, py = (camY || 0)*0.4;   // (the far layers follow the camera part of the way)
+  if(nu > 0.3){ c.fillStyle = 'rgba(255,255,255,' + (nu*0.9).toFixed(2) + ')'; for(let i = 0; i < 90; i++){ const x = px*1.2 + dcH(i, 3)*(WW + 900) - 500, y = py + dcH(i, 5)*1100 - 300, s = 2 + dcH(i, 7)*3; c.fillRect(x, y, s, s); } }
+  if(nu > 0.35) for(let b = 0; b < 3; b++){   // the northern lights: three curtains that sway
+    const a = (nu - 0.35)*0.5, n = 34, col = b === 1 ? '110,240,220' : '90,255,160', P = []; for(let i = 0; i <= n; i++) P.push([px - 300 + i*(WW + 600)/n, py + 130 + b*80 + Math.sin(i*0.42 + t*0.006 + b)*62]);
+    for(let k = 0; k < 3; k++){ c.beginPath(); P.forEach((q, i)=>{ if(i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); for(let i = n; i >= 0; i--) c.lineTo(P[i][0], P[i][1] - 70 - k*60 - Math.sin(i*0.9 + t*0.01)*18); c.closePath(); c.fillStyle = 'rgba(' + col + ',' + (a*0.42).toFixed(3) + ')'; c.fill(); } }
+  { const sx = px + WW*0.34 + 200, sy = py + 130, night = nu > 0.5, r = night ? 62 : 74;   // the sun, or the moon
+    const h = c.createRadialGradient(sx, sy, r*0.6, sx, sy, r*4.2); h.addColorStop(0, night ? 'rgba(210,225,255,0.4)' : 'rgba(255,248,214,0.75)'); h.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = h; c.fillRect(sx - r*4.2, sy - r*4.2, r*8.4, r*8.4);
+    fpEll(c, sx, sy, r, r, night ? '#eef3ff' : '#fff6cf'); if(night){ fpEll(c, sx - 18, sy - 12, 12, 12, '#d4dcf0'); fpEll(c, sx + 20, sy + 16, 17, 17, '#d4dcf0'); fpEll(c, sx + 12, sy - 26, 7, 7, '#d4dcf0'); } }
+  for(let b = 0; b < 2; b++){   // two ranges of far peaks, each a lit face, a shaded face and a snow cap with a ragged hem
+    const ox = px*(b ? 0.75 : 1), oy = py*(b ? 0.7 : 1), step = b ? 620 : 520, base = 1500 + b*140, lit = fpMix(b ? '#a9c4dc' : '#c3d9ea', '#2a4169', nu*0.92), dk = fpMix(b ? '#8dacc9' : '#aecade', '#1f3358', nu*0.92), sn = fpMix(b ? '#eef7fd' : '#f6fbff', '#6f8bb8', nu*0.9);
+    for(let i = -3; i < (WW + 1600)/step + 2; i++){
+      const x = ox + i*step + dcH(i, 11 + b)*180, w = step*(0.8 + dcH(i, 13 + b)*0.45), pk = oy + 620 + b*190 - dcH(i, 17 + b)*330, H = base - pk; if(V && (x + w < V.x0 || x - w > V.x1)) continue;
+      fpPoly(c, [[x - w, base], [x - w*0.42, pk + H*0.4], [x - w*0.3, pk + H*0.34], [x, pk], [x + w*0.36, pk + H*0.35], [x + w, base]], lit); fpPoly(c, [[x, pk], [x + w*0.36, pk + H*0.35], [x + w, base], [x + w*0.12, base], [x + w*0.1, pk + H*0.45], [x - w*0.03, pk + H*0.22]], dk);
+      const q = H*0.23; fpPoly(c, [[x, pk], [x + w*0.24, pk + q], [x + w*0.14, pk + q*0.82], [x + w*0.07, pk + q*1.2], [x - w*0.03, pk + q*0.8], [x - w*0.1, pk + q*1.15], [x - w*0.2, pk + q*0.98]], sn);
+    }
+  }
+  const hz = c.createLinearGradient(0, 900, 0, 1750); hz.addColorStop(0, 'rgba(235,246,253,0)'); hz.addColorStop(1, nu > 0.5 ? 'rgba(90,120,170,0.75)' : 'rgba(235,246,253,0.9)'); c.fillStyle = hz; c.fillRect(-1400, 900, WW + 2800, 900);
+}
+// ---- THE MOUNTAIN BEHIND THE PLAY (b: the layout's own numbers, not flipped; the whole picture is mirrored by the caller)
+function fpDrawMountain(c, Y, t, nu, V){
+  const b = Y.b, m = (b.tx0 + b.tx1)/2, cm = b.cg0 + b.cgw*0.45;
+  const R = [[-60, b.WL + 500], [40, 1500], [120, 1180], [170, 900], [262, 690], [300, 470], [420, 300], [520, 190], [585, 120], [680, 205], [760, 240], [880, 380], [1000, 470], [1085, 640], [1150, 820], [1260, 930], [1380, 900], [b.px0 + 250, 830], [b.tx0 - 330, 720], [b.tx0 - 130, 600], [b.tx0 + 40, 470],
+    [m - 60, 330], [m + 10, 260], [m + 110, 360], [b.tx1 + 60, 540], [b.tx1 + 170, 590], [b.cg0 - 70, 430], [cm - 120, 250], [cm, 130], [cm + 90, 220], [cm + 210, 300], [b.cg0 + b.cgw + 10, 480], [b.shE + 40, 720], [b.shE + 190, 900], [b.yd0 - 60, 1010], [Math.min(b.yd0 + 160, b.end - 130), 1080], [b.end - (b.end > b.yd0 + 700 ? 260 : 90), b.end > b.yd0 + 700 ? 1060 : 1110], [b.end - 40, 1180], [b.end + 90, 1420], [b.end + 190, b.WL + 500]];
+  const g = c.createLinearGradient(0, 150, 0, b.WL); g.addColorStop(0, fpMix('#b6c8da', '#4f668c', nu)); g.addColorStop(0.35, fpMix('#93a8c0', '#3d5379', nu)); g.addColorStop(0.75, fpMix('#647b99', '#2c4064', nu)); g.addColorStop(1, fpMix('#48607f', '#22345a', nu));
+  fpPoly(c, R, g);
+  // the snowfields on its three peaks, with ragged hems, and each peak's shaded side
+  const sn = fpMix('#eaf4fb', '#8fa8d0', nu*0.9), sh = 'rgba(52,74,108,0.28)';
+  const cap = (x, y, l, r, d)=>{ const P = [[x, y], [x + r, y + d]], n = 7; for(let i = 0; i <= n; i++){ const u = i/n; P.push([x + r - (r + l)*u, y + d*(0.86 + (i % 2)*0.42) - Math.sin(u*3.1)*d*0.1]); } P.push([x - l, y + d]); fpPoly(c, P, sn); };
+  fpPoly(c, [[585, 120], [760, 240], [1000, 470], [1085, 640], [900, 640], [760, 470], [640, 330]], sh); fpPoly(c, [[m + 10, 260], [m + 110, 360], [b.tx1 + 60, 540], [b.tx1 + 30, 690], [m + 200, 800], [m + 120, 640], [m + 60, 420]], sh); fpPoly(c, [[cm, 130], [cm + 210, 300], [b.cg0 + b.cgw + 10, 480], [b.shE + 40, 720], [cm + 260, 640], [cm + 70, 330]], sh);
+  c.save(); c.beginPath(); R.forEach((q, i)=>{ if(i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); c.clip(); cap(585, 118, 170, 200, 128); cap(m + 10, 257, 200, 160, 134); cap(cm, 127, 200, 220, 134);
+  // seams in the rock
+  c.strokeStyle = 'rgba(40,58,88,0.17)'; c.lineWidth = 7; c.beginPath(); for(let i = 0; i < 46; i++){ const x = 260 + dcH(i, 21)*(b.end - 420), y = 760 + dcH(i, 23)*(b.WL - 820), l = 120 + dcH(i, 25)*240; c.moveTo(x, y); c.lineTo(x + l*0.5, y + 16); c.lineTo(x + l, y + 8); } c.stroke();
+  c.strokeStyle = 'rgba(235,245,255,0.16)'; c.lineWidth = 5; c.beginPath(); for(let i = 0; i < 34; i++){ const x = 300 + dcH(i, 31)*(b.end - 420), y = 780 + dcH(i, 33)*(b.WL - 860), l = 70 + dcH(i, 35)*150; c.moveTo(x, y); c.lineTo(x + l, y + 12); } c.stroke();
+  c.restore();   // (the caps and the seams keep inside the mountain)
+  // little far firs along the slopes
+  for(let i = 0; i < 30; i++){ const u = dcH(i, 41), seg = [[1120, 1330, 930, 900], [b.px0 + 60, b.tx0 - 130, 960, 700], [b.shE + 130, b.yd0 + 60, 960, 1080], [b.yd0, b.end - 60, 1120, 1120]][i % 4], x = seg[0] + (seg[1] - seg[0])*u, y = seg[2] + (seg[3] - seg[2])*u + 70 + dcH(i, 43)*70, s = 0.7 + dcH(i, 45)*0.6; c.fillStyle = fpMix('#5b7f8c', '#22395a', nu); for(let k = 0; k < 3; k++){ c.beginPath(); c.moveTo(x, y - 92*s + k*22*s); c.lineTo(x + (14 + k*7)*s, y - 50*s + k*25*s); c.lineTo(x - (14 + k*7)*s, y - 50*s + k*25*s); c.fill(); } c.fillStyle = 'rgba(245,251,255,0.75)'; c.beginPath(); c.moveTo(x, y - 94*s); c.lineTo(x + 9*s, y - 66*s); c.lineTo(x - 9*s, y - 66*s); c.fill(); }
+  // the cut-away walls behind the camp, the fort, the shelf and the two landings: darker, so an alcove reads as a room in the rock
+  const wall = (x0, x1, y0, y1, s)=>{ const gw = c.createLinearGradient(0, y0, 0, y1); gw.addColorStop(0, 'rgba(38,52,82,' + (0.62*s) + ')'); gw.addColorStop(1, 'rgba(38,52,82,' + (0.28*s) + ')'); const P = [[x0, y0], [x1, y0]]; for(let i = 0; i < 4; i++) P.push([x1 + 6 + dcH(i + (x1 | 0), 47)*52, y0 + (y1 - y0)*(i + 0.2 + dcH(i, 48)*0.6)/4]); P.push([x1 + 20, y1], [x0 - 20, y1]); for(let i = 3; i >= 0; i--) P.push([x0 - 6 - dcH(i + (x0 | 0), 49)*46, y0 + (y1 - y0)*(i + 0.2 + dcH(i, 50)*0.6)/4]); fpPoly(c, P, gw); };
+  wall(330, 960, 1000, b.FY + 10, 1); wall(b.f0 + 10, b.sA + 10, 1010, b.FY + 10, 1); wall(b.cg0 + 40, b.cg0 + b.cgw - 40, 620, b.SHY + 10, 0.6); wall(360, 950, b.FY + 100, b.LDY + 6, 1.15); wall(b.f0 + 40, Math.min(b.end, b.yd0 + 160), b.FY + 10, b.LDY + 6, 1.15);
+  // THE GROTTO under the Great Pond: a great arch into the mountain, deep blue, with old ice in it
+  { const x0 = b.px0 + 40, x1 = b.px1 - 40, y0 = b.GB + 40, w = x1 - x0, gg = c.createLinearGradient(0, y0, 0, b.WL); gg.addColorStop(0, '#22365c'); gg.addColorStop(0.7, '#2c5580'); gg.addColorStop(1, '#4d8db5');
+    fpPoly(c, [[x0 - 90, b.WL + 60], [x0 - 70, b.WL - 160], [x0 - 10, y0 + 90], [x0 + 60, y0], [x1 - 60, y0], [x1 + 10, y0 + 90], [x1 + 70, b.WL - 160], [x1 + 90, b.WL + 60]], gg, 'rgba(30,45,72,0.5)', 8);
+    for(let i = 0; i < w/130; i++){ const x = x0 + 60 + i*130 + dcH(i, 51)*60, hh = 50 + dcH(i, 53)*120, ww = 16 + dcH(i, 55)*20, h2 = 40 + dcH(i, 57)*90; fpPoly(c, [[x - ww, y0 + 4], [x + ww, y0 + 4], [x + ww*0.2, y0 + hh]], i % 3 ? 'rgba(130,190,225,0.30)' : 'rgba(190,232,250,0.42)'); if(i % 2) fpPoly(c, [[x + 40 - ww, b.WL + 10], [x + 40 + ww, b.WL + 10], [x + 46, b.WL - h2]], 'rgba(120,185,222,0.30)'); } }
+  // THE FROZEN WATERFALL: from the Tarn's foot down the rock to the Great Pond
+  { const x = b.tx0 + 250, y0 = b.RY + 300, y1 = b.GR + 245; for(let i = 0; i < 9; i++){ const xx = x + i*36 + dcH(i, 61)*10, w = 26 + dcH(i, 63)*18, yb = y1 - dcH(i, 65)*60, gw = c.createLinearGradient(0, y0, 0, y1); gw.addColorStop(0, '#a9d8ec'); gw.addColorStop(0.5, i % 2 ? '#cdeefb' : '#b4e0f2'); gw.addColorStop(1, '#e8f8ff'); fpPoly(c, [[xx - w/2, y0], [xx + w/2, y0], [xx + w*0.62, yb - 40], [xx + w*0.1, yb], [xx - w*0.6, yb - 34]], gw, 'rgba(80,140,178,0.45)', 2.5); }
+    c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 4; c.beginPath(); for(let i = 0; i < 8; i++){ const xx = x + 8 + i*37, y = y0 + 20 + dcH(i, 67)*130; c.moveTo(xx, y); c.lineTo(xx + 3, y + 50 + dcH(i, 69)*60); } c.stroke(); }
+  // the two hoodoos' stems, on the landings
+  for(const x of [1165, b.f0 - 165]){ const h = b.LDY - b.FY - 50, y = b.FY + 50, P = []; for(let i = 0; i <= 6; i++) P.push([x - 17 - 4*(i % 2) - Math.pow(i/6, 4)*40, y + h*i/6]); for(let i = 6; i >= 0; i--) P.push([x + 17 + 5*((i + 1) % 2) + Math.pow(i/6, 4)*36, y + h*i/6]); fpPoly(c, P, fpMix('#7588a2', '#3a5076', nu), 'rgba(39,53,74,0.75)', 3); for(let i = 1; i < 6; i++) fpLine(c, [[x - 16, y + h*i/6 + 10], [x + 4, y + h*i/6 + 16], [x + 15, y + h*i/6 + 8]], 'rgba(39,53,74,0.28)', 4); }
+  // THE CHAIRLIFT'S MASTS: the station on the Bluff, and the one mast on the Tarn's rim that carries two lines
+  const st = '#46566c', mast = (x, y0, y1, w)=>{ fpPoly(c, [[x - w, y1], [x - w*0.55, y0], [x + w*0.55, y0], [x + w, y1]], st, FPC.line, 3); c.strokeStyle = 'rgba(235,244,252,0.5)'; c.lineWidth = 2.5; c.beginPath(); for(let y = y0 + 22, k = 0; y < y1 - 30; y += 34, k++){ c.moveTo(x - w*0.6, y + (k % 2)*26); c.lineTo(x + w*0.6, y + (1 - k % 2)*26); } c.stroke(); };
+  const wheel = (x, y)=>{ fpEll(c, x, y, 25, 25, '#8693a6', FPC.line, 4); c.strokeStyle = FPC.line; c.lineWidth = 4; c.beginPath(); for(let k = 0; k < 3; k++){ const a = t*0.03 + k*1.047; c.moveTo(x - 18*Math.cos(a), y - 18*Math.sin(a)); c.lineTo(x + 18*Math.cos(a), y + 18*Math.sin(a)); } c.stroke(); fpEll(c, x, y, 6, 6, FPC.line); };
+  mast(1056, 372, 640, 15); fpPoly(c, [[1030, 366], [1176, 416], [1176, 430], [1030, 392]], st, FPC.line, 3); fpPoly(c, [[1048, 500], [1172, 530], [1172, 544], [1048, 524]], st, FPC.line, 3); wheel(1157, 429); wheel(1160, 544);
+  { const tx = b.tx0 + 40; mast(tx, 590, b.RY, 15); fpPoly(c, [[tx + 14, 584], [b.tx0 - 122, 626], [b.tx0 - 122, 640], [tx + 14, 608]], st, FPC.line, 3); wheel(b.tx0 - 75, 644); wheel(b.tx0 - 106, 646); }
+}
+// ---- THE TERRAIN
+function fpRockG(c, p){ const cv = p.fp === 'cave', g = c.createLinearGradient(0, 420, 0, fpInfo().WL); g.addColorStop(0, cv ? '#56699a' : '#8b98ac'); g.addColorStop(1, cv ? '#3a4c70' : '#5d6a82'); return g; }
+function fpRockFill(c, p){
+  c.fillStyle = fpRockG(c, p); c.fillRect(p.x - 0.5, p.y, p.w + 1, p.h + 0.5);   // (one colour by height over the whole map: pieces that touch have no seam)
+  if(p.w < 60 || p.h < 46) return; c.save(); c.beginPath(); c.rect(p.x, p.y, p.w, p.h); c.clip();   // its own stone: slabs lit on one side, cracks (all inside the piece)
+  const n = Math.min(26, Math.max(2, Math.round(p.w*Math.min(p.h, 480)/26000)));
+  for(let i = 0; i < n; i++){ const x = p.x + dcH(i, (p.x | 0) % 91 + 3)*p.w, y = p.y + 34 + dcH(i, (p.y | 0) % 83 + 5)*Math.max(10, p.h - 40), s = 26 + dcH(i, 7)*46; const a = dcH(i, 9)*0.5, b = dcH(i, 10)*0.4, d = i % 2 ? 1 : -1; fpPoly(c, [[x - s*1.2*d, y + s*0.05], [x - s*(0.7 + b)*d, y - s*(0.3 + a*0.3)], [x + s*(0.2 + a)*d, y - s*0.5], [x + s*1.1*d, y - s*(0.1 + b)]], 'rgba(255,255,255,0.11)'); fpPoly(c, [[x - s*1.2*d, y + s*0.05], [x + s*1.1*d, y - s*(0.1 + b)], [x + s*(0.8 + a)*d, y + s*(0.3 + b)], [x - s*(0.2 + b)*d, y + s*0.5]], 'rgba(30,42,66,0.10)'); fpLine(c, [[x - s*1.2*d, y + s*0.05], [x + s*(a - 0.1)*d, y - s*0.06], [x + s*1.1*d, y - s*(0.1 + b)], [x + s*1.5*d, y - s*0.02]], 'rgba(30,42,66,0.22)', 2.5); }
+  c.restore();
+}
+function fpIceFill(c, p, t){   // a pond cut open: the ice, the water under it, fish, the bed
+  const deepY = p.fp === 'lane' ? Math.min(p.h, 230) : p.h, th = Math.min(40, p.h*0.4);
+  if(p.fp === 'icestep'){ const g = c.createLinearGradient(0, p.y, 0, p.y + Math.min(p.h, 220)); g.addColorStop(0, '#e6f8ff'); g.addColorStop(0.3, FPC.ice); g.addColorStop(1, '#5f9fc4'); c.fillStyle = g; c.fillRect(p.x - 0.5, p.y, p.w + 1, p.h); fpPoly(c, [[p.x + 10, p.y + 8], [p.x + p.w*0.5, p.y + 8], [p.x + p.w*0.2, p.y + 70], [p.x + 10, p.y + 90]], 'rgba(255,255,255,0.35)'); fpLine(c, [[p.x + p.w*0.75, p.y + 10], [p.x + p.w*0.55, p.y + 44], [p.x + p.w*0.8, p.y + 96]], 'rgba(63,134,173,0.45)', 2.5); return; }
+  const g = c.createLinearGradient(0, p.y + th, 0, p.y + deepY); g.addColorStop(0, '#4d93bd'); g.addColorStop(0.5, FPC.deep); g.addColorStop(1, FPC.deep2); c.fillStyle = g; c.fillRect(p.x - 0.5, p.y, p.w + 1, p.h);
+  if(p.w > 120 && p.h > 90){   // fish: dark shapes that turn at the ends
+    for(let i = 0; i < Math.max(1, Math.round(p.w/240)); i++){ const run = p.w - 70, sp = 0.35 + dcH(i, 71)*0.4, u = (t*sp + dcH(i, 73)*run*2) % (run*2), d = u < run ? 1 : -1, x = p.x + 35 + (u < run ? u : run*2 - u), y = p.y + th + 24 + dcH(i, 75)*Math.max(4, Math.min(deepY, 190) - th - 62), s = 0.8 + dcH(i, 77)*0.5; fpEll(c, x, y, 15*s, 6*s, 'rgba(14,42,70,0.6)'); fpPoly(c, [[x - d*12*s, y], [x - d*23*s, y - 7*s], [x - d*23*s, y + 7*s]], 'rgba(14,42,70,0.6)'); } }
+  if(p.fp !== 'lane' && p.h > 100){ const n = Math.ceil(p.w/46), by = p.y + p.h; c.fillStyle = '#5a6b86'; c.beginPath(); c.moveTo(p.x, by); for(let i = 0; i <= n; i++) c.lineTo(Math.min(p.x + p.w, p.x + i*46), by - 12 - dcH(i, (p.x | 0) % 37)*16); c.lineTo(p.x + p.w, by); c.fill(); }   // the bed
+  const gi = c.createLinearGradient(0, p.y, 0, p.y + th); gi.addColorStop(0, '#f2fcff'); gi.addColorStop(0.3, FPC.ice); gi.addColorStop(1, FPC.ice2); c.fillStyle = gi; c.fillRect(p.x - 0.5, p.y, p.w + 1, th);
+  c.strokeStyle = 'rgba(52,120,160,0.5)'; c.lineWidth = 2; c.beginPath(); for(let x = p.x + 26 + dcH(p.x | 0, 81)*50, i = 0; x < p.x + p.w - 24; x += 74 + dcH(i, 83)*70, i++){ c.moveTo(x, p.y + 4); c.lineTo(x + 9, p.y + th*0.42); c.lineTo(x - 4, p.y + th*0.8); if(i % 2){ c.moveTo(x + 9, p.y + th*0.42); c.lineTo(x + 24, p.y + th*0.62); } } c.stroke();
+  fpLine(c, [[p.x, p.y + th], [p.x + p.w, p.y + th]], 'rgba(34,86,124,0.55)', 2.5);
+  for(let x = p.x + 14 + dcH(p.x | 0, 85)*30, i = 0; x < p.x + p.w - 34; x += 96 + dcH(i, 87)*70, i++) fpPoly(c, [[x, p.y + 7], [x + 26, p.y + 7], [x + 18, p.y + 13], [x - 8, p.y + 13]], 'rgba(255,255,255,0.85)');
+}
+function fpSnowFill(c, p){ const g = c.createLinearGradient(0, p.y, 0, p.y + Math.min(p.h, 170)); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#b3cfe4'); c.fillStyle = g; c.fillRect(p.x - 0.5, p.y, p.w + 1, p.h); c.strokeStyle = 'rgba(110,155,192,0.4)'; c.lineWidth = 3; c.beginPath(); for(let i = 0; i < 2 + p.w/60; i++){ const x = p.x + 8 + dcH(i, (p.x | 0) % 47)*(p.w - 40), y = p.y + 18 + dcH(i, 93)*Math.min(90, p.h - 24); c.moveTo(x, y); c.quadraticCurveTo(x + 13, y + 7, x + 26, y); } c.stroke(); }
+function fpSnowBank(c, p){   // a LIP: packed snow banked up on the ice at the water's edge (a hop high)
+  const x = p.x, y = p.y, w = p.w, g = c.createLinearGradient(0, y + 40, 0, y + p.h); g.addColorStop(0, '#d6f0fb'); g.addColorStop(0.3, '#93c9e2'); g.addColorStop(1, '#4b8db4'); c.fillStyle = g; c.fillRect(x - 0.5, y + 34, w + 1, p.h - 34); fpLine(c, [[x + w*0.3, y + 54], [x + w*0.5, y + 78], [x + w*0.35, y + 110]], 'rgba(255,255,255,0.5)', 3);
+  c.beginPath(); c.moveTo(x - 9, y + 43); c.quadraticCurveTo(x - 3, y + 4, x + 12, y); c.lineTo(x + w - 12, y); c.quadraticCurveTo(x + w + 3, y + 4, x + w + 9, y + 43); c.quadraticCurveTo(x + w*0.75, y + 52, x + w/2, y + 45); c.quadraticCurveTo(x + w*0.25, y + 52, x - 9, y + 43); c.closePath(); const s = c.createLinearGradient(0, y, 0, y + 48); s.addColorStop(0, '#ffffff'); s.addColorStop(1, '#c3dbec'); c.fillStyle = s; c.fill(); c.strokeStyle = '#6d93b3'; c.lineWidth = 3; c.stroke(); fpLine(c, [[x + 14, y + 22], [x + w*0.5, y + 28], [x + w - 16, y + 20]], 'rgba(109,147,179,0.5)', 2.5);
+}
+function fpFlat(p){ return FP_ROCK[p.fp] || p.fp === 'snow' || (p.ice && p.fp !== 'thin'); }
+function fpTerrain(c, Y, t, V){
+  const A = fpArt();
+  for(const p of worldPlats){ if(!p.solid || p.mv || p.mvz || !p.fp || cullOut(V, p.x, p.y, p.w, p.h)) continue; if(FP_ROCK[p.fp]) fpRockFill(c, p); else if(p.fp === 'snow'){ if(p.w < 80) fpSnowBank(c, p); else fpSnowFill(c, p); } else if(p.ice && p.fp !== 'thin') fpIceFill(c, p, t); }
+  // sides: the rock bulges a few px past its line, so a cliff is not a ruled edge; a pond's ice keeps a clean cut
+  for(let s = 0; s < 2; s++) for(const e of (s ? A.rgt : A.lft)){ const p = e[3], d = s ? 1 : -1, L = e[1] - e[0], rk = FP_ROCK[p.fp]; if(!fpFlat(p) || (p.fp === 'snow' && p.w < 80) || cullOut(V, e[2] - 20, e[0], 40, L)) continue;
+    if(!rk || L < 46){ fpLine(c, [[e[2], e[0]], [e[2], e[1]]], rk ? FPC.line : p.fp === 'snow' ? '#86abc8' : FPC.iceLn, 3); continue; }
+    const n = Math.max(2, Math.round(L/44)), P = [[e[2], e[0] + 2]]; for(let i = 1; i < n; i++) P.push([e[2] + d*(1 + dcH(i + (e[0] | 0), 101 + s)*8), e[0] + L*i/n]); P.push([e[2], e[1]]);
+    c.beginPath(); c.moveTo(e[2] - d, e[0] + 2); for(const q of P) c.lineTo(q[0], q[1]); c.lineTo(e[2] - d, e[1]); c.closePath(); c.fillStyle = fpRockG(c, p); c.fill(); fpLine(c, P, FPC.line, 3.5); }
+  // undersides: rock teeth, and icicles between them
+  for(const e of A.bot){ const p = e[3], L = e[1] - e[0]; if(!fpFlat(p) || e[2] > Y.WL + 200 || cullOut(V, e[0], e[2] - 10, L, 90)) continue; const n = Math.max(2, Math.round(L/58)), P = [[e[0], e[2]]]; for(let i = 0; i < n; i++){ P.push([e[0] + L*(i + 0.5)/n, e[2] + 8 + dcH(i + (e[0] | 0), 111)*18]); if(i < n - 1) P.push([e[0] + L*(i + 1)/n, e[2] + 2 + dcH(i, 113)*4]); } P.push([e[1], e[2]]);
+    c.beginPath(); P.forEach((q, i)=>{ if(i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); const gb = c.createLinearGradient(0, e[2] - 70, 0, e[2] + 20); gb.addColorStop(0, 'rgba(36,48,74,0)'); gb.addColorStop(1, 'rgba(36,48,74,0.5)'); c.fillStyle = fpRockG(c, p); c.fill(); c.fillStyle = gb; c.fill(); if(FP_ROCK[p.fp]) c.fillRect(e[0], e[2] - Math.min(70, p.h), L, Math.min(70, p.h)); fpLine(c, P, FPC.line, 3.5);
+    for(let i = 0; i < n; i++){ const x = e[0] + L*(i + 1)/n - 10, hh = 16 + dcH(i, 117)*26; if(dcH(i + (e[0] | 0), 115) < 0.5 || x < e[0] + 12 || x > e[1] - 12) continue; fpPoly(c, [[x - 6, e[2] + 1], [x + 7, e[2] + 1], [x + 1, e[2] + hh]], '#d9f2fd', 'rgba(70,130,170,0.6)', 1.5); } }
+  // tops: ice gets its bright line; rock gets a snow cap with a soft dripping hem
+  for(const e of A.top){ const p = e[3], L = e[1] - e[0], y = e[2]; if(!fpFlat(p) || cullOut(V, e[0], y - 20, L, 60)) continue;
+    if(p.ice){ fpLine(c, [[e[0], y + 1.5], [e[1], y + 1.5]], '#ffffff', 4); fpLine(c, [[e[0], y - 1], [e[1], y - 1]], FPC.iceLn, 2.5); continue; }
+    if(y > Y.WL || p.fp === 'bed') continue;
+    if(p.fp === 'snow'){ if(p.w >= 80) fpLine(c, [[e[0], y], [e[1], y]], '#6f9abb', 3); continue; }
+    if(p.fp === 'cave'){ fpLine(c, [[e[0], y + 4], [e[1], y + 4]], '#a9d2ee', 8); fpLine(c, [[e[0], y], [e[1], y]], FPC.line, 3); continue; }
+    if(p.h > 60){ const gt = c.createLinearGradient(0, y, 0, y + 80); gt.addColorStop(0, 'rgba(226,238,250,0.34)'); gt.addColorStop(1, 'rgba(226,238,250,0)'); c.fillStyle = gt; c.fillRect(e[0], y, L, Math.min(80, p.h)); }
+    fpSnowTop(c, e[0], y, L, p.fp === 'snowrock' ? 30 : 18); fpLine(c, [[e[0] + 4, y - 5], [e[1] - 4, y - 5]], FPC.line, 2.5); }
+}
+function fpSnowTop(c, x, y, w, d){   // a snow cap with a soft dripping hem, over a top
+  const n = Math.max(1, Math.round(w/36)), s = w/n; c.beginPath(); c.moveTo(x - 4, y + 4); c.quadraticCurveTo(x - 3, y - 5, x + 9, y - 5); c.lineTo(x + w - 9, y - 5); c.quadraticCurveTo(x + w + 3, y - 5, x + w + 4, y + 4);
+  for(let i = n - 1; i >= 0; i--){ const q = d*(0.7 + dcH(i + (x | 0), 121)*0.75); c.quadraticCurveTo(x + s*(i + 0.95), y + q + 4, x + s*(i + 0.5), y + q); c.quadraticCurveTo(x + s*(i + 0.12), y + q*0.8, i ? x + s*i : x - 4, y + (i ? d*0.42 : 4)); }
+  c.closePath(); c.fillStyle = FPC.snow; c.fill(); c.strokeStyle = '#6d93b3'; c.lineWidth = 2.5; c.stroke();
+}
+// ---- THE WATER: the open water in the ponds, and the lake over the whole valley floor
+function fpWater(c, x0, x1, y, y1, t, big){
+  const g = c.createLinearGradient(0, y, 0, y1); g.addColorStop(0, big ? '#3d86b4' : '#2c77a8'); g.addColorStop(0.35, FPC.lake); g.addColorStop(1, FPC.lake2); c.fillStyle = g;
+  const st = big ? 46 : 20, am = big ? 4 : 2.5, wv = (x)=>y + Math.sin(x*0.021 + t*0.035)*am + Math.sin(x*0.047 - t*0.05)*am*0.5;
+  c.beginPath(); c.moveTo(x0, y1); c.lineTo(x0, wv(x0)); for(let x = x0 + st; x < x1; x += st) c.lineTo(x, wv(x)); c.lineTo(x1, wv(x1)); c.lineTo(x1, y1); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(x0, wv(x0)); for(let x = x0 + st; x < x1; x += st) c.lineTo(x, wv(x)); c.lineTo(x1, wv(x1)); c.strokeStyle = '#eafaff'; c.lineWidth = big ? 5 : 4; c.stroke();
+  c.strokeStyle = 'rgba(190,232,250,0.45)'; c.lineWidth = 3; c.beginPath(); for(let i = 0; i < (x1 - x0)/(big ? 150 : 60); i++){ const x = x0 + 8 + dcH(i, 131)*(x1 - x0 - 50), yy = y + 16 + dcH(i, 133)*(big ? 90 : 18), o = Math.sin(t*0.02 + i)*8; c.moveTo(Math.max(x0, x + o), yy); c.lineTo(Math.min(x1, x + o + (big ? 44 : 22)), yy); } c.stroke();
+}
+function fpLake(c, Y, t, V){ if(V && V.y1 < Y.WL - 20) return; for(const r of fpArt().open) if(!V || (r[1] > V.x0 && r[0] < V.x1)) fpWater(c, r[0], r[1], Y.WL, Y.WL + 900, t, true); }
+function fpLakeOver(c, Y, V){   // what stands in the lake is seen through it
+  if(V && V.y1 < Y.WL - 20) return;
+  const g = c.createLinearGradient(0, Y.WL, 0, Y.WL + 420); g.addColorStop(0, 'rgba(30,92,138,0.42)'); g.addColorStop(1, 'rgba(14,48,82,0.94)');
+  const A = fpArt(); c.fillStyle = g; for(const r of A.sub) c.fillRect(r[0], Y.WL, r[1] - r[0], 420); for(const r of A.subI) c.fillRect(r[0], Y.WL + 44, r[1] - r[0], 376);
+  for(const r of A.sub) fpLine(c, [[r[0], Y.WL], [r[1], Y.WL]], 'rgba(225,246,255,0.6)', 3);
+  c.fillStyle = FPC.lake2; c.fillRect(-1400, Y.WL + 418, WW + 2800, 900);
+}
+// ---- THE SET PIECES behind the play
+function fpPine(c, x, y, s, k){
+  const G = [['#2f7a63', '#24604f'], ['#3b8a6c', '#2b6b55'], ['#2a6f6a', '#1f5652']][k % 3]; fpBox(c, x - 9*s, y - 34*s, 18*s, 36*s, 2, '#7a5535', FPC.line, 3);
+  for(let i = 0; i < 4; i++){ const w = (78 - i*15)*s, yb = y - (26 + i*42)*s, yt = yb - 74*s; fpPoly(c, [[x - w, yb], [x - w*0.5, yb - 6*s], [x - w*0.45, yb + 5*s], [x, yb - 4*s], [x + w*0.5, yb + 6*s], [x + w*0.55, yb - 5*s], [x + w, yb], [x, yt]], G[0], FPC.line, 3); fpPoly(c, [[x + w*0.95, yb - 1], [x, yt + 4], [x + w*0.12, yb - 5*s]], G[1]); fpPoly(c, [[x, yt], [x + w*0.42, yb - 42*s], [x + w*0.2, yb - 34*s], [x, yb - 44*s], [x - w*0.22, yb - 32*s], [x - w*0.42, yb - 42*s]], FPC.snow, 'rgba(70,110,145,0.6)', 2); }
+}
+function fpFlame(c, x, y, s, t, low){
+  const k = low ? 0.35 : 1; if(!low){ const g = c.createRadialGradient(x, y - 30*s, 4, x, y - 30*s, 120*s); g.addColorStop(0, 'rgba(255,190,90,0.42)'); g.addColorStop(1, 'rgba(255,150,60,0)'); c.fillStyle = g; c.fillRect(x - 120*s, y - 150*s, 240*s, 240*s); }
+  for(let i = 0; i < 8; i++){ const a = i/7*Math.PI; fpEll(c, x - Math.cos(a)*38*s, y - 4*s + Math.sin(a)*3, 11*s, 9*s, i % 2 ? '#8d98a8' : '#76828f', FPC.line, 2.5); }
+  fpLine(c, [[x - 30*s, y - 22*s], [x + 28*s, y - 4*s]], FPC.line, 17*s); fpLine(c, [[x - 30*s, y - 22*s], [x + 28*s, y - 4*s]], '#7b5330', 12*s); fpLine(c, [[x + 30*s, y - 22*s], [x - 28*s, y - 4*s]], FPC.line, 17*s); fpLine(c, [[x + 30*s, y - 22*s], [x - 28*s, y - 4*s]], '#93653c', 12*s);
+  const fl = (w, h, col, o)=>{ const sx = Math.sin(t*0.17 + o)*5*s; c.beginPath(); c.moveTo(x - w*s, y - 14*s); c.quadraticCurveTo(x - w*1.15*s, y - h*0.5*s*k, x + sx, y - (14 + h*k + Math.sin(t*0.23 + o)*6*k)*s); c.quadraticCurveTo(x + w*1.15*s, y - h*0.5*s*k, x + w*s, y - 14*s); c.closePath(); c.fillStyle = col; c.fill(); };
+  fl(26, 82, '#f0692c', 0); fl(18, 58, '#ffa338', 1.4); fl(10, 34, '#ffe27a', 2.6);
+  if(!low) for(let i = 0; i < 4; i++){ const u = (t*0.012 + i*0.25) % 1; c.fillStyle = 'rgba(255,200,110,' + (1 - u).toFixed(2) + ')'; c.fillRect(x + Math.sin(i*2 + u*6)*16*s, y - (50 + u*110)*s, 4, 4); }
+}
+function fpPennant(c, x, y, col, t, s){ const w = Math.sin(t*0.05 + x)*6, L = (d, e)=>[x + s*d, y + e]; fpBox(c, x - 4, y - 190, 8, 190, 3, '#8b6a46', FPC.line, 2.5); fpEll(c, x, y - 193, 7, 7, '#f2c14e', FPC.line, 2.5); fpPoly(c, [L(4, -184), L(52, -178 + w), L(96, -160 + w*1.5), L(50, -142 + w), L(4, -134)], col, FPC.line, 3); fpPoly(c, [L(4, -166), L(72, -163 + w), L(72, -156 + w), L(4, -152)], 'rgba(255,255,255,0.6)'); }
+function fpLogWall(c, x, y, w, h){ for(let yy = y, i = 0; yy < y + h - 2; yy += 24, i++) fpBox(c, x, yy, w, Math.min(24, y + h - yy), 4, i % 2 ? '#93653c' : '#a3744a', 'rgba(70,44,22,0.7)', 2.5); }
+function fpWindow(c, x, y, w, h){ fpBox(c, x - 6, y - 6, w + 12, h + 12, 3, '#6b4527', FPC.line, 2.5); const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#ffe9a6'); g.addColorStop(1, '#ffc25c'); c.fillStyle = g; c.fillRect(x, y, w, h); c.fillStyle = '#6b4527'; c.fillRect(x + w/2 - 2.5, y, 5, h); c.fillRect(x, y + h/2 - 2.5, w, 5); fpBox(c, x - 10, y + h + 4, w + 20, 9, 4, FPC.snow, '#7c9fbd', 2); }
+function fpHouse(c, x, y, w, top, lod, t, s){   // an open log house (the lodge, the warming hut): its back wall, posts, a warm window; the roof you stand on is its own piece
+  const pk = lod ? 130 : 84, H = y - top, X = (v, ww)=>s > 0 ? x + v : x + w - v - (ww || 0);
+  fpPoly(c, [[x - 20, top + 6], [x + w/2, top - pk], [x + w + 20, top + 6]], '#8a5c36', FPC.line, 4); for(let i = 1; i < 10; i++){ const u = i/10, q = x - 20 + (w + 40)*u; fpLine(c, [[q, top + 4], [q, top + 8 - pk*(1 - Math.abs(u*2 - 1))]], 'rgba(60,36,18,0.35)', 2.5); }
+  if(lod){ const cx = X(w*0.8 - 20, 40); fpBox(c, cx, top - 150, 40, 110, 2, '#8e8f97', FPC.line, 3.5); for(let i = 0; i < 5; i++) fpLine(c, [[cx + 4, top - 130 + i*18], [cx + 36, top - 130 + i*18]], 'rgba(40,44,56,0.35)', 2); fpBox(c, cx - 6, top - 160, 52, 16, 4, FPC.snow, '#5f88a8', 3); for(let i = 0; i < 5; i++){ const u = (t*0.004 + i/5) % 1; fpEll(c, cx + 20 + Math.sin(u*5 + i)*14 + u*46*s, top - 172 - u*190, 13 + u*26, 11 + u*20, 'rgba(235,242,250,' + (0.6*(1 - u)).toFixed(2) + ')'); } }
+  fpPoly(c, [[x - 44, top + 14], [x + w/2, top - pk - 32], [x + w + 44, top + 14], [x + w + 24, top + 16], [x + w/2, top - pk], [x - 24, top + 16]], FPC.snow, '#5f88a8', 3.5);
+  if(lod){ fpEll(c, x + w/2, top - 48, 26, 26, '#ffd98a', FPC.line, 4); fpLine(c, [[x + w/2 - 26, top - 48], [x + w/2 + 26, top - 48]], FPC.line, 3); fpLine(c, [[x + w/2, top - 74], [x + w/2, top - 22]], FPC.line, 3); }
+  fpLogWall(c, x + 12, top + 20, w - 24, H - 20); c.fillStyle = 'rgba(40,24,10,0.26)'; c.fillRect(x + 12, top + 20, w - 24, H - 20);
+  fpWindow(c, X(48, 74), top + 62, 74, 64);
+  if(lod){ fpWindow(c, X(250, 74), top + 62, 74, 64); const dx = X(150, 76); fpBox(c, dx, y - 138, 76, 138, 4, '#6b4527', FPC.line, 3.5); c.fillStyle = '#7f5532'; for(let i = 0; i < 3; i++) c.fillRect(dx + 8 + i*21, y - 130, 17, 126); fpEll(c, dx + (s > 0 ? 64 : 12), y - 60, 5, 5, '#f2c14e', FPC.line, 2); fpEll(c, dx + 38, y - 104, 19, 19, '#4f9160', FPC.line, 2.5); fpEll(c, dx + 38, y - 104, 9, 9, '#7f5532'); fpPoly(c, [[dx + 31, y - 89], [dx + 45, y - 89], [dx + 38, y - 81]], '#d2413a', FPC.line, 2); }
+  else { const tx = X(160, 80); fpBox(c, tx, y - 62, 80, 10, 3, '#8a5c36', FPC.line, 3); fpBox(c, tx + 8, y - 52, 8, 52, 1, '#6b4527', FPC.line, 2); fpBox(c, tx + 64, y - 52, 8, 52, 1, '#6b4527', FPC.line, 2); for(let i = 0; i < 3; i++) fpBox(c, tx + 12 + i*21, y - 78, 13, 16, 3, ['#c0463a', '#3c6fb0', '#d8a04a'][i], FPC.line, 2); }
+  for(const px of [x + 6, x + w - 18]) fpBox(c, px, top + 14, 13, H - 14, 2, '#7b5330', FPC.line, 3);
+}
+const FP_DECO = {   // one painter for each record: (c, x, y, w, aux, t, side, Y)
+  pine(c, x, y, w, a){ fpPine(c, x, y, 0.95 + (a % 3)*0.16, a); },
+  drift(c, x, y, w, a){ c.beginPath(); c.moveTo(x - 92, y + 2); c.quadraticCurveTo(x - 60, y - 26, x - 24, y - (a ? 24 : 36)); c.quadraticCurveTo(x + 8, y - (a ? 48 : 26), x + 44, y - 16); c.quadraticCurveTo(x + 70, y - 8, x + 92, y + 2); c.closePath(); c.fillStyle = '#eaf4fb'; c.fill(); c.strokeStyle = '#7c9fbd'; c.lineWidth = 3; c.stroke(); fpLine(c, [[x - 30, y - 14], [x - 4, y - 20], [x + 20, y - 12]], 'rgba(124,159,189,0.6)', 2.5); },
+  pennant(c, x, y, w, a, t, s, Y){ const tm = Y.own ? Y.own[a] : -1; fpPennant(c, x, y, tm >= 0 ? TEAM_COLORS[tm % TEAM_COLORS.length] : '#c9d4e0', t, s); },
+  lodge(c, x, y, w, a, t, s){ fpHouse(c, x, y, w, a, true, t, s); },
+  warmhut(c, x, y, w, a, t, s){ fpHouse(c, x, y, w, y - a, false, t, s); },
+  skis(c, x, y){ for(let i = 0; i < 3; i++){ const q = x + (i - 1)*17, o = (i - 1)*8, col = ['#d2413a', '#2f7fb8', '#e0a22e'][i]; fpLine(c, [[q, y - 4], [q + o, y - 118]], FPC.line, 15); fpLine(c, [[q, y - 4], [q + o, y - 118]], col, 10); fpLine(c, [[q + o*0.4, y - 50], [q + o*0.8, y - 92]], 'rgba(255,255,255,0.75)', 4); } },
+  tent(c, x, y){ fpPoly(c, [[x - 96, y], [x, y - 138], [x + 96, y]], '#d9723c', FPC.line, 4); fpPoly(c, [[x, y - 138], [x + 96, y], [x + 34, y]], '#b95a2b'); fpPoly(c, [[x - 30, y], [x, y - 104], [x + 30, y]], '#4b2c1c', FPC.line, 3); fpPoly(c, [[x - 30, y], [x, y - 104], [x - 6, y - 40], [x - 14, y]], '#e98a55', FPC.line, 2.5); fpPoly(c, [[x - 24, y - 103], [x, y - 141], [x + 24, y - 103], [x + 12, y - 110], [x, y - 101], [x - 13, y - 110]], FPC.snow, '#7c9fbd', 2.5); fpLine(c, [[x - 94, y - 2], [x - 122, y - 1]], FPC.line, 3); fpLine(c, [[x + 94, y - 2], [x + 122, y - 1]], FPC.line, 3); },
+  rack(c, x, y, w, a, t){ fpLine(c, [[x - 70, y], [x - 60, y - 122]], '#7b5330', 8); fpLine(c, [[x + 70, y], [x + 60, y - 122]], '#7b5330', 8); fpLine(c, [[x - 74, y - 112], [x + 74, y - 112]], '#93653c', 7); for(let i = 0; i < 5; i++){ const q = x - 48 + i*24 + Math.sin(t*0.04 + i)*2; fpLine(c, [[x - 48 + i*24, y - 110], [q, y - 98]], FPC.line, 2); fpPoly(c, [[q, y - 100], [q + 9, y - 80], [q + 2, y - 54], [q + 9, y - 42], [q - 9, y - 42], [q - 2, y - 54], [q - 9, y - 80]], i % 2 ? '#8fb3c8' : '#e39a6c', FPC.line, 2.5); } },
+  boat(c, x, y, w, a, t, s){ fpPoly(c, [[x - 98, y - 44], [x + 98, y - 44], [x + 74, y - 3], [x - 74, y - 3]], '#b9432f', FPC.line, 4); fpPoly(c, [[x - 98, y - 44], [x + 98, y - 44], [x + 92, y - 33], [x - 92, y - 33]], '#f3e3c5', FPC.line, 3); fpLine(c, [[x - 84, y - 20], [x + 84, y - 20]], 'rgba(60,20,14,0.35)', 3); fpLine(c, [[x - 40*s, y - 44], [x + 34*s, y - 86]], '#93653c', 6); fpEll(c, x + 42*s, y - 91, 13, 7, '#93653c', FPC.line, 2.5); c.beginPath(); c.moveTo(x - 70, y - 45); c.quadraticCurveTo(x - 30, y - 66, x + 4, y - 45); c.closePath(); c.fillStyle = FPC.snow; c.fill(); c.strokeStyle = '#7c9fbd'; c.lineWidth = 2.5; c.stroke(); },
+  stool(c, x, y){ fpBox(c, x - 20, y - 34, 40, 9, 3, '#c0463a', FPC.line, 2.5); fpLine(c, [[x - 14, y - 26], [x - 18, y - 2]], FPC.line, 4); fpLine(c, [[x + 14, y - 26], [x + 18, y - 2]], FPC.line, 4); },
+  tree(c, x, y, w, a, t, s){ fpPoly(c, [[x - 13, y], [x - 8, y - 90], [x - 46, y - 142], [x - 40, y - 148], [x - 3, y - 106], [x, y - 178], [x + 7, y - 178], [x + 8, y - 120], [x + 52, y - 160], [x + 57, y - 154], [x + 12, y - 92], [x + 14, y]], '#6f5a4b', FPC.line, 3.5); for(const q of [[-44, -146, 26], [4, -180, 14], [52, -160, 26], [-22, -118, 16]]) fpEll(c, x + q[0], y + q[1], q[2], 8, FPC.snow, '#7c9fbd', 2.5); const bx = x + 40, by = y - 172; fpEll(c, bx, by - 4, 10, 8, '#d2413a', FPC.line, 2.5); fpPoly(c, [[bx + 9*s, by - 6], [bx + 17*s, by - 3], [bx + 9*s, by - 1]], '#f2b63c'); },
+  goal(c, x, y, w, a, t, s){ c.strokeStyle = 'rgba(230,240,248,0.9)'; c.lineWidth = 2; c.beginPath(); for(let i = 0; i <= 6; i++){ c.moveTo(x - 46 + i*15, y - 84); c.lineTo(x - 58 + i*19, y); c.moveTo(x - 46 - i*2, y - 84 + i*14); c.lineTo(x + 46 + i*2, y - 84 + i*14); } c.stroke(); fpLine(c, [[x - 50, y - 3], [x - 48, y - 88], [x + 48, y - 88], [x + 50, y - 3]], '#d2413a', 8); fpEll(c, x - 84*s, y - 5, 13, 5, '#20242c', FPC.line, 2); fpLine(c, [[x - 112*s, y - 4], [x - 70*s, y - 98]], '#c99a66', 7); fpLine(c, [[x - 112*s, y - 4], [x - 138*s, y - 4]], '#c99a66', 9); },
+  sled(c, x, y){ fpLine(c, [[x - 56, y - 3], [x + 48, y - 3], [x + 68, y - 18]], '#d2413a', 6); fpBox(c, x - 50, y - 30, 98, 11, 3, '#c99a66', FPC.line, 3); fpLine(c, [[x - 34, y - 19], [x - 34, y - 4]], FPC.line, 5); fpLine(c, [[x + 30, y - 19], [x + 30, y - 4]], FPC.line, 5); fpBox(c, x - 40, y - 62, 34, 32, 3, '#4b86b4', FPC.line, 3); fpLine(c, [[x - 23, y - 60], [x - 23, y - 32]], '#f2c14e', 5); fpBox(c, x - 2, y - 54, 30, 24, 3, '#4f9160', FPC.line, 3); fpLine(c, [[x, y - 42], [x + 26, y - 42]], '#f5efe0', 4); },
+  snowman(c, x, y, w, a, t, s){ fpEll(c, x, y - 32, 44, 36, '#fbfdff', '#6f9abb', 3.5); fpEll(c, x, y - 88, 32, 28, '#fbfdff', '#6f9abb', 3.5); fpEll(c, x, y - 134, 23, 22, '#fbfdff', '#6f9abb', 3.5); fpLine(c, [[x - 30, y - 94], [x - 74, y - 122]], '#6f5a4b', 5); fpLine(c, [[x + 30, y - 94], [x + 70, y - 70]], '#6f5a4b', 5); for(const q of [[-8, -140], [8, -140], [0, -100], [0, -82]]) fpEll(c, x + q[0], y + q[1], 3.5, 3.5, '#20242c'); fpPoly(c, [[x, y - 135], [x + 24*s, y - 129], [x, y - 127]], '#f0863a', FPC.line, 2); fpBox(c, x - 25, y - 121, 50, 11, 5, '#d2413a', FPC.line, 2.5); fpBox(c, x - 22, y - 116, 12, 32, 3, '#d2413a', FPC.line, 2.5); fpBox(c, x - 26, y - 160, 52, 8, 2, '#2c3340', FPC.line, 2); fpBox(c, x - 17, y - 190, 34, 32, 2, '#2c3340', FPC.line, 2.5); },
+  balls(c, x, y){ for(const q of [[-26, -11], [0, -11], [26, -11], [-13, -31], [13, -31], [0, -51]]) fpEll(c, x + q[0], y + q[1], 13, 12, '#fbfdff', '#6f9abb', 2.5); },
+  flag(c, x, y, w, a, t, s, Y){ fpBox(c, x - 3, y - 120, 6, 120, 2, '#8b6a46', FPC.line, 2.5); const q = Math.sin(t*0.06)*5, tm = Y.own ? Y.own[3] : -1; fpPoly(c, [[x + 3*s, y - 118], [x + 60*s, y - 112 + q], [x + 60*s, y - 76 + q], [x + 3*s, y - 80]], tm >= 0 ? TEAM_COLORS[tm % TEAM_COLORS.length] : '#4b86b4', FPC.line, 3); fpEll(c, x + 31*s, y - 97 + q*0.6, 11, 11, '#fbfdff'); },
+  rod(c, x, y, w, a, t, s){ fpLine(c, [[x + 30*s, y - 2], [x + 4*s, y - 60], [x - 44*s, y - 84]], '#7b5330', 5); fpLine(c, [[x - 44*s, y - 84], [x - 44*s, y - 2]], 'rgba(255,255,255,0.8)', 1.5); fpEll(c, x - 44*s, y, 18, 5, '#2c77a8', FPC.iceLn, 2.5); const q = x + 49*s; fpPoly(c, [[q - 13, y - 26], [q + 13, y - 26], [q + 9, y], [q - 9, y]], '#8fa3b8', FPC.line, 2.5); },
+  house(c, x, y, w, a){ fpBox(c, x - 48, y - 92, 96, 92, 2, a ? '#4b86b4' : '#b9432f', FPC.line, 3.5); for(let i = 1; i < 6; i++) fpLine(c, [[x - 48 + i*16, y - 90], [x - 48 + i*16, y - 2]], 'rgba(20,28,40,0.25)', 2); fpBox(c, x - 17, y - 66, 34, 66, 2, '#f3e3c5', FPC.line, 3); fpEll(c, x + 9, y - 32, 3, 3, FPC.line); fpBox(c, x + 22, y - 146, 12, 40, 1, '#5d6b7f', FPC.line, 2.5); fpPoly(c, [[x - 62, y - 88], [x, y - 134], [x + 62, y - 88]], FPC.snow, '#5f88a8', 3.5); },
+  lanterns(c, x, y, w){ const n = Math.max(3, Math.round(w/330)), wd = w/n, C = ['#ffd36b', '#ff8f6b', '#8fe3ff', '#b7f09a']; c.strokeStyle = '#3a4a63'; c.lineWidth = 3; c.beginPath(); for(let i = 0; i < n; i++){ c.moveTo(x + i*wd, y + 6); c.quadraticCurveTo(x + (i + 0.5)*wd, y + 110, x + (i + 1)*wd, y + 6); } c.stroke(); for(let i = 0; i < n; i++) for(let j = 1; j < 4; j++){ const u = j/4, lx = x + (i + u)*wd, ly = y + 22 + 208*u*(1 - u), g = c.createRadialGradient(lx, ly, 2, lx, ly, 42); g.addColorStop(0, 'rgba(255,225,150,0.4)'); g.addColorStop(1, 'rgba(255,225,150,0)'); c.fillStyle = g; c.fillRect(lx - 42, ly - 42, 84, 84); fpEll(c, lx, ly, 12, 15, C[(i*3 + j) % 4], FPC.line, 2.5); c.fillStyle = FPC.line; c.fillRect(lx - 6, ly - 18, 12, 5); } },
+  buoy(c, x, y){ const g = c.createRadialGradient(x, y - 108, 3, x, y - 108, 70); fpBox(c, x - 5, y - 92, 10, 92, 2, '#8b6a46', FPC.line, 3); fpPoly(c, [[x - 26, y], [x - 16, y - 34], [x + 16, y - 34], [x + 26, y]], '#8e98a8', FPC.line, 3); g.addColorStop(0, 'rgba(255,220,130,0.6)'); g.addColorStop(1, 'rgba(255,220,130,0)'); c.fillStyle = g; c.fillRect(x - 70, y - 178, 140, 140); fpBox(c, x - 15, y - 126, 30, 36, 3, '#ffd36b', FPC.line, 3.5); fpPoly(c, [[x - 22, y - 126], [x, y - 146], [x + 22, y - 126]], '#b9432f', FPC.line, 3); },
+  ducks(c, x, y, w, a, t){ for(let i = 0; i < 3; i++){ const q = x + 30 + i*62 + Math.sin(t*0.012 + i*2)*16, D = Math.cos(t*0.012 + i*2) > 0 ? 1 : -1, s = i ? 0.75 : 1; fpEll(c, q, y - 15*s, 21*s, 13*s, i ? '#f3d257' : '#f5efe0', FPC.line, 2.5); fpEll(c, q + D*17*s, y - 34*s, 11*s, 10*s, i ? '#f3d257' : '#3f8a5c', FPC.line, 2.5); fpPoly(c, [[q + D*26*s, y - 36*s], [q + D*38*s, y - 31*s], [q + D*26*s, y - 29*s]], '#f0863a', FPC.line, 1.5); fpEll(c, q + D*19*s, y - 37*s, 2, 2, '#20242c'); } },
+  crystal(c, x, y, w, a){ const s = 0.8 + (a % 3)*0.3, C = a % 2 ? ['#9fe0ff', '#5fb0e0'] : ['#c6b6ff', '#8c7ae0']; for(const q of [[-30, 60, -20], [26, 70, 18], [0, 96, 0]]){ const X = x + q[0]*s, h = q[1]*s, o = q[2]*s, e = 13*s; fpPoly(c, [[X - e, y], [X - e + o, y - h*0.75], [X + o*1.2, y - h], [X + e + o, y - h*0.75], [X + e, y]], C[0], '#2f4f86', 2.5); fpPoly(c, [[X, y], [X + o*1.2, y - h], [X + e + o, y - h*0.75], [X + e, y]], C[1]); } },
+};
+function fpDrawDeco(c, Y, t, M, V){ let fi = -1; const s = Y.flip ? -1 : 1; for(const d of Y.deco){ if(d[0] === 'fire') fi++; if(cullOut(V, d[1] - 260, d[2] - 420, d[3] + 520, 640)) continue; if(d[0] === 'fire') fpFlame(c, d[1], d[2], d[4] === 1 ? 0.72 : 1.05, t, !!(M && M.fire[fi] && M.fire[fi].rest > 0)); else if(FP_DECO[d[0]]) FP_DECO[d[0]](c, d[1], d[2], d[3], d[4], t, s, Y); } }
+function fpDrawInRock(c, Y, V){   // what the rock keeps: an old fish in stone, and a vein of blue ice (painted on a big face of it)
+  for(const d of Y.deco){ const x = d[1], y = d[2], s = Y.flip ? -1 : 1; if((d[0] !== 'fossil' && d[0] !== 'vein') || cullOut(V, x - 260, y - 160, 520, 320)) continue;
+    if(d[0] === 'fossil'){ fpEll(c, x, y, 215, 92, 'rgba(40,52,78,0.30)'); const B = '#d9dde2', K = 'rgba(39,53,74,0.7)', bone = (pts, w)=>{ fpLine(c, pts, K, w + 4); fpLine(c, pts, B, w); }; bone([[x - 128*s, y], [x - 40*s, y - 7], [x + 60*s, y - 4], [x + 128*s, y + 2]], 8); for(let i = 0; i < 8; i++){ const q = x + (-96 + i*25)*s, h = 20 + Math.sin((i + 1)*0.36)*34; bone([[q, y - 5], [q - 12*s, y - h]], 5); bone([[q, y + 1], [q - 12*s, y + h]], 5); } fpPoly(c, [[x + 112*s, y - 34], [x + 158*s, y - 28], [x + 190*s, y + 4], [x + 150*s, y + 12], [x + 182*s, y + 22], [x + 140*s, y + 36], [x + 108*s, y + 30]], B, K, 3.5); fpEll(c, x + 142*s, y - 10, 8, 8, '#55627a', K, 2.5); fpPoly(c, [[x - 124*s, y], [x - 176*s, y - 46], [x - 158*s, y], [x - 176*s, y + 46]], B, K, 3.5); }
+    else { const P = [[-190, 40], [-120, 8], [-60, 22], [0, -24], [70, -8], [130, -56], [196, -70], [150, -20], [84, 26], [10, 12], [-44, 56], [-122, 40]].map(q=>[x + q[0]*s, y + q[1]]); fpPoly(c, P, '#9fd6ee', 'rgba(47,111,156,0.8)', 3.5); fpPoly(c, [P[2], P[3], P[4], P[8], P[9]], '#d8f3fd'); fpPoly(c, [P[5], P[6], P[7]], '#d8f3fd'); fpLine(c, [P[0], P[2], P[9], P[4], P[7]], 'rgba(47,111,156,0.45)', 2.5); } }
+}
+function fpDrawIcicles(c, Y, t, M, V){   // the shelf's own icicles: hanging, wobbling (a hit near by), falling, growing back
+  let i = -1; for(const d of Y.deco){ if(d[0] !== 'ic') continue; i++; const x = d[1], I = M && M.ic[i], st = I ? I.st : 0; if(cullOut(V, x - 30, d[2] - 20, 60, 420)) continue;
+    let len = d[4], ox = 0, y = d[2]; if(st === 1) ox = Math.sin(t*1.6)*4; else if(st === 2) y = I.cy - len; else if(st === 3){ len *= clamp(1 - I.t/FPK.icRegrow, 0, 1); if(len < 6) continue; }
+    fpPoly(c, [[x - 17 + ox*0.3, y - 4], [x + 17 + ox*0.3, y - 4], [x + 9 + ox*0.7, y + len*0.5], [x + ox, y + len], [x - 9 + ox*0.7, y + len*0.46]], '#d3f0fc', FPC.iceLn, 3); fpPoly(c, [[x - 8 + ox*0.3, y], [x - 1 + ox*0.3, y], [x - 2 + ox, y + len*0.7]], 'rgba(255,255,255,0.9)'); }
+}
+// ---- EVERYTHING ELSE A FIGHTER STANDS ON: wood, snow walls, the igloo, floes, chairs, lifts, the curling stones
+function fpPlanks(c, x, y, w, h, gap){ fpBox(c, x, y, w, h, 3, '#b98a58', FPC.line, 3.5); for(let q = x + gap; q < x + w - 8; q += gap) fpLine(c, [[q, y + 3], [q, y + h - 3]], 'rgba(80,52,26,0.6)', 2.5); fpLine(c, [[x + 5, y + 4], [x + w - 5, y + 4]], 'rgba(255,255,255,0.45)', 3); }
+const FP_PIECE = {
+  thin(c, p, Y, t){ const x = p.x, y = p.y, w = p.w, g = c.createLinearGradient(0, y, 0, y + 40); if(p.ghost) c.globalAlpha = 0.35; g.addColorStop(0, '#b6dcee'); g.addColorStop(0.35, '#6aa6c6'); g.addColorStop(1, '#3f7da3'); c.fillStyle = g; c.fillRect(x, y, w, 34); c.fillStyle = 'rgba(255,255,255,0.65)'; c.fillRect(x, y, w, 4);
+    c.strokeStyle = p.crk ? '#ffffff' : 'rgba(232,248,255,0.9)'; c.lineWidth = p.crk ? 4.5 : 2.5; c.beginPath(); for(let i = 0, q = x + 20; q < x + w - 10; q += 38, i++){ const j = p.crk ? Math.sin(t*2.5 + i)*3 : 0; c.moveTo(q, y + 3); c.lineTo(q + 10 + j, y + 14); c.lineTo(q - 5, y + 24 + j); c.lineTo(q + 4, y + 33); c.moveTo(q + 10 + j, y + 14); c.lineTo(Math.min(x + w, q + 26), y + 10); c.moveTo(q - 5, y + 24 + j); c.lineTo(q - 18, y + 20); } c.stroke();
+    fpLine(c, [[x, y], [x + w, y]], FPC.iceLn, 3); fpLine(c, [[x, y + 34], [x + w, y + 34]], FPC.iceLn, 2.5); c.globalAlpha = 1; },
+  logs(c, p){ const x = p.x, y = p.y, w = p.w, h = p.h, rows = Math.floor(h/26), rh = h/rows, n = Math.round(w/30), rw = w/n; fpBox(c, x, y, w, h, 8, '#5b3b20', FPC.line, 3); for(let j = 0; j < rows; j++) for(let i = 0; i < n; i++){ const q = x + rw*(i + 0.5), z = y + rh*(j + 0.5); fpEll(c, q, z, rw/2 - 1, rh/2 - 1, '#b98a58', '#4a3019', 2.5); fpEll(c, q, z, rw*0.26, rh*0.26, '#d8ae7a', 'rgba(100,66,34,0.7)', 1.5); } fpSnowTop(c, x, y, w, 15); },
+  fortw(c, p){ const x = p.x, y = p.y, w = p.w, h = p.h; fpBox(c, x, y, w, h, 4, '#e6f1f9', '#5f88a8', 3.5); c.strokeStyle = 'rgba(95,136,168,0.65)'; c.lineWidth = 2.5; c.beginPath(); for(let z = y + 22; z < y + h - 4; z += 22){ c.moveTo(x, z); c.lineTo(x + w, z); } for(let j = 0, z = y; z < y + h - 4; z += 22, j++){ const q = x + (j % 2 ? w*0.35 : w*0.65); c.moveTo(q, z); c.lineTo(q, Math.min(y + h, z + 22)); } c.stroke(); fpSnowTop(c, x, y, w, 11); },
+  igloo(c, p){ const x = p.x, y = p.y, w = p.w, h = p.h, g = c.createLinearGradient(0, y, 0, y + h); c.beginPath(); c.moveTo(x - 8, y + h); c.lineTo(x, y + h*0.45); c.quadraticCurveTo(x + 3, y, x + w*0.24, y); c.lineTo(x + w*0.76, y); c.quadraticCurveTo(x + w - 3, y, x + w, y + h*0.45); c.lineTo(x + w + 8, y + h); c.closePath(); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#bcd6e9'); c.fillStyle = g; c.fill(); c.strokeStyle = '#5f88a8'; c.lineWidth = 4; c.stroke();
+    c.strokeStyle = 'rgba(95,136,168,0.6)'; c.lineWidth = 2.5; c.beginPath(); for(let j = 1; j < 4; j++){ c.moveTo(x + 3, y + h*j/4); c.lineTo(x + w - 3, y + h*j/4); } for(let j = 0; j < 4; j++) for(let i = 1; i < 5; i++){ const q = x + w*(i + (j % 2 ? 0 : -0.5))/4.5; if(q > x + 12 && q < x + w - 12){ c.moveTo(q, y + h*j/4 + 2); c.lineTo(q, y + h*(j + 1)/4); } } c.stroke();
+    c.beginPath(); c.moveTo(x + w/2 - 27, y + h); c.lineTo(x + w/2 - 27, y + h - 34); c.arc(x + w/2, y + h - 34, 27, Math.PI, 2*Math.PI); c.lineTo(x + w/2 + 27, y + h); c.closePath(); c.fillStyle = '#34506e'; c.fill(); c.strokeStyle = '#5f88a8'; c.lineWidth = 7; c.stroke(); },
+  hut(c, p){ const x = p.x, y = p.y, w = p.w, h = p.h; c.fillStyle = fpRockG(c, p); c.fillRect(x, y + 112, w, h - 112); fpLogWall(c, x, y, w, 118); fpWindow(c, x + w/2 - 30, y + 36, 60, 44); fpLine(c, [[x, y], [x, y + 115]], FPC.line, 3.5); fpLine(c, [[x + w, y], [x + w, y + 115]], FPC.line, 3.5); fpSnowTop(c, x - 6, y, w + 12, 22); },
+  floe(c, p, Y, t){ const x = p.x, y = p.y, w = p.w, b = Math.sin(t*0.04 + x*0.002)*2; fpPoly(c, [[x + 4, y + 12], [x + w - 4, y + 12], [x + w - 34, y + 58 + b], [x + w*0.6, y + 74 + b], [x + w*0.35, y + 62 + b], [x + 30, y + 46 + b]], 'rgba(130,200,230,0.55)', 'rgba(63,134,173,0.6)', 2.5); fpPoly(c, [[x, y], [x + w, y], [x + w - 7, y + 22], [x + w*0.7, y + 28], [x + w*0.3, y + 25], [x + 8, y + 21]], '#dff5fe', FPC.iceLn, 3.5); fpPoly(c, [[x + 4, y + 1], [x + w - 4, y + 1], [x + w - 22, y + 9], [x + w*0.55, y + 7], [x + 24, y + 10]], '#ffffff'); fpLine(c, [[x + w*0.62, y + 8], [x + w*0.58, y + 18], [x + w*0.66, y + 26]], 'rgba(63,134,173,0.6)', 2.5); },
+  seat(c, p){ const x = p.x, y = p.y, w = p.w; fpLine(c, [[x + w/2, y - 94], [x + w/2, y - 44]], '#46566c', 7); fpLine(c, [[x + 12, y + 2], [x + 12, y - 38], [x + w/2, y - 46], [x + w - 12, y - 38], [x + w - 12, y + 2]], '#46566c', 6); fpBox(c, x + 14, y - 34, w - 28, 15, 4, '#b9432f', FPC.line, 3); fpLine(c, [[x + 22, y + 14], [x + 22, y + 32], [x + w - 22, y + 32], [x + w - 22, y + 14]], '#46566c', 5); fpBox(c, x, y, w, 14, 4, '#c99a66', FPC.line, 3.5); fpLine(c, [[x + 8, y + 5], [x + w - 8, y + 5]], 'rgba(255,255,255,0.45)', 3); fpEll(c, x + w/2, y - 96, 9, 9, '#8693a6', FPC.line, 3); },
+  lift(c, p){ const x = p.x, y = p.y, w = p.w, m = fpMvOf(p), ty = m ? m.by - Math.abs(m.ay) - 136 : y - 200; fpLine(c, [[x + 16, y - 2], [x + 16, ty]], '#6b563f', 4); fpLine(c, [[x + w - 16, y - 2], [x + w - 16, ty]], '#6b563f', 4); fpPlanks(c, x, y, w, 20, 30); fpBox(c, x + 8, y - 12, 16, 14, 2, '#46566c', FPC.line, 2.5); fpBox(c, x + w - 24, y - 12, 16, 14, 2, '#46566c', FPC.line, 2.5); },
+  stone(c, p){ const big = p.fp === 'stone', x = p.x, y = p.y, w = p.w, hh = big ? 96 : 58, r = hh*0.42, col = big ? '#d2413a' : '#f2b63c'; fpBox(c, x, y, w, hh, r, '#9aa5b5', FPC.line, 4.5); c.fillStyle = 'rgba(40,52,72,0.28)'; c.fillRect(x + r*0.4, y + hh*0.62, w - r*0.8, hh*0.22); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x + r*0.7, y + hh*0.1, w - r*1.4, hh*0.09); for(let i = 0; i < w/18; i++) fpEll(c, x + 18 + dcH(i, 151)*(w - 36), y + hh*(0.2 + dcH(i, 153)*0.6), 2.5, 2.5, 'rgba(60,72,92,0.45)'); fpBox(c, x - 2, y + hh*0.4, w + 4, hh*0.17, 4, '#e7ecf2', FPC.line, 3); fpBox(c, x + w*0.28, y, w*0.44, 9, 4, col, FPC.line, 3); fpLine(c, [[x + w*0.34, y - 2], [x + w*0.38, y - 20], [x + w*0.62, y - 20]], FPC.line, 14); fpLine(c, [[x + w*0.34, y - 2], [x + w*0.38, y - 20], [x + w*0.62, y - 20]], col, 9); },
+  roof(c, p){ const x = p.x, y = p.y, w = p.w; fpBox(c, x - 16, y + 2, w + 32, 18, 4, '#8a5c36', FPC.line, 3.5); for(let i = 0; i < w/58; i++){ const q = x + 14 + i*58 + dcH(i, 161)*20, l = 12 + dcH(i, 163)*18; fpPoly(c, [[q - 4, y + 20], [q + 5, y + 20], [q, y + 20 + l]], '#d9f2fd', 'rgba(70,130,170,0.6)', 1.5); } fpSnowTop(c, x - 16, y, w + 32, 19); },
+  station(c, p){ const x = p.x, y = p.y, w = p.w; fpLine(c, [[x + 16, y + 12], [x + 16, y + 112]], '#7b5330', 10); fpLine(c, [[x + w - 16, y + 12], [x + w - 16, y + 112]], '#7b5330', 10); fpLine(c, [[x + 18, y + 104], [x + w - 18, y + 22]], '#93653c', 6); fpPlanks(c, x, y, w, 18, 26); },
+  ledge(c, p, Y){ const x = p.x, y = p.y, w = p.w, s = Y.flip ? -1 : 1, b = s > 0 ? x + w : x, e = s > 0 ? x : x + w; const P = [[b + s*46, y + 2], [b + s*74, y + 40], [b + s*52, y + 112], [b + s*6, y + 94], [b - s*34, y + 58], [b - s*78, y + 40], [e + s*8, y + 22], [e, y + 2]]; fpPoly(c, P, fpRockG(c, p)); fpLine(c, P.slice(2), FPC.line, 3.5); fpPoly(c, [[b - s*20, y + 16], [b + s*40, y + 12], [b + s*46, y + 100], [b + s*6, y + 88], [b - s*30, y + 54]], 'rgba(39,53,74,0.16)'); fpSnowTop(c, x, y, w, 14); },
+};
+FP_PIECE.stone2 = FP_PIECE.stone; FP_PIECE.awning = FP_PIECE.roof;
+function fpDrawRigs(c, Y, V){   // the lines the chairs hang from and the timber frames of the shore lifts
+  const seen = {}; for(const p of worldPlats){ if(p.fp !== 'seat' && p.fp !== 'lift') continue; const m = fpMvOf(p), id = m && [m.bx, m.by, m.ay].join(); if(!m || seen[id]) continue; seen[id] = 1; const ay = Math.abs(m.ay);
+    if(p.fp === 'seat'){ const z = p.mv ? (p.mv.ph2 || 0) : p.mvz[6], s = Math.cos(z) < 0 ? -1 : 1, cx = m.bx + p.w/2, x0 = cx - m.ax*s, y0 = m.by - m.ay - 96, x1 = cx + m.ax*s, y1 = m.by + m.ay - 96; if(cullOut(V, Math.min(x0, x1) - 10, Math.min(y0, y1) - 10, Math.abs(x1 - x0) + 30, Math.abs(y1 - y0) + 40)) continue; fpLine(c, [[x0, y0], [x1, y1]], '#2f3b4d', 4); fpLine(c, [[x0 + 12, y0 + 7], [x1 + 12, y1 + 7]], 'rgba(47,59,77,0.5)', 2.5); }   // (a flipped map runs its lines the other way: ph2)
+    else { const ty = m.by - ay - 150, by = m.by + ay + 40; if(cullOut(V, m.bx - 30, ty - 20, p.w + 60, by - ty + 40)) continue; for(const x of [m.bx - 3, m.bx + p.w + 3]) fpLine(c, [[x, ty], [x, by]], '#6b4f33', 10); c.strokeStyle = 'rgba(107,79,51,0.7)'; c.lineWidth = 5; c.beginPath(); for(let y = ty + 170; y < by - 110; y += 170){ c.moveTo(m.bx, y); c.lineTo(m.bx + p.w, y + 110); } c.stroke(); fpBox(c, m.bx - 22, ty - 8, p.w + 44, 18, 4, '#93653c', FPC.line, 3.5); for(const x of [m.bx + 16, m.bx + p.w - 16]) fpEll(c, x, ty + 14, 11, 11, '#8693a6', FPC.line, 3); } }
+}
+function fpDrawPlats(){
+  const c = ctx, Y = fpInfo(), t = hazardT; if(!Y) return; const M = fpMech(), V = cullRect(c, 120), nu = Y.f.night ? 0.25 + fpNight(t)*0.75 : 0;
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  fpDrawSky(c, Y, t, nu, V);
+  c.save(); if(Y.flip){ c.translate(WW, 0); c.scale(-1, 1); } fpDrawMountain(c, Y, t, nu, V); c.restore();
+  if(Y.cave){ const r = Y.cave; c.fillStyle = 'rgba(30,42,74,0.75)'; c.fillRect(r[0], r[1], r[2], r[3]); }
+  fpDrawRigs(c, Y, V); fpLake(c, Y, t, V);
+  for(const z of Y.kz) if(!cullOut(V, z[0], z[2], z[1] - z[0], 90)) fpWater(c, z[0], z[1], z[2], z[2] + 97, t, false);
+  fpDrawDeco(c, Y, t, M, V);
+  fpTerrain(c, Y, t, V);
+  for(const p of worldPlats) if(!p.mv && !p.mvz && FP_PIECE[p.fp] && !cullOut(V, p.x - 20, p.y - 10, p.w + 40, p.h + 100)) FP_PIECE[p.fp](c, p, Y, t);
+  fpDrawInRock(c, Y, V); fpLakeOver(c, Y, V); fpDrawIcicles(c, Y, t, M, V);
+  for(const p of worldPlats) if((p.mv || p.mvz) && FP_PIECE[p.fp] && !cullOut(V, p.x, p.y - 100, p.w, 200)) FP_PIECE[p.fp](c, p, Y, t);
+  if(Y.f.night) for(const f of fighters) if(!f.dead && fpOnIce(f)) fpEll(c, f.x, f.y + f.r + 2, 54, 9, 'rgba(190,235,255,0.35)');   // V3's ice glow: a pale ring under each fighter on ice (the lights cut it through the veil too)
+  { const n = Y.f.gust ? 130 : 70, X0 = V ? V.x0 : -300, Y0 = V ? V.y0 : -300, W1 = V ? V.x1 - V.x0 : WW + 600, H1 = V ? V.y1 - V.y0 : WH + 600, sp = Y.f.gust ? 5 : 1.1; c.fillStyle = 'rgba(255,255,255,0.8)';   // snowfall
+    for(let i = 0; i < n; i++){ const wx = dcH(i, 171)*9000 + t*sp*(0.6 + dcH(i, 173)) - X0, wy = dcH(i, 175)*7000 + t*(1.4 + dcH(i, 177)*1.3) - Y0, s = 3 + dcH(i, 179)*3; c.fillRect(X0 + ((wx % W1) + W1) % W1, Y0 + ((wy % H1) + H1) % H1, s, s); } }
+  c.restore();
+}
+function fpVeil(o, hw, hh, m){
+  const Y = fpInfo(); if(!Y) return;
+  if(Y.f.night){ const a = FPK.night*fpNight(hazardT); if(a > 0.01){ o.fillStyle = 'rgba(5,9,26,' + a.toFixed(3) + ')'; o.fillRect(0, 0, hw, hh); } }
+  const r = Y.cave; if(r){ o.fillStyle = 'rgba(4,8,24,' + FPK.caveDark + ')'; o.fillRect((m.a*r[0] + m.c*r[1] + m.e)*0.5, (m.b*r[0] + m.d*r[1] + m.f)*0.5, r[2]*Math.abs(m.a)*0.5, r[3]*Math.abs(m.d)*0.5); }
+}
+function fpLights(o, m){
+  const Y = fpInfo(); if(!Y) return;
+  const cut = (wx, wy, rad, a)=>{ const x = (m.a*wx + m.c*wy + m.e)*0.5, y = (m.b*wx + m.d*wy + m.f)*0.5, r = rad*Math.hypot(m.a, m.b)*0.5; if(x < -r || y < -r || x > o.canvas.width + r || y > o.canvas.height + r) return; const g = o.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); o.fillStyle = g; o.fillRect(x - r, y - r, r*2, r*2); };
+  for(const d of Y.deco){ if(d[0] === 'fire') cut(d[1], d[2] - 30, 330, 0.85); else if(d[0] === 'lodge' || d[0] === 'warmhut') cut(d[1] + d[3]/2, d[2] - 110, 300, 0.75); else if(d[0] === 'buoy') cut(d[1], d[2] - 108, 260, 0.7); else if(d[0] === 'crystal') cut(d[1], d[2] - 50, 150, 0.5); else if(d[0] === 'hutwin') cut(d[1] + 80, d[2] + 58, 180, 0.65); else if(d[0] === 'lanterns') for(let x = 120; x < d[3]; x += 300) cut(d[1] + x, d[2] + 90, 260, 0.6); }
+  if(Y.f.night) for(const f of fighters) if(!f.dead && fpOnIce(f)) cut(f.x, f.y + f.r, 95, 0.4);   // the ice glows under a slider
 }
 
 // ============================================================
@@ -32771,6 +33605,7 @@ function spawnItem(){
   if(MCAVE && MCAVE.on){ mcSpawnItem(); return; }   // MOON CAVES: on a floor, never from space
   if(DRM){ diSpawnItem(); return; }   // DREAM ISLAND TEAMS: mostly on the drifting islands
   if(WND){ whSpawnItem(); return; }   // WINDY HEIGHTS TEAMS: on the crate deck, the balloon, the Meadow, the bridge
+  if(FP){ fpSpawnItem(); return; }   // FROZEN POND TEAMS: on a ledge, a dock, a roof or the rock island
   if(TL){ tcSpawnItem(); return; }   // THE TLC TEAMS: on a floor, a shelf or the gallery
   if(SI){ siSpawnItem(); return; }   // SHIFTING ISLES TEAMS: the crates come down on the decks, mostly the wreck's
   if(YN){ ynSpawnItem(); return; }   // YOYLE NEEDLE TEAMS: on a shelf, a deck or a block of the needle
@@ -75638,6 +76473,7 @@ function step(){
   if(TL) tcStep();   // THE TLC TEAMS: the lever, the cakes, the pads and the scoop's fling (null elsewhere)
   if(SI) siStep();   // SHIFTING ISLES TEAMS: the plates, the tell, the shell's armour (null elsewhere)
   if(YN) ynStep();   // YOYLE NEEDLE TEAMS: levers, vents, wind, berries, magnets and the thread (null elsewhere)
+  if(FP) fpStep();   // FROZEN POND TEAMS: thin ice, icicles, the campfire, the stones and the gusts (null elsewhere)
   clockTicks();   // Clock's Natural Time, ticking through hit freezes too (EVENT FIGHTERS: CLOCK)
   if(rainOn()) rainTwistStep();   // THE RAIN (an event twist): a shower's sound as it starts
   if(TOURNEY_WATCHING && !KOC.over) tourneyLiveTick();   // (not once the last KO decided it: the fight's clock is done)
@@ -75718,6 +76554,7 @@ function step(){
       if(COBSFIGHT.active) cobsAiLasers(f, inp);   // Steve Cobs's laser walls: a CPU jumps for the gap as a player does (no other fight has them)
       legacyFin(inp);   // attack + special pressed together is the finisher; the engine reads `fin`
       fsBotInput(f, inp);   // chases the Smash Ball, and holds a Final Smash until it will hit
+      if(FP) fpLast(f, inp);   // FROZEN POND TEAMS: ...but not into the open water
       } finally { if(seen) cpuSeeEnd(seen); }
       }
       if(hl >= 0 && f._lhKeysT !== hazardT) inp = cpuHumanKeys(f, inp, f._fig ? f._fig.gap : CPU_HUMAN.inputGap[hl], (pre ? pre.near : seen ? seen.near : cpuFoeNear(f)) <= CPU_HUMAN.fightReach);   // (STAPY'S CONTEST: a climbing CPU's keys are a jump plan's, frame for frame (lhcKeysOut); the human hands' gaps near a foe made it brake late and fall)
@@ -76553,6 +77390,7 @@ function step(){
     mtCling(f, inp);
     if(TL) tcFighter(f, inp);   // THE TLC TEAMS: the lid lever
     if(YN) ynFighter(f, inp);   // YOYLE NEEDLE TEAMS: the lever, the zipline, the wall pipes
+    if(FP) fpFighter(f, inp);   // FROZEN POND TEAMS: the campfire, a hit that shakes an icicle
     if(f.onground){ f._wallUsed = null; f._clingT = 0; f._ff = false; f._airDash = false; f._hyperT = 0; }   // landing refreshes the wall jump and the air dash
     // land-squash: airborne last frame, grounded now, coming down with real speed → brief cartoony squat
     if(_wasAir && f.onground) f._landT = hazardT;
@@ -76560,6 +77398,7 @@ function step(){
     if(_wasAir && f.onground && _impactVY>5){ f._landSquash=6; }
     if(_wasAir && f.onground) bottleLand(f, _impactVY);   // Bottle: the down air's hard landing, the flip's two ends and HANDLE WITH CARE (EVENT FIGHTERS: BOTTLE)
     if(WND) whLand(f, _wasAir, _impactVY);   // WINDY HEIGHTS TEAMS: a long drop hurts (the hay cart is soft)
+    if(FP) fpLand(f, _wasAir, _impactVY);   // FROZEN POND TEAMS: a long drop hurts (not on snow), a hard landing cracks thin ice
     if(TL) tcLand(f, _wasAir, _impactVY);   // THE TLC TEAMS: a long drop hurts
     if(SI) siLand(f, _wasAir, _impactVY);   // SHIFTING ISLES TEAMS: a long drop hurts
     if(DRM) diLand(f, _wasAir, _impactVY);   // DREAM ISLAND TEAMS: a long drop hurts, and a hard landing can break a plank
@@ -116129,11 +116968,12 @@ function returnEventLoan(){
   EVENT_RUN = null; MATCH_TWIST = null; BASKET = null; JAWB = null; BERRIES = null; STAIRS = null;
   CONTEST = null;   // A CONTEST: over with the match (what each fighter held goes with the fighters)
   if(WND) SETTINGS.windSeed = ((SETTINGS.windSeed | 0) + 1) & 3;   // WINDY HEIGHTS TEAMS: the next layout
+  if(FP) SETTINGS.fpSeed = ((SETTINGS.fpSeed | 0) + 1) & 7;   // FROZEN POND TEAMS: the next layout
   if(TL) SETTINGS.tlcSeed = ((SETTINGS.tlcSeed | 0) + 1) & 3;   // THE TLC TEAMS: the next layout
   if(YN) SETTINGS.yoyleSeed = ((SETTINGS.yoyleSeed | 0) + 1) & 3;   // YOYLE NEEDLE TEAMS: the next layout
   if(SI) SETTINGS.shiftSeed = ((SETTINGS.shiftSeed | 0) + 1) & 3;   // SHIFTING ISLES TEAMS: the next layout
   if(DRM) SETTINGS.dreamSeed = ((SETTINGS.dreamSeed | 0) + 1) & 3;   // DREAM ISLAND TEAMS: the next match with these settings is the next layout
-  CBW = null; STICKY = null; SPLEEF = null; STEPS = null; BHC = null; FDR = null; LHC = null; HG = null; BEACH = null; HS = null; CRN = null; PACT_FX = []; SHINY_S = null; STG = null; DRM = null; YN = null; WND = null; TL = null; SI = null;   // STICKY PILLARS: nobody is stuck after the match (the stuck fighters themselves go with the fighters); THE DIG GAMES: its map goes with the match
+  CBW = null; STICKY = null; SPLEEF = null; STEPS = null; BHC = null; FDR = null; LHC = null; HG = null; BEACH = null; HS = null; CRN = null; PACT_FX = []; SHINY_S = null; STG = null; DRM = null; YN = null; WND = null; FP = null; TL = null; SI = null;   // STICKY PILLARS: nobody is stuck after the match (the stuck fighters themselves go with the fighters); THE DIG GAMES: its map goes with the match
   SRMW = null;   // EVIL SERUM: the lab goes with the match
   RRT = null;   // RULES ARE RULES (Hot Dog's contest): its town goes with the match
   CROOM = null;   // ROOMS APART: they go with the match
@@ -117946,8 +118786,8 @@ function stbSync(){
   STB.k = (s && STB_IDS[s.id] && !CUSTOM_LEVEL && SETTINGS.mode !== 'ctf' && !SPLEEF && !HG && !ONEFIGHT.active && !COBSFIGHT.active && !RACE.active && !(MCAVE && MCAVE.on) && !BOSS_ARENA && !(typeof TUT !== 'undefined' && TUT && TUT.active)) ? s.id : null;
   return STB.k;
 }
-function stbFric(f){ return (STB.k === 'ice' && (!f || f.y + f.r >= groundY() - 2)) ? ICE_FRIC : FRICTION; }   // (f given: ice on the pond's own floor only, not on the rims or the ledges)
-function stbRunK(f){ return (STB.k === 'ice' && f.onground && f.y + f.r >= groundY() - 2) ? ICE_RUN : 1; }
+function stbFric(f){ if(FP_VIS) return (f && fpOnIce(f)) ? ICE_FRIC : FRICTION; return (STB.k === 'ice' && (!f || f.y + f.r >= groundY() - 2)) ? ICE_FRIC : FRICTION; }   // (f given: ice on the pond's own floor only, not on the rims or the ledges)
+function stbRunK(f){ if(FP_VIS) return fpOnIce(f) ? ICE_RUN : 1; return (STB.k === 'ice' && f.onground && f.y + f.r >= groundY() - 2) ? ICE_RUN : 1; }
 function stbLedgeK(){ return STB.k === 'ice' ? ICE_LOOK : 3; }
 // Once a step (from step, after the twists), the host's: the clock-driven parts.
 function stbStep(){
@@ -118110,7 +118950,7 @@ function drawStickyPins(){
 // The twist is the match's MATCH_TWIST, so nothing is kept between matches but the offscreen canvas.
 const DARKK = { r:220, see:320, far:0.12, tint:'rgba(5,9,22,0.7)' };
 const DARKFX = { cv:null, c:null, me:null, q:null };
-function darkOn(){ return DRM_VIS || YN_VIS || TL_VIS || SI_VIS || whIsNight() || (!!MATCH_TWIST && (MATCH_TWIST === 'dark' || twistOn('dark'))); }   // (DREAM ISLAND TEAMS: the night and the undergrounds use the same veil, diVeil)
+function darkOn(){ return DRM_VIS || YN_VIS || (FP_VIS && fpDark()) || TL_VIS || SI_VIS || whIsNight() || (!!MATCH_TWIST && (MATCH_TWIST === 'dark' || twistOn('dark'))); }   // (DREAM ISLAND TEAMS: the night and the undergrounds use the same veil, diVeil)
 function darkSeeK(f){
   const me = DARKFX.me;
   if(!me || me.dead || f === me || f.team === me.team) return 1;
@@ -118135,6 +118975,7 @@ function darkSeeK(f){
   if(WND_VIS){   // WINDY HEIGHTS TEAMS (storm night): a foe fades in the dark, but not in the Beacon's beam or in a lightning flash
     const Y = whInfo(); if(Y && Y.f.night){ if(whFlash(hazardT) || whInBeam(Y, f.x, f.y, hazardT)) return 1; return k; }
   }
+  if(FP_VIS) return fpSeeK(f, k);   // FROZEN POND TEAMS: a foe fades in the caves and in the blizzard night
   if(SI_VIS) return siFade(f, k);   // SHIFTING ISLES TEAMS: a foe fades in the Undercroft and in the long shadows' night
   return k;
 }
@@ -118155,7 +118996,7 @@ function darkDraw(m){
     if(D.cv.width !== hw || D.cv.height !== hh){ D.cv.width = hw; D.cv.height = hh; }
     const o = D.c, rad = (LHC ? LHK.light0 : HS ? HSK.me : DARKK.r)*Math.hypot(m.a, m.b)*0.5;   // (STAPY'S CONTEST: a bigger, clearer light)
     o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over';
-    o.clearRect(0, 0, hw, hh); if(DRM_VIS) diVeil(o, hw, hh, m); else if(TL_VIS) tcVeil(o, hw, hh, m); else if(YN_VIS) ynVeil(o, hw, hh, m); else if(SI_VIS) siVeil(o, hw, hh, m); else if(WND_VIS) whVeil(o, hw, hh, m); else { o.fillStyle = DARKK.tint; o.fillRect(0, 0, hw, hh); }
+    o.clearRect(0, 0, hw, hh); if(DRM_VIS) diVeil(o, hw, hh, m); else if(TL_VIS) tcVeil(o, hw, hh, m); else if(YN_VIS) ynVeil(o, hw, hh, m); else if(FP_VIS) fpVeil(o, hw, hh, m); else if(SI_VIS) siVeil(o, hw, hh, m); else if(WND_VIS) whVeil(o, hw, hh, m); else { o.fillStyle = DARKK.tint; o.fillRect(0, 0, hw, hh); }
     o.globalCompositeOperation = 'destination-out';
     for(const f of fighters){
       if(f.dead || ((LHC || HS) && !f.you)) continue;   // (STAPY'S CONTEST: you see only your own light)
@@ -118167,7 +119008,7 @@ function darkDraw(m){
     }
     if(LHC) lhcLights(o, m, hw, hh);
     if(HS) hsLights(o, m);   // BOTTLE'S HIDE AND SEEK: the seekers' flashlights
-    if(DRM_VIS) diLights(o, m); else if(TL_VIS) tcLights(o, m); else if(YN_VIS) ynLights(o, m); else if(SI_VIS) siLights(o, m); else if(WND_VIS) whLights(o, m);
+    if(DRM_VIS) diLights(o, m); else if(TL_VIS) tcLights(o, m); else if(YN_VIS) ynLights(o, m); else if(FP_VIS) fpLights(o, m); else if(SI_VIS) siLights(o, m); else if(WND_VIS) whLights(o, m);
     o.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(D.cv, 0, 0, cw, ch); ctx.restore();
   }catch(e){}
@@ -141800,6 +142641,7 @@ function brainOut(f, inp, B, L, t, fight){
   if(TL) tcBrain(f, inp);   // THE TLC TEAMS: the route graph (rooms, doors, hatches, lifts, the scoop), the cake and the lever
   if(SI) siBrain(f, inp);   // SHIFTING ISLES TEAMS: the route graph over the plates, the shuttles and the ferry
   if(YN) ynBrain(f, inp);   // YOYLE NEEDLE TEAMS: the route graph (rooms, doors, hatches, towers, movers), the berries and the levers
+  if(FP) fpBrain(f, inp);   // FROZEN POND TEAMS: the route graph over the ponds, floes and tow seats; brakes on ice
   return inp;
 }
 // CPUS AND THE EFFECT ZONES (the level creator review, 2026-10-26: CPUs stood in damage zones and walked into bounce zones; they could not see zones at all).
@@ -142197,7 +143039,7 @@ function cpuHumanKeys(f, inp, gap, fight){
   const want = cpuKeySig(inp), fresh = (want & ~h.sig & CPU_PRESS) !== 0;
   // No foe near: its own pace (see CPU_HUMAN). And while Bow fades into her Teleport the arrows are the aim of the press she has already
   // made (teleportHold reads the last ones held): they go as she holds them, as a person holds the way with the C or just after it.
-  if(!fight || f._tp){ h.pend = null; if(want !== h.sig){ h.sig = want; h.keys = Object.assign({}, inp); } return inp; }
+  if(!fight || f._tp || (FP && f._fpSafe === now)){ h.pend = null; if(want !== h.sig){ h.sig = want; h.keys = Object.assign({}, inp); } return inp; }
   if(f.hitstun > 0){ h.pend = null; h.sig = want; h.keys = Object.assign({}, inp); return inp; }   // MDI: in stun the only keys are its DI, held at once as a person does on the hit; hit: whatever press was waiting for the hands is forgotten, never fired the frame the stun ends
   if(h.pend && now - h.pend.at > CPU_PEND_MAX) h.pend = null;
   // A button it no longer wants is let go of at once, free, once it has been down tapMin frames: a tap is ONE input, the press. (Counted as
@@ -143475,7 +144317,7 @@ function draw(){
   if(RRT) rtDrawTown(ctx);   // RULES ARE RULES (Hot Dog's contest): the town's buildings, roads, traffic lights and signs, under the platforms
   if(CONTEST && CONTEST.rule === 'cheat') stkrWorld(ctx, 'behind');   // CHEATERS PROSPER: its scenery, behind the shots and summons (its ledges and cheats stay in the contest's under layer)
   decoBack(ctx);   // CONTEST MAP DECORATION: a contest map's set pieces behind its platforms (art only)
-  if(SETTINGS.mode==='ctf') ctfDrawWorld(); else for(const p of worldPlats) if(!p.dg && !p.di && !p.yn && !p.si && !p.tl && !p.wn && !p.cb && !p.crn && !p.crw && !p.stp && p.ttw == null && !p.hs) paintPlat(ctx, p, platStyle);   // Capture the Flag paints its map from cached tiles (THE DIG GAMES paints its own: hgDrawWorld)
+  if(SETTINGS.mode==='ctf') ctfDrawWorld(); else for(const p of worldPlats) if(!p.dg && !p.di && !p.yn && !p.fp && !p.si && !p.tl && !p.wn && !p.cb && !p.crn && !p.crw && !p.stp && p.ttw == null && !p.hs) paintPlat(ctx, p, platStyle);   // Capture the Flag paints its map from cached tiles (THE DIG GAMES paints its own: hgDrawWorld)
   decoMid(ctx);   // CONTEST MAP DECORATION: a contest map's ledges, floors and bridges in its own stuff, over the platforms' paint (art only: the same rectangles)
   if(STG) stgDrawOver();   // STAGES A: Dream Island's grass caps
   if(DRM_VIS) diDrawPlats();   // DREAM ISLAND TEAMS: islands, planks (cracked, ghost) and the drifting islands
@@ -143483,6 +144325,7 @@ function draw(){
   if(TL_VIS) tcDrawPlats();   // THE TLC TEAMS: the steel box, its lid, hatches and set pieces
   if(YN_VIS) ynDrawPlats();   // YOYLE NEEDLE TEAMS: the needle's inside, its machinery and its platforms
   if(WND_VIS) whDrawPlats();   // WINDY HEIGHTS TEAMS: the Long Span
+  if(FP_VIS) fpDrawPlats();   // FROZEN POND TEAMS: the mountainside, its three ponds, camps and tow
   if(DRM_VIS) diDrawWeather();   // DREAM ISLAND TEAMS: leaves in a gust, rain
   drawImpactScars();          // impact's floor scars, on the surfaces they were made on
   drawArenaHazard('under');   // a boss arena's hazard, under the shots and the fighters (BOSS_ARENA_HAZARD)
@@ -143695,7 +144538,7 @@ function draw(){
     ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill(); }
   ctx.globalAlpha=1; ctx.lineCap='butt';
   if(rainOn()) drawRainStreaks();   // THE RAIN (an event twist): streaks across the view while it rains
-  if(twistOn('gusts')) drawGustStreaks(); else if(STB.k === 'wind'){ if(WND_VIS) whDrawStreaks(); else drawGustStreaks(gustState(WGUST)); }   // (STAGES B: Windy Heights's gusts, the same art)   // GUSTS (an event twist): leaves and paper blowing in, then across the view while a gust blows
+  if(twistOn('gusts')) drawGustStreaks(); else if(STB.k === 'wind'){ if(WND_VIS) whDrawStreaks(); else drawGustStreaks(gustState(WGUST)); } else if(FP_VIS && fpInfo() && fpInfo().f.gust) drawGustStreaks(gustState(WGUST));   // (STAGES B: Windy Heights's gusts, the same art)   // GUSTS (an event twist): leaves and paper blowing in, then across the view while a gust blows
   if(JAR) jarDraw();   // IN THE JAR (an event twist): the glass walls and the giant lid, over the fighters
   drawImpactFx();            // impact's dust rings and debris
   juiceDraw(1);   // MOVE JUICE: the swooshes, the flash stars, lines, chips, clean sparks and KO beams, the glints
@@ -168682,7 +169525,7 @@ function worldGeo(){
     floors: floors.map(fl=>({level:fl.level,y:Math.round(fl.y),x:Math.round(fl.x),w:Math.round(fl.w)})),
     // `solid` was missing here once, so on a client every stone landmark rendered as a thin ledge; `field` keeps the
     // client's minimap filtering out the scatter grid the way the host's does; `rot` is paintPlat's tilt.
-    worldPlats: worldPlats.map(p=>({x:Math.round(p.x),y:Math.round(p.y),w:Math.round(p.w),h:p.h,floor:p.floor,hop:p.hop,solid:p.solid,field:p.field,ladder:p.ladder,rot:p.rot,di:p.di,ghost:p.ghost,crk:p.crk,dh:p.dh,team:p.team,ib:p.ib,sc:p.sc,ar:p.ar,lh:p.lh,bl:p.bl,ss:p.ss,th:p.th,sh:p.sh,wo:p.wo,hg:p.hg,blk:p.blk,ix:p.ix,pool:p.pool,trap:p.trap,oi:p.oi,yn:p.yn,yd:p.yd,wn:p.wn,wd:p.wd,kite:p.kite,bx:p.bx,by:p.by,si:p.si,tl:p.tl,td:p.td,sd:p.sd,pl:p.pl,mvz:((p.yn || p.wn) && p.mv) ? [p.bx, p.by, p.mv.ax, p.mv.ay, p.mv.per, p.mv.ph, p.mv.ph2 || 0] : undefined})),
+    worldPlats: worldPlats.map(p=>({x:Math.round(p.x),y:Math.round(p.y),w:Math.round(p.w),h:p.h,floor:p.floor,hop:p.hop,solid:p.solid,field:p.field,ladder:p.ladder,rot:p.rot,di:p.di,ghost:p.ghost,crk:p.crk,dh:p.dh,team:p.team,ib:p.ib,sc:p.sc,ar:p.ar,lh:p.lh,bl:p.bl,ss:p.ss,th:p.th,sh:p.sh,wo:p.wo,hg:p.hg,blk:p.blk,ix:p.ix,pool:p.pool,trap:p.trap,oi:p.oi,yn:p.yn,yd:p.yd,fp:p.fp,fd:p.fd,ice:p.ice,wn:p.wn,wd:p.wd,kite:p.kite,bx:p.bx,by:p.by,si:p.si,tl:p.tl,td:p.td,sd:p.sd,pl:p.pl,ti:p.ti,mvz:((p.yn || p.wn || p.fp) && p.mv) ? [p.bx, p.by, p.mv.ax, p.mv.ay, p.mv.per, p.mv.ph, p.mv.ph2 || 0] : undefined})),
     // `zone` and `wall` ride along so a client DRAWS the team's safe zone where the host plays it: without them it fell back
     // to the old column round the base, which is nowhere near a side-wall band (see wallBand).
     bases: bases.map(b=>({team:b.team,x:Math.round(b.x),y:Math.round(b.y),w:b.w,h:b.h,color:b.color,
@@ -168697,7 +169540,7 @@ function worldGeo(){
 function worldGeoKey(){
   let h = (WW*31 + WH) | 0;
   const mix = (v)=>{ h = (Math.imul(h, 33) + (v|0)) | 0; };
-  for(const p of worldPlats){ mix(p.w); mix(p.h); mix(p.solid?1:0); mix((p.rot||0)*100); if(p.di){ mix(p.ghost?1:0); mix(p.crk?1:0); if(p.ss){ mix(p.ss[0]); mix(p.ss[1] + 1); mix(p.ss[2]); } } }   // (ONLINE LAG: not x and y -- a platform that moves rides as an mv row, not as a whole new geometry every frame)
+  for(const p of worldPlats){ mix(p.w); mix(p.h); mix(p.solid?1:0); mix((p.rot||0)*100); if(p.di || p.fp){ mix(p.ghost?1:0); mix(p.crk?1:0); if(p.ss){ mix(p.ss[0]); mix(p.ss[1] + 1); mix(p.ss[2]); } } }   // (ONLINE LAG: not x and y -- a platform that moves rides as an mv row, not as a whole new geometry every frame)
   for(const fl of floors){ mix(fl.x); mix(fl.y); mix(fl.w); }
   for(const b of bases){ mix(b.x); mix(b.y); mix(b.w); }
   return stage.id + ':' + worldPlats.length + ':' + floors.length + ':' + bases.length + ':' + h + (MCAVE && MCAVE.on && MCAVE.v === 4 && MCAVE.moon ? ':' + MCAVE.moon.id : '');   // (MOON CAVES v4, V8b: the moon's number)
@@ -169035,6 +169878,7 @@ function serializeState(withGeo){
   if(WND) s.wq = whPack();   // WINDY HEIGHTS TEAMS: the chest's progress and the loose planks' states (the rest is the clock's)
   if(TL) s.tq = tcPack();   // THE TLC TEAMS: the lever, the cakes and the pads (the rest is the clock's)
   if(YN) s.yq = ynPack();   // YOYLE NEEDLE TEAMS: levers pulled and berries eaten (the rest is the clock's)
+  if(FP) s.fq = fpPack();   // FROZEN POND TEAMS: the campfire's rest, the icicles, the warm boots (thin ice rides the geometry; floes, tow and stones are the clock's)
   if(BERRIES) s.bq = berriesPack();   // BERRIES RAIN: the seed the schedule was dealt from and the berries eaten lately (the rest is the clock's)
   if(BAR) s.br = barPack();   // THE BAR: the span it was cut from, in every snapshot; the strips are the clock's (s.t), so nothing else need be sent
   if(withGeo !== false) s.geo = worldGeo();   // called bare, it is a whole snapshot; broadcastState decides when to send the geometry
@@ -169111,7 +169955,7 @@ function applySnapshot(s){
   const st=STAGES.find(x=>x.id===s.stage); if(st) stage=st;
   SETTINGS.mode=s.mode;
   const geo = s.geo || (s.worldPlats ? s : null);   // (before the geometry was split out, it sat at the top level)
-  if(geo){ floors=geo.floors||[]; worldPlats=geo.worldPlats||[]; DRM_VIS = worldPlats.some(p=>p.di); YN_VIS = worldPlats.some(p=>p.yn); SI_VIS = worldPlats.some(p=>p.si); WND_VIS = worldPlats.some(p=>p.wn); TL_VIS = worldPlats.some(p=>p.tl); DRM_V = diVarFromGeo(); DRM_GH = worldPlats.some(p=>p.ghost); bases=(geo.bases||[]).map(b=>({...b})); mcNetGeo(geo.moon); NET_VIEW.geoBase = worldPlats.map(p=>[p.x, p.y]); }   // (MOON CAVES: the host's disc, built here)
+  if(geo){ floors=geo.floors||[]; worldPlats=geo.worldPlats||[]; DRM_VIS = worldPlats.some(p=>p.di); YN_VIS = worldPlats.some(p=>p.yn); SI_VIS = worldPlats.some(p=>p.si); FP_VIS = worldPlats.some(p=>p.fp); WND_VIS = worldPlats.some(p=>p.wn); TL_VIS = worldPlats.some(p=>p.tl); DRM_V = diVarFromGeo(); DRM_GH = worldPlats.some(p=>p.ghost); bases=(geo.bases||[]).map(b=>({...b})); mcNetGeo(geo.moon); NET_VIEW.geoBase = worldPlats.map(p=>[p.x, p.y]); }   // (MOON CAVES: the host's disc, built here)
   else if(NET_VIEW.geoBase && NET_VIEW.geoBase.length === worldPlats.length) for(let i = 0; i < worldPlats.length; i++){ worldPlats[i].x = NET_VIEW.geoBase[i][0]; worldPlats[i].y = NET_VIEW.geoBase[i][1]; }   // ONLINE LAG: back where the geometry had them, then...
   if(Array.isArray(s.mv)) for(const r of s.mv){ const p = worldPlats[r[0] | 0]; if(p){ p.x = +r[1]; p.y = +r[2]; } }   // ...the ones the host says have moved (Yoyle Needle's ledges), where it has them
   if(YN_VIS) ynGuestMovers();   // (the always-running Yoyle Needle movers: from the clock, not the snapshot)
@@ -169121,6 +169965,8 @@ function applySnapshot(s){
   if(s.yq) ynNetIn(s.yq);   // YOYLE NEEDLE TEAMS: the host's levers and bushes
   if(s.wq) whNetIn(s.wq);   // WINDY HEIGHTS TEAMS
   if(WND_VIS) whGuestMovers();   // WINDY HEIGHTS TEAMS: the moving parts are the clock's: this side works them out itself
+  if(FP_VIS) fpGuestMovers();   // FROZEN POND TEAMS: the floes, chairs, lifts and stones, the same way
+  if(s.fq) fpNetIn(s.fq);   // FROZEN POND TEAMS: the host's campfire, icicles and warm boots
   if(s.bq) berriesNetIn(s.bq);   // BERRIES RAIN: the host's seed and eaten berries, at the host's own clock (hazardT = s.t, above)
   if(s.br) barNetIn(s.br);
   stbNetIn();   // STAGES B: Shifting Isles' floor and platforms at the host's own clock (nothing on any other stage)   // THE BAR: the strips at the host's own clock (hazardT = s.t, above), so this floor is the host's floor of this very frame
@@ -169266,6 +170112,7 @@ function netInterpolate(now){
   hazardT = Math.round(NET_VIEW.ft + (NET_VIEW.tt - NET_VIEW.ft)*a);
   if(YN_VIS) ynGuestMovers();
   if(WND_VIS) whGuestMovers();   // WINDY HEIGHTS TEAMS
+  if(FP_VIS) fpGuestMovers();   // FROZEN POND TEAMS
   const at = (e)=>{ if(e._tx === undefined) return; e.x = e._fx + (e._tx - e._fx)*a; e.y = e._fy + (e._ty - e._fy)*a; };
   for(const f of fighters){ at(f); netSwing(f); }
   for(const m of summons) at(m);
@@ -169481,7 +170328,7 @@ function netPredOut(f){
   const held = !!(ctfHeld || FS.freeze > 0 || FS.slow > 0 || f.dead || f._fsLock || (f._mv && !mvC) || f._dashing > 0 || f._hyperT > 0 || f._gotcha || f._nail
     || (f._sm && f._sm.drive) || f.flying > 0 || f._tp || f._tpHang > 0 || stanceStill(f) || f._tbM || f.rooted > 0 || f._gb || f._hold || f._slam
     || f.frozen > 0 || f._fxLock > hazardT || f.ctrlRev > 0 || f.smashHold > 0 || f._windup || f._plunge || f._floatT > 0 || f.iceUntil > 0
-    || f._ynZip || f._heldBy != null || f._grabHold || f._attract || f.dropping > 0 || f._springT > 0 || f._mpadT > hazardT || f._raceSpringT > 0 || f.swallowed || f._rubHang > hazardT || f._fHold > hazardT || f._ffPh || f._bzPh || f._bbPh || f._hiPh || f._bbPu || f._ndDw || f._stPh || f._wallKickT > hazardT || f._spFly > hazardT || f._roll || f._bhSingT > hazardT || f._bhWT >= hazardT || f._boltHang > hazardT || f._flutT > hazardT || f._crumbT > hazardT || f._sdPh || RACE.active || (WND && f._stgRide) || netRecHeld(f));   // (RECOVERY TYPES, 2026-11-21: netRecHeld)   // (WINDY HEIGHTS TEAMS: a rider on a kite, the gondola, a vane or the Airship is the host's to place: the guest's own replay ran it against a kite 3 frames old and popped it 60 to 150 px)   // (Spongy: his finisher's and Final Smash's flight, Squash and Spring's squash)   // (Black Hole: SINGULARITY's drift, the WORMHOLE)   // (Eraser: RUB OUT's hang, STEAKHOUSE FLIP's wall kick; 8-Ball: STOP SHOT's roll; Cloudy: the bolt's air hold; Pie: Arm Flutter's flaps, her crumbs)
+    || f._ynZip || f._heldBy != null || f._grabHold || f._attract || f.dropping > 0 || f._springT > 0 || f._mpadT > hazardT || f._raceSpringT > 0 || f.swallowed || f._rubHang > hazardT || f._fHold > hazardT || f._ffPh || f._bzPh || f._bbPh || f._hiPh || f._bbPu || f._ndDw || f._stPh || f._wallKickT > hazardT || f._spFly > hazardT || f._roll || f._bhSingT > hazardT || f._bhWT >= hazardT || f._boltHang > hazardT || f._flutT > hazardT || f._crumbT > hazardT || f._sdPh || RACE.active || ((WND || FP) && f._stgRide) || netRecHeld(f));   // (RECOVERY TYPES, 2026-11-21: netRecHeld)   // (WINDY HEIGHTS TEAMS: a rider on a kite, the gondola, a vane or the Airship is the host's to place: the guest's own replay ran it against a kite 3 frames old and popped it 60 to 150 px)   // (Spongy: his finisher's and Final Smash's flight, Squash and Spring's squash)   // (Black Hole: SINGULARITY's drift, the WORMHOLE)   // (Eraser: RUB OUT's hang, STEAKHOUSE FLIP's wall kick; 8-Ball: STOP SHOT's roll; Cloudy: the bolt's air hold; Pie: Arm Flutter's flaps, her crumbs)
   const busy = held || keysOff || timed;
   const o = { a, b:busy ? 1 : 0 };
   if(S.lastG > -1e8 && a - S.lastG < 4000 && Number.isInteger(S.clk)){ o.lg = a - S.lastG; o.ld = a - S.clk; }   // GUEST SNAPS: the last change of theirs it played (frames before a) and how far its play clock runs behind a (netPredKeys)
@@ -169535,7 +170382,7 @@ function netPredCoastOk(f, ctfHeld){
     || f._gb || f._hold || f._slam || f.frozen > 0 || f._plunge || f._floatT > 0 || f._ynZip || f._heldBy != null || f._grabHold || f._attract || f.dropping > 0
     || f._springT > 0 || f._mpadT > hazardT || f._raceSpringT > 0 || f.swallowed || f._rubHang > hazardT || f._fHold > hazardT || f._ffPh || f._bzPh || f._bbPh || f._hiPh || f._bbPu || f._ndDw || f._stPh
     || f._teth || f._wallKickT > hazardT || f._spFly > hazardT || f._roll || f._bhSingT > hazardT || f._bhWT >= hazardT || f._boltHang > hazardT || f._flutT > hazardT
-    || f._crumbT > hazardT || f._sdPh || f._sdHang > hazardT || f._stk || f._hyperT > 0 || RACE.active || (WND && f._stgRide) || hdNetBusy(f) || netRecHeld(f));
+    || f._crumbT > hazardT || f._sdPh || f._sdHang > hazardT || f._stk || f._hyperT > 0 || RACE.active || ((WND || FP) && f._stgRide) || hdNetBusy(f) || netRecHeld(f));
 }
 // On the guest: its own fighter's frames from `a` (the snapshot's state, `pr` its numbers) played forward through frame `to` with its own keys.
 // Null when there is nothing to play. Stops early at a key that starts a move, or Down on the ground. The cliffs are the host's own rule
@@ -169653,7 +170500,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
     if(L){ P.vx -= mv; P.face = -1; }
     if(R){ P.vx += mv; P.face = 1; }
     if(keepFace) P.face = face0;
-    if(!L && !R && P.g && !stun) P.vx *= (P.ice > 0 ? 0.99 : stbFric());   // (in a stun step() runs no move block: no friction)
+    if(!L && !R && P.g && !stun) P.vx *= (P.ice > 0 ? 0.99 : stbFric(FP_VIS ? P : undefined));   // (in a stun step() runs no move block: no friction)
     if(P.ice > 0) P.ice--;
     let cap = P.g ? k[2] : k[3];
     if(P.sp) cap *= SPRINT.k;   // SPRINT: 1.4 times the run's cap
@@ -170137,6 +170984,7 @@ window.NET = {
     window.__netRoster=null; window.__netHumanCount=0; window.__netSides=null; window.__netOC=null;
     NET_COS=[]; COS_KO_OUT=[]; this.ocBuilds={};   // ...and so are the room's looks
     if(!WND) WND_VIS = false;   // WINDY HEIGHTS TEAMS: a guest's picture of the Long Span ends with the room
+    if(!FP) FP_VIS = false;   // FROZEN POND TEAMS: the same
   },
 
   send(obj){ if(this.ws && this.ws.readyState===1) this.ws.send(JSON.stringify(obj)); },
