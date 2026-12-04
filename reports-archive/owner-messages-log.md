@@ -884,6 +884,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 (box: second code middle ground?)**: no, not the second code being too hard before! i meant the phenome venoch or whatever it was.
 - **2026-11-30**: also, meeple van cant hit if you are in the platforms
 - **2026-11-30 (box: how should the van reach platforms?)**: Drives your platform (Recommended)
+- 2026-12-04: "remove all mention of abr"
 
 ## Balance & CPUs
 
