@@ -1076,6 +1076,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: "do you think that the game's balance is in a good state?"
 - 2026-12-04: "measure." (re-measure the whole roster's win rates)
 - 2026-12-04: "where is marshmallow in this?" (the roster win rates)
+- 2026-12-04: (two things still get through armour: 1 carry moves, 2 Spikey's down special and Candle's C; should it stop them?) "no, not until it runs out. for 2, does this impact the game in any significant way?"
 
 ## Art, animation & polish
 
