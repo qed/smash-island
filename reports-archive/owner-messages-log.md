@@ -1082,6 +1082,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: "issue: when i play as tb, even if i just spam random inputs on the tinker menu, i can still easily win. also, how is the round"
 - 2026-12-04: (box: Tennis Ball wins even with random parts; what should change?) -> "remember, some items pay for their strength in startup, like moon shot.,Make choosing matter (Recommended)" (items that work at any moment do clearly less; ones that need the right moment stay strong, and so do ones that pay with startup)
 - 2026-12-04: "what are the win rates?"
+- 2026-12-04: "here are fighters I play: marshmallow, naily, tb, bow. also, give what moves ko the most by fighter and archetype. use different stats in a document to cross-classify win rates and kill moves. also, do the same for combos"
 
 ## Art, animation & polish
 
