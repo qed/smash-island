@@ -283,6 +283,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "go to the currently worst contest"
 - 2026-12-04: "sure for a.  idk. yeah" (Needy: A = a faster V smash on an evil foe; whether up + C is too good a recovery: doesn't know, so it stays; push her new kit once that's settled: yes)
 - 2026-12-04: "oh, and go to bottle" (switch the live event week to Bottle)
+- 2026-12-04: "go to next-newest event"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -1931,6 +1932,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "let's reduce the nnumber of jobs, bcs they seem to be crawling"
 - 2026-12-04: "compress worktrees"
 - 2026-12-04: "yeah. i dont need it any more." (yes, delete the 29 finished worktrees; the Virology run is not needed, stop it)
+- 2026-12-04: "start new jobs"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
