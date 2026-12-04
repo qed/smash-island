@@ -28003,7 +28003,9 @@ function ynFollow(f, inp, N, feet, M, foe){
   const nearFoe = foe && Math.hypot(foe.x - f.x, foe.y - f.y) < 170;
   if(!nearFoe){ inp.attack = false; inp.special = false; inp.smash = false; inp.grab = false; }
   const go = (x)=>{ const d = dirTo(x); inp.left = d < 0; inp.right = d > 0; };
-  if(e.t === 'walk'){ go(e.tx); return true; }
+  if(e.t === 'walk'){ let tx = e.tx; const e2 = P.edges[i + 1];
+    if(e2 && e2.lx != null && !node.drift && !B.drift && B.x0 < node.x0 - 20 && B.x1 > node.x1 + 20) tx = e2.lx > node.x1 ? node.x1 + 30 : e2.lx < node.x0 ? node.x0 - 30 : tx;   // (a low block in the middle of a floor: off the end its way goes on from. Off the other end it came straight back up the block, for ever: THE LOOM, 27 s)
+    go(tx); return true; }
   if(e.t === 'zip'){ if(Math.abs(f.x - e.lx) > 14){ go(e.lx); return true; } inp.left = false; inp.right = false; inp.jump = (now % 6) < 2; return true; }
   if(e.t === 'drop' && !e.soft){
     go(e.wx);
@@ -94120,16 +94122,16 @@ const SPECIAL_CD_SCALE = 0.8;
 // ============================================================
 //  SHIELD  (Z; the owner, 2026-11-04)
 // ============================================================
-// Z, held. Everyone raises a BUBBLE around themselves: ~4 frames to come up, a meter of 50 that drains slowly while it is held and
+// Z, held. Everyone raises a BUBBLE around themselves: ~4 frames to come up, a meter of 40 (50 until 2026-12-04) that drains slowly while it is held and
 // fills again once it is down, shrinking as it takes hits (the damage a blow would have dealt goes to the meter instead -- no damage, no launch, and
-// a little pushback on whoever hit it). At zero it BREAKS: the fighter pops up and is stunned for 120 frames, and the meter comes back at 30. ~8 frames
+// a little pushback on whoever hit it). When a blow takes it to zero it BREAKS (run out by holding alone it only goes away: zsRunOut): the fighter pops up and is stunned for 120 frames, and the meter comes back at 30. ~8 frames
 // of end lag on letting go. It blocks hits and shots; a GRAB breaks it (2026-11-06, SHIELD_GRAB_STUN below: no damage, the grabber is stunned). Ground only;
 // while it is up you cannot attack, cast, smash or walk, but jump leaves it at once. Not raised in the air, in hitstun, held, frozen, mid-move.
 // REFLECTORS REMOVED (the owner, 2026-12-01: "remove reflectors"; asked, "Normal shield: the nine get the same bubble shield as everyone else; no
 // reflector anywhere. Gaty's Reflect Stance (a down special) stays."). Nine strong fighters (Toothpaste, Magnet, Tennis Ball, David, Puffball, Firey,
 // Bomby, Lollipop, Pencil) had a reflector pane on Z instead of the bubble; they have the bubble now, and an OC no longer picks one. Gaty's Reflect
 // Stance (f.reflecting, her down special) is a different move and is untouched.
-const ZS = { max:50, start:4, endLag:5, dropGrace:3, drain:0.06, regen:0.12, brkFrames:120, brkMeter:30, grace:8, push:3.5, bubble:1.55 };
+const ZS = { max:40, start:4, endLag:5, dropGrace:3, drain:0.06, regen:0.12, brkFrames:120, brkMeter:30, grace:8, push:3.5, bubble:1.55 };
 // A GRAB BREAKS A SHIELD (the owner, 2026-11-06: "while in shield, ppl can just grab to force me out of it" -- "grabs should break shield and stun the grabber. no damage tho."):
 // a grab that connects with a raised bubble does not start the grab: the bubble BREAKS (the shatter and the sound; the meter goes to 0 and the shield stays down for ZS.brkFrames,
 // then comes back at ZS.brkMeter, as after any break) but the one who was grabbed is NOT stunned -- free to move, jump and attack, just with no shield for a while -- and the
@@ -94196,6 +94198,9 @@ function zsSfx(kind){
   else if(kind === 'break'){ tone(900, 0.12, 'square', 0.24, 0, 120); tone(300, 0.22, 'sawtooth', 0.2, 0.05, 60); noise(0.25, 0.3, 3000, 0, 500); }
   else if(kind === 'up'){ tone(420, 0.05, 'sine', 0.1, 0, 640); }
 }
+// RUN OUT (the owner, 2026-12-04: "there shouldnt be a shieldbreak anim if the shield runs out naturally"): held until it was empty, the bubble just goes away. No shards, no pop, no stun,
+// no stars; only the usual end lag, and no shield for as long as after a break less its 16 frames of shards (drawShieldArt), then ZS.brkMeter.
+function zsRunOut(f){ f._zsOn = 0; f._zsM = 0; f._zsLk = ZS.brkFrames - 16; f._zsLast = null; f._zsOut = null; f._lag = Math.max(f._lag || 0, ZS.endLag); }
 function zsBreak(f){
   f._zsOn = 0; f._zsM = 0; f._zsBrk = ZS.brkFrames; f._zsF = 0; f._zsLast = null;
   f.vy = Math.min(f.vy || 0, -6.5); f.onground = false; f.vx = (f.vx || 0)*0.3; f.flash = 10;
@@ -94387,7 +94392,7 @@ function zsStep(f, inp){
     zsOutScan(f, inp);
     const go = zsOutGo(f, age);
     f._zsOn++; f._zsM = zsMeter(f) - ZS.drain;
-    if(f._zsM <= 0){ zsBreak(f); return { left:false, right:false, jump:false, attack:false, special:false, smash:false, up:false, down:false, grab:false, fin:false, shield:false }; }
+    if(f._zsM <= 0){ zsRunOut(f); return { left:false, right:false, jump:false, attack:false, special:false, smash:false, up:false, down:false, grab:false, fin:false, shield:false }; }
     if(go){   // a move out of the bubble: it drops now, with no end lag, and the move starts this frame
       f._zsOn = 0; f._zsLast = null; f._zsOut = null; f._zsOutT = hazardT;
       const o = Object.assign({}, inp, lockAtk, { jump:false, up:false });
@@ -123315,6 +123320,7 @@ function hsDrop(f){ if(f.onground && onDropLedge(f) && !(f.dropping > 0)){ f.dro
 // One frame toward x on floor q: 'there' (on it, at x), 'go', or 'none' (no way).
 function hsGoTo(f, inp, q, x, near){
   const ns = hsNs(f), cur = hsFloorOf(f), t = hazardT;
+  x = clamp(x, q.A.x0 + f.r, q.A.x1 - f.r);   // (a hider just through a door is seen a moment late, so its last place can be past this place's wall: a seeker walked into the wall there until its chase ran out, 5 s)
   if(f.onground || t - ns.airT > 100 || (ns.airL && HS.fl[ns.airL.b].A !== cur.A)) ns.airL = null;   // (landed, or through a door on the way)
   if(f.onground && ns.hop && t - ns.hop.t > 3) ns.hop = null;
   if(ns.airL && !f.onground){   // (in the air on a jump or a leap: it keeps to it until it lands)
