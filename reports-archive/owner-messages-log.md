@@ -809,6 +809,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03 (Needy remake, after three options: Evil Serum / Suck It Up / The Dart): "i think that we should look at source material more for needy. cuz she isnt that one note, even with bfdie being her only seasons"
 - 2026-12-03 (Needy's new kit from the show: 1. Suck it up, stick it in = C Just a Joke (evil, no shield 3 s), down + C Let the Air Out (fly farther 3 s), up + C Water Column, V + C Sandcastle / 2. The Bare Minimum / 3. Now I Care): "do 1."
 - 2026-12-03: "change money's smash. 50% at 50%?! too much"
+- 2026-12-04: "edit idea for tb: powder items should tend to break shield. and items feel the same a lot."
 
 ## Bosses, Boss Rush & secrets
 
