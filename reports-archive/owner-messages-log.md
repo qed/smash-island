@@ -816,6 +816,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: (box) Tennis Ball's battery items: what do you want? -> "Stun longer (Recommended)" (about two thirds of a second, a little less damage)
 - 2026-12-04: (Tennis Ball / shields) "add this: if you do break a shield, they should do the thing that happens on marsh's smash(with the yellow things across the head)"
 - 2026-12-04: (the dizzy yellow stars on a broken shield) "no, for everyone."
+- 2026-12-04: (box: "no, not until it runs out", which did you mean?) -> "3, and i mean that there shouldnt be a shieldbreak anim if the shield runs out naturally. also, shields should have 40 hp" (3 = I meant shields)
 
 ## Bosses, Boss Rush & secrets
 
