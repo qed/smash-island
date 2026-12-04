@@ -1066,6 +1066,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: (Spongy box: which fixes? up + C always works / start with 4 drops / hits don't take water / faster soak) "i mean, he is a superheavy, so let's see what superheavies have in ssbu"
 - 2026-12-03: (Spongy like an SSBU superheavy: which?) "Armour on heavy moves (Recommended),Weak hits don't budge him (Recommended),Soak Up is a real command grab" (not picked: throws that KO). (Keep the dry up + C penalty?) "Keep the penalty"
 - 2026-12-03: "do painty" (= re-test Paintbrush after their change)
+- 2026-12-04: "do you think that the game's balance is in a good state?"
 
 ## Art, animation & polish
 
