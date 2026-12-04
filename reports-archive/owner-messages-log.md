@@ -1513,6 +1513,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: (Should I push Paintbrush now? the two picks + no floor fire) "yeah"
 - 2026-12-03: "push it." (the Credit Card / no-teleport assists fix)
 - 2026-12-03: "oh, and push frozen pond"
+- 2026-12-03: "and push." (Money's smash)
 
 ## Status questions & check-ins
 
