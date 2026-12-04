@@ -885,6 +885,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30**: also, meeple van cant hit if you are in the platforms
 - **2026-11-30 (box: how should the van reach platforms?)**: Drives your platform (Recommended)
 - 2026-12-04: "remove all mention of abr"
+- 2026-12-04 (box: how should ABR go? gone completely / show only when open / don't push): "Show only when open, push"
 
 ## Balance & CPUs
 
