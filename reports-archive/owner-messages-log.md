@@ -282,6 +282,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03 (Pie's 500 Steps next? the others left alone): "yeah, the others are good."
 - 2026-12-03: "go to the currently worst contest"
 - 2026-12-04: "sure for a.  idk. yeah" (Needy: A = a faster V smash on an evil foe; whether up + C is too good a recovery: doesn't know, so it stays; push her new kit once that's settled: yes)
+- 2026-12-04: "oh, and go to bottle" (switch the live event week to Bottle)
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
