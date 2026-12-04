@@ -1079,6 +1079,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: "measure." (re-measure the whole roster's win rates)
 - 2026-12-04: "where is marshmallow in this?" (the roster win rates)
 - 2026-12-04: (two things still get through armour: 1 carry moves, 2 Spikey's down special and Candle's C; should it stop them?) "no, not until it runs out. for 2, does this impact the game in any significant way?"
+- 2026-12-04: "issue: when i play as tb, even if i just spam random inputs on the tinker menu, i can still easily win. also, how is the round"
 
 ## Art, animation & polish
 
