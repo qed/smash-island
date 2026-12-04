@@ -810,6 +810,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03 (Needy's new kit from the show: 1. Suck it up, stick it in = C Just a Joke (evil, no shield 3 s), down + C Let the Air Out (fly farther 3 s), up + C Water Column, V + C Sandcastle / 2. The Bare Minimum / 3. Now I Care): "do 1."
 - 2026-12-03: "change money's smash. 50% at 50%?! too much"
 - 2026-12-04: "edit idea for tb: powder items should tend to break shield. and items feel the same a lot."
+- 2026-12-04: (box) how should Tennis Ball's powder items break shields? -> "Big ones break (Recommended)" (Mine, Firework, Depth Charge, Powder Cloud break in one hit; Bomb Serve, Sticky Bomb, Jumping Mine, Shock Mine take off about half a full shield). His items feel the same: what should change? -> "1, and they can combine in cool ways." (1 = One rule per part: each part always does its own thing in every C item; the 36 items stay)
 
 ## Bosses, Boss Rush & secrets
 
