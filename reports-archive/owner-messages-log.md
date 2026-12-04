@@ -285,6 +285,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: "oh, and go to bottle" (switch the live event week to Bottle)
 - 2026-12-04: "go to next-newest event"
 - 2026-12-04 (box: "next-newest event" = which week?): "Pie" (the contest redone just before Bottle's, so newest = most recently redone)
+- 2026-12-04: "go to pie"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
