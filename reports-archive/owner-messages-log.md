@@ -1533,6 +1533,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "oh, and push frozen pond"
 - 2026-12-03: "and push." (Money's smash)
 - 2026-12-04: (box) push shields 40 hp, no break when a shield runs out, armour fix, CPU fixes to live? -> "Yes, push to live"
+- 2026-12-04: (1 push Tennis Ball and the Crystal Chime fix to live? 2 should 500 Steps show "Press R to restart" when you're out?) "yeah. for 1 and 2"
 
 ## Status questions & check-ins
 
