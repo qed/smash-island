@@ -815,6 +815,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: (Tennis Ball's part rules) "battery doesnt stun for long. but keep teh flight pattersn for the things."
 - 2026-12-04: (box) Tennis Ball's battery items: what do you want? -> "Stun longer (Recommended)" (about two thirds of a second, a little less damage)
 - 2026-12-04: (Tennis Ball / shields) "add this: if you do break a shield, they should do the thing that happens on marsh's smash(with the yellow things across the head)"
+- 2026-12-04: (the dizzy yellow stars on a broken shield) "no, for everyone."
 
 ## Bosses, Boss Rush & secrets
 
