@@ -512,6 +512,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 (box: bottom KO line -- keep + marker / move to screen bottom / halfway)**: no, becuase the camera shifts to show, so it doesnt work. also, 1.
 - 2026-12-03: "yoyle needle's reconfiguration is not reconfiguring much."
 - 2026-12-03: "1, 2, 3, 4." (Yoyle Needle's levers: every room moves on every pull; levers in all four versions; four or five layouts instead of two; rooms move up and down too)
+- 2026-12-03: "no, it wasnt pushed. no custom teams map for it" (Frozen Pond)
 
 ## Moves, smashes & Final Smashes
 
@@ -802,6 +803,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03 (Needy's Draw Back does 14%, 24% injected): "WHAT TEH FUCK A DOWN SPECIAL THAT DEALS THE SAME DAMAGE AS A SMASH?! REMAKE HER KIT. PRESESNT ME 3 OPTIONS."
 - 2026-12-03 (Needy remake, after three options: Evil Serum / Suck It Up / The Dart): "i think that we should look at source material more for needy. cuz she isnt that one note, even with bfdie being her only seasons"
 - 2026-12-03 (Needy's new kit from the show: 1. Suck it up, stick it in = C Just a Joke (evil, no shield 3 s), down + C Let the Air Out (fly farther 3 s), up + C Water Column, V + C Sandcastle / 2. The Bare Minimum / 3. Now I Care): "do 1."
+- 2026-12-03: "change money's smash. 50% at 50%?! too much"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1510,6 +1512,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "push the event fighters when they're done."
 - 2026-12-03: (Should I push Paintbrush now? the two picks + no floor fire) "yeah"
 - 2026-12-03: "push it." (the Credit Card / no-teleport assists fix)
+- 2026-12-03: "oh, and push frozen pond"
+- 2026-12-03: "and push." (Money's smash)
 
 ## Status questions & check-ins
 
