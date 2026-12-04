@@ -1068,6 +1068,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "do painty" (= re-test Paintbrush after their change)
 - 2026-12-04: "do you think that the game's balance is in a good state?"
 - 2026-12-04: "measure." (re-measure the whole roster's win rates)
+- 2026-12-04: "where is marshmallow in this?" (the roster win rates)
 
 ## Art, animation & polish
 
