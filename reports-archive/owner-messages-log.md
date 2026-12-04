@@ -281,6 +281,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "any contests that should be upped? bcs i feel like bottle could be better with a bigger, more varying map, and 10 players with 2 seekers"
 - 2026-12-03 (Pie's 500 Steps next? the others left alone): "yeah, the others are good."
 - 2026-12-03: "go to the currently worst contest"
+- 2026-12-04: "sure for a.  idk. yeah" (Needy: A = a faster V smash on an evil foe; whether up + C is too good a recovery: doesn't know, so it stays; push her new kit once that's settled: yes)
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -513,6 +514,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "yoyle needle's reconfiguration is not reconfiguring much."
 - 2026-12-03: "1, 2, 3, 4." (Yoyle Needle's levers: every room moves on every pull; levers in all four versions; four or five layouts instead of two; rooms move up and down too)
 - 2026-12-03: "no, it wasnt pushed. no custom teams map for it" (Frozen Pond)
+- 2026-12-04: "both." (Yoyle Needle's levers: push them, and make the warning lines brighter first)
 
 ## Moves, smashes & Final Smashes
 
