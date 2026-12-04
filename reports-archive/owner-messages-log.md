@@ -277,6 +277,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: (Needy's rework plan: her needle injects you and you crash a few seconds later; C on an injected foe crashes them right away; no doses, no lazy/trying; up + C always works; Draw Back hits harder on an injected foe; V + C injects; down throw injects for a short time; smashes always full strength. Does it look right?) "yeah."
 - 2026-12-03: "go to bh's contest"
 - 2026-12-03: "no, go to bh's week" (correcting how "go to bh's contest" was read)
+- 2026-12-03 (playing Black Hole's week, Back to the Top): "once in space the platforming should still get harder and different."
+- 2026-12-03: "any contests that should be upped? bcs i feel like bottle could be better with a bigger, more varying map, and 10 players with 2 seekers"
+- 2026-12-03 (Pie's 500 Steps next? the others left alone): "yeah, the others are good."
+- 2026-12-03: "go to the currently worst contest"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -508,6 +512,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-30 (box: bottom KO line -- keep + marker / move to screen bottom / halfway)**: no, becuase the camera shifts to show, so it doesnt work. also, 1.
 - 2026-12-03: "yoyle needle's reconfiguration is not reconfiguring much."
 - 2026-12-03: "1, 2, 3, 4." (Yoyle Needle's levers: every room moves on every pull; levers in all four versions; four or five layouts instead of two; rooms move up and down too)
+- 2026-12-03: "no, it wasnt pushed. no custom teams map for it" (Frozen Pond)
 
 ## Moves, smashes & Final Smashes
 
@@ -792,6 +797,13 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (Paper's V + C: 1 Don't Say It!, 2 keep the cranes): "1, push paper."
 - 2026-12-03: "also, i noticed that sometimes on marsh's smash, it can put them into a shieldbreak anim, but that isn't on teh wiki"
 - 2026-12-03: (Spell out what "Breaks shields" means for all 12 breakers on the wiki?) "Yes, all 12 (Recommended)"
+- 2026-12-03 (Stapy's new Closing Wall): "oh! so stapy has an incineroar-style command grab?"
+- 2026-12-03 (Spongy: 1. armour also keeps the water in? 2. no jab ever budges him? 3. put him live after 1?): "1, it's alright, yeah, as you said"
+- 2026-12-03 (Needy's rework, Draw Back): "why does the down special deal 14%?"
+- 2026-12-03 (Needy's Draw Back does 14%, 24% injected): "WHAT TEH FUCK A DOWN SPECIAL THAT DEALS THE SAME DAMAGE AS A SMASH?! REMAKE HER KIT. PRESESNT ME 3 OPTIONS."
+- 2026-12-03 (Needy remake, after three options: Evil Serum / Suck It Up / The Dart): "i think that we should look at source material more for needy. cuz she isnt that one note, even with bfdie being her only seasons"
+- 2026-12-03 (Needy's new kit from the show: 1. Suck it up, stick it in = C Just a Joke (evil, no shield 3 s), down + C Let the Air Out (fly farther 3 s), up + C Water Column, V + C Sandcastle / 2. The Bare Minimum / 3. Now I Care): "do 1."
+- 2026-12-03: "change money's smash. 50% at 50%?! too much"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1222,6 +1234,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-12 13:28 UTC** *(part)*: fix that evil forest thing.
 - **2026-11-29 (lead: re-score found the CPU flying straight up during its own finisher (Blocky, Rocky; 11-24) has no fix on record)**: fix the cpu flying up bug
 - 2026-12-02: "oh yeah, skins frm the show render as those blobs from the first version of teh game"
+- 2026-12-03: "credit card still teleports me"
+- 2026-12-03: "no, just in general" (Credit Card teleporting: not only in 8-Ball's contest)
 
 ## Updates, pushes & process
 
@@ -1497,6 +1511,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "push the contests when they're done."
 - 2026-12-02: "push the event fighters when they're done."
 - 2026-12-03: (Should I push Paintbrush now? the two picks + no floor fire) "yeah"
+- 2026-12-03: "push it." (the Credit Card / no-teleport assists fix)
+- 2026-12-03: "oh, and push frozen pond"
+- 2026-12-03: "and push." (Money's smash)
 
 ## Status questions & check-ins
 
@@ -1823,6 +1840,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: also, how much of the study is done?
 - **2026-12-01**: anything found on anything so far?
 - 2026-12-01: "what is done for meter?"
+- 2026-12-03: "how ar ethe other jobs going?"
 
 ## Working rules, budget & agents
 
@@ -1906,6 +1924,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: (about the extra Paintbrush nerfs I added beyond the two picks) "dude, you do what i tell you to do"
 - 2026-12-03: "oh, compress worktrees"
 - 2026-12-03: (after my "Nothing is wrong" lines each time the reminder was relayed) "WHY ARE YOU SAYING NOTHING IS WRONG"
+- 2026-12-03: "charging" (the laptop is plugged in: 5 test slots again)
+- 2026-12-03: "let's reduce the nnumber of jobs, bcs they seem to be crawling"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
