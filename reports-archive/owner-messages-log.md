@@ -812,6 +812,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: "edit idea for tb: powder items should tend to break shield. and items feel the same a lot."
 - 2026-12-04: (box) how should Tennis Ball's powder items break shields? -> "Big ones break (Recommended)" (Mine, Firework, Depth Charge, Powder Cloud break in one hit; Bomb Serve, Sticky Bomb, Jumping Mine, Shock Mine take off about half a full shield). His items feel the same: what should change? -> "1, and they can combine in cool ways." (1 = One rule per part: each part always does its own thing in every C item; the 36 items stay)
 - 2026-12-04: (Tennis Ball's part rules) "battery doesnt stun for long. but keep teh flight pattersn for the things."
+- 2026-12-04: (box) Tennis Ball's battery items: what do you want? -> "Stun longer (Recommended)" (about two thirds of a second, a little less damage)
 
 ## Bosses, Boss Rush & secrets
 
