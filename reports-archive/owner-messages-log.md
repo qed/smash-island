@@ -1096,6 +1096,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05 (after the fighter-questions page): "no, as questions, from the data, and pick roles for each move."
 - 2026-12-05 (after the reworked fighter-questions page): "in a question box"
 - 2026-12-05: "and give 4 kypotheses for me to approve or disapprove to test"
+- 2026-12-05 (box, Marshmallow ideas to test): idea 1 Launchpad is her real KO move -> "partially; smashing a shield and ledgeguarding with neutral c, and both spikes, are all good kills."; idea 2 X then NO WAY! is a true combo -> "Test it"; idea 3 she dies early because foes reach her, not because she flies farther -> "Test it, I think it's wrong"; idea 4 NO WAY! is the heart of her game (48 matches with it off) -> "Test it, I think it's wrong"
 
 ## Art, animation & polish
 
