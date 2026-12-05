@@ -1092,6 +1092,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: "the spongy thing is real. whenever he has drops, if i hit him, i take damage"
 - 2026-12-04 (box: what should happen when you hit Spongy while he has drops? / push it?): "Nothing comes out (Recommended)"; "Yes, push to live"
 - 2026-12-05 (after the KO/combo document): "ehhh, for apple, i just use cut in half to put them offstage, then ledgetrap forever for the stock."
+- 2026-12-05: "ask me questions about how I think each and every character plays, and then run tests to confirm or disprove these theories"
 
 ## Art, animation & polish
 
