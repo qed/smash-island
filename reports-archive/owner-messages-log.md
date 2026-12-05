@@ -1116,6 +1116,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05 (on the 11 carry up + C moves topping the combo counts): "all of those up-c's are good combo starters."
 - 2026-12-05 (box: still test escaping after the 11 carry up + C moves?): "Drop it"
 - 2026-12-05 (after the carry test was dropped): "find possible explanations for the others."
+- 2026-12-05 (on why Pickle wins 85%): "i know why pickle is so strong. his moves dont true combo, but they are very annoying, so it's like mii brawler's thrust uppercut combo: misinput, you die at 30."
 
 ## Art, animation & polish
 
