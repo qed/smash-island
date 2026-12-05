@@ -1114,6 +1114,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05 (on Spongy using Soak Up 29 times a match): "soak up is cuz he's meter based"
 - 2026-12-05 (on Donut/Trophy/Bell up + C combo starters, and Woody/Fan jab KOs): "are those up-c's the grapple ones? also, for fan, it's cuz he has a jab empowerment."
 - 2026-12-05 (on the 11 carry up + C moves topping the combo counts): "all of those up-c's are good combo starters."
+- 2026-12-05 (box: still test escaping after the 11 carry up + C moves?): "Drop it"
 
 ## Art, animation & polish
 
