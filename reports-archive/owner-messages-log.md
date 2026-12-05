@@ -1094,6 +1094,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05 (after the KO/combo document): "ehhh, for apple, i just use cut in half to put them offstage, then ledgetrap forever for the stock."
 - 2026-12-05: "ask me questions about how I think each and every character plays, and then run tests to confirm or disprove these theories"
 - 2026-12-05 (after the fighter-questions page): "no, as questions, from the data, and pick roles for each move."
+- 2026-12-05 (after the reworked fighter-questions page): "in a question box"
 
 ## Art, animation & polish
 
