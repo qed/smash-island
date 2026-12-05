@@ -1112,6 +1112,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05: "choose hypotheses for other characters, and tell me if any of them are really interesting."
 - 2026-12-05 (on Bomby living to 192%): "i think i know why bomby lives to 192: his nspecial self-damages, and self-damage does no knockback, allowing for high % if the kit is based on this."
 - 2026-12-05 (on Spongy using Soak Up 29 times a match): "soak up is cuz he's meter based"
+- 2026-12-05 (on Donut/Trophy/Bell up + C combo starters, and Woody/Fan jab KOs): "are those up-c's the grapple ones? also, for fan, it's cuz he has a jab empowerment."
 
 ## Art, animation & polish
 
