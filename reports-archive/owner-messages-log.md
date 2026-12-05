@@ -1110,6 +1110,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05 (box, Apple ideas to test): 1 Cut In Half sends foes off and they get back less -> "Test it"; 2 Finally Got My Pony (V + C) is a second KO move -> "Test it"; 3 Pencil Up (up + X) is a hidden KO move -> "Test it"; 4 Pencil Pair (C) into X is a real combo -> "Test it"
 - 2026-12-05 (boxes, Apple move jobs): X "In combos,Keeps them away"; Pencil Up "Hits them above,Juggles"; Platform Kick "Useless"; Apple Roll "Useless"; Sharp Slaps "Starts combos,Edge guard,Gets in"; Take That "Keeps them away"; Core Pop "Juggles,Hits them above"; Fall Apart "Spike,Gets down safely,Edge guard"; Pencil Pair "the ledgetrapper of the century.,Starts combos,Pressure,Keeps them away"; Platform Technique "Gets back"; Lucky Number 7 "implicit pressure, like g&w's possibility of a home run.,Ends combos,Punish"; Cut In Half "Sends offstage,KO,Breaks shields / punish"; Giddy-Up! "Useless"; Waaah! "Useless"; Finally Got My Pony "KO,Controls space,Gets in"; forward throw "Useless"; back throw "Sends offstage,Starts combos"; up throw "Useless"; down throw "Starts combos,Tech chase,Into a smash"
 - 2026-12-05: "choose hypotheses for other characters, and tell me if any of them are really interesting."
+- 2026-12-05 (on Bomby living to 192%): "i think i know why bomby lives to 192: his nspecial self-damages, and self-damage does no knockback, allowing for high % if the kit is based on this."
 
 ## Art, animation & polish
 
