@@ -1202,6 +1202,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01**: push bow when done. and keep teh rules in mind(from the prompt before the one before this one)
 - 2026-12-02: "issue: some assets are done wrong: the ferris part of ferris wheel is not an actuall asset"
 - 2026-12-05 (with a screenshot of the 36 Bow show pictures, bow-bliss to bow-yelp): "THIS is the bow i want. for the frame by frame, just change the poses slightly each time."
+- 2026-12-05 (box: how Bow's poses change slightly each frame; option 1 = cut each picture into body and arms/legs, limbs bend a little toward the next picture, body leans and breathes): "oh, and she should actually pull out the chairs. otherwise 1."
 
 ## Online, UI & players
 
