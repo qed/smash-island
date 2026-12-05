@@ -819,6 +819,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: (the dizzy yellow stars on a broken shield) "no, for everyone."
 - 2026-12-04: (box: "no, not until it runs out", which did you mean?) -> "3, and i mean that there shouldnt be a shieldbreak anim if the shield runs out naturally. also, shields should have 40 hp" (3 = I meant shields)
 - 2026-12-04: (box) should armour stop Candle's Crystal Chime trip? -> "Yes, armour stops it (Recommended)" (Spikey's down + C and Candle's C stay, they work like grabs)
+- 2026-12-05 (on Loser winning 13% with a kit that waits for the foe): "also, for loser, 4 moves that wait for the opponent is too much. just like needle."
 
 ## Bosses, Boss Rush & secrets
 
