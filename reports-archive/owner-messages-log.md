@@ -1106,6 +1106,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05: "oh, and test the pressure idea for all fighters."
 - 2026-12-05 (box, Bow ideas to test): 1 Chair Lift is her main KO move -> "it kos a lot beccause with teleport and up-c, which combo in a 3-move loop, and typically up-x usually is the last move. just chance."; 2 Chair Slam is her best combo starter, no escape -> "Test it"; 3 she dies early because she's light -> "Test it"; 4 Snowballs is her pressure tool (48 matches with it off) -> "Test it"
 - 2026-12-05 (box, Bow move jobs): X "In combos, Keeps them away"; Chair Lift (up + X) "Ends combos / KO, Hits them above, In the loop"; Footstool (down + X) "Useless"; Swivel (nair) "Gets out"; Chair Swing (fair) "Gets in, In combos"; Backrest (bair) "in combos. you fair, tp, bair, Keeps them away"; Seat Up (uair) "it is in the same position as up tilt., Juggles, Hits them above, KO"; Chair Drop (dair) "Spike, Gets down safely"; Teleport (C) "recovers., In the loop, Gets in, Gets out / back, In combos"; Chair Slam (up + C) "Starts combos, In the loop, KO"; Snowballs (down + C) "Pressure, Keeps them away"; Musical Chairs (V) "KO, Punish"; Lasso (up + V) "combo starter, goes into smash., Hits them above, Pulls them in"; Take a Bow (down + V) "Useless"; Topple the Chair Showroom (V + C) "Controls space, Starts combos"; forward throw "Useless"; back throw "Sends offstage, Starts combos"; up throw "Into the loop"; down throw "Starts combos, Tech chase, Into the loop"
+- 2026-12-05 (go on to Apple's question boxes): "go"
+- 2026-12-05 (box, Apple ideas to test): 1 Cut In Half sends foes off and they get back less -> "Test it"; 2 Finally Got My Pony (V + C) is a second KO move -> "Test it"; 3 Pencil Up (up + X) is a hidden KO move -> "Test it"; 4 Pencil Pair (C) into X is a real combo -> "Test it"
+- 2026-12-05 (boxes, Apple move jobs): X "In combos,Keeps them away"; Pencil Up "Hits them above,Juggles"; Platform Kick "Useless"; Apple Roll "Useless"; Sharp Slaps "Starts combos,Edge guard,Gets in"; Take That "Keeps them away"; Core Pop "Juggles,Hits them above"; Fall Apart "Spike,Gets down safely,Edge guard"; Pencil Pair "the ledgetrapper of the century.,Starts combos,Pressure,Keeps them away"; Platform Technique "Gets back"; Lucky Number 7 "implicit pressure, like g&w's possibility of a home run.,Ends combos,Punish"; Cut In Half "Sends offstage,KO,Breaks shields / punish"; Giddy-Up! "Useless"; Waaah! "Useless"; Finally Got My Pony "KO,Controls space,Gets in"; forward throw "Useless"; back throw "Sends offstage,Starts combos"; up throw "Useless"; down throw "Starts combos,Tech chase,Into a smash"
 
 ## Art, animation & polish
 
@@ -1198,6 +1201,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-12-01 (lead: Bow rebuild from show pictures started, puppet retired)**: but use f-b-f stuff, and adapt the frames, dont draw new ones
 - **2026-12-01**: push bow when done. and keep teh rules in mind(from the prompt before the one before this one)
 - 2026-12-02: "issue: some assets are done wrong: the ferris part of ferris wheel is not an actuall asset"
+- 2026-12-05 (with a screenshot of the 36 Bow show pictures, bow-bliss to bow-yelp): "THIS is the bow i want. for the frame by frame, just change the poses slightly each time."
 
 ## Online, UI & players
 
