@@ -1299,6 +1299,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "oh yeah, skins frm the show render as those blobs from the first version of teh game"
 - 2026-12-03: "credit card still teleports me"
 - 2026-12-03: "no, just in general" (Credit Card teleporting: not only in 8-Ball's contest)
+- 2026-12-05: "issue: my sparring figure says i jump out of shield too much. what's next, i take a stock out of shield too much?"
 
 ## Updates, pushes & process
 
