@@ -2006,6 +2006,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: "yeah. i dont need it any more." (yes, delete the 29 finished worktrees; the Virology run is not needed, stop it)
 - 2026-12-04: "start new jobs"
 - 2026-12-05 (inside the Hammer Tap answer): "after each character, give me my picks and what you think of them."
+- 2026-12-06 (while Bow and Loser were being pushed): "SaMR(start any major rebuilds)"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
