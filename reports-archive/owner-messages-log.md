@@ -1124,6 +1124,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05 (on why Pickle wins 85%): "i know why pickle is so strong. his moves dont true combo, but they are very annoying, so it's like mii brawler's thrust uppercut combo: misinput, you die at 30."
 - 2026-12-06: "any other interesting hypotheses? also, we've just had a credit refresh. i dont know why or how."
 - 2026-12-06: "add jammy and dora to the test batch. david isnt a joke character. why does clock hands get most of the ko's?"
+- 2026-12-06 (on Clock Hands getting most of Clock's KOs because Natural Time refills in 4.5 s): "clock is balanced, as clock hands can be interrupted."
 
 ## Art, animation & polish
 
