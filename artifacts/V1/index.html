@@ -160801,8 +160801,8 @@ const BOWS_SRC = {
 const BOWS_MOVES = {};
 for(const k in BOWS_SRC) BOWS_MOVES[k] = bowpBuild(BOWS_SRC[k]);
 // which picture this frame is (P: the pose bowpPose filled, with its state P.st, its move P.mv and the key it is on P.seg); t her clock
-function bowsKey(f, P, t){
-  const st = P.st, ht = typeof hazardT !== 'undefined' ? hazardT : 0, idx = f ? (f.idx | 0) : 0;
+function bowsKey(f, P, t, dt){
+  const st = P.st, ht = (typeof hazardT !== 'undefined' ? hazardT : 0) + (dt | 0), idx = f ? (f.idx | 0) : 0;   // (dt: a look a few frames ahead, the limb plan's)
   switch(st){
     case 'frozen': return 'worry';
     case 'flung': return ((t >> 3) & 1) ? 'yelp' : 'holler';
@@ -160835,10 +160835,205 @@ function bowsImg(key){
   const p = BOWS_PICS[sp === BOWS_SP.rest ? 'rest' : key];
   return { sp:sp, im:im, w:p[0], h:p[1], fl:p[2] };
 }
+// ---- HER ARMS AND LEGS, OUT OF EACH PICTURE (the owner, 2026-12-05: "THIS is the bow i want. for the frame by frame, just change the poses slightly
+// each time"; picked: cut each picture into body and arms/legs, every frame the arms and legs bend a little toward the next picture's pose, the body
+// leans and breathes, the face stays the show's; "oh, and she should actually pull out the chairs") ----------------------------------------------
+// Each picture was cut offline from its own pixels (assets/sprites/canon/bow/parts/bow-<k>.png): her body and face as the picture has them (where a
+// black arm lay over her pink loop, the loop's own flat pink is filled in under it), then each arm and leg, cut in two at half its length (upper and
+// lower, a few pixels of overlap), as pieces of the same picture. Nothing of her is drawn in code: every frame lays the picture's own pieces.
+// BOWS_LB[k] = [hip x, hip y, centre x, centre y, limbs], in picture pixels; a limb = [which (0 front arm, 1 back arm, 2 front leg, 3 back leg),
+// pivot x, y (where it meets her), elbow x, y (half way), tip x, y (hand or foot), upper piece in the atlas (x, y, w, h, at x, at y), lower piece (same)]
+const BOWS_LB = {
+  bliss:[74.5,127,86.7,82.7,[[1,34,119,27,126,30,131,175,0,22,18,23,117,199,0,18,13,25,120],[0,111,125,108,140,110,154,219,0,17,22,101,124,238,0,16,16,103,139],[3,50,127,37,139,21,136,256,0,29,23,27,125,287,0,24,18,21,133],[2,99,130,84,153,63,151,313,0,40,30,65,128,355,0,27,18,63,146]]],
+  cast:[78.5,139,104.1,98.8,[[1,17,75,1,57,13,36,204,0,18,27,1,54,224,0,21,23,1,36],[0,135,115,153,132,128,144,247,0,23,27,135,109,272,0,29,16,128,131],[3,53,139,36,124,18,115,303,0,34,18,23,123,339,0,24,23,15,114],[2,104,152,81,150,60,149,365,0,48,14,60,140,415,0,24,20,60,145]]],
+  cheer:[74.5,149,94.4,100.4,[[1,35,130,17,140,0,145,232,0,34,28,2,129,268,0,19,17,0,139],[0,136,77,155,67,172,62,184,0,24,15,135,65,210,0,20,15,153,57],[3,53,149,52,167,48,184,289,0,13,23,47,147,304,0,20,19,46,166],[2,96,155,99,177,84,188,326,0,12,27,93,153,340,0,24,16,84,175]]],
+  cre:[74,143,96.1,98.4,[[1,111,145,116,162,121,178,275,0,15,21,108,144,292,0,15,18,115,161],[0,56,138,33,125,36,103,190,0,27,20,31,122,219,0,14,28,30,103],[3,91,151,103,171,105,189,309,0,21,25,88,149,332,0,14,23,100,167],[2,57,143,47,160,49,176,235,0,19,21,45,142,256,0,17,20,40,157]]],
+  derp:[94.5,132,81.3,82.1,[[1,69,130,67,147,55,150,205,0,7,22,66,129,214,0,16,14,55,146],[0,120,126,118,147,136,147,171,0,10,27,114,123,183,0,20,15,117,144],[3,82,134,78,156,69,176,259,0,10,28,77,132,271,0,14,24,69,154],[2,107,132,100,156,105,179,232,0,11,29,100,130,245,0,12,25,100,155]]],
+  dive:[77,133,81.2,82.3,[[1,49,47,79,8,117,34,171,0,73,45,48,6,246,0,49,32,70,4],[2,77,133,91,152,103,133,297,0,36,34,71,131,335,0,40,45,69,132]]],
+  flat:[119.5,62,121.8,55.2,[[3,26,92,5,113,17,132,307,0,28,42,1,90,337,0,24,28,0,105],[2,213,62,237,56,239,34,250,0,36,36,212,32,288,0,17,31,231,33]]],
+  glance:[92,130,82.1,82.8,[[1,43,136,40,149,40,161,292,0,13,19,37,133,307,0,15,15,36,148],[0,146,128,146,143,145,156,191,0,10,21,143,125,203,0,15,17,140,141],[3,68,132,68,155,89,166,255,0,9,30,65,129,266,0,24,15,66,154],[2,116,130,114,153,135,163,220,0,8,28,112,128,230,0,23,15,114,152]]],
+  grin2:[86,140,84.1,93.7,[[0,151,102,166,91,180,85,183,0,21,26,150,78,206,0,16,16,165,80],[3,57,140,85,159,65,179,224,0,40,25,53,137,266,0,26,34,65,149],[2,115,145,129,165,148,161,294,0,22,25,110,143,318,0,26,20,123,158]]],
+  grit:[109,130,95.3,81.3,[[1,85,132,69,139,55,133,240,0,34,21,52,125,276,0,18,14,54,130],[0,133,128,148,134,161,130,184,0,35,19,130,120,221,0,17,11,146,128],[3,92,133,87,148,97,162,330,0,13,19,85,132,345,0,18,16,82,147],[2,126,130,121,145,130,159,296,0,12,30,118,128,310,0,18,16,115,144]]],
+  grump:[114.5,132,118.2,84.4,[[1,40,117,26,107,32,94,227,0,17,30,25,93,246,0,14,19,25,93],[0,157,129,174,136,169,120,262,0,26,22,154,120,290,0,12,23,168,119],[3,105,132,90,150,74,154,304,0,29,31,83,130,335,0,23,12,73,148],[2,124,136,123,149,129,160,360,0,19,28,120,135,381,0,18,16,120,146]]],
+  hmm:[90.5,134,83.7,84,[[1,39,101,36,120,54,128,245,0,25,36,33,101,272,0,21,16,35,119],[0,150,89,174,90,180,68,192,0,28,11,149,88,222,0,21,28,169,68],[3,72,134,75,150,90,155,295,0,10,21,69,132,307,0,20,10,71,149],[2,109,135,112,151,126,156,329,0,11,20,104,134,342,0,20,10,107,149]]],
+  holler:[116.2,161.5,116.2,95.7,[[1,24,134,1,150,22,158,271,0,27,22,0,131,300,0,24,21,0,149],[0,210,42,215,25,219,9,233,0,17,39,208,7,252,0,17,20,214,8]]],
+  idle2:[82.5,131,85.4,83.9,[[1,42,142,35,149,37,154,302,0,16,14,30,139,320,0,14,9,32,146],[0,171,74,179,66,186,63,189,0,12,12,170,64,203,0,13,14,174,60],[3,59,131,51,154,66,175,218,0,16,28,51,130,236,0,23,24,46,152],[2,106,140,97,161,111,180,261,0,15,25,96,139,278,0,22,22,93,159]]],
+  jump:[139.5,142,112.6,101.5,[[1,33,125,16,121,0,120,258,0,22,10,13,120,282,0,18,16,0,114],[0,187,47,184,36,188,27,221,0,17,22,181,29,240,0,16,13,182,27],[3,126,152,104,168,88,180,386,0,23,21,104,151,411,0,26,23,88,166],[2,153,142,178,136,201,136,302,0,53,15,152,129,357,0,27,22,176,131]]],
+  laugh:[112,147,100.2,90.6,[[1,52,86,38,67,30,49,199,0,19,24,35,64,220,0,18,20,25,49],[0,137,116,157,111,158,134,240,0,26,15,136,104,268,0,17,29,150,106],[2,112,147,120,171,101,175,287,0,14,29,112,145,303,0,29,13,101,170]]],
+  leap:[103.5,152,101.9,103.2,[[1,62,89,46,75,31,67,211,0,21,20,43,72,234,0,17,17,31,62],[0,169,93,180,78,187,64,253,0,18,19,169,76,273,0,17,16,179,64],[3,81,152,59,171,39,165,292,0,28,29,57,149,322,0,27,20,38,163],[2,126,159,130,178,147,187,351,0,14,24,122,157,367,0,29,14,120,176]]],
+  point:[128,144,114.7,97.3,[[1,32,99,15,93,0,91,252,0,22,14,13,91,276,0,18,15,0,86],[0,196,75,199,63,204,53,216,0,17,18,193,61,235,0,15,15,199,53],[3,109,148,91,170,104,179,345,0,27,27,89,146,374,0,26,18,79,168],[2,147,144,134,165,154,172,296,0,19,27,133,141,317,0,26,14,129,164]]],
+  pose17:[99.5,147,86.3,101.5,[[1,42,98,27,87,13,83,220,0,19,17,25,84,241,0,16,15,13,77],[0,150,87,165,75,178,69,181,0,19,26,150,64,202,0,16,16,163,65],[3,82,154,62,149,43,149,259,0,38,20,47,143,299,0,22,18,43,146],[2,117,147,132,162,149,176,323,0,20,21,117,144,345,0,24,23,126,161]]],
+  rest:[77.5,149,98.6,102,[[1,142,87,158,71,172,66,194,0,19,20,142,69,215,0,17,18,156,60],[0,37,128,19,138,2,145,234,0,37,25,2,128,273,0,19,16,2,137],[3,99,157,100,182,124,184,338,0,11,29,95,156,351,0,25,19,100,181],[2,56,149,52,166,46,181,294,0,16,22,46,147,312,0,24,18,45,164]]],
+  shout:[96,132,109.5,85.7,[[1,197,88,195,96,199,103,247,0,13,13,195,86,262,0,14,15,195,89],[0,18,90,7,79,6,70,211,0,16,17,5,77,229,0,16,16,0,70],[3,124,135,139,158,162,158,333,0,22,30,120,133,357,0,31,17,132,152],[2,68,132,56,157,33,154,278,0,21,31,54,129,301,0,30,18,33,149]]],
+  side:[91,130,80.3,83.9,[[1,45,135,37,149,40,161,283,0,14,20,36,132,299,0,14,15,36,147],[0,138,125,138,141,140,155,172,0,13,22,135,122,187,0,15,17,134,139],[3,64,130,62,155,86,170,204,0,10,29,60,129,216,0,26,20,61,154],[2,118,130,115,155,138,167,244,0,11,30,112,128,257,0,24,20,115,153]]],
+  smirk:[102.5,127,99,80,[[1,70,121,62,136,60,149,233,0,17,19,59,120,252,0,15,16,55,134],[0,145,120,148,134,151,147,200,0,15,20,140,117,217,0,14,15,147,133],[3,84,127,84,149,104,156,269,0,9,27,82,126,280,0,23,14,83,146],[2,121,131,122,151,141,158,305,0,10,25,117,129,317,0,23,10,119,150]]],
+  smug:[103,130,99,81.4,[[1,73,124,61,136,58,147,207,0,25,16,53,124,234,0,15,16,54,133],[0,143,124,145,136,149,147,251,0,16,18,139,121,269,0,15,15,144,133],[3,84,130,84,152,104,160,286,0,10,28,81,128,298,0,23,14,83,150],[2,122,133,122,153,140,158,323,0,10,24,117,132,335,0,22,13,120,151]]],
+  step:[72,144,100.3,103.9,[[1,46,132,32,149,17,146,260,0,21,23,30,129,283,0,23,15,17,142],[0,134,136,159,126,160,100,202,0,31,16,133,124,235,0,23,31,155,99],[3,55,144,42,162,29,175,308,0,17,26,42,139,327,0,21,22,29,161],[2,89,158,102,177,112,198,350,0,19,25,86,157,371,0,21,23,100,176]]],
+  strain:[77.5,129,94.4,77.8,[[1,60,126,45,130,44,117,193,0,30,16,34,117,225,0,11,17,36,116],[0,116,122,112,132,99,129,238,0,30,18,96,119,270,0,18,11,98,126],[3,68,129,67,148,52,156,290,0,9,25,65,127,301,0,19,13,52,146],[2,87,131,88,149,105,155,322,0,10,23,84,130,334,0,19,12,88,148]]],
+  thumbs:[125.5,143,108.4,95.3,[[1,23,79,11,67,0,62,247,0,18,18,9,65,267,0,17,15,0,57],[0,189,55,194,39,201,25,211,0,16,22,187,37,229,0,16,17,193,25],[3,108,149,86,146,66,149,356,0,44,20,68,141,402,0,23,17,66,144],[2,143,143,162,133,183,130,286,0,42,17,141,129,330,0,24,19,161,126]]],
+  wave:[116,125,107.1,83.1,[[1,67,101,54,94,42,92,246,0,17,13,52,92,265,0,14,13,42,86],[0,148,88,163,76,176,71,206,0,20,17,147,74,228,0,16,16,161,65],[3,100,135,100,156,91,175,331,0,11,25,97,134,344,0,16,22,89,154],[2,132,125,151,125,169,133,281,0,24,11,132,118,307,0,22,20,148,120]]],
+  whee:[99,141,101.2,101.4,[[1,66,90,59,70,54,52,208,0,11,25,57,67,221,0,14,22,50,51],[0,170,103,184,92,196,86,237,0,26,25,170,81,265,0,16,15,182,83],[3,68,141,44,138,33,120,283,0,30,6,41,138,315,0,15,24,32,119],[2,130,157,150,164,169,153,332,0,27,19,127,154,361,0,21,22,149,152]]],
+  wince:[102,135,85.2,86.2,[[0,174,114,182,96,191,80,196,0,24,41,170,78,222,0,21,19,172,79],[3,86,135,81,156,72,169,245,0,34,27,66,134,281,0,23,35,61,135],[2,118,137,106,158,112,177,306,0,24,43,98,135,332,0,18,24,99,155]]],
+  yay:[76.5,150,92.5,98.7,[[1,34,128,16,139,0,143,227,0,35,27,1,128,264,0,19,17,0,137],[0,135,77,153,67,170,60,182,0,21,15,135,65,205,0,20,15,152,56],[3,58,150,57,169,52,186,285,0,8,24,55,148,295,0,17,20,48,167],[2,95,154,99,174,85,184,314,0,12,25,92,152,328,0,22,17,85,172]]],
+  yelp:[90.5,134,93.5,80.6,[[1,49,107,34,92,28,79,190,0,19,20,32,89,211,0,19,17,21,79],[0,133,108,147,96,160,92,232,0,17,16,133,94,251,0,17,17,145,87],[3,73,134,53,147,35,136,270,0,41,25,34,131,313,0,21,24,35,132],[2,108,135,127,148,145,138,336,0,40,25,106,132,378,0,21,23,125,134]]]
+};
+const BOWS_PT = {};
+for(const k in BOWS_LB) BOWS_PT[k] = renderSprite('canon/bow/parts/bow-' + k + '.png', {});
+// the frame's limb plan (render scratch, set by bowsBody / bowsWinDraw just before they paint): the picture that comes next and how far toward it
+const BOWS_LP = { on:0, next:null, k:0, t:0, idx:0, len:18 };
+function bowsPlan(f, P, t, key){
+  const LP = BOWS_LP; LP.on = 1; LP.next = null; LP.k = 0; LP.t = t; LP.idx = f ? (f.idx | 0) : 0; LP.len = (f && f._atkLen) || 18;
+  const st = P.st;
+  if(st === 'move' || st === 'hurt' || st === 'tp'){   // keyed: the next key with another picture, and how far through to it this frame is
+    const nm = st === 'move' ? P.mv : (st === 'hurt' ? '@hurt' : '@tpSettle');
+    const L = BOWS_PLAN[nm], T = st === 'move' ? (BOWS_MOVES[nm] || BOWP_MOVES[nm]) : BOWP_MOVES[nm];
+    if(!L || !T) return;
+    let i0 = P.seg, i1 = P.seg + 1; const cur = L[i0];
+    while(i0 > 0 && L[i0 - 1] === cur) i0--;
+    while(i1 < T.n && L[i1] === cur) i1++;
+    const ua = T.v[i0*BOWP_N], ub = i1 < T.n ? T.v[i1*BOWP_N] : 1;
+    let k = ub > ua ? (P.v[0] - ua)/(ub - ua) : 1; k = k < 0 ? 0 : (k > 1 ? 1 : k);
+    LP.next = (i1 < T.n && L[i1]) || 'rest'; LP.k = k;
+    return;
+  }
+  if(st === 'win') return;
+  for(let d = 1; d <= 10; d++){ const k2 = bowsKey(f, P, t + d, d); if(k2 !== key){ LP.next = k2; LP.k = 1 - d/11; return; } }   // on her clock: the swap coming up
+}
+const BOWS_LA = new Float64Array(64);   // per limb this frame: upper turn, lower turn, stretch, the stretch's direction
+function bowsWrap(a){ while(a > Math.PI) a -= BOWP_TAU; while(a < -Math.PI) a += BOWP_TAU; return a; }
+function bowsLimbOf(lb, want, bang){ const L = lb[4]; for(let q = 0; q < L.length; q++) if((L[q][0] ^ (bang ? 1 : 0)) === want) return L[q]; return null; }
+// which chair target (0: front, 1: back, of AIM) each arm of the picture takes (-1 none), into BOWS_AS: an arm only ever reaches to its own side of her
+// (never across her face); of two arms on that side, the one the target names; one target per arm, the front target first
+const BOWS_AS = new Int8Array(16);
+function bowsAimAssign(AIM, Ls, cx, bang){
+  const n = Ls.length < 16 ? Ls.length : 16;
+  for(let j = 0; j < n; j++) BOWS_AS[j] = -1;
+  if(!AIM) return;
+  for(let q = 0; q < 2; q++){
+    if(!(AIM[q*3 + 2] > 0)) continue;
+    const side = AIM[q*3] > cx ? 1 : -1;
+    let pick = -1;
+    for(let j = 0; j < n; j++){
+      const t2 = Ls[j][0] ^ (bang ? 1 : 0);
+      if(t2 >= 2 || BOWS_AS[j] >= 0 || (Ls[j][1] > cx ? 1 : -1) !== side) continue;
+      if(pick < 0 || t2 === q) pick = j;
+    }
+    if(pick >= 0) BOWS_AS[pick] = q;
+  }
+}
+// the limbs' turns this frame: toward the next picture's pose (all the way by the swap, so it never jumps), a little life, and an arm that holds,
+// fetches or reaches for the chair aimed at it (AIM: [front arm x, y, weight, back arm x, y, weight] in picture pixels)
+function bowsPose(key, bang, mA, P, t, lb, AIM){
+  const LP = BOWS_LP, Ls = lb[4], n = Ls.length, A = BOWS_LA;
+  let nb = null, mB = 1, bangB = false;
+  if(LP.on && LP.next){
+    let nk = LP.next; bangB = nk.charCodeAt(0) === 33; if(bangB) nk = nk.slice(1);
+    if(nk !== key || bangB !== bang){ nb = BOWS_LB[nk] || null; mB = (BOWS_PICS[nk] && BOWS_PICS[nk][2] ? -1 : 1)*(bangB ? -1 : 1); }
+  }
+  const k = LP.k, w = k*k*(3 - 2*k), tt = LP.on ? LP.t : t, ph = LP.idx*1.7;
+  bowsAimAssign(AIM, Ls, lb[2], bang);
+  for(let j = 0; j < n && j < 16; j++){
+    const l = Ls[j], want = l[0] ^ (bang ? 1 : 0);
+    let p1 = 0, p2 = 0, st = 1;
+    const m = nb ? bowsLimbOf(nb, want, bangB) : null;
+    if(m && w > 0){
+      const aU = Math.atan2(l[4] - l[2], mA*(l[3] - l[1])), aL = Math.atan2(l[6] - l[4], mA*(l[5] - l[3]));
+      const bU = Math.atan2(m[4] - m[2], mB*(m[3] - m[1])), bL = Math.atan2(m[6] - m[4], mB*(m[5] - m[3]));
+      let d1 = bowsWrap(bU - aU), d2 = bowsWrap((bL - bU) - (aL - aU));
+      d1 = d1 > 2.4 ? 2.4 : (d1 < -2.4 ? -2.4 : d1); d2 = d2 > 1.6 ? 1.6 : (d2 < -1.6 ? -1.6 : d2);
+      p1 = mA*d1*w; p2 = mA*d2*w;
+    }
+    const leg = want >= 2, s = tt*0.14 + ph + j*2.1;
+    p1 += (leg ? (P.gnd ? 0.02 : 0.05) : 0.06)*Math.sin(s); p2 += (leg ? 0.03 : 0.09)*Math.sin(s + 0.9);
+    let da = 0;
+    const q = AIM ? BOWS_AS[j] : -1;
+    if(q >= 0){   // the arm that holds or fetches the chair: turned (and, the show's rubber arms, stretched) to it
+      const ax = AIM[q*3] - lb[2], ay = AIM[q*3 + 1] - lb[3], ad = Math.sqrt(ax*ax + ay*ay), af = ad < 38 ? 0 : (ad > 55 ? 1 : (ad - 38)/17);   // (not a chair still behind her middle)
+      const wa = (AIM[q*3 + 2] > 1 ? 1 : AIM[q*3 + 2])*af*af*(3 - 2*af), gx = AIM[q*3] - l[1], gy = AIM[q*3 + 1] - l[2], tx = l[5] - l[1], ty = l[6] - l[2];
+      const tl = Math.sqrt(tx*tx + ty*ty) || 1, gl = Math.sqrt(gx*gx + gy*gy), at = Math.atan2(ty, tx);
+      p1 += wa*bowsWrap(Math.atan2(gy, gx) - (at + p1)); p2 *= 1 - wa;
+      let r = gl/tl; r = r < 1 ? 1 : (r > 1.45 ? 1.45 : r); st = 1 + wa*(r - 1); da = at + p1;
+    }
+    A[j*4] = p1; A[j*4 + 1] = p2; A[j*4 + 2] = st; A[j*4 + 3] = da;
+  }
+}
+// lay the picture's pieces (im: the atlas, or its tinted copy), in picture pixels: the body breathing and leaning about her hips with her arms on it,
+// the legs from the hips (so her feet stay put), each limb turned about where it meets her and bent at its middle
+function bowsParts(c, im, lb, w, h, t, idx){
+  const Ls = lb[4], n = Ls.length, A = BOWS_LA, hx = lb[0], hy = lb[1];
+  const b = 0.016*Math.sin(t*0.11 + idx*1.7), lean = 0.03*Math.sin(t*0.047 + idx*1.7 + 0.6), cl = Math.cos(lean), sl = Math.sin(lean), bx = 1 - 0.5*b, by = 1 + b;
+  const limb = (j, l)=>{
+    const p1 = A[j*4], p2 = A[j*4 + 1], st = A[j*4 + 2];
+    c.save();
+    c.translate(l[1], l[2]);
+    if(st !== 1){ const da = A[j*4 + 3]; c.rotate(da); c.scale(st, 1); c.rotate(-da); }
+    c.rotate(p1); c.translate(-l[1], -l[2]);
+    c.drawImage(im, l[7], l[8], l[9], l[10], l[11], l[12], l[9], l[10]);
+    c.translate(l[3], l[4]); c.rotate(p2); c.translate(-l[3], -l[4]);
+    c.drawImage(im, l[13], l[14], l[15], l[16], l[17], l[18], l[15], l[16]);
+    c.restore();
+  };
+  c.save(); c.translate(hx, hy); c.scale(bx, by); c.rotate(lean); c.translate(-hx, -hy);
+  c.drawImage(im, 0, 0, w, h, 0, 0, w, h);
+  for(let j = 0; j < n && j < 16; j++){ const l = Ls[j]; if(l[0] < 2) limb(j, l); }
+  c.restore();
+  for(let j = 0; j < n && j < 16; j++){ const l = Ls[j]; if(l[0] < 2) continue;   // the legs (over her, as the pictures have them): their tops ride on the breathing body
+    const dx = l[1] - hx, dy = l[2] - hy, X = hx + (dx*cl - dy*sl)*bx, Y = hy + (dx*sl + dy*cl)*by;
+    c.save(); c.translate(X - l[1], Y - l[2]); limb(j, l); c.restore(); }
+}
+// THE CHAIR PULL: in every move where she has a chair, it no longer grows out of her glow: she reaches and pulls it out from behind her into the
+// place it is used, over the move's first key(s) (at least three or four frames; the moves' timing is the same). [u it is in place by, the hand
+// (0 front, 1 back)]. The chair is the game's own; it is drawn behind her until it is most of the way out.
+const BOWS_PULL = { jab:[0.22, 0], ft:[0.3, 0], ut:[0.27, 0], dt:[0.25, 0], na:[0.2, 1], fa:[0.18, 0], ba:[0.16, 1], ua:[0.2, 0], da:[0.12, 1],
+  side:[0.14, 1], up:[0.17, 0], smash:[0.18, 0], pummel:[0.3, 0] };
+const BOWS_PS = { on:0, e:1, hand:0, sx:0, sy:0, gk:1, wa:0 };
+// fills BOWS_PS for this frame and moves the chair in G (its spot, turn and size) along the pull; G's chair is in her knot's frame, or her feet's (floor)
+function bowsPull(P, G, K){
+  const S = BOWS_PS, I = BOWP_IX, v = P.v; S.on = 0; S.e = 1; S.gk = 1; S.wa = 0;
+  if(!G.ch || !(G.chs > 0.001 || v[I.cs] > 0)) return S;
+  let x = -1, hand = 0, after = 0;
+  if(P.st === 'move' && BOWS_PULL[P.mv]){ const q = BOWS_PULL[P.mv]; hand = q[1]; x = v[0]/q[0]; after = (v[0] - q[0])*(BOWS_LP.len || 18);
+    if(!(v[I.cs] < 0.99 && v[0] > q[0])) S.gk = 0; }   // (no glow on it: only as she puts it away at the end)
+  else if(P.st === 'win' && G.ch === 3){ x = v[I.cs]; S.gk = 0; }
+  else return S;
+  const sg = G.ex < 0 ? -1 : 1, fx = (G.chx - (G.chBase ? G.Cx : 0))*sg;
+  const sd = fx > 0.2*K ? 1 : (fx < -0.2*K ? -1 : (hand ? -1 : 1));   // (out from behind her on the side it goes to: an arm never reaches across her)
+  S.hand = sd > 0 ? 0 : 1;
+  if(x >= 0 && x < 1){
+    const e = 1 - (1 - x)*(1 - x), full = K/15.84;
+    let sx = sd*0.8*K*sg, sy = 0.15*K;
+    if(G.chBase){ sx += G.Cx; sy += G.Cy; }
+    const lift = Math.sin(Math.PI*x)*0.35*K;
+    S.sx = G.chx; S.sy = G.chy;
+    G.chx = sx + (G.chx - sx)*e; G.chy = sy + (G.chy - sy)*e - lift; G.cha += sd*sg*0.6*(1 - e); G.chs = full;
+    S.on = 1; S.e = e; S.wa = 1;
+  } else S.wa = after < 3 ? 1 - after/3 : 0;   // (after the pull the fetching arm eases back over three frames; a held chair keeps its hand)
+  return S;
+}
+// the game's chair (cpChair) where G puts it, in G's frame, with its glow only when gk
+function bowsChair(c, G, P, gk){
+  if(!(G.chs > 0.01) || !G.ch) return;
+  c.save();
+  if(!G.chBase){ c.translate(G.Cx, G.Cy); c.translate(0, G.piv); c.rotate(G.r); c.translate(0, -G.piv); }
+  const yc = Math.cos(G.chyw), sx = (yc < 0 ? (yc > -0.14 ? -0.14 : yc) : (yc < 0.14 ? 0.14 : yc))*(G.chTurn ? 1 : (G.ex < 0 ? -1 : 1));
+  c.translate(G.chx, G.chy); c.rotate(G.cha); c.scale(G.chs*sx, G.chs);
+  const gl = P.v[BOWP_IX.gl]*gk;
+  if(gl > 0.02 && typeof cpGlow === 'function') cpGlow(c, 22, gl);
+  if(typeof cpChair === 'function') cpChair(c);
+  c.restore();
+}
+const BOWS_AIM = new Float64Array(6);
+// a point of her knot's frame (or her feet's) into the picture's pixels, given the picture's placing this frame
+function bowsToPic(G, x, y, knot, bxK, byK, hip, sx, sy, dw, dh, s, o, i){
+  if(knot){ const cr = Math.cos(G.r), sr = Math.sin(G.r), yy = y - G.piv; const X = x*cr - yy*sr, Y = x*sr + yy*cr + G.piv; x = X + G.Cx; y = Y + G.Cy; }
+  x -= bxK; y -= byK + hip;
+  const cr = Math.cos(-G.r), sr = Math.sin(-G.r), X = x*cr - y*sr, Y = x*sr + y*cr + hip;
+  o[i] = (X/sx + dw/2)/s; o[i + 1] = (Y/sy + dh)/s;
+}
 let _bowsWarm = false;
 // one frame: the pose P (channels) on the picture `key`, at her feet, facing +x. col: a tint laid on her shape (the picture's own silhouette)
 function bowsPaint(c, P, K, R, key, t, col){
-  if(!_bowsWarm){ _bowsWarm = true; for(const k in BOWS_SP) spriteImage(BOWS_SP[k]); }
+  if(!_bowsWarm){ _bowsWarm = true; for(const k in BOWS_SP) spriteImage(BOWS_SP[k]); for(const k in BOWS_PT) spriteImage(BOWS_PT[k]); }
   const G = BOWP_G; bowpGeom(P, K, G);
   const v = P.v, I = BOWP_IX, gh = v[I.gh];
   const bang = key.charCodeAt(0) === 33; if(bang) key = key.slice(1);
@@ -160847,6 +161042,7 @@ function bowsPaint(c, P, K, R, key, t, col){
   let ex = G.ex, k2 = key;
   if(!ghostPic && ex > -0.55 && ex < 0.55 && v[I.yaw]){ k2 = 'side'; ex = (Math.sin(v[I.yaw]*BOWP_TAU) < 0 ? -1 : 1)*(0.75 + 0.25*Math.abs(ex)/0.55); }
   const pic = bowsImg(k2);
+  const PS = bowsPull(P, G, K), pb = PS.on && PS.e < 0.7;   // (the chair she is pulling out: behind her until it is most of the way out)
   const held = G.ch === 1 || G.ch === 2 || G.ch === 3 || G.ch === 6, behind = held && (G.ex < 0 || G.chx < -0.3*K);
   c.save();
   if(gh > 0.01 && !ghostPic) c.globalAlpha *= 1 - 0.45*(gh > 1 ? 1 : gh);   // fading into (or out of) the ghost: see-through
@@ -160854,7 +161050,7 @@ function bowsPaint(c, P, K, R, key, t, col){
   if(v[I.rr]) c.rotate(v[I.rr]);
   if(P.spin){ c.translate(0, -1.72*K); c.rotate(P.spin); c.translate(0, 1.72*K); }
   if(c.__tag) c.__tag('chair');
-  if(!col && (G.ch === 5 || behind)){ c.save(); c.translate(G.Cx, G.Cy); c.translate(0, G.piv); c.rotate(G.r); c.translate(0, -G.piv); bowpChairDraw(c, G, P, null); c.restore(); }
+  if(!col && (G.ch === 5 || behind || pb)) bowsChair(c, G, P, PS.gk);
   if(c.__tag) c.__tag('body');
   if(pic){
     const dw = pic.w*BOWS_Q0*R, dh = pic.h*BOWS_Q0*R, hip = -0.8*K;
@@ -160863,22 +161059,42 @@ function bowsPaint(c, P, K, R, key, t, col){
     c.translate(v[I.bx]*K, v[I.by]*K);
     c.translate(0, hip); c.rotate(G.r); c.translate(0, -hip);   // the tilt about her middle
     const sx = (ex < 0 ? (ex > -0.06 ? -0.06 : ex) : (ex < 0.06 ? 0.06 : ex))*v[I.kx]*mx;
+    // HER LIMBS this frame (BOWS_LB): the picture's own arms and legs turned toward the next picture's pose; an arm on the chair she holds or fetches
+    const lb0 = pic.sp === BOWS_SP[k2] ? BOWS_LB[k2] : null, pim = lb0 ? spriteImage(BOWS_PT[k2]) : null, lb = pim ? lb0 : [pic.w/2, pic.h*0.85, 0, 0, []];
+    const ps = dw/pic.w, tt = BOWS_LP.on ? BOWS_LP.t : t, idx = BOWS_LP.on ? BOWS_LP.idx : 0;
+    if(pim){
+      let aim = null;
+      if(G.ch && !ghostPic){
+        const C = G.ch, cs = v[I.cs], hw = cs > 0.6 ? 1 : (cs > 0 ? cs/0.6 : 0), knot = !G.chBase;
+        const qx = knot ? 0 : G.Cx, qy = knot ? 0 : G.Cy, ddx = qx - G.chx, ddy = qy - G.chy, dd = Math.sqrt(ddx*ddx + ddy*ddy) || 1, gr = Math.min(dd*0.6, 0.8*K);
+        const gx = G.chx + ddx/dd*gr, gy = G.chy + ddy/dd*gr;   // (a chair she is not holding: its near side)
+        let wa = (C === 1 || C === 2 || C === 6) ? hw : 0;   // (a chair in her hand(s) is held at its near side; one she fetches, while she fetches it)
+        if(PS.wa > wa) wa = PS.wa;
+        if(wa > 0){
+          aim = BOWS_AIM; aim[2] = wa; aim[5] = 0;
+          bowsToPic(G, gx, gy, knot, v[I.bx]*K, v[I.by]*K, hip, sx, v[I.ky], dw, dh, ps, aim, 0);
+        }
+      }
+      bowsPose(k2, bang, mx, P, tt, lb, aim);
+    }
     c.scale(sx, v[I.ky]);
-    if(col) c.drawImage(tintedSprite(pic.sp, pic.im, col), -dw/2, -dh, dw, dh);
+    c.translate(-dw/2, -dh); c.scale(ps, ps);
+    const sp2 = pim ? BOWS_PT[k2] : pic.sp, im2 = pim || pic.im;
+    if(col) bowsParts(c, tintedSprite(sp2, im2, col), lb, pic.w, pic.h, tt, idx);
     else {
-      c.drawImage(pic.im, -dw/2, -dh, dw, dh);
-      if(gh > 0.02 && !ghostPic){ const a1 = c.globalAlpha; c.globalAlpha = a1*Math.min(0.85, gh); c.drawImage(tintedSprite(pic.sp, pic.im, '#fbe6fb'), -dw/2, -dh, dw, dh); c.globalAlpha = a1; }   // (paling as a ghost does)
+      bowsParts(c, im2, lb, pic.w, pic.h, tt, idx);
+      if(gh > 0.02 && !ghostPic){ const a1 = c.globalAlpha; c.globalAlpha = a1*Math.min(0.85, gh); bowsParts(c, tintedSprite(sp2, im2, '#fbe6fb'), lb, pic.w, pic.h, tt, idx); c.globalAlpha = a1; }   // (paling as a ghost does)
     }
     c.restore();
   }
   if(!col){
-    c.save(); c.translate(G.Cx, G.Cy); c.translate(0, G.piv); c.rotate(G.r); c.translate(0, -G.piv);
     if(c.__tag) c.__tag('chair');
-    if(held && !behind) bowpChairDraw(c, G, P, null);
+    if(held && !behind && !pb) bowsChair(c, G, P, PS.gk);
+    c.save(); c.translate(G.Cx, G.Cy); c.translate(0, G.piv); c.rotate(G.r); c.translate(0, -G.piv);
     if(c.__tag) c.__tag('fx');
     bowpFxUpper(c, G, P, t);
     c.restore();
-    if(G.ch === 4){ if(c.__tag) c.__tag('chair'); bowpChairDraw(c, G, P, null); }   // on the floor ahead of her
+    if(G.ch === 4 && !pb){ if(c.__tag) c.__tag('chair'); bowsChair(c, G, P, PS.gk); }   // on the floor ahead of her
   }
   c.restore();
   if(c.__tag) c.__tag(null);
@@ -160895,6 +161111,7 @@ function bowsBody(f, sp, anim){
   ctx.translate(0, feet); if(mir < 0) ctx.scale(-1, 1);
   bowpPose(f, BOWP_P, null);
   const key = bowsKey(f, BOWP_P, t);
+  bowsPlan(f, BOWP_P, t, key);   // (her limbs: the picture that comes next, and how far toward it)
   ctx.globalAlpha = a0;
   bowsPaint(ctx, BOWP_P, K, R, key, t, null);
   { // the front hand, in the world (for the Lasso's rope): where the frame plan puts it
@@ -160923,11 +161140,14 @@ function bowsBody(f, sp, anim){
     try{ drawCosHat(ctx, _cos.hat, R/24, -G.ry - 2, -G.ry*0.35); }catch(e){ cosDrawFail(e); } ctx.restore(); }
   ctx.restore();
   ctx.globalAlpha = a0;
+  BOWS_LP.on = 0;
 }
 // THE WIN (the result screen): the puppet's twirl and hop, on her laughing jump; then presenting a chair out of her glow, cheering
 function bowsWinDraw(g, t, idx, x, y, S){
-  bowpWin(BOWP_P, t, idx); BOWP_P.st = 'win'; BOWP_P.seg = ((t*0.03 + idx*0.31) % 1) < 0.5 ? 0 : 1;
+  bowpWin(BOWP_P, t, idx); BOWP_P.st = 'win'; const cyc = (t*0.03 + idx*0.31) % 1; BOWP_P.seg = cyc < 0.5 ? 0 : 1;
+  const LP = BOWS_LP, left = ((cyc < 0.5 ? 0.5 : 1) - cyc)/0.03; LP.on = 1; LP.t = t; LP.idx = idx | 0; LP.len = 18; LP.next = left < 10 ? (BOWP_P.seg ? 'whee' : 'cheer') : null; LP.k = left < 10 ? 1 - left/10 : 0;
   g.save(); g.translate(x, y); g.scale(S, S); bowsPaint(g, BOWP_P, 24*0.66, 24, bowsKey(null, BOWP_P, t), t, null); g.restore();
+  LP.on = 0;
 }
 
 // ============================================================

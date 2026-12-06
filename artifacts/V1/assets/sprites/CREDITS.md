@@ -2859,6 +2859,10 @@ its own outline; her pinks are put on the render's two (body #f870f0, outline #f
 (the dark green outline and legs of File:Bow_Flattened.png were made her magenta and black); the ghost pictures keep their own pale colours.
 Each is scaled so her pink is the area of her render's. Nothing was redrawn. Fan-work use, as everything above.
 
+(2026-12-05) `canon/bow/parts/bow-<name>.png`: the same pictures, each cut into her body and her arms and legs (32 of them; the ghosts and one
+other have no limbs to cut), so the game can bend her limbs a little every frame. Cut from each picture's own pixels; where a black arm lay over
+her pink loop, the loop's own pink round it is filled in under it. Nothing was drawn new.
+
 | File | Character: picture | Wiki file | Source |
 |---|---|---|---|
 | `canon/bow/bow-rest.png` (192x200) | Bow: her 2024 pose, beaming (the render) | File:Bow2024Pose.png | https://static.wikia.nocookie.net/inanimateinsanity/images/d/d5/Bow2024Pose.png/revision/latest?cb=20250628193515 |
