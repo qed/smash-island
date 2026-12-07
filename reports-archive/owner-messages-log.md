@@ -824,6 +824,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05 (box: which of Needle's waiting moves to replace): "oh, buff the reflex. the nerfs were from the frame perfect bot era.", Neither
 - 2026-12-05 (box: Loser's three new moves): C "No-Look Pass" (a ball thrown over his shoulder without looking, fast, bounces once); down + C "Cool Slide" (slides low feet first, trips); V + C "Not Even Trying" (yawns, then a lazy backhand that launches very far)
 - 2026-12-05 (box: how far back Needle's The Reflex goes; options were all the way back / cancel + prick faster / only faster): "cancels hit, 1.0x, same speed."
+- 2026-12-07 (box: which new move replaces Marshmallow's Spill Sweep, one of the moves tagged useless): "dude, useless does not mean remove. it just means that another move can do it's purpose better, leaving it as a mixup, or situational." -- and Keep Wet Floor Sign, Keep forward throw, Keep up throw
 
 ## Bosses, Boss Rush & secrets
 
