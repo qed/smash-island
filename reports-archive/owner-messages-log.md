@@ -1593,6 +1593,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-06 (on whether Needle's Reflex change and the sparring-figure fix go live now): "yeah they should go live"
 - 2026-12-06 (after Bow's limb frames and Loser's three new moves were reported): "push bow and loser live. test them."
 - 2026-12-08 (box: push the four Moon Caves features): "Push it live"
+- 2026-12-08 (box: push skins keep the pose / skins full size / Teardrop cloud): "Push it live"; (box: picture skins need a scream picture, which way): "Leave it for now"
 
 ## Status questions & check-ins
 
