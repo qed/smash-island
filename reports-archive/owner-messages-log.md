@@ -1128,6 +1128,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-06 (on Clock Hands getting most of Clock's KOs because Natural Time refills in 4.5 s): "clock is balanced, as clock hands can be interrupted."
 - 2026-12-08 (after the original-moves report: 87 X attacks still the shared swing): "show me the weak fighter fixes. i mean, the jabs having different hitboxes is a maybe."
 - 2026-12-08 (weak-fighter boxes): Balloon: "oh, we could have ppl have more jumps, as a balance tool." + Buff two smashes, Helium Rocket, Air fighter kit; Tissues: "what does nap even do?????" + Buff recovery + up X; Paper: Free Gust; MeTag: Stronger Under Arrest, Escorted Off
+- 2026-12-08 (box: Nap): "Replace: Used Tissue"; (box: more jumps as a balance tool): "Balloon only for now"
 
 ## Art, animation & polish
 
