@@ -1221,6 +1221,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05 (with a screenshot of the 36 Bow show pictures, bow-bliss to bow-yelp): "THIS is the bow i want. for the frame by frame, just change the poses slightly each time."
 - 2026-12-05 (box: how Bow's poses change slightly each frame; option 1 = cut each picture into body and arms/legs, limbs bend a little toward the next picture, body leans and breathes): "oh, and she should actually pull out the chairs. otherwise 1."
 - 2026-12-08 (box: is the missing-sprites look the red shield-break tint while Marshmallow charges her smash?): "when using a skin, shattering scream's sprite is way too small."
+- 2026-12-08 (box: with a skin, Marshmallow screams as the plain skin picture; Guacamole/Burnt skins smaller): "1 and 2" (= with a skin she should still show a screaming pose AND make skins full size)
+- 2026-12-08 (after hearing Teardrop has an unused cloud picture): "use teardrop's cloud picture. check for moves(counting reskins) that are from the original version of the game."
 
 ## Online, UI & players
 
