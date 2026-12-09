@@ -1231,6 +1231,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (frame-by-frame batch 1 boxes): idle look box: "arms for marsh on the up tilt dont sync up"; walk faces: "Keep the face swap"; more Marshmallow pictures: "Yes, find more" (list first, download after OK); next: "Push and start batch 2"
 - 2026-12-09: "ok. for tb, when he uses tinker, use show pictures for him tinkering."
 - 2026-12-09 (picture boxes): Marshmallow pictures: "12-30, II look (Recommended)" (download them; skip 15 burnt); Tennis Ball Tinker (no show picture of him tinkering exists, he has no arms): "Keep the current look"
+- 2026-12-09: "give marsh's forward tilt a mop"
 
 ## Online, UI & players
 
