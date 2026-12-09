@@ -1253,6 +1253,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (batch 2 boxes): push: "Push it live (Recommended)"; Toothpaste up smash brush: "In her hand"; Marshmallow grab/pummel/fthrow mop: "Yes, draw the mop"; batch 3: "Bracelety, Fern, Grassy, Firey Jr (Recommended)"
 - 2026-12-09 (batch 3 boxes): push: "Push it live (Recommended)"; Fern up smash bar: "In his hands, raised"; Bracelety down smash sign: "Keep it"; batch 4: "Balloony + next 3 (Recommended)"
 - 2026-12-09 (batch 4 boxes): push Balloony/Remote/Nickel: "Push it live (Recommended)"; Cloudy picture-per-move mapping: "Use the suggestion (Recommended)"; Nickel up-smash posts: "They're his legs"
+- 2026-12-09 (correcting the Nickel box): "no, nvm its a prop" (Nickel up-smash posts stay as a prop, unchanged)
 
 ## Online, UI & players
 
