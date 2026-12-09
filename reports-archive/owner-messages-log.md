@@ -1940,6 +1940,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: "what are you doing?"
 - 2026-12-04: "data so far"
 - 2026-12-05: "what's done? results?"
+- 2026-12-09: "how long until the deco audit is done?"
 
 ## Working rules, budget & agents
 
