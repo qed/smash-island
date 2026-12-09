@@ -162768,7 +162768,7 @@ function drawSpriteBody(f, sp, anim){
   if(im){
     // LIMB_RIG was measured on the BASE pictures, by name. A skin is another picture with painted limbs of its own, found by the same script and keyed by its file
     // (frPicKey), so it swings them too.
-    const rig = (typeof LIMB_RIG !== 'undefined') && LIMB_RIG[sp.skin ? frPicKey(sp) : f.name], moves = rig && (limbMoves(f, rig, sp) || (fd && frLimbMoves(rig, sp, _FP)) || (!fd && anim && anim.legs ? anim.legs(f, rig, sp) : null));   // (anim.legs: a fighter outside the frame layer walks its own painted legs: evLegMoves)
+    const rig = (typeof LIMB_RIG !== 'undefined') && LIMB_RIG[sp.skin ? frPicKey(sp) : f.name], moves = rig && cpArmHold(f, rig, sp, dw, dh, R, limbMoves(f, rig, sp) || (fd && frLimbMoves(rig, sp, _FP)) || (!fd && anim && anim.legs ? anim.legs(f, rig, sp) : null));   // (anim.legs: a fighter outside the frame layer walks its own painted legs: evLegMoves)
     if(fd){
       // where the head is (the effects are drawn there, after the body) and the ghosts of a fast frame
       const fc = FR_FACE[frPicKey(sp)], ms = mirr ? -1 : 1;
@@ -162779,6 +162779,7 @@ function drawSpriteBody(f, sp, anim){
     if(sp.bare && im === sp.bare.img && typeof ctx.getTransform === 'function') CLOCK_BARE = { o:f.idx, m:ctx.getTransform(), dw:dw, dh:dh };   // (Clock: where his hands go -- clockDrawHands)
     if(_cst) cosCostumeOn(_cst, _cstB, 'back', dw, dh, f, sp, null, R);   // a costume's cape, wings or tail: behind the body
     if(f.armor > 0 && isSpongy(f)) spongyArmLay(sp, im, dw, dh, a0);   // SUPERHEAVY: his armour, an orange rim round his body
+    if(CP_ARM && CP_ARM.o === f.idx && CP_ARM.back){ drawCardProps(f); CP_ARM.done = 1; }   // (her mop turned behind her: drawn before her body)
     if(moves) drawRigged(im, dw, dh, rig, moves);      // the character's own arm swings (LIMB ANIMATION), and their legs walk and their arms fly (FRAME LAYER)
     else if(fd && _FP.bulge > 0) frBulge(ctx, im, dw, dh, _FP.bulge*0.24, 0.6, 0.36);   // the cheeks of a spit
     else if(!(sp.fbf && fbfDrawPic(ctx, f, sp, im, dw, dh, null))) ctx.drawImage(im,-dw/2,-dh/2,dw,dh);   // (FRAME BY FRAME, SHARED: a pose picture cut into body and limbs)
@@ -163944,10 +163945,57 @@ function cpHand(B, a){ return [Math.cos(a)*B.rx, B.cy + Math.sin(a)*B.ry]; }   /
 // drawn in that same space. drawFighter clears it before each body, so it is only ever this fighter's, this frame. (No picture: the body's own space.)
 let CP_XF = null;
 const CP_HAND_MODES = { held:1, thrust:1, hold:1, line:1, orbit:1 };
+// The angle a thing in the hand is held at this frame (facing right): pointed along the move (thrust), on its own arc of the hitbox, round the body
+// (a ring), or from the wind-up down to the strike (a line).
+function cpHeldA(mode, G, K){
+  const t = K.t, st = Math.max(1, K.st), live = t >= st && t < st + K.act, pw = cpCl(t/st), pa = cpCl((t - st)/Math.max(1, K.act));
+  if(mode === 'thrust') return G.k === 'arc' ? (G.a0 + G.a1)/2 : G.th;
+  if(G.k === 'arc') return t < st ? G.a0 + (G.a0 - G.a1)*0.12*pw : (live ? G.a0 + (G.a1 - G.a0)*cpEase(pa) : G.a1);
+  if(G.k === 'ring') return -CP_HALF + CP_TAU*(t/Math.max(1, K.tot));
+  const w = cpWind(G.th); return t < st ? w + (w - G.th)*0.15*pw : (live ? w + (G.th - w)*cpEase(pa) : G.th);
+}
+// ---- MARSHMALLOW'S MOP, IN HER HAND. The owner, 2026-12-09, of her up tilt: "arms for marsh on the up tilt dont sync up". The mop was held on the
+// edge of her picture's oval and swung along the hitbox, while her painted front arm swung to its own timeline (ANIMATION REDRAWS): the arm went
+// back a frame before the mop left the front, held still while the mop swept over, and the mop came out of her cheek and the top of her head,
+// nowhere near the hand. So for a fighter here, a long thing held by its end (held, thrust, orbit: her mop) takes the front arm with it: every
+// frame the arm points the way the thing points, and the thing's grip is that arm's hand (CP_ARM, left by drawSpriteBody for drawCardProps).
+// Turned behind her (back over her head, the back half of a twirl) it is drawn behind her body, so her face stays clear and the arm holds it over
+// her shoulder. Drawing only: the angle is the one drawCardProps works out from the move's own hitbox (cpHeldA); the move itself is not touched. A skin with
+// no painted arms keeps the old grip on the oval.
+const CP_ARMED = { Marshmallow:1 };
+let CP_ARM = null;
+const _CPAV = { limb:null, a:0 }, _CPAM = [];
+function cpArmAngle(f){
+  if(f.dead || !(f._atkAnim > 0) || !f._atkMove) return null;
+  const row = CARD_PROPS[f.name]; if(!row) return null;
+  const i = f._atkMove.lastIndexOf('.'), slot = i < 0 ? f._atkMove : f._atkMove.slice(i + 1);
+  let spec = row[slot]; if(!spec) return null;
+  if(typeof spec === 'string') spec = row[slot] = { p:spec };
+  const P = PROP_ART[spec.p], mode = spec.m || 'held'; if(!P || P.g !== 'end' || (mode !== 'held' && mode !== 'thrust' && mode !== 'orbit')) return null;
+  const ms = (typeof msOf === 'function') ? msOf(f) : null, S = ms && ms[slot] && ms[slot].boxes ? ms[slot] : null, K = cpClock(f, S);
+  if(mode === 'orbit') return -CP_HALF + CP_TAU*((spec.n || 1)*(K.t/Math.max(1, K.tot)));
+  return cpHeldA(mode, cpGeo(S, spec), K);
+}
+// The limbs drawSpriteBody swings this frame, with the front arm turned along the held thing (and where its hand ends up, CP_ARM).
+function cpArmHold(f, rig, sp, dw, dh, R, moves){
+  if(!CP_ARMED[f.name] || sp.fbf || !rig.arms || !rig.arms.length) return moves;
+  const a = cpArmAngle(f); if(a == null) return moves;
+  const fwd = sp.flip ? -1 : 1, fs = fwd > 0 ? 'R' : 'L', arms = rig.arms, sx = dw/rig.W, sy = dh/rig.H;
+  let L = null; for(let i = 0; i < arms.length; i++) if(arms[i].side === fs){ L = arms[i]; break; }
+  if(!L) L = arms[0];
+  const vx = (L.tip[0] - L.pivot[0])*sx, vy = (L.tip[1] - L.pivot[1])*sy, len = Math.sqrt(vx*vx + vy*vy), th = fwd > 0 ? a : Math.PI - a;
+  _CPAV.limb = L; _CPAV.a = wrapA(th - Math.atan2(vy, vx)); _CPAM.length = 0; _CPAM.push(_CPAV);
+  if(moves) for(let i = 0; i < moves.length; i++) if(moves[i].limb !== L) _CPAM.push(moves[i]);
+  const hx = L.pivot[0]*sx - dw/2 + Math.cos(th)*len, hy = L.pivot[1]*sy - dh/2 + Math.sin(th)*len;
+  CP_ARM = { o:f.idx, h:[fwd*hx, (R + 12) - dh/2 + hy], back:Math.cos(a) < 0, done:0 };   // (back: turned behind her, it goes behind her head)
+  return _CPAM;
+}
+function cpGrip(f, B, a){ const A = CP_ARM; return (A && A.o === f.idx) ? A.h : cpHand(B, a); }
 function cpFollow(f, c){ const X = CP_XF; if(X && X.o === f.idx && X.m && typeof c.setTransform === 'function') c.setTransform(X.m); }
 // THE PASS: called by drawFighter, in the fighter's own space (centred on them, unmirrored), over the body.
 function drawCardProps(f){
   if(f.dead || !(f._atkAnim > 0) || !f._atkMove) return;
+  if(CP_ARM && CP_ARM.o === f.idx && CP_ARM.done) return;   // (already drawn behind her: cpArmHold)
   if(bowpOn(f)) return;   // (Bow's puppet holds her own chair, drawn with her)
   const row = CARD_PROPS[f.name]; if(!row) return;
   const i = f._atkMove.lastIndexOf('.'), slot = i < 0 ? f._atkMove : f._atkMove.slice(i + 1);
@@ -163962,12 +164010,8 @@ function drawCardProps(f){
   {
     const c = ctx; c.save(); if(CP_HAND_MODES[mode]) cpFollow(f, c); c.scale(fc, 1);
     if(mode === 'held' || mode === 'thrust'){
-      let a, push = 0;
-      if(mode === 'thrust'){ a = G.k === 'arc' ? (G.a0 + G.a1)/2 : G.th; push = (t < st ? -0.35*pw : (live ? -0.35 + 1.35*cpEase(pa) : 1 - 0.8*pr)); }
-      else if(G.k === 'arc'){ a = t < st ? G.a0 + (G.a0 - G.a1)*0.12*pw : (live ? G.a0 + (G.a1 - G.a0)*cpEase(pa) : G.a1); }
-      else if(G.k === 'ring'){ a = -CP_HALF + CP_TAU*(t/Math.max(1, K.tot)); }
-      else { const w = cpWind(G.th); a = t < st ? w + (w - G.th)*0.15*pw : (live ? w + (G.th - w)*cpEase(pa) : G.th); }
-      const h = cpHand(B, a), ext = mode === 'thrust' ? Math.max(0, Math.min(G.reach - B.hr - L*2, 26*s))*push : 0;
+      const a = cpHeldA(mode, G, K), push = mode === 'thrust' ? (t < st ? -0.35*pw : (live ? -0.35 + 1.35*cpEase(pa) : 1 - 0.8*pr)) : 0;
+      const h = P.g === 'end' ? cpGrip(f, B, a) : cpHand(B, a), ext = mode === 'thrust' ? Math.max(0, Math.min(G.reach - B.hr - L*2, 26*s))*push : 0;
       const x = h[0] + Math.cos(a)*((P.g === 'mid' ? L : 0) + ext), y = h[1] + Math.sin(a)*((P.g === 'mid' ? L : 0) + ext);
       cpDraw(c, P, x, y, a, fade, o, sc);
     } else if(mode === 'throw' || mode === 'lob'){
@@ -163985,7 +164029,7 @@ function drawCardProps(f){
     } else if(mode === 'orbit'){
       const n = spec.n || 1, k = spec.k || 1, rad = Math.max(Math.min(B.rx, B.ry) + L*0.9, Math.min(G.k === 'ring' ? G.r*0.8 : 40, 38*s));
       for(let j = 0; j < k; j++){ const a = -CP_HALF + CP_TAU*(n*(t/Math.max(1, K.tot)) + j/k);
-        const h = cpHand(B, a), x = P.g === 'mid' ? Math.cos(a)*rad : h[0], y = P.g === 'mid' ? B.cy + Math.sin(a)*rad : h[1];
+        const h = (j === 0 && P.g === 'end') ? cpGrip(f, B, a) : cpHand(B, a), x = P.g === 'mid' ? Math.cos(a)*rad : h[0], y = P.g === 'mid' ? B.cy + Math.sin(a)*rad : h[1];
         o.n = j; cpDraw(c, P, x, y, a, fade, o, sc); }
     } else if(mode === 'slide'){
       const x0 = B.hr, x1 = Math.max(x0 + 20*s, G.ex), q = t < st ? 0 : cpEase(cpCl((t - st)/Math.max(2, K.act + 2)));
@@ -164360,7 +164404,7 @@ function drawFighter(f){
   // (and opts out of the universal squash/stretch — the move owns its own deform).
   let handled = false;
   const ndB = ndBodyOn(f); if(ndB){ ctx.save(); ndBodyMod(f, ctx); }   // EVIL wearing off, the TRIP, DEFLATED (Needy): round the whole body, whatever draws it
-  CP_XF = null;   // (WHAT THE CARD SAYS, SEEN: the body's space, left by drawSpriteBody for the things in its hands)
+  CP_XF = null; CP_ARM = null;   // (WHAT THE CARD SAYS, SEEN: the body's space, left by drawSpriteBody for the things in its hands; CP_ARM: the hand)
   if(f.kit && f.kit.special === 'chair'){ ctx.save(); cpChairSlam(f, true); ctx.restore(); }   // (and Bow's chair, behind her as she rides it down)
   // A COSTUME (COSTUME_ART) is drawn on the plain render: a fighter whose moves are a set of pictures (POSE_SETS) keeps the plain render while one is
   // on, as with a skin. Any other `body` (Leafy's sprint streak) still replaces the body for its frames, and the costume is off for those -- and so
