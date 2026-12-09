@@ -296,6 +296,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09: "run 500 flag cups, then take the winning teams from each and put them into tournaments"
 - 2026-12-09: "run the cups on the browser, itll take less time."
 - 2026-12-09: "go to 3200 cups so that we can have a round number"
+- 2026-12-09 (after hearing the cup sim is a ratings model that ignores kits, CPU skill, map shape, advanced rules): "we need to fix cup sims then"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
