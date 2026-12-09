@@ -15335,7 +15335,8 @@ function ctfNavSolidsAt(nav, x, R){
   const a = ctfNavBucket(x - R), b = ctfNavBucket(x + R), la = nav.pb[a] || [];
   if(a === b) return la;
   const lb = nav.pb[b] || []; if(!la.length) return lb; if(!lb.length) return la;
-  const out = la.slice(); for(const q of lb) if(out.indexOf(q) < 0) out.push(q); return out;
+  const k = a + ':' + b, M = nav._pbm || (nav._pbm = new Map()), m = M.get(k); if(m) return m;   // (the two lists put together once, not on every step of every flight: the same list in the same order; nav.pb never changes once made)
+  const out = la.slice(); for(const q of lb) if(out.indexOf(q) < 0) out.push(q); M.set(k, out); return out;
 }
 // One wall-jump route, step by step as step() moves a fighter: from s0 (a standing start on node A unless said), the controller p each step. P: the numbers (ctfNavParams, or a live fighter's);
 // S: the stats (STAT_ONE: the baseline). Returns { node, x, t, kicks } where it comes down, or null (no kick at all is no wall-jump route: the plain moves have those).
@@ -15663,6 +15664,7 @@ const CTF_SPIKE_REACH = 24*0.4 + 4;   // (the trap's own test: the fighter's x w
 function ctfNavNoT(e, t){ return e.noT === t || e.noT === 2; }   // a move side t cannot take
 function ctfNavSpikeSpans(nav, n){ const out = []; for(const s of (nav.spk || [])) if(Math.abs(s.y - n.y) <= 2 && s.x + s.w > n.x0 - 30 && s.x < n.x1 + 30) out.push({ lo:s.x - CTF_SPIKE_REACH, hi:s.x + s.w + CTF_SPIKE_REACH, bl:s.bl }); return out; }
 function ctfNavSpikePatch(nav){
+  nav._ver = (nav._ver || 0) + 1;   // (a search kept as finding no way is not used after this: ctfNavPath)
   if(!nav.spk && !nav.dense) return;
   for(const n of nav.nodes){
     if(n.solid) continue;
@@ -15693,6 +15695,7 @@ function ctfNavSpikePatch(nav){
 function ctfNavPitIn(nav, e){ return e.kind !== 'portal' && nav.nodes[e.to].pit === true; }
 // What each side's home can reach, doors ignored: where a flag may be hidden (a place the foe could never get to is no place for one).
 function ctfNavReach(nav){
+  nav._ver = (nav._ver || 0) + 1;
   for(const t of [0, 1]){
     const seen = new Uint8Array(nav.nodes.length), q = [];
     for(const sp of nav.M.homes[t].spawns){ const n = ctfNavNodeAt(nav, sp.x, sp.y, 12); if(n && !seen[n.id]){ seen[n.id] = 1; q.push(n.id); } }
@@ -15737,48 +15740,96 @@ function ctfAiReachable(team, x, y){
   return !!(nav.reach[1 - team] && nav.reach[1 - team][n.id]);
 }
 // A*. opt.doorOK(id) says which doors may be walked through; opt.skip(node) which places are out; opt.closed: record (and allow, at a price) closed doors instead.
+// THE ROUTE SEARCH'S OPEN LIST (the owner, 2026-12-09: "its hella laggy": a 10-player match on the Forest ran at about 10 frames a second, and nearly all of it was ctfNavPath).
+// It took the place with the lowest score by looking through the whole open list, and looked through it again (includes) for every move it weighed: a search that finds no way
+// (and a CPU's plan may make five: ctfAiPlan) went through thousands of places that way. Now a binary heap holds them, in the same order the old look picked them in: the lowest
+// score first and, among equal scores, the one that went into the list first (each place keeps the number it first went in with). A place whose score went down since is in it twice;
+// the old entry is passed over. So every search picks the same places in the same order, finds the same path and gives up at the same 4000th place: nothing a CPU does changes.
+function ctfNavHeap(){
+  return { f:[], s:[], id:[], n:0, lf:0,
+    push(f, s, id){ const F = this.f, S = this.s, I = this.id; let i = this.n++; while(i > 0){ const p = (i - 1) >> 1; if(F[p] < f || (F[p] === f && S[p] < s)) break; F[i] = F[p]; S[i] = S[p]; I[i] = I[p]; i = p; } F[i] = f; S[i] = s; I[i] = id; },
+    pop(){ const F = this.f, S = this.s, I = this.id, top = I[0]; this.lf = F[0]; const n = --this.n;
+      if(n > 0){ const f = F[n], s = S[n], id = I[n]; let i = 0; for(;;){ let c = 2*i + 1; if(c >= n) break; if(c + 1 < n && (F[c + 1] < F[c] || (F[c + 1] === F[c] && S[c + 1] < S[c]))) c++; if(F[c] > f || (F[c] === f && S[c] > s)) break; F[i] = F[c]; S[i] = S[c]; I[i] = I[c]; i = c; } F[i] = f; S[i] = s; I[i] = id; }
+      return top; } };
+}
+// THE ROUTE SEARCH'S BOOKKEEPING (with the open list above, the owner's "its hella laggy", 2026-12-09): a search kept its scores in Maps made afresh each time, built every move's ban key
+// (a string) whether any move was banned or not, and worked out the guess at the way left again for a place each time its score went down. Now each graph has typed arrays that
+// every search uses again (ctfNavWork: stamped with the search's number, so nothing need be cleared), a move's ban key is made once and kept on it (_bkey) and looked up only when
+// a ban table has something in it, and the guess and the jail-zone test are worked out once a place a search. The same numbers, the same order, the same paths.
+function ctfNavWork(nav){
+  const n = nav.nodes.length; let W = nav._work;
+  if(!W || W.n !== n) W = nav._work = { n, gen:0, st:new Int32Array(n), dn:new Int32Array(n), g:new Float64Array(n), fs:new Float64Array(n), ar:new Float64Array(n), sq:new Int32Array(n), came:new Array(n), hs:new Int32Array(n), hv:new Float64Array(n), ks:new Int32Array(n), kv:new Uint8Array(n) };
+  if(++W.gen > 2e9){ W.gen = 1; W.st.fill(0); W.dn.fill(0); W.hs.fill(0); W.ks.fill(0); }
+  return W;
+}
+function ctfNavAnyKey(o){ if(o) for(const k in o) return true; return false; }
+// A SEARCH THAT FINDS NO WAY, KEPT (the same lag: on the Forest, 10 players, one guard asked for a way to a post it could not reach five times a step, 99% of every search made).
+// With fewer than 4000 places a search that fails has looked at every place it can get to, so its answer depends only on which moves it lets through, not on where the CPU
+// stands on its floor or on the scores: that is the map's moves (CTF_NAV_VER: the spike patch and the reach count, and how many moves there are), the side, the kind of fighter,
+// the bans then in force, the doors (and the key held), the stat check's answers so far (CTF_NAV_CSV) and the plan's switches. A search with all of them as before gives the
+// same no again, and says again whether a move was left out on the fighter's stats (csHit). A search that weighed a wall jump is never kept (that check remembers by time).
+// Only ctfAiPlan's searches are kept (opt.memo: what its door check knows that the options do not, the key held).
+let CTF_NAV_CSV = 0;
+function ctfNavMemoKey(nav, from, to, opt){
+  const L = opt.L, t = opt.team; let k = from + '>' + to + '|' + t + opt.prof + (opt.has && opt.has.jump ? 'j' : '') + (opt.noCross ? 'x' : '') + (opt.closed ? 'c' : '') + '|' + (opt.cs || '') + '|' + opt.memo + '|';
+  for(const d of L.doors) k += d.op[t] ? '1' : '0';
+  for(const T of [opt.ban, opt.gban]){ k += '|'; if(T) for(const b in T) if(T[b] > opt.now) k += b + ','; }
+  return k;
+}
+function ctfNavMemoStamp(nav){ let ec = 0; for(const n of nav.nodes) ec += n.edges.length; return (nav._ver || 0) + ':' + ec + ':' + CTF_NAV_CSV; }
 function ctfNavPath(nav, from, to, opt){
   if(from === to) return { edges:[], doors:[] };
-  const N = nav.nodes, g = new Map(), came = new Map(), open = [from], done = new Set(), goal = N[to];
-  g.set(from, 0);
-  const arr = new Map([[from, opt.x0 != null ? opt.x0 : (N[from].x0 + N[from].x1)/2]]);   // where the walk along each place would start: the way in, so that a long floor is not free to cross
+  let mKey = null, mStamp = null;
+  if(opt.memo != null && opt.L && nav.nodes.length < 4000){
+    mKey = ctfNavMemoKey(nav, from, to, opt); mStamp = ctfNavMemoStamp(nav);
+    const m = nav._fail && nav._fail.get(mKey);
+    if(m && m.st === mStamp && m.L === opt.L && m.bo === opt.bo){ if(m.csHit) opt.csHit = true; return null; }
+  }
+  let csh = false, wj = false;
+  const N = nav.nodes, goal = N[to], W = ctfNavWork(nav), gen = W.gen;
+  W.st[from] = gen; W.g[from] = 0; W.sq[from] = 0; W.came[from] = null;
+  W.ar[from] = opt.x0 != null ? opt.x0 : (N[from].x0 + N[from].x1)/2;   // where the walk along each place would start: the way in, so that a long floor is not free to cross
   // (a map's own interiors, not the oak's mill: their ways out put you far off at once, a door up onto the map or a cannon out over the sky, so where a place in one lies says nothing of the way left from it to a goal outside: no guess
-  // there, every way out is weighed; a place outside is guessed by the distance across alone from a goal inside, how deep that is under the map being no measure; and for a free fighter's plan a cannon is a way across too:
-  // the guess is the shorter of the way straight there and the way by its muzzle and where it lands)
   const ivT = ctfHasIv(nav.M) ? nav.M.ivTop : Infinity, gIn = goal.y >= ivT, gx = (goal.x0 + goal.x1)/2;
   const cans = ivT < Infinity && !gIn && opt.prof !== 'c' && nav.M.cannons && nav.M.cannons.length ? nav.M.cannons.map(k=>({ x:k.mx, y:k.my, d:Math.hypot(k.lx - gx, (k._ly != null ? k._ly : k.ly0) - goal.y) })) : null;
-  const hf = id=>{ const n = N[id], nIn = n.y >= ivT; if(nIn && !gIn) return 0; const nx = (n.x0 + n.x1)/2; let d = Math.hypot(nx - gx, nIn !== gIn ? 0 : n.y - goal.y);
+  const hf0 = id=>{ const n = N[id], nIn = n.y >= ivT; if(nIn && !gIn) return 0; const nx = (n.x0 + n.x1)/2; let d = Math.hypot(nx - gx, nIn !== gIn ? 0 : n.y - goal.y);
     if(cans) for(const k of cans) d = Math.min(d, Math.hypot(nx - k.x, n.y - k.y) + k.d); return d/6; };
-  const fs = new Map([[from, hf(from)]]);
+  const hf = id=>{ if(W.hs[id] === gen) return W.hv[id]; const v = hf0(id); W.hs[id] = gen; W.hv[id] = v; return v; };
+  W.fs[from] = hf(from);
+  const H = ctfNavHeap(); let seqN = 1; H.push(W.fs[from], 0, from);   // (the open list: ctfNavHeap)
+  const banT = ctfNavAnyKey(opt.ban) ? opt.ban : null, gbanT = ctfNavAnyKey(opt.gban) ? opt.gban : null, now = opt.now;
   let guard = 0;
-  while(open.length && guard++ < 4000){
-    let bi = 0; for(let i = 1; i < open.length; i++) if(fs.get(open[i]) < fs.get(open[bi])) bi = i;
-    const cur = open.splice(bi, 1)[0];
+  for(;;){
+    let cur = -1;
+    while(H.n){ const id = H.pop(); if(W.dn[id] !== gen && H.lf === W.fs[id]){ cur = id; break; } }   // (an entry of a place since scored lower, or already done: passed over)
+    if(cur < 0 || !(guard++ < 4000)) break;
     if(cur === to){
       const edges = [], doors = []; let c = to;
-      while(c !== from){ const e = came.get(c); edges.push(e); for(const d of e.doors) if(!opt.doorOK(d, e) && !doors.includes(d)) doors.push(d); c = e.from; }
+      while(c !== from){ const e = W.came[c]; edges.push(e); for(const d of e.doors) if(!opt.doorOK(d, e) && !doors.includes(d)) doors.push(d); c = e.from; }
       return { edges:edges.reverse(), doors };
     }
-    done.add(cur);
+    W.dn[cur] = gen;
+    const gc = W.g[cur], ac = W.ar[cur];
     for(const e of N[cur].edges){
-      { const bk = e.from + '>' + e.to + ':' + Math.round(e.xa); if((opt.ban && opt.ban[bk] > opt.now) || (opt.gban && opt.gban[bk] > opt.now)) continue; }
-      if(opt.cs && e.cs && e.cs[opt.cs] === 0){ opt.csHit = true; continue; }   // (a move this fighter's own stats cannot make: ctfNavStatOK; csHit: one was left out)
+      if(banT || gbanT){ const bk = e._bkey || (e._bkey = e.from + '>' + e.to + ':' + Math.round(e.xa)); if((banT && banT[bk] > now) || (gbanT && gbanT[bk] > now)) continue; }
+      if(opt.cs && e.cs && e.cs[opt.cs] === 0){ opt.csHit = true; csh = true; continue; }   // (a move this fighter's own stats cannot make: ctfNavStatOK; csHit: one was left out)
       if(opt.noCross && ((N[e.from].x0 + N[e.from].x1)/2 < opt.mid) !== ((N[e.to].x0 + N[e.to].x1)/2 < opt.mid)) continue;   // (while hiding the wall across the middle is closed)
       let pen = 0;
       if(e.need && !(opt.has && opt.has[e.need])) continue;
       if(e.prof && opt.prof && e.prof !== opt.prof) continue;   // planned on the other kind of fighter's numbers
-      if(e.kind === 'wall' && opt.wallOK && !opt.wallOK(e)) continue;   // (a wall jump: only a fighter who has it, and whose numbers do this one)
+      if(e.kind === 'wall' && opt.wallOK){ wj = true; if(!opt.wallOK(e)) continue; }   // (a wall jump: only a fighter who has it, and whose numbers do this one)
       if(opt.team != null && ctfNavNoT(e, opt.team)) continue;   // (a drop through a ledge where a pad lies that throws this side back up: the other side's spikes, or a spring)
       if(e.need && !(opt.bo && opt.bo[e.to])) pen += 600;   // a super jump only where nothing else gets there: it is the shakiest move there is
       if(e.doors.length){ let bad = 0; for(const d of e.doors) if(!opt.doorOK(d, e)) bad++; if(bad){ if(!opt.closed) continue; pen = 250*bad; } }
-      if(opt.skip && opt.skip(N[e.to])) continue;
+      if(opt.skip){ const x = e.to; let v; if(W.ks[x] === gen) v = W.kv[x]; else { v = opt.skip(N[x]) ? 1 : 0; W.ks[x] = gen; W.kv[x] = v; } if(v) continue; }   // (the jail zone test: once a place a search)
       if(N[e.to].pit === true && e.kind !== 'portal') continue;   // (into a hole's floor: ctfNavPitIn)
-      if(done.has(e.to)) continue;
-      const sx = (e.kind === 'jump' && e.dir !== 0) ? e.xa - e.dir*(e.run || 0) : e.xa, walk = Math.abs(sx - arr.get(cur))/9;
-      const ng = g.get(cur) + e.cost + pen + walk;
-      if(!g.has(e.to) || ng < g.get(e.to)){ g.set(e.to, ng); arr.set(e.to, e.xb != null ? e.xb : e.xa); came.set(e.to, e); fs.set(e.to, ng + hf(e.to)); if(!open.includes(e.to)) open.push(e.to); }
+      if(W.dn[e.to] === gen) continue;
+      const sx = (e.kind === 'jump' && e.dir !== 0) ? e.xa - e.dir*(e.run || 0) : e.xa, walk = Math.abs(sx - ac)/9;
+      const ng = gc + e.cost + pen + walk, x = e.to, fresh = W.st[x] !== gen;
+      if(fresh || ng < W.g[x]){ if(fresh){ W.st[x] = gen; W.sq[x] = seqN++; } W.g[x] = ng; W.ar[x] = e.xb != null ? e.xb : e.xa; W.came[x] = e; const fv = ng + hf(x); W.fs[x] = fv; H.push(fv, W.sq[x], x); }
     }
   }
+  if(mKey && !wj){ const F = nav._fail || (nav._fail = new Map()); if(F.size > 4000) F.clear(); F.set(mKey, { st:mStamp, L:opt.L, bo:opt.bo, csHit:csh }); }
   return null;
 }
 function ctfNavSweep(nav, side){
@@ -15895,8 +15946,9 @@ function ctfNavFly(nav, s, ctl, free, thru, bst, st, tmax, out){
 function ctfAiPlanFly(nav, f, e, o){
   const free = f._cf < 0, bst = f._ctfJT > 0;
   let djDone = false;
+  const c = { dir:0, jump:false };   // (one set of keys, filled in afresh each step of the flight: ctfNavFly reads it only in that step; a new one every step of the 27 flights a CPU in the air may weigh was work for the garbage collector)
   const ctl = (t, x, y, vx, vy, jumps)=>{
-    const c = { dir:t <= o.T ? o.dir : 0, jump:false };
+    c.dir = t <= o.T ? o.dir : 0; c.jump = false;
     if(o.jumpNow && t === 1) c.jump = true;
     else if(o.dj && !djDone && jumps > 0 && (o.djNow || (t >= 6 && vy >= -0.4))){ c.jump = true; djDone = true; }
     return c;
@@ -15988,7 +16040,7 @@ function ctfAiFollow(f, ai, nav, inp, now){
     }
     if(ai.phase === 'air'){   // came down
       const e = ai.edge; ai.edge = null; ai.phase = '';
-      if(e && cn.id === e.to){ ai.pi++; ctfAiStat('edgeOK'); if(e.cs){ const sig = ctfStatSig(f); if(sig && e.cs[sig] === 0){ e.cs[sig] = 1; ctfAiStat('statLearn'); } } }   // (a move the check had turned down, made all the same: what the CPU does outranks the check)
+      if(e && cn.id === e.to){ ai.pi++; ctfAiStat('edgeOK'); if(e.cs){ const sig = ctfStatSig(f); if(sig && e.cs[sig] === 0){ e.cs[sig] = 1; CTF_NAV_CSV++; ctfAiStat('statLearn'); } } }   // (a move the check had turned down, made all the same: what the CPU does outranks the check)
       else if(e && nav.nodes[e.to].y >= cn.y - 1 && Math.abs((cn.x0 + cn.x1)/2 - (nav.nodes[e.to].x0 + nav.nodes[e.to].x1)/2) < 700){ ctfAiStat('edgeAlt'); ai.path = null; return 'lost'; }   // came down somewhere as high or higher and close (a free fighter's jump is faster and higher than the one planned for): plan again from here, no blame on the move
       else { ctfAiStat('edgeBad'); if(e){ const BL = CTF.stat.badList = CTF.stat.badList || []; if(BL.length < 600) BL.push([e.kind, e.from, e.to, cn.id, Math.round(e.xa), Math.round(f.x), e.dir, e.dj ? 1 : 0, e.T]); ctfAiBanEdge(ai, e, now, f); } ai.path = null; return 'lost'; }
     }
@@ -16341,6 +16393,7 @@ function ctfNavStatOK(nav, e, f, sig, now){
   const C = e.cs || (e.cs = {});
   if(C[sig] === undefined){
     if(!now){ ctfNavStatAsk(nav, e, f, sig, true); return true; }
+    CTF_NAV_CSV++;
     const free = sig.endsWith('f'), one = free ? '1f' : '1c';
     if(ctfNavStatRun(nav, e, ctfStatOf(f), free) !== false) C[sig] = 1;   // (it comes down there, or the check could not tell: kept)
     else { if(C[one] === undefined) C[one] = ctfNavStatRun(nav, e, STAT_ONE, free) === true ? 1 : 0; C[sig] = C[one] ? 0 : 1; }   // (with every stat at 1 it cannot land either, or that could not be told: the check's blind spot, kept)
@@ -16353,7 +16406,7 @@ function ctfNavStatTick(nav, mul){
   let k = 0;
   while(Q.length){
     const j = Q[0], C = j.e.cs;
-    if(C[j.sig] === undefined && j.ph === 1 && C[j.one] !== undefined) C[j.sig] = C[j.one] ? 0 : 1;   // (the move's check at every stat 1 came in meanwhile)
+    if(C[j.sig] === undefined && j.ph === 1 && C[j.one] !== undefined){ C[j.sig] = C[j.one] ? 0 : 1; CTF_NAV_CSV++; }   // (the move's check at every stat 1 came in meanwhile)
     if(C[j.sig] !== undefined){ Q.shift(); if(j.e.csq && j.e.csq[j.sig] === j) delete j.e.csq[j.sig]; continue; }
     if(!j.it){ j.it = ctfNavStatGen(nav, j.e, j.ph ? STAT_ONE : j.S, j.free); j.k = 0; }
     const r = j.it.next();
@@ -16363,6 +16416,7 @@ function ctfNavStatTick(nav, mul){
       if(!j.ph){ if(r.value) C[j.sig] = 1; else if(C[j.one] !== undefined) C[j.sig] = C[j.one] ? 0 : 1; else j.ph = 1; }
       else { C[j.one] = r.value ? 1 : 0; C[j.sig] = r.value ? 0 : 1; }
     }
+    if(C[j.sig] !== undefined) CTF_NAV_CSV++;   // (an answer came in: ctfNavPath's kept searches)
     if(++k >= CTF_STAT_SLICES*(mul || 1)) break;
   }
 }
@@ -16375,6 +16429,7 @@ function ctfAiPlan(f, ai, goalX, goalY, now){
   if(!cn || !gn) return false;
   const sig = ctfStatSig(f);
   const opt = { prof:f._cf >= 0 ? 'c' : 'f', team:f.team, bo:nav.boostOnly && nav.boostOnly[f.team], x0:f.x, doorOK:ctfAiDoorOK(L, f), skip:ctfAiSkip(f), ban:ai.ban, gban:L.ai && L.ai.gban && L.ai.gban[f.team], noCross:L.phase === 'hide', mid:L.map.WW/2, now, closed:false, has:f._ctfJT > 120 && f._cf < 0 ? { jump:true } : null, cs:sig, wallOK:ctfAiWallOK(f, nav) };
+  { const key = f._ck >= 0 ? L.keys[f._ck] : null; opt.L = L; opt.memo = key ? 'k' + key.door : '-'; }   // (what the door check knows: a search that finds no way is kept, ctfNavPath)
   let r = ctfNavPath(nav, cn.id, gn.id, opt);
   if(!r && sig && opt.csHit){ opt.cs = ''; r = ctfNavPath(nav, cn.id, gn.id, opt); }
   if(!r && opt.gban){ opt.gban = null; r = ctfNavPath(nav, cn.id, gn.id, opt); if(r) ctfAiStat('sideBanLast'); }
@@ -19919,7 +19974,8 @@ const CHANGELOG = [
     "Everything random also picks each team's plan.",
     "World Cup knockouts are played in sets: best of 3, then 5, then 7 in the final.",
     "Flag Cup knockouts are best of 3, 3 and 5.",
-    "You can change how many games each knockout set has."
+    "You can change how many games each knockout set has.",
+    "Capture the Flag runs much smoother with lots of CPUs."
   ] },
   { date: '2026-11-25', version: 'Update 13', items: [
     "Sparring Figures that learn your habits (and train each other).",
