@@ -300,6 +300,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (sim fix boxes): "Fresh ratings + mode ratings (Recommended)" (re-measure with today's kits, CTF ratings from real CTF matches, sim counts CPU skill + map shape, re-measure after each balance update); 3200 run: "Finish it, then rerun after (Recommended)"
 - 2026-12-09: "ima show you how i play ctf"
 - 2026-12-09 (watching the owner play CTF as Leafy, Forest 5v5; Apple took the flag off Leafy and scored, then jailed her): "im leafy" / "pausing" / "unpausing" / "fuck apple"
+- 2026-12-09: "ima stop, cuz i cant do tech with this lag"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
