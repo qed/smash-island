@@ -526,6 +526,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "no, it wasnt pushed. no custom teams map for it" (Frozen Pond)
 - 2026-12-04: "both." (Yoyle Needle's levers: push them, and make the warning lines brighter first)
 - 2026-12-09: "how long until batch 2 is done? also, is the deco on moon caves at the same level as the rest of the game? ctf? any improvements for ctf?"
+- 2026-12-09 (after the deco audit sheets of Moon Caves + CTF maps): "it's still tacky compared to other things. when playing teams maps, i feel like "WOW, this is epic""
 
 ## Moves, smashes & Final Smashes
 
