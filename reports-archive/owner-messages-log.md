@@ -1251,6 +1251,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (picture boxes): Marshmallow pictures: "12-30, II look (Recommended)" (download them; skip 15 burnt); Tennis Ball Tinker (no show picture of him tinkering exists, he has no arms): "Keep the current look"
 - 2026-12-09: "give marsh's forward tilt a mop"
 - 2026-12-09 (batch 2 boxes): push: "Push it live (Recommended)"; Toothpaste up smash brush: "In her hand"; Marshmallow grab/pummel/fthrow mop: "Yes, draw the mop"; batch 3: "Bracelety, Fern, Grassy, Firey Jr (Recommended)"
+- 2026-12-09 (batch 3 boxes): push: "Push it live (Recommended)"; Fern up smash bar: "In his hands, raised"; Bracelety down smash sign: "Keep it"; batch 4: "Balloony + next 3 (Recommended)"
 
 ## Online, UI & players
 
