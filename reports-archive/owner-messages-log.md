@@ -1226,6 +1226,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-08 (box: is the missing-sprites look the red shield-break tint while Marshmallow charges her smash?): "when using a skin, shattering scream's sprite is way too small."
 - 2026-12-08 (box: with a skin, Marshmallow screams as the plain skin picture; Guacamole/Burnt skins smaller): "1 and 2" (= with a skin she should still show a screaming pose AND make skins full size)
 - 2026-12-08 (after hearing Teardrop has an unused cloud picture): "use teardrop's cloud picture. check for moves(counting reskins) that are from the original version of the game."
+- 2026-12-09 (frame-by-frame batch 1 boxes): idle look box: "arms for marsh on the up tilt dont sync up"; walk faces: "Keep the face swap"; more Marshmallow pictures: "Yes, find more" (list first, download after OK); next: "Push and start batch 2"
 
 ## Online, UI & players
 
