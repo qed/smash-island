@@ -2901,3 +2901,22 @@ her pink loop, the loop's own pink round it is filled in under it. Nothing was d
 | `canon/bow/bow-ghost.png` (207x198) | Bow: her ghost, grinning | File:BowGhost2017Pose.png | https://static.wikia.nocookie.net/inanimateinsanity/images/f/fd/BowGhost2017Pose.png/revision/latest?cb=20260614151046 |
 | `canon/bow/bow-ghost3.png` (206x185) | Bow: her ghost, laughing | File:Bow_ghost.png | https://static.wikia.nocookie.net/inanimateinsanity/images/6/63/Bow_ghost.png/revision/latest?cb=20140411220435 |
 | `canon/bow/bow-ghost4.png` (206x194) | Bow: her ghost, happy | File:GhostBowBannerPose.png | https://static.wikia.nocookie.net/inanimateinsanity/images/0/04/GhostBowBannerPose.png/revision/latest?cb=20260614145308 |
+
+### Frame by frame, batch 2 (2026-12-09): ten more show pictures of Marshmallow
+
+Downloaded with the owner's OK from the Inanimate Insanity wiki (inanimateinsanity.fandom.com) by the coordinating session; the exact image-host
+addresses were not kept, so the wiki file pages are given. Each is cut to its own outline and scaled so her body is as wide as in her render;
+nothing was redrawn or recoloured. Fan-work use, as everything above.
+
+| File | Used for | Source file | Source |
+|---|---|---|---|
+| `canon/marshmallow/marshmallow-step.png` (133x193) | Marshmallow: walking, a step (neutral face) | File:MarshII211.png | https://inanimateinsanity.fandom.com/wiki/File:MarshII211.png |
+| `canon/marshmallow/marshmallow-stride.png` (165x186) | Marshmallow: walking and running, a stride (smiling) | File:MarshmallowPOSE.png | https://inanimateinsanity.fandom.com/wiki/File:MarshmallowPOSE.png |
+| `canon/marshmallow/marshmallow-run.png` (181x198) | Marshmallow: running | File:Marshmallow2024Pose.png | https://inanimateinsanity.fandom.com/wiki/File:Marshmallow2024Pose.png |
+| `canon/marshmallow/marshmallow-cheer.png` (172x202) | Marshmallow: rising, up air, up throw | File:Sweet_Marshmallow.png | https://inanimateinsanity.fandom.com/wiki/File:Sweet_Marshmallow.png |
+| `canon/marshmallow/marshmallow-surprised.png` (134x194) | Marshmallow: falling, up special | File:Marshsurprised.png | https://inanimateinsanity.fandom.com/wiki/File:Marshsurprised.png |
+| `canon/marshmallow/marshmallow-scream.png` (136x200) | Marshmallow: launched | File:Marsh_NOT_FILLER.png | https://inanimateinsanity.fandom.com/wiki/File:Marsh_NOT_FILLER.png |
+| `canon/marshmallow/marshmallow-sad.png` (144x200) | Marshmallow: the end of a flinch | File:Marshmallow_11.PNG | https://inanimateinsanity.fandom.com/wiki/File:Marshmallow_11.PNG |
+| `canon/marshmallow/marshmallow-point.png` (217x206) | Marshmallow: neutral smash, forward throw | File:Marshmallow_NOT_FILLER.png | https://inanimateinsanity.fandom.com/wiki/File:Marshmallow_NOT_FILLER.png |
+| `canon/marshmallow/marshmallow-raise.png` (160x197) | Marshmallow: up smash | File:Marshmallow2018Pose-0.png | https://inanimateinsanity.fandom.com/wiki/File:Marshmallow2018Pose-0.png |
+| `canon/marshmallow/marshmallow-angry.png` (170x192) | Marshmallow: grab | File:MarshMallow.png | https://inanimateinsanity.fandom.com/wiki/File:MarshMallow.png |
