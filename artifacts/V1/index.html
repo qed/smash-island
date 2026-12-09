@@ -147637,6 +147637,7 @@ function poseKey(f){
       if(S.run && sp >= 3) return poseFrames(S.run, 0);
       if(S.idle && sp < 0.5) return poseFrames(S.idle, 0);
     }
+    if(S.fbf){ const k = fbfStillKey(f, S.fbf, hazardT + (f.idx | 0)*37, vx, vy); if(k) return k; }   // (FRAME BY FRAME, SHARED: the show's pictures between moves)
   }
   return null;
 }
@@ -161217,6 +161218,171 @@ function bowpBody(f, sp, anim){
 function bowpHandOf(f){ const H = f && BOWP_HAND[f.idx | 0]; return (H && H.t === hazardT && bowpOn(f)) ? H : null; }
 
 // ============================================================
+//  FRAME BY FRAME, SHARED (FBF): each picture cut into body and limbs, the limbs bending toward the next picture
+// ============================================================
+// The owner, 2026-12-05, on Bow: "THIS is the bow i want. for the frame by frame, just change the poses slightly each time"; 2026-12-09: "start
+// frame-by-frame batches". Bow's limb system (below, in her section, BOWS), made one for every fighter, keyed by name: FBF[name] = { pics, lb, pt }
+//   pics[k] = [w, h, faces-left]: the picture (BOWS_PICS' rows, or the pose set's: POSE_SETS[name].pics);
+//   lb[k] = [hip x, hip y, centre x, centre y, limbs]: the picture's cut, in its own pixels; a limb = [which (0 front arm, 1 back arm, 2 front leg,
+//     3 back leg), pivot x, y (where it meets the body), elbow x, y (half way), tip x, y (hand or foot), upper piece in the atlas (x, y, w, h, at x,
+//     at y), lower piece (same)];
+//   pt[k] = the atlas: the picture's body and face with its limbs taken out, then each limb's two halves, all cut offline from the picture's own
+//     pixels (assets/sprites/canon/<slug>/parts/<slug>-<k>.png). Nothing is drawn new.
+// Each frame the fighter's drawer sets FBF_LP (the plan: which picture comes next and how far toward it this frame is), fbfPose turns each limb at its
+// root and bends it at its middle toward the same limb of the next picture (all the way by the swap, so it never jumps) with a little life, and
+// fbfParts lays the pieces: the body breathing and leaning about the hips with the arms on it, the legs from the hips. A picture with no cut (no
+// limbs in the show's picture) breathes and leans as one piece. RENDER-ONLY: nothing here writes a field the sim reads.
+const FBF = {};
+const FBF_TAU = 6.283185307179586;
+// the frame's limb plan (render scratch, set by a fighter's drawer just before it paints): the picture that comes next and how far toward it
+const FBF_LP = { on:0, next:null, k:0, t:0, idx:0, len:18 };
+const FBF_LA = new Float64Array(64);   // per limb this frame: upper turn, lower turn, stretch, the stretch's direction
+function fbfWrap(a){ while(a > Math.PI) a -= FBF_TAU; while(a < -Math.PI) a += FBF_TAU; return a; }
+function fbfLimbOf(lb, want, bang){ const L = lb[4]; for(let q = 0; q < L.length; q++) if((L[q][0] ^ (bang ? 1 : 0)) === want) return L[q]; return null; }
+// which chair target (0: front, 1: back, of AIM) each arm of the picture takes (-1 none), into FBF_AS: an arm only ever reaches to its own side of her
+// (never across her face); of two arms on that side, the one the target names; one target per arm, the front target first
+const FBF_AS = new Int8Array(16);
+function fbfAimAssign(AIM, Ls, cx, bang){
+  const n = Ls.length < 16 ? Ls.length : 16;
+  for(let j = 0; j < n; j++) FBF_AS[j] = -1;
+  if(!AIM) return;
+  for(let q = 0; q < 2; q++){
+    if(!(AIM[q*3 + 2] > 0)) continue;
+    const side = AIM[q*3] > cx ? 1 : -1;
+    let pick = -1;
+    for(let j = 0; j < n; j++){
+      const t2 = Ls[j][0] ^ (bang ? 1 : 0);
+      if(t2 >= 2 || FBF_AS[j] >= 0 || (Ls[j][1] > cx ? 1 : -1) !== side) continue;
+      if(pick < 0 || t2 === q) pick = j;
+    }
+    if(pick >= 0) FBF_AS[pick] = q;
+  }
+}
+// the limbs' turns this frame: toward the next picture's pose (all the way by the swap, so it never jumps), a little life, and an arm that holds,
+// fetches or reaches for a thing aimed at it (Bow's chair; AIM: [front arm x, y, weight, back arm x, y, weight] in picture pixels, or null).
+// F: the fighter's FBF table (the next picture's cut and facing); mA: this picture drawn mirrored (-1) or not; gnd: on the ground
+function fbfPose(F, key, bang, mA, gnd, t, lb, AIM){
+  const LP = FBF_LP, Ls = lb[4], n = Ls.length, A = FBF_LA;
+  let nb = null, mB = 1, bangB = false;
+  if(LP.on && LP.next){
+    let nk = LP.next; bangB = nk.charCodeAt(0) === 33; if(bangB) nk = nk.slice(1);
+    if(nk !== key || bangB !== bang){ nb = F.lb[nk] || null; mB = (F.pics[nk] && F.pics[nk][2] ? -1 : 1)*(bangB ? -1 : 1); }
+  }
+  const k = LP.k, w = k*k*(3 - 2*k), tt = LP.on ? LP.t : t, ph = LP.idx*1.7;
+  fbfAimAssign(AIM, Ls, lb[2], bang);
+  for(let j = 0; j < n && j < 16; j++){
+    const l = Ls[j], want = l[0] ^ (bang ? 1 : 0);
+    let p1 = 0, p2 = 0, st = 1;
+    const m = nb ? fbfLimbOf(nb, want, bangB) : null;
+    if(m && w > 0){
+      const aU = Math.atan2(l[4] - l[2], mA*(l[3] - l[1])), aL = Math.atan2(l[6] - l[4], mA*(l[5] - l[3]));
+      const bU = Math.atan2(m[4] - m[2], mB*(m[3] - m[1])), bL = Math.atan2(m[6] - m[4], mB*(m[5] - m[3]));
+      let d1 = fbfWrap(bU - aU), d2 = fbfWrap((bL - bU) - (aL - aU));
+      d1 = d1 > 2.4 ? 2.4 : (d1 < -2.4 ? -2.4 : d1); d2 = d2 > 1.6 ? 1.6 : (d2 < -1.6 ? -1.6 : d2);
+      p1 = mA*d1*w; p2 = mA*d2*w;
+    }
+    const leg = want >= 2, s = tt*0.14 + ph + j*2.1;
+    p1 += (leg ? (gnd ? 0.02 : 0.05) : 0.06)*Math.sin(s); p2 += (leg ? 0.03 : 0.09)*Math.sin(s + 0.9);
+    let da = 0;
+    const q = AIM ? FBF_AS[j] : -1;
+    if(q >= 0){   // the arm that holds or fetches the chair: turned (and, the show's rubber arms, stretched) to it
+      const ax = AIM[q*3] - lb[2], ay = AIM[q*3 + 1] - lb[3], ad = Math.sqrt(ax*ax + ay*ay), af = ad < 38 ? 0 : (ad > 55 ? 1 : (ad - 38)/17);   // (not a chair still behind her middle)
+      const wa = (AIM[q*3 + 2] > 1 ? 1 : AIM[q*3 + 2])*af*af*(3 - 2*af), gx = AIM[q*3] - l[1], gy = AIM[q*3 + 1] - l[2], tx = l[5] - l[1], ty = l[6] - l[2];
+      const tl = Math.sqrt(tx*tx + ty*ty) || 1, gl = Math.sqrt(gx*gx + gy*gy), at = Math.atan2(ty, tx);
+      p1 += wa*fbfWrap(Math.atan2(gy, gx) - (at + p1)); p2 *= 1 - wa;
+      let r = gl/tl; r = r < 1 ? 1 : (r > 1.45 ? 1.45 : r); st = 1 + wa*(r - 1); da = at + p1;
+    }
+    A[j*4] = p1; A[j*4 + 1] = p2; A[j*4 + 2] = st; A[j*4 + 3] = da;
+  }
+}
+// lay the picture's pieces (im: the atlas, or its tinted copy), in picture pixels: the body breathing and leaning about the hips with the arms on it,
+// the legs from the hips (so her feet stay put), each limb turned about where it meets her and bent at its middle
+function fbfParts(c, im, lb, w, h, t, idx){
+  const Ls = lb[4], n = Ls.length, A = FBF_LA, hx = lb[0], hy = lb[1];
+  const b = 0.016*Math.sin(t*0.11 + idx*1.7), lean = 0.03*Math.sin(t*0.047 + idx*1.7 + 0.6), cl = Math.cos(lean), sl = Math.sin(lean), bx = 1 - 0.5*b, by = 1 + b;
+  const limb = (j, l)=>{
+    const p1 = A[j*4], p2 = A[j*4 + 1], st = A[j*4 + 2];
+    c.save();
+    c.translate(l[1], l[2]);
+    if(st !== 1){ const da = A[j*4 + 3]; c.rotate(da); c.scale(st, 1); c.rotate(-da); }
+    c.rotate(p1); c.translate(-l[1], -l[2]);
+    c.drawImage(im, l[7], l[8], l[9], l[10], l[11], l[12], l[9], l[10]);
+    c.translate(l[3], l[4]); c.rotate(p2); c.translate(-l[3], -l[4]);
+    c.drawImage(im, l[13], l[14], l[15], l[16], l[17], l[18], l[15], l[16]);
+    c.restore();
+  };
+  c.save(); c.translate(hx, hy); c.scale(bx, by); c.rotate(lean); c.translate(-hx, -hy);
+  c.drawImage(im, 0, 0, w, h, 0, 0, w, h);
+  for(let j = 0; j < n && j < 16; j++){ const l = Ls[j]; if(l[0] < 2) limb(j, l); }
+  c.restore();
+  for(let j = 0; j < n && j < 16; j++){ const l = Ls[j]; if(l[0] < 2) continue;   // the legs (over her, as the pictures have them): their tops ride on the breathing body
+    const dx = l[1] - hx, dy = l[2] - hy, X = hx + (dx*cl - dy*sl)*bx, Y = hy + (dx*sl + dy*cl)*by;
+    c.save(); c.translate(X - l[1], Y - l[2]); limb(j, l); c.restore(); }
+}
+// ---- POSE SETS (poseBody's pictures, POSE_SETS) in the shared system: fbfPoseSet(name, slug, lb, still) gives a fighter its cut. Each of its pose
+// sprites is marked (.fbf = { n, k }) and drawSpriteBody lays a marked picture through fbfDrawPic (and its tints the same way). `still` (or null) names
+// the show pictures worn between moves, read by poseKey when no swing, startup, charge or hit is under way (from what every client is shipped: vx,
+// vy to a tenth, onground, the clock): { idle, blink, walk:[a, b], run:[a, b], up, down, wp, rp } (wp, rp: frames a walk / run step lasts).
+function fbfPoseSet(name, slug, lb, still){
+  const S = POSE_SETS[name], A = FIGHTER_ANIM[name]; if(!S || !A || !A.poses) return;
+  const F = FBF[name] = { pics:S.pics, lb:lb, pt:{}, still:still || null, S:S, slug:slug };
+  for(const k in lb) F.pt[k] = renderSprite('canon/' + slug + '/parts/' + slug + '-' + k + '.png', {});
+  for(const k in A.poses) if(A.poses[k]) A.poses[k].fbf = { n:name, k:k };
+  if(still) S.fbf = F;
+}
+// the picture between moves (poseKey), on the clock t (hazardT + idx*37); vx, vy as poseKey reads them (to a tenth)
+function fbfStillKey(f, F, t, vx, vy){
+  const W = F.still; if(!W) return null;
+  if(f.onground === false) return vy < 0 ? (W.up || null) : (W.down || W.up || null);
+  if(!f.onground) return null;
+  const sp = vx < 0 ? -vx : vx;
+  if(sp >= 3 && W.run) return W.run[Math.floor(t/(W.rp || 6)) % W.run.length];
+  if(sp >= 0.5 && W.walk) return W.walk[Math.floor(t/(W.wp || 9)) % W.walk.length];
+  if(sp < 0.5 && W.idle) return (W.blink && (t % 144) < 7) ? W.blink : W.idle;
+  return null;
+}
+// the plan for a pose set's picture `key` this frame (FBF_LP): in a move, the next picture of its list (or the rest picture after the move's last);
+// hurt, toward the rest picture as the flinch ends; between moves, a look 10 frames ahead on the clock
+function fbfPlanSet(f, F, key, t){
+  const LP = FBF_LP, S = F.S, rest = F.still ? F.still.idle : null; LP.on = 1; LP.next = null; LP.k = 0; LP.t = t; LP.idx = f.idx | 0; LP.len = 18;
+  const cl = (v)=>v < 0 ? 0 : (v > 1 ? 1 : v);
+  if((f._atkAnim > 0 || stupK(f) >= 0) && S.moves){
+    const M = S.moves[poseSlot(f)] || S.moves['kind:' + f._atkKind];
+    if(M && !M.loop){
+      const e = poseSwingTick(f);
+      let a0 = 0;
+      if(typeof M !== 'string'){
+        const i = poseStep(M, e); if(M[i][1] !== key) return;
+        let j = i + 1; while(j < M.length && M[j][1] === key) j++;
+        if(j < M.length){ if(M[j][1]){ LP.next = M[j][1]; LP.k = cl((e - M[i][0])/(M[j][0] - M[i][0])); } return; }
+        a0 = M[i][0];
+      } else if(M !== key) return;
+      if(rest && a0 < ATK_ANIM){ LP.next = rest; LP.k = cl((e - a0)/(ATK_ANIM - a0)); }
+      return;
+    }
+  }
+  if(S.hurt === key && hurtK(f) > 0){ if(rest && f._hurtAnim > 0){ LP.next = rest; LP.k = cl((HURT_ANIM - f._hurtAnim)/HURT_ANIM); } return; }
+  if(!F.still || f._atkAnim > 0 || f.smashHold > 0 || f.hitstun > 0) return;
+  const vx = Math.round((f.vx || 0)*10)/10, vy = Math.round((f.vy || 0)*10)/10;
+  for(let d = 1; d <= 10; d++){ const k2 = fbfStillKey(f, F, t + d, vx, vy); if(k2 && k2 !== key){ LP.next = k2; LP.k = 1 - d/11; return; } }
+}
+const FBF_NOCUT = [];
+// drawSpriteBody's picture (or one of its tints, col) of a marked pose sprite: the cut's pieces, posed this frame, in the box (dw x dh) the picture
+// would fill; false (the picture is drawn whole, as before) when the fighter has no table
+function fbfDrawPic(c, f, sp, im, dw, dh, col){
+  const B = sp.fbf, F = B && FBF[B.n]; if(!F || !im || !im.naturalWidth) return false;
+  if(!F._warm){ F._warm = true; for(const k in F.pt) spriteImage(F.pt[k]); }
+  const w = im.naturalWidth, h = im.naturalHeight, P = F.pics[B.k], lb0 = F.lb[B.k], pt = lb0 && F.pt[B.k], pim = pt && spriteImage(pt);
+  const ok = !!(pim && pim.naturalWidth), lb = ok ? lb0 : [lb0 ? lb0[0] : w/2, lb0 ? lb0[1] : h*0.85, 0, 0, FBF_NOCUT], t = hazardT + (f.idx | 0)*37;
+  if(!col && ok){ fbfPlanSet(f, F, B.k, t); fbfPose(F, B.k, false, P && P[2] ? -1 : 1, f.onground !== false, t, lb, null); FBF_LP.on = 0; }
+  const src = ok ? pt : sp, sim = ok ? pim : im;
+  c.save(); c.translate(-dw/2, -dh/2); c.scale(dw/w, dh/h);
+  fbfParts(c, col ? tintedSprite(src, sim, col) : sim, lb, w, h, t, f.idx | 0);
+  c.restore();
+  return true;
+}
+
+// ============================================================
 //  BOW, FRAME BY FRAME FROM THE SHOW'S OWN PICTURES (BOWS)
 // ============================================================
 // The owner, 2026-12-01: "even with all the improvements, bow's fbf does not feel like the bow i know from the show" (her shape, her personality:
@@ -161354,8 +161520,9 @@ const BOWS_LB = {
 };
 const BOWS_PT = {};
 for(const k in BOWS_LB) BOWS_PT[k] = renderSprite('canon/bow/parts/bow-' + k + '.png', {});
-// the frame's limb plan (render scratch, set by bowsBody / bowsWinDraw just before they paint): the picture that comes next and how far toward it
-const BOWS_LP = { on:0, next:null, k:0, t:0, idx:0, len:18 };
+FBF.Bow = { pics:BOWS_PICS, lb:BOWS_LB, pt:BOWS_PT };   // her table in the shared system (FRAME BY FRAME, SHARED)
+// the frame's limb plan (set by bowsBody / bowsWinDraw just before they paint): the shared one, FBF_LP
+const BOWS_LP = FBF_LP;
 function bowsPlan(f, P, t, key){
   const LP = BOWS_LP; LP.on = 1; LP.next = null; LP.k = 0; LP.t = t; LP.idx = f ? (f.idx | 0) : 0; LP.len = (f && f._atkLen) || 18;
   const st = P.st;
@@ -161373,88 +161540,6 @@ function bowsPlan(f, P, t, key){
   }
   if(st === 'win') return;
   for(let d = 1; d <= 10; d++){ const k2 = bowsKey(f, P, t + d, d); if(k2 !== key){ LP.next = k2; LP.k = 1 - d/11; return; } }   // on her clock: the swap coming up
-}
-const BOWS_LA = new Float64Array(64);   // per limb this frame: upper turn, lower turn, stretch, the stretch's direction
-function bowsWrap(a){ while(a > Math.PI) a -= BOWP_TAU; while(a < -Math.PI) a += BOWP_TAU; return a; }
-function bowsLimbOf(lb, want, bang){ const L = lb[4]; for(let q = 0; q < L.length; q++) if((L[q][0] ^ (bang ? 1 : 0)) === want) return L[q]; return null; }
-// which chair target (0: front, 1: back, of AIM) each arm of the picture takes (-1 none), into BOWS_AS: an arm only ever reaches to its own side of her
-// (never across her face); of two arms on that side, the one the target names; one target per arm, the front target first
-const BOWS_AS = new Int8Array(16);
-function bowsAimAssign(AIM, Ls, cx, bang){
-  const n = Ls.length < 16 ? Ls.length : 16;
-  for(let j = 0; j < n; j++) BOWS_AS[j] = -1;
-  if(!AIM) return;
-  for(let q = 0; q < 2; q++){
-    if(!(AIM[q*3 + 2] > 0)) continue;
-    const side = AIM[q*3] > cx ? 1 : -1;
-    let pick = -1;
-    for(let j = 0; j < n; j++){
-      const t2 = Ls[j][0] ^ (bang ? 1 : 0);
-      if(t2 >= 2 || BOWS_AS[j] >= 0 || (Ls[j][1] > cx ? 1 : -1) !== side) continue;
-      if(pick < 0 || t2 === q) pick = j;
-    }
-    if(pick >= 0) BOWS_AS[pick] = q;
-  }
-}
-// the limbs' turns this frame: toward the next picture's pose (all the way by the swap, so it never jumps), a little life, and an arm that holds,
-// fetches or reaches for the chair aimed at it (AIM: [front arm x, y, weight, back arm x, y, weight] in picture pixels)
-function bowsPose(key, bang, mA, P, t, lb, AIM){
-  const LP = BOWS_LP, Ls = lb[4], n = Ls.length, A = BOWS_LA;
-  let nb = null, mB = 1, bangB = false;
-  if(LP.on && LP.next){
-    let nk = LP.next; bangB = nk.charCodeAt(0) === 33; if(bangB) nk = nk.slice(1);
-    if(nk !== key || bangB !== bang){ nb = BOWS_LB[nk] || null; mB = (BOWS_PICS[nk] && BOWS_PICS[nk][2] ? -1 : 1)*(bangB ? -1 : 1); }
-  }
-  const k = LP.k, w = k*k*(3 - 2*k), tt = LP.on ? LP.t : t, ph = LP.idx*1.7;
-  bowsAimAssign(AIM, Ls, lb[2], bang);
-  for(let j = 0; j < n && j < 16; j++){
-    const l = Ls[j], want = l[0] ^ (bang ? 1 : 0);
-    let p1 = 0, p2 = 0, st = 1;
-    const m = nb ? bowsLimbOf(nb, want, bangB) : null;
-    if(m && w > 0){
-      const aU = Math.atan2(l[4] - l[2], mA*(l[3] - l[1])), aL = Math.atan2(l[6] - l[4], mA*(l[5] - l[3]));
-      const bU = Math.atan2(m[4] - m[2], mB*(m[3] - m[1])), bL = Math.atan2(m[6] - m[4], mB*(m[5] - m[3]));
-      let d1 = bowsWrap(bU - aU), d2 = bowsWrap((bL - bU) - (aL - aU));
-      d1 = d1 > 2.4 ? 2.4 : (d1 < -2.4 ? -2.4 : d1); d2 = d2 > 1.6 ? 1.6 : (d2 < -1.6 ? -1.6 : d2);
-      p1 = mA*d1*w; p2 = mA*d2*w;
-    }
-    const leg = want >= 2, s = tt*0.14 + ph + j*2.1;
-    p1 += (leg ? (P.gnd ? 0.02 : 0.05) : 0.06)*Math.sin(s); p2 += (leg ? 0.03 : 0.09)*Math.sin(s + 0.9);
-    let da = 0;
-    const q = AIM ? BOWS_AS[j] : -1;
-    if(q >= 0){   // the arm that holds or fetches the chair: turned (and, the show's rubber arms, stretched) to it
-      const ax = AIM[q*3] - lb[2], ay = AIM[q*3 + 1] - lb[3], ad = Math.sqrt(ax*ax + ay*ay), af = ad < 38 ? 0 : (ad > 55 ? 1 : (ad - 38)/17);   // (not a chair still behind her middle)
-      const wa = (AIM[q*3 + 2] > 1 ? 1 : AIM[q*3 + 2])*af*af*(3 - 2*af), gx = AIM[q*3] - l[1], gy = AIM[q*3 + 1] - l[2], tx = l[5] - l[1], ty = l[6] - l[2];
-      const tl = Math.sqrt(tx*tx + ty*ty) || 1, gl = Math.sqrt(gx*gx + gy*gy), at = Math.atan2(ty, tx);
-      p1 += wa*bowsWrap(Math.atan2(gy, gx) - (at + p1)); p2 *= 1 - wa;
-      let r = gl/tl; r = r < 1 ? 1 : (r > 1.45 ? 1.45 : r); st = 1 + wa*(r - 1); da = at + p1;
-    }
-    A[j*4] = p1; A[j*4 + 1] = p2; A[j*4 + 2] = st; A[j*4 + 3] = da;
-  }
-}
-// lay the picture's pieces (im: the atlas, or its tinted copy), in picture pixels: the body breathing and leaning about her hips with her arms on it,
-// the legs from the hips (so her feet stay put), each limb turned about where it meets her and bent at its middle
-function bowsParts(c, im, lb, w, h, t, idx){
-  const Ls = lb[4], n = Ls.length, A = BOWS_LA, hx = lb[0], hy = lb[1];
-  const b = 0.016*Math.sin(t*0.11 + idx*1.7), lean = 0.03*Math.sin(t*0.047 + idx*1.7 + 0.6), cl = Math.cos(lean), sl = Math.sin(lean), bx = 1 - 0.5*b, by = 1 + b;
-  const limb = (j, l)=>{
-    const p1 = A[j*4], p2 = A[j*4 + 1], st = A[j*4 + 2];
-    c.save();
-    c.translate(l[1], l[2]);
-    if(st !== 1){ const da = A[j*4 + 3]; c.rotate(da); c.scale(st, 1); c.rotate(-da); }
-    c.rotate(p1); c.translate(-l[1], -l[2]);
-    c.drawImage(im, l[7], l[8], l[9], l[10], l[11], l[12], l[9], l[10]);
-    c.translate(l[3], l[4]); c.rotate(p2); c.translate(-l[3], -l[4]);
-    c.drawImage(im, l[13], l[14], l[15], l[16], l[17], l[18], l[15], l[16]);
-    c.restore();
-  };
-  c.save(); c.translate(hx, hy); c.scale(bx, by); c.rotate(lean); c.translate(-hx, -hy);
-  c.drawImage(im, 0, 0, w, h, 0, 0, w, h);
-  for(let j = 0; j < n && j < 16; j++){ const l = Ls[j]; if(l[0] < 2) limb(j, l); }
-  c.restore();
-  for(let j = 0; j < n && j < 16; j++){ const l = Ls[j]; if(l[0] < 2) continue;   // the legs (over her, as the pictures have them): their tops ride on the breathing body
-    const dx = l[1] - hx, dy = l[2] - hy, X = hx + (dx*cl - dy*sl)*bx, Y = hy + (dx*sl + dy*cl)*by;
-    c.save(); c.translate(X - l[1], Y - l[2]); limb(j, l); c.restore(); }
 }
 // THE CHAIR PULL: in every move where she has a chair, it no longer grows out of her glow: she reaches and pulls it out from behind her into the
 // place it is used, over the move's first key(s) (at least three or four frames; the moves' timing is the same). [u it is in place by, the hand
@@ -161550,15 +161635,15 @@ function bowsPaint(c, P, K, R, key, t, col){
           bowsToPic(G, gx, gy, knot, v[I.bx]*K, v[I.by]*K, hip, sx, v[I.ky], dw, dh, ps, aim, 0);
         }
       }
-      bowsPose(k2, bang, mx, P, tt, lb, aim);
+      fbfPose(FBF.Bow, k2, bang, mx, P.gnd, tt, lb, aim);
     }
     c.scale(sx, v[I.ky]);
     c.translate(-dw/2, -dh); c.scale(ps, ps);
     const sp2 = pim ? BOWS_PT[k2] : pic.sp, im2 = pim || pic.im;
-    if(col) bowsParts(c, tintedSprite(sp2, im2, col), lb, pic.w, pic.h, tt, idx);
+    if(col) fbfParts(c, tintedSprite(sp2, im2, col), lb, pic.w, pic.h, tt, idx);
     else {
-      bowsParts(c, im2, lb, pic.w, pic.h, tt, idx);
-      if(gh > 0.02 && !ghostPic){ const a1 = c.globalAlpha; c.globalAlpha = a1*Math.min(0.85, gh); bowsParts(c, tintedSprite(sp2, im2, '#fbe6fb'), lb, pic.w, pic.h, tt, idx); c.globalAlpha = a1; }   // (paling as a ghost does)
+      fbfParts(c, im2, lb, pic.w, pic.h, tt, idx);
+      if(gh > 0.02 && !ghostPic){ const a1 = c.globalAlpha; c.globalAlpha = a1*Math.min(0.85, gh); fbfParts(c, tintedSprite(sp2, im2, '#fbe6fb'), lb, pic.w, pic.h, tt, idx); c.globalAlpha = a1; }   // (paling as a ghost does)
     }
     c.restore();
   }
@@ -162637,7 +162722,7 @@ function drawSpriteBody(f, sp, anim){
     if(f.armor > 0 && isSpongy(f)) spongyArmLay(sp, im, dw, dh, a0);   // SUPERHEAVY: his armour, an orange rim round his body
     if(moves) drawRigged(im, dw, dh, rig, moves);      // the character's own arm swings (LIMB ANIMATION), and their legs walk and their arms fly (FRAME LAYER)
     else if(fd && _FP.bulge > 0) frBulge(ctx, im, dw, dh, _FP.bulge*0.24, 0.6, 0.36);   // the cheeks of a spit
-    else ctx.drawImage(im,-dw/2,-dh/2,dw,dh);
+    else if(!(sp.fbf && fbfDrawPic(ctx, f, sp, im, dw, dh, null))) ctx.drawImage(im,-dw/2,-dh/2,dw,dh);   // (FRAME BY FRAME, SHARED: a pose picture cut into body and limbs)
   }
   else if(sp.draw) sp.draw(ctx,R,f);
   // COSMETICS (see WIN TOKENS): the hat below; a skin is the picture itself (drawFighter passes this function the skin's sprite).
@@ -162654,7 +162739,7 @@ function drawSpriteBody(f, sp, anim){
   const lay = (col,a)=>{
     if(_cst) _cstLay.push(col, a);   // a costume takes the same tint (cosCostumeDraw)
     ctx.globalAlpha = a0*a;
-    if(im) ctx.drawImage(tintedSprite(sp,im,col),-dw/2,-dh/2,dw,dh);
+    if(im){ if(!(sp.fbf && fbfDrawPic(ctx, f, sp, im, dw, dh, col))) ctx.drawImage(tintedSprite(sp,im,col),-dw/2,-dh/2,dw,dh); }
     else if(sp.path){ sp.path(ctx,R,f); ctx.fillStyle=col; ctx.fill(); }
     ctx.globalAlpha = a0;
   };
