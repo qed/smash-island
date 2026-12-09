@@ -290,6 +290,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09: "first, add plays camera for flag cup. second, let ppl take win token "bets" on who is gonna win. third, randomize all should effect plans too."
 - 2026-12-09 (boxes on the three asks): bet when: "Both" (per watched match + cup winner); payout: "Odds by strength (Recommended)"; Flag Cup Plays Camera like the World Cup with flag plays ranked highest + Everything random rolls plans: "Yes, like that"
 - 2026-12-09: "also fix the baseball in her forward air. cpus suck with ctf springs"
+- 2026-12-09: "oh, and add sets. by default, starting qf, 3 game set, then 5 game sets for semis, 7 game sets in finals. for ctf, 3 game, 3 game, 5 game"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
