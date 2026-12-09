@@ -287,6 +287,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04 (box: "next-newest event" = which week?): "Pie" (the contest redone just before Bottle's, so newest = most recently redone)
 - 2026-12-04: "go to pie"
 - 2026-12-04: "go to spongy's week to test this"
+- 2026-12-09: "first, add plays camera for flag cup. second, let ppl take win token "bets" on who is gonna win. third, randomize all should effect plans too."
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
