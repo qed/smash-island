@@ -1598,6 +1598,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-08 (box: push the four Moon Caves features): "Push it live"
 - 2026-12-08 (box: push skins keep the pose / skins full size / Teardrop cloud): "Push it live"; (box: picture skins need a scream picture, which way): "Leave it for now"
 - 2026-12-09 (boxes after the weak-four build): push "Push it live"; MeTag name clash (back throw Escorted Out vs new Escorted Off the Premises): "Rename the new one"; Prize third pound / Paper top-meter Gust: "Keep both as they are"
+- 2026-12-09: "put the new updates up to now in the wiki changelog, and update the wiki. start frame-by-frame batches"
 
 ## Status questions & check-ins
 
