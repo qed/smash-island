@@ -19875,7 +19875,8 @@ const CHANGELOG = [
     "Naily, Tennis Ball, Marshmallow and Yellow Face move frame by frame from their show pictures, like Bow.",
     "Their legs and arms bend toward the next picture, and their bodies breathe and lean.",
     "Marshmallow holds her mop in her hand, and her arm swings with it.",
-    "Marshmallow's Mop Swab shows her mop."
+    "Marshmallow's Mop Swab shows her mop.",
+    "Marshmallow's baseball starts in her hand in her forward air."
   ] },
   { date: '2026-11-25', version: 'Update 13', items: [
     "Sparring Figures that learn your habits (and train each other).",
@@ -161301,6 +161302,10 @@ function fbfPose(F, key, bang, mA, gnd, t, lb, AIM){
 }
 // lay the picture's pieces (im: the atlas, or its tinted copy), in picture pixels: the body breathing and leaning about the hips with the arms on it,
 // the legs from the hips (so her feet stay put), each limb turned about where it meets her and bent at its middle
+// THE FRONT HAND OF A PICTURE (FBF_HAND): for a CP_ARMED fighter (Marshmallow), fbfDrawPic asks fbfParts where the end of the picture's front arm
+// was drawn this frame (on the screen, after the turn and bend), so a thing thrown off it starts there: her baseball sits on her racket through the
+// wind-up and flies off it (the owner, 2026-12-09: "also fix the baseball in her forward air"). Drawing only; cleared with CP_ARM by drawFighter.
+let FBF_HAND = null, FBF_HANDREC = -1;
 function fbfParts(c, im, lb, w, h, t, idx){
   const Ls = lb[4], n = Ls.length, A = FBF_LA, hx = lb[0], hy = lb[1];
   const b = 0.016*Math.sin(t*0.11 + idx*1.7), lean = 0.03*Math.sin(t*0.047 + idx*1.7 + 0.6), cl = Math.cos(lean), sl = Math.sin(lean), bx = 1 - 0.5*b, by = 1 + b;
@@ -161313,6 +161318,7 @@ function fbfParts(c, im, lb, w, h, t, idx){
     c.drawImage(im, l[7], l[8], l[9], l[10], l[11], l[12], l[9], l[10]);
     c.translate(l[3], l[4]); c.rotate(p2); c.translate(-l[3], -l[4]);
     c.drawImage(im, l[13], l[14], l[15], l[16], l[17], l[18], l[15], l[16]);
+    if(FBF_HANDREC >= 0 && l[0] === 0 && typeof c.getTransform === 'function'){ const m = c.getTransform(); FBF_HAND = { o:FBF_HANDREC, x:m.a*l[5] + m.c*l[6] + m.e, y:m.b*l[5] + m.d*l[6] + m.f, ex:m.a*l[3] + m.c*l[4] + m.e, ey:m.b*l[3] + m.d*l[4] + m.f }; FBF_HANDREC = -1; }
     c.restore();
   };
   c.save(); c.translate(hx, hy); c.scale(bx, by); c.rotate(lean); c.translate(-hx, -hy);
@@ -161382,8 +161388,9 @@ function fbfDrawPic(c, f, sp, im, dw, dh, col){
   if(!col && ok){ fbfPlanSet(f, F, B.k, t); fbfPose(F, B.k, false, P && P[2] ? -1 : 1, f.onground !== false, t, lb, null); FBF_LP.on = 0; }
   const src = ok ? pt : sp, sim = ok ? pim : im;
   c.save(); c.translate(-dw/2, -dh/2); c.scale(dw/w, dh/h);
+  FBF_HANDREC = (!col && ok && CP_ARMED[B.n]) ? (f.idx | 0) : -1;   // (the front hand: FBF_HAND)
   fbfParts(c, col ? tintedSprite(src, sim, col) : sim, lb, w, h, t, f.idx | 0);
-  c.restore();
+  FBF_HANDREC = -1; c.restore();
   return true;
 }
 
@@ -163996,6 +164003,15 @@ function cpArmHold(f, rig, sp, dw, dh, R, moves){
   return _CPAM;
 }
 function cpGrip(f, B, a){ const A = CP_ARM; return (A && A.o === f.idx) ? A.h : cpHand(B, a); }
+// the picture's front hand (FBF_HAND) in the space `c` draws in now, `back` px in from the end of the arm (a ball in the racket's head), or null
+function cpPicHand(f, c, back){
+  const H = FBF_HAND; if(!H || H.o !== f.idx || typeof c.getTransform !== 'function') return null;
+  const m = c.getTransform(), det = m.a*m.d - m.b*m.c; if(!det) return null;
+  const inv = (X, Y)=>{ const dx = X - m.e, dy = Y - m.f; return [(m.d*dx - m.c*dy)/det, (m.a*dy - m.b*dx)/det]; };
+  const k = inv(H.x, H.y), e = inv(H.ex, H.ey), ux = e[0] - k[0], uy = e[1] - k[1], ul = Math.sqrt(ux*ux + uy*uy);
+  if(ul > 0.001 && back > 0){ const q = Math.min(back, ul*0.6)/ul; k[0] += ux*q; k[1] += uy*q; }
+  return k;
+}
 function cpFollow(f, c){ const X = CP_XF; if(X && X.o === f.idx && X.m && typeof c.setTransform === 'function') c.setTransform(X.m); }
 // THE PASS: called by drawFighter, in the fighter's own space (centred on them, unmirrored), over the body.
 function drawCardProps(f){
@@ -164020,14 +164036,15 @@ function drawCardProps(f){
       const x = h[0] + Math.cos(a)*((P.g === 'mid' ? L : 0) + ext), y = h[1] + Math.sin(a)*((P.g === 'mid' ? L : 0) + ext);
       cpDraw(c, P, x, y, a, fade, o, sc);
     } else if(mode === 'throw' || mode === 'lob'){
-      const n = spec.n || 1, ex = G.ex, ey = G.ey, far = mode === 'lob' ? 1 : 1.25;
+      const n = spec.n || 1, ex = G.ex, ey = G.ey, far = mode === 'lob' ? 1 : 1.25, hd = mode === 'throw' ? cpPicHand(f, c, (P.L || 5)*sc) : null;   // (hd: thrown off a picture's hand)
       for(let j = 0; j < n; j++){
         const sp = n > 1 ? (j - (n - 1)/2)*0.22 : 0, th = Math.atan2(ey, ex) + sp, rr = Math.hypot(ex, ey)*(n > 1 ? 0.9 + 0.2*((j*7) % 3)/2 : 1);
         let x, y, a = th, al = fade;
-        if(t < st){ const h = cpHand(B, cpWind(th)); x = h[0]; y = h[1]; a = cpWind(th); al = fadeIn*(n > 1 ? 0.6 : 1); if(n > 1 && j > 0) al = 0; }
+        if(t < st){ const h = hd || cpHand(B, cpWind(th)); x = h[0]; y = h[1]; a = cpWind(th); al = fadeIn*(n > 1 ? 0.6 : 1); if(n > 1 && j > 0) al = 0; }
         else { const q = cpCl((t - st)/Math.max(2, K.act + 3)), h = cpHand(B, th);
           if(mode === 'lob'){ const up = Math.sin(q*Math.PI); x = h[0]; y = h[1] - up*Math.max(30*s, rr*0.9); al = fadeIn; }
-          else { const d = B.hr + (rr*far - B.hr)*cpEase(Math.min(1, q*1.15)) + Math.max(0, t - st - K.act - 3)*2*s; x = Math.cos(th)*d; y = B.cy + Math.sin(th)*d; al = 1 - cpCl((t - st - K.act - 2)/Math.max(3, K.tot - st - K.act)); }
+          else { const e = cpEase(Math.min(1, q*1.15)), d = B.hr + (rr*far - B.hr)*e + Math.max(0, t - st - K.act - 3)*2*s; x = Math.cos(th)*d; y = B.cy + Math.sin(th)*d; al = 1 - cpCl((t - st - K.act - 2)/Math.max(3, K.tot - st - K.act));
+            if(hd){ x += (hd[0] - Math.cos(th)*B.hr)*(1 - e); y += (hd[1] - B.cy - Math.sin(th)*B.hr)*(1 - e); } }   // (off the hand, onto the old path)
           if(spec.spin) a = th + (t - st)*0.55*spec.spin*CP_TAU/6; }
         o.n = j; cpDraw(c, P, x, y, a, al, o, sc);
       }
@@ -164409,7 +164426,7 @@ function drawFighter(f){
   // (and opts out of the universal squash/stretch — the move owns its own deform).
   let handled = false;
   const ndB = ndBodyOn(f); if(ndB){ ctx.save(); ndBodyMod(f, ctx); }   // EVIL wearing off, the TRIP, DEFLATED (Needy): round the whole body, whatever draws it
-  CP_XF = null; CP_ARM = null;   // (WHAT THE CARD SAYS, SEEN: the body's space, left by drawSpriteBody for the things in its hands; CP_ARM: the hand)
+  CP_XF = null; CP_ARM = null; FBF_HAND = null;   // (WHAT THE CARD SAYS, SEEN: the body's space, left by drawSpriteBody for the things in its hands; CP_ARM: the hand)
   if(f.kit && f.kit.special === 'chair'){ ctx.save(); cpChairSlam(f, true); ctx.restore(); }   // (and Bow's chair, behind her as she rides it down)
   // A COSTUME (COSTUME_ART) is drawn on the plain render: a fighter whose moves are a set of pictures (POSE_SETS) keeps the plain render while one is
   // on, as with a skin. Any other `body` (Leafy's sprint streak) still replaces the body for its frames, and the costume is off for those -- and so
