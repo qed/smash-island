@@ -1946,6 +1946,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09: "how long until batch 2 is done?"
 - 2026-12-09: "ugghhhhh results so far?"
 - 2026-12-09: "results so far?"
+- 2026-12-09: "results so far? % done?"
 
 ## Working rules, budget & agents
 
