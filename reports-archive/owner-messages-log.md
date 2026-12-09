@@ -529,6 +529,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-04: "both." (Yoyle Needle's levers: push them, and make the warning lines brighter first)
 - 2026-12-09: "how long until batch 2 is done? also, is the deco on moon caves at the same level as the rest of the game? ctf? any improvements for ctf?"
 - 2026-12-09 (after the deco audit sheets of Moon Caves + CTF maps): "it's still tacky compared to other things. when playing teams maps, i feel like "WOW, this is epic""
+- 2026-12-09 (deco audit boxes): deco rebuild: "get rid of moon caves v4, cuz it sometimes overrides the real moon caves.,Moon Caves,All six CTF maps"; CTF fixes: "Flag callouts + edge arrow,CPU defenders chase carriers,CPU jailbreaks" (not the faster opening)
 
 ## Moves, smashes & Final Smashes
 
