@@ -1635,6 +1635,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (box: push the finished CTF parts early: lag fix, Flag Cup camera/bets/random plans, sets): "Push them now (Recommended)" (after checking the sets/bets menus on screen)
 - 2026-12-10: "dude, update 14 has been going on for 2 weeks. and we have way too many changes on it, most of them decorative."
 - 2026-12-10 (boxes): Update 14: "Close it, start Update 15 (Recommended)" (art items merged into a few short lines); focus: "Finish the tilt fix, then gameplay" (frame-by-frame batches + deco round 2 pause; next jobs gameplay)
+- 2026-12-10 (boxes): push every finished CTF part + batch 5 + Update 15: "Push all of it (Recommended)"; next job: "Yes, fix jailbreak routes (Recommended)"
 
 ## Status questions & check-ins
 
