@@ -1977,6 +1977,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09: "results so far? % done? wow, what an underdog" (about the 3200-cup champion Paper/Match/Eraser, a wild card)
 - 2026-12-09: "how long until ctf is done? and also, start b5" (b5 = frame-by-frame batch 5)
 - 2026-12-10: "how long until the cups start?"
+- 2026-12-10: "how long until the cups start? % done?"
 
 ## Working rules, budget & agents
 
