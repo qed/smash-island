@@ -13879,10 +13879,16 @@ function ctfCupSkip(){
   ctfCupDone(L, r.win, 'skip', [r.sa, r.sb]);
 }
 // ---- a fixture nobody watches ----
-// the chance that team A takes it: the teams' fighter ratings (the World Cup's own: measured win rates), as a share of the two; a lead on the board, when a match is cut short, moves it
+// A team's Capture the Flag power, in log-odds: the mean of its fighters' CTF ratings (FIGHTER_CTF_RATING, measured in real Flag Cup fixtures, not the
+// 1v1 table) and the shift its CPU level gives (CTF_LEVEL_SHIFT, measured the same way). A lead of 1.0 is about a 73% chance.
+function fighterCtfRating(name){ const v = FIGHTER_CTF_RATING[name]; return typeof v === 'number' ? v : 0; }
+function ctfTeamPower(team){
+  let s = 0; for(const m of team.members) s += fighterCtfRating(m && m.name);
+  return s/Math.max(1, team.members.length) + (CTF_LEVEL_SHIFT[ctfCupSkillOf(team)] || 0);
+}
+// the chance that team A takes it: the two teams' powers; a lead on the board, when a match is cut short, moves it
 function ctfCupPWin(fx, L){
-  const sa = teamStrength(fx.a), sb = teamStrength(fx.b);
-  let p = Math.pow(sa, 1.6)/(Math.pow(sa, 1.6) + Math.pow(sb, 1.6));
+  let p = 1/(1 + Math.exp(ctfTeamPower(fx.b) - ctfTeamPower(fx.a)));
   if(L){ const need0 = ctfNeed(L, 0), need1 = ctfNeed(L, 1), lead = L.score[0]/need0 - L.score[1]/need1; p = 1/(1 + Math.exp(-(Math.log(p/(1 - p)) + 3*lead))); }
   return clamp(p, 0.04, 0.96);
 }
@@ -13954,20 +13960,20 @@ const CTF_STRATS = {
 const CTF_STRAT_IDS = Object.keys(CTF_STRATS);
 const CTF_FLUID_DT = 20;   // seconds a tick of the model stands for
 function ctfBin(n, p, R){ let k = 0; for(let i = 0; i < n; i++) if(R() < p) k++; return k; }
-// ---- the teams in numbers (read from the kits like the team plan does: weight, knockback, reach, shooting; and the World Cup's measured ratings) ----
+// ---- the teams in numbers (read from the kits like the team plan does: weight, knockback, reach, shooting; and the team's measured CTF power: rat, a share pushed by CTF_SIM_SCALE) ----
 function ctfStratFeat(team){
   const C = TOURNEY.ctf.feat = TOURNEY.ctf.feat || {};
   if(C[team.id]) return C[team.id];
   const trs = team.members.map((m, i)=>{ try{ return ctfPlanTraits(makeFighter({ ...m, you:false }, 0, 0, i)); }catch(e){ return { w:90, kb:7, reach:0, shot:null }; } });
   const mean = k=>trs.reduce((s, a)=>s + (+a[k] || 0), 0)/Math.max(1, trs.length);
-  return C[team.id] = { n:team.members.length, rat:team.members.reduce((s, m)=>s + fighterRating(m), 0)/Math.max(1, team.members.length), w:mean('w'), kb:mean('kb'), reach:mean('reach'), shoot:trs.filter(a=>a.shot).length/Math.max(1, trs.length) };
+  return C[team.id] = { n:team.members.length, rat:Math.exp(CTF_SIM_SCALE*ctfTeamPower(team)), w:mean('w'), kb:mean('kb'), reach:mean('reach'), shoot:trs.filter(a=>a.shot).length/Math.max(1, trs.length) };
 }
-// a map in numbers: how narrow it is (a share of its ways under 300 px: read from the map's graph once a match has built it, 0.5 until then: a skipped fixture never builds a map), and the value of the half a side plays (ctf asym)
+// a map in numbers: how narrow it is (a share of its ways under 300 px: read from the map's graph once a match has built it; until then the measured value, CTF_MAP_NARROW: a skipped fixture never builds a map), and the value of the half a side plays (ctf asym)
 function ctfStratMap(id, sides){
   const d = CTF_MAPS[id], K = TOURNEY.ctf.narrow = TOURNEY.ctf.narrow || {};
   try{ if(CTF.map && CTF.mapId === id && CTF.nav && CTF.nav.ready) K[id] = ctfPlanNarrow(CTF.nav, CTF.map); }catch(e){}
   const v = d && d.asym && d.asym.value ? d.asym.value : [0.5, 0.5];
-  return { id, trav:1, narrow:K[id] != null ? K[id] : 0.5, side:sides ? [v[sides[0]], v[sides[1]]] : [0.5, 0.5] };
+  return { id, trav:1, narrow:K[id] != null ? K[id] : (typeof CTF_MAP_NARROW[id] === 'number' ? CTF_MAP_NARROW[id] : 0.5), side:sides ? [v[sides[0]], v[sides[1]]] : [0.5, 0.5] };
 }
 // the pair: for each side, how hard it raids and how hard it guards (a fighter's rating is the strength of its side's whole fight; reach, knockback, weight and shooting move the two shares)
 function ctfStratPair(ta, tb, Mp){
@@ -13979,7 +13985,7 @@ function ctfStratPair(ta, tb, Mp){
 }
 // ---- the model: ticks of CTF_FLUID_DT seconds; each side sends a share of its free fighters (the plan decides), who meet the other side's guard, get caught or search, grab and carry ----
 function ctfFluidNew(T, init){
-  const S = { t:0, c:[0, 0], up:[T[0].n, T[1].n], jl:[0, 0], kn:[0, 0], ph:['rush', 'rush'], pt:[0, 0], arr:[0, 0], rt:[0, 0], lastCap:0, need:[T[1].n, T[0].n], over:false, win:-2, radar:false };
+  const S = { t:0, c:[0, 0], up:[T[0].n, T[1].n], jl:[0, 0], kn:[0, 0], ph:['rush', 'rush'], pt:[0, 0], arr:[0, 0], rt:[0, 0], lastCap:0, need:[T[1].n + (T[1].xf || 0), T[0].n + (T[0].xf || 0)], over:false, win:-2, radar:false };
   if(init){ S.t = init.t; S.c = init.c.slice(); S.up = init.up.slice(); S.jl = init.jl.slice(); S.kn = init.kn.slice(); S.lastCap = init.lastCap; S.ph = (init.ph || S.ph).slice(); S.pt = (init.pt || S.pt).slice(); S.arr = [S.t, S.t]; S.rt = [0, 0]; }
   return S;
 }
@@ -14075,8 +14081,9 @@ function ctfStratPick(vals, leans){
   return { id:best, v:bv, all:out };
 }
 // ---- a whole fixture: both sides' plans chosen (and the odds the two give themselves), from the model, the memory and the members ----
-function ctfStratChoose(fx, mapId, sides, capSteps){
+function ctfStratChoose(fx, mapId, sides, capSteps, xlo){
   const Mp = ctfStratMap(mapId, sides), T = ctfStratPair(fx.a, fx.b, Mp), capT = capSteps > 0 ? Math.round(capSteps/60/CTF_FLUID_DT) : 54, W = {};
+  if(xlo === 0 || xlo === 1) T[xlo].xf = 1;   // (the side that lost the bid hides one more flag: the other needs one more)
   const R = simRand;
   for(const p of CTF_STRAT_IDS){ W[p] = {}; for(const q of CTF_STRAT_IDS) W[p][q] = ctfFluidP(T, Mp, Object.assign({ id:p }, CTF_STRATS[p]), Object.assign({ id:q }, CTF_STRATS[q]), null, capT, 16, R); }
   const res = [];
@@ -14333,9 +14340,21 @@ function ctfStratReport(){
   if(!rows.length) return '';
   return '<div class="th-sub" style="text-align:center">How the plans did across the cup (wins / matches played with it; a plan used for part of a match counts for that part):</div>' + rows.map(p=>'<div class="th-row" style="justify-content:center"><span class="th-tn" style="flex:none;min-width:200px">' + esc(CTF_STRATS[p].name) + '</span><span>' + Math.round(tot[p].w*10)/10 + ' / ' + Math.round(tot[p].n*10)/10 + '</span></div>').join('');
 }
-// ---- a fixture nobody watches: the same strategists, the model run once ----
+// the side bid of a fixture nobody watches, as two CPU sides make it (ctfBidCpu, ctfBidResolve): each wants the better half and bids by what it is worth
+// and its CPU level; the higher bid takes it and the other side gets the other half and hides one more flag. A team's saved kit bid is not read here.
+function ctfStratSimBid(fx, mapId, R){
+  const def = CTF_MAPS[mapId]; if(!def || !def.buildB) return null;
+  const v = (def.asym && def.asym.value) || [0.5, 0.5], d = v[0] - v[1], want = [0, 0], amt = [0, 0];
+  [fx.a, fx.b].forEach((team, t)=>{ const sk = Math.max(0, Math.min(2, ctfCupSkillOf(team)));
+    want[t] = d > 0.04 ? 0 : d < -0.04 ? 1 : (R() < 0.5 ? 0 : 1);
+    amt[t] = Math.max(0, Math.min(CTF_BID_MAX, Math.round(Math.abs(d)*10*(0.7 + 0.15*sk) + (R() - 0.5)*3))); });
+  if(want[0] !== want[1]) return { sd:want, lo:-1 };
+  const win = amt[0] > amt[1] ? 0 : amt[1] > amt[0] ? 1 : (R() < 0.5 ? 0 : 1), lo = 1 - win, sd = want.slice(); sd[lo] = 1 - want[win];
+  return { sd, lo };
+}
+// ---- a fixture nobody watches: the same strategists, the model run once (on the halves the side bid gives, on the map's measured shape, at each team's CPU level) ----
 function ctfStratSim(fx){
-  const mapId = ctfCupFxMap(fx), cap = ctfCupCap(fx), ch = ctfStratChoose(fx, mapId, null, cap), R = simRand, size = TOURNEY.teamSize;
+  const mapId = ctfCupFxMap(fx), cap = ctfCupCap(fx), R = simRand, bid = ctfStratSimBid(fx, mapId, R), ch = ctfStratChoose(fx, mapId, bid ? bid.sd : null, cap, bid ? bid.lo : -1), size = TOURNEY.teamSize;
   const planOf = id=>Object.assign({ id }, CTF_STRATS[id]);
   const own = [fx.a, fx.b].map((team, i)=>{ const st = team.strat; if(!st || st.mode === 'auto') return null; return { mode:st.mode, st, cls:ctfStratClassify(st, size), model:ctfStratFixedModel(st, size) }; });
   const first = i=>own[i] ? own[i].model : planOf(ch.res[i].id), later = i=>(own[i] && own[i].mode === 'fixed') ? own[i].model : planOf(ch.res[i].id);   // (a fixed plan all match; 'adapt': the owner's plan, then the strategist's)
@@ -23003,6 +23022,16 @@ function simGroupMatch(fx){
   };
   const FIGHTER_WINRATE_MEAN = 0.203;
   /* BAKED-RATINGS-END */
+// The skipped Flag Cup and World Cup fixtures' other measured tables (written by scripts/cup-ratings-bake.py; see the top of scripts/cup-ratings.mjs):
+// each fighter's Capture the Flag rating, the shift a CPU level gives a Flag Cup team, how hard the strategists' model is pushed, each CTF map's
+// narrowness, and the share of the rating spread that shows at each World Cup CPU level.
+/* BAKED-CUP-RATINGS-START */
+  const FIGHTER_CTF_RATING = {};
+  const CTF_LEVEL_SHIFT = [0, 0, 0, 0];
+  const CTF_SIM_SCALE = 1;
+  const CTF_MAP_NARROW = {};
+  const CUP_LEVEL_SPREAD = [1, 1, 1, 1];
+  /* BAKED-CUP-RATINGS-END */
 
 // A local install's own tallies are used only once there are enough of them to mean anything —
 // three lucky matches must not reshape a bracket. Below the threshold the local rate is blended
@@ -23046,9 +23075,16 @@ function fighterWinRate(name){
 // One member's contribution to team strength. Centred on RATING_BASE so an average fighter
 // contributes exactly what the old random term did on average, which keeps the `s=1` baseline's
 // equalising effect — and therefore the upset rate — in the band it was tuned for.
-function fighterRating(r){
-  const v = RATING_BASE + RATING_SPREAD * (fighterWinRate(r && r.name) - FIGHTER_WINRATE_MEAN);
+// k: the share of the spread that shows (CUP_LEVEL_SPREAD at the cup's CPU level; 1 when not given).
+function fighterRating(r, k){
+  const v = RATING_BASE + (k == null ? 1 : k) * RATING_SPREAD * (fighterWinRate(r && r.name) - FIGHTER_WINRATE_MEAN);
   return Math.max(RATING_CLAMP[0], Math.min(RATING_CLAMP[1], v));
+}
+// The World Cup's CPU level changes how much the fighters' ratings show in a fight (measured in real cup fixtures at each level:
+// CUP_LEVEL_SPREAD). Every CPU in a World Cup plays at the cup's one level.
+function cupLevelSpread(){
+  const c = (typeof TOURNEY !== 'undefined' && TOURNEY && TOURNEY.cfg) || TOURNEY_CFG, k = c ? CUP_LEVEL_SPREAD[c.cpu] : null;
+  return (typeof k === 'number' && isFinite(k)) ? k : 1;
 }
 function teamStrength(t){
   // Deterministic: NO Math.random() here. Both callers already roll five strength-weighted rolls,
@@ -23056,7 +23092,8 @@ function teamStrength(t){
   // of the rating is exactly what makes the stronger team win more often without making the
   // tournament predetermined.
   let s=1;                                   // baseline — see below, do not drop it
-  for(const m of t.members){ s += fighterRating(m); }
+  const k = cupLevelSpread();
+  for(const m of t.members){ s += fighterRating(m, k); }
   // FLOOR — do not remove. simGroupMatch rolls Math.random()*(strA+strB) and compares < strA.
   // If strength ever reaches <= 0 the roll goes negative, is therefore ALWAYS < strA, and team A
   // wins 5-0 every single time regardless of which side is stronger. fighterRating's clamp keeps

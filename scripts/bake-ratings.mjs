@@ -1,3 +1,5 @@
+// SUPERSEDED 2026-12-09 by scripts/cup-ratings.mjs (measures, fits and bakes every cup table in one command; its bake keeps the
+// monolith's CRLF line ends, which this script does not: it joins its block with bare LF).
 // ============================================================================
 //  bake-ratings.mjs — write measured win rates into the monolith's rating table
 // ============================================================================
