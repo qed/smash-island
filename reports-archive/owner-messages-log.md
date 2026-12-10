@@ -1311,6 +1311,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02 (after I looked at the fighter Nickel): "no, nickLe" (= the NICKLE code that gives every skin: even with it on, skins out of season should not show)
 - 2026-12-02: "make smash balls compatible even without items"
 - 2026-12-03: "check vercel web analytics"
+- 2026-12-10: "oh, and some stuff in wardrobe coulde be improved"
 
 ## Bugs & fixes
 
@@ -1352,6 +1353,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05 (box: what the sparring figure lists as your habits; options only what got punished / reword and list all / both): "Only what got punished"
 - 2026-12-08 (box: push the Moon Caves fix; which features turned off on the moon should be on): "Push it live"; turn on: Star and screen KOs, Marshmallow's spring pad, Bow's animated chair, Moving Final Smashes; and "oh, and marsh doesnt have her sprites."
 - 2026-12-09 (playing CTF as Leafy, Forest 5v5): "oh, and its hella laggy" (measured ~10 fps; CPU pathfinding ctfNavPath is ~70% of the frame)
+- 2026-12-10: "why arent halloween skins available for me? i unlocked them" (cause: looks unlocked for 0 Win Tokens, e.g. from The Vault, were hidden out of season; only bought ones showed)
 
 ## Updates, pushes & process
 
