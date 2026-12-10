@@ -305,6 +305,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (box: should CPU teams open with a rush?): "Only some teams" (a plan choice strong/aggressive teams pick more)
 - 2026-12-10: "how are the new cups going? also, for the final tournament, play it at normal speed, tell me what happens, and do 5v5 cups"
 - 2026-12-10 (live final box): "Knockouts live only (Recommended)" (final tournament: group stage simmed, semis + final watched at normal speed)
+- 2026-12-10 (during the 3200 5v5 Flag Cups): "has ruby made it in? and my mains?"
+- 2026-12-10: "go go faster" (cups split across two browser tabs)
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
