@@ -1255,6 +1255,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (batch 4 boxes): push Balloony/Remote/Nickel: "Push it live (Recommended)"; Cloudy picture-per-move mapping: "Use the suggestion (Recommended)"; Nickel up-smash posts: "They're his legs"
 - 2026-12-09 (correcting the Nickel box): "no, nvm its a prop" (Nickel up-smash posts stay as a prop, unchanged)
 - 2026-12-09 (Cloudy boxes): push his between-move pictures: "Push it live (Recommended)"; his move pictures: "Keep the live ones (Recommended)"
+- 2026-12-10 (batch 5 + deco boxes): deco: "Round 2 in the play views (Recommended)"; Mines crystal / Moon cost: "Leave both"; batch 5: "Push it live (Recommended)"; batch 5 details: "for pillow, it should kick, but not off the body. limbs should stay on the body but still move.,Keep Pillow's leg still,Props into the hand"
+- 2026-12-10: "Houston, we have a problem: limbs dont move much for any tilts."
 
 ## Online, UI & players
 
