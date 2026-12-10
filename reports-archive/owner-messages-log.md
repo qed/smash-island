@@ -2070,6 +2070,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-06 (instead of answering the box on which major rebuilds to start): "signoff protocoll"
 - 2026-12-07 (after the sign-off summary, which listed the unanswered rebuild box and the leftover .worktrees/loserbase folder): "start new jobs, and delete that. also, there are loads of errors with moon caves. new updates arent compatible with it, etc."
 - 2026-12-10: "go at lower priority, im doing evo sim. do it at the same priority as them." (evo sim runs are BelowNormal; Smash jobs moved to BelowNormal)
+- 2026-12-10 (cup timing box): "put yout jobs at good priority; i wanna be able to finish this by the end of the school day." (Smash jobs back to Normal; cups + live final by ~3:30 PM)
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
