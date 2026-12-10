@@ -298,6 +298,11 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09: "go to 3200 cups so that we can have a round number"
 - 2026-12-09 (after hearing the cup sim is a ratings model that ignores kits, CPU skill, map shape, advanced rules): "we need to fix cup sims then"
 - 2026-12-09 (sim fix boxes): "Fresh ratings + mode ratings (Recommended)" (re-measure with today's kits, CTF ratings from real CTF matches, sim counts CPU skill + map shape, re-measure after each balance update); 3200 run: "Finish it, then rerun after (Recommended)"
+- 2026-12-09: "ima show you how i play ctf"
+- 2026-12-09 (watching the owner play CTF as Leafy, Forest 5v5; Apple took the flag off Leafy and scored, then jailed her): "im leafy" / "pausing" / "unpausing" / "fuck apple"
+- 2026-12-09: "ima stop, cuz i cant do tech with this lag"
+- 2026-12-09 (explaining how they play CTF): "the optimal start is to "beat them before they beat you""
+- 2026-12-09 (box: should CPU teams open with a rush?): "Only some teams" (a plan choice strong/aggressive teams pick more)
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -1246,6 +1251,13 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (picture boxes): Marshmallow pictures: "12-30, II look (Recommended)" (download them; skip 15 burnt); Tennis Ball Tinker (no show picture of him tinkering exists, he has no arms): "Keep the current look"
 - 2026-12-09: "give marsh's forward tilt a mop"
 - 2026-12-09 (batch 2 boxes): push: "Push it live (Recommended)"; Toothpaste up smash brush: "In her hand"; Marshmallow grab/pummel/fthrow mop: "Yes, draw the mop"; batch 3: "Bracelety, Fern, Grassy, Firey Jr (Recommended)"
+- 2026-12-09 (batch 3 boxes): push: "Push it live (Recommended)"; Fern up smash bar: "In his hands, raised"; Bracelety down smash sign: "Keep it"; batch 4: "Balloony + next 3 (Recommended)"
+- 2026-12-09 (batch 4 boxes): push Balloony/Remote/Nickel: "Push it live (Recommended)"; Cloudy picture-per-move mapping: "Use the suggestion (Recommended)"; Nickel up-smash posts: "They're his legs"
+- 2026-12-09 (correcting the Nickel box): "no, nvm its a prop" (Nickel up-smash posts stay as a prop, unchanged)
+- 2026-12-09 (Cloudy boxes): push his between-move pictures: "Push it live (Recommended)"; his move pictures: "Keep the live ones (Recommended)"
+- 2026-12-10 (batch 5 + deco boxes): deco: "Round 2 in the play views (Recommended)"; Mines crystal / Moon cost: "Leave both"; batch 5: "Push it live (Recommended)"; batch 5 details: "for pillow, it should kick, but not off the body. limbs should stay on the body but still move.,Keep Pillow's leg still,Props into the hand"
+- 2026-12-10: "Houston, we have a problem: limbs dont move much for any tilts."
+- 2026-12-10: "oh, and limbs arent there for some specials or smashes"
 
 ## Online, UI & players
 
@@ -1332,6 +1344,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05: "issue: my sparring figure says i jump out of shield too much. what's next, i take a stock out of shield too much?"
 - 2026-12-05 (box: what the sparring figure lists as your habits; options only what got punished / reword and list all / both): "Only what got punished"
 - 2026-12-08 (box: push the Moon Caves fix; which features turned off on the moon should be on): "Push it live"; turn on: Star and screen KOs, Marshmallow's spring pad, Bow's animated chair, Moving Final Smashes; and "oh, and marsh doesnt have her sprites."
+- 2026-12-09 (playing CTF as Leafy, Forest 5v5): "oh, and its hella laggy" (measured ~10 fps; CPU pathfinding ctfNavPath is ~70% of the frame)
 
 ## Updates, pushes & process
 
@@ -1620,6 +1633,10 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (boxes after the weak-four build): push "Push it live"; MeTag name clash (back throw Escorted Out vs new Escorted Off the Premises): "Rename the new one"; Prize third pound / Paper top-meter Gust: "Keep both as they are"
 - 2026-12-09: "put the new updates up to now in the wiki changelog, and update the wiki. start frame-by-frame batches"
 - 2026-12-09: "also, seperate entries in the changelog. i dont want nonseperated textwalls, because ctrl f exists, so it's fine"
+- 2026-12-09 (box: push the finished CTF parts early: lag fix, Flag Cup camera/bets/random plans, sets): "Push them now (Recommended)" (after checking the sets/bets menus on screen)
+- 2026-12-10: "dude, update 14 has been going on for 2 weeks. and we have way too many changes on it, most of them decorative."
+- 2026-12-10 (boxes): Update 14: "Close it, start Update 15 (Recommended)" (art items merged into a few short lines); focus: "Finish the tilt fix, then gameplay" (frame-by-frame batches + deco round 2 pause; next jobs gameplay)
+- 2026-12-10 (boxes): push every finished CTF part + batch 5 + Update 15: "Push all of it (Recommended)"; next job: "Yes, fix jailbreak routes (Recommended)"
 
 ## Status questions & check-ins
 
@@ -1955,6 +1972,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09: "ugghhhhh results so far?"
 - 2026-12-09: "results so far?"
 - 2026-12-09: "results so far? % done?"
+- 2026-12-09: "results so far? % done?"
+- 2026-12-09: "results so far? % done? wow, what an underdog" (about the 3200-cup champion Paper/Match/Eraser, a wild card)
+- 2026-12-09: "how long until ctf is done? and also, start b5" (b5 = frame-by-frame batch 5)
 
 ## Working rules, budget & agents
 
