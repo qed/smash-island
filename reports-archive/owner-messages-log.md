@@ -307,6 +307,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-10 (live final box): "Knockouts live only (Recommended)" (final tournament: group stage simmed, semis + final watched at normal speed)
 - 2026-12-10 (during the 3200 5v5 Flag Cups): "has ruby made it in? and my mains?"
 - 2026-12-10: "go go faster" (cups split across two browser tabs)
+- 2026-12-10: "any fighters that have not made it in?" / "hello?" / "HELLO???" / "wait, leafy is so low, but she has so much movement.... why?"
+- 2026-12-10: "oh, do the live group stage as well." (final tournament fully live at normal speed)
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
