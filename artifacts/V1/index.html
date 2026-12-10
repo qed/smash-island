@@ -9655,6 +9655,7 @@ function ctfStep(){
   ctfStepFlags(L);
   ctfStepDamageJail(L);
   if(L.ping[0] && --L.ping[0].t <= 0) L.ping[0] = null; if(L.ping[1] && --L.ping[1].t <= 0) L.ping[1] = null;
+  if(CTF.nav && CTF.nav.ready){ ctfChasers(L, 0, L.t); ctfChasers(L, 1, L.t); }   // (who goes after a carrier: picked as soon as there is one, not at somebody's next choice)
   if(L.playT % 8 === 0) ctfReveal(L);
   if(L.playT % 6 === 0 && CTF.nav) ctfAiSee(L);
   if(L.radar > 0) L.radar--;
@@ -10268,6 +10269,25 @@ function ctfPing(f){ const L = CTF.live; let id = f._lastFlagSeen; if(!(id >= 0)
 // doing at their next choice (within about a second) and go for that flag for CTF_PING_ANSWER steps, or until it is taken. An "on it!" over each shows who answered.
 // Who goes is worked out from where everybody stands (no dice), and nothing about how they fight changes.
 const CTF_PING_ANSWER = 1200;
+// CPUs CHASE FLAG CARRIERS (the owner's list, 2026-12-09; Castle seed 21: 7 grabs, 7 captures, not one carrier stopped). Only the defenders a plan tagged 'chase', 'cutoff' or
+// 'mark' ever went after a carrier; everybody else carried on with their errands while the flag was run home. Now while an enemy carries one of this side's flags, the one or two
+// of its CPUs best placed (nearest the carrier, within 3000 px; not carrying, not on a key's door, a jail rescue or a ping; never the last defender at home; one if three or fewer
+// are free) go after the carrier: its spot, again at every choice, and the usual fighting when they reach it. The choice holds for 5 s (or until a chaser cannot go on), so they
+// do not swap every step. From where everybody stands: no dice. How they fight is unchanged.
+const CTF_CHASE_HOLD = 300, CTF_CHASE_R = 3000;
+function ctfChasers(L, t, now){
+  const C = L.chase || (L.chase = [null, null]), o = C[t];
+  const carrier = fighters.find(g=>g.team !== t && !g.dead && g._jail == null && g._cf >= 0 && L.flags[g._cf] && L.flags[g._cf].team === t);
+  if(!carrier){ C[t] = null; return null; }
+  const ok = g=>g && g.team === t && !ctfIsHuman(g) && !g.dead && g._jail == null && g._ai && g._cf < 0 && !(g._ck >= 0) && !(g._ai.goal && (g._ai.goal.kind === 'jail' || g._ai.goal.ping));
+  if(o && o.car === carrier.idx && now < o.until && o.who.every(i=>ok(fighters[i]))) return o;
+  const free = fighters.filter(g=>g.team === t && !ctfIsHuman(g) && !g.dead && g._jail == null && g._ai), defs = free.filter(g=>g._ai.role === 'def').length;
+  const pool = free.filter(g=>ok(g) && Math.hypot(g.x - carrier.x, g.y - carrier.y) < CTF_CHASE_R).sort((a, b)=>(Math.hypot(a.x - carrier.x, (a.y - carrier.y)*1.4) - Math.hypot(b.x - carrier.x, (b.y - carrier.y)*1.4)) || a.idx - b.idx);
+  const k = free.length >= 4 ? 2 : 1, who = []; let dUsed = 0;
+  for(const g of pool){ if(who.length >= k) break; if(g._ai.role === 'def'){ if(dUsed >= defs - 1) continue; dUsed++; } who.push(g.idx); }
+  for(const i of who) if(!(o && o.car === carrier.idx && o.who.includes(i))){ const ai = fighters[i]._ai; ai.replan = 0; ai.goNow = true; }   // (a new chaser goes now)
+  return C[t] = who.length ? { car:carrier.idx, who, until:now + CTF_CHASE_HOLD } : null;
+}
 function ctfPingAnswer(L, t, id){
   const fl = L.flags[id]; if(!L.pingAns) L.pingAns = [null, null];
   if(!fl || fl.team === t || fl.st === 2 || fl.st === 4){ L.pingAns[t] = null; return; }
@@ -16568,7 +16588,7 @@ function ctfAiInputRaw(f){
   }
   // what to do
   for(let tries = 0; tries < 4; tries++){
-    if(!ai.goal || ctfAiGoalDone(f, ai, L) || (now >= ai.replan && f.onground && (!ai.edge || (ai.pingNow && ai.edge.kind === 'walk')))){ const og = ai.goal; ai.pingNow = false; ctfAiChoose(f, ai, L, nav, now); ai.replan = now + [110, 45, 30][ctfAiSkill()]; if(ai.goal !== og && ctfAiSkill() === 0) ai.think = 24; }
+    if(!ai.goal || ctfAiGoalDone(f, ai, L) || (now >= ai.replan && f.onground && (!ai.edge || ((ai.pingNow || ai.goNow) && ai.edge.kind === 'walk')))){ const og = ai.goal; ai.pingNow = false; ai.goNow = false; ctfAiChoose(f, ai, L, nav, now); ai.replan = now + [110, 45, 30][ctfAiSkill()]; if(ai.goal !== og && ctfAiSkill() === 0) ai.think = 24; }
     if(!ai.goal || ai.path || !f.onground || ai.goal.kind === 'wait') break;
     const g0 = ai.goal, cn0 = ctfNavNodeOf(nav, f), gn0 = ctfNavNodeAt(nav, g0.x, g0.y, 14);
     if(cn0 && gn0 && cn0.id === gn0.id) break;
@@ -16654,6 +16674,10 @@ function ctfAiChoose(f, ai, L, nav, now){
     if(pa && pa.who.includes(f.idx)){ const fl = L.flags[pa.id];
       if(now >= pa.until || !fl || fl.st === 2 || fl.st === 4){ pa.who = pa.who.filter(i=>i !== f.idx); if(!pa.who.length) L.pingAns[t] = null; }
       else return set({ kind:'flag', id:fl.id, x:fl.x, y:fl.y, mine:'take', ping:true }); } }
+  // 2c. an enemy is running off with one of my side's flags and this CPU is one of its chasers (ctfChasers): after the carrier
+  { const ch = ctfChasers(L, t, now);
+    if(ch && ch.who.includes(f.idx)){ const c = fighters[ch.car], n = c ? ctfPlanFoeNode(nav, c) : null;
+      if(n && !ctfAiSkip(f)(n)) return set({ kind:'guard', x:Math.min(Math.max(c.x, n.x0 + 12), n.x1 - 12), y:n.y, who:c.idx, chase:true }); } }
   // 3. free the prisoners: a fighter of mine is in the enemy's jail. A jailed HUMAN comes first: within about ten seconds the side commits (one rescuer when the door is clear, two when it is
   //    guarded: the second goes in fighting, the first holds the door for the two seconds). A jailed CPU waits a little longer and is not gone for through a well guarded door.
   for(const j of L.jails){
@@ -20041,7 +20065,8 @@ const CHANGELOG = [
     "Flag Cup matches run smoother at 8x speed.",
     "CPU teammates answer your pings in Capture the Flag.",
     "A banner shows every flag grab, drop, return and capture.",
-    "An arrow points to whoever has your flag."
+    "An arrow points to whoever has your flag.",
+    "CPUs chase flag carriers."
   ] },
   { date: '2026-11-25', version: 'Update 13', items: [
     "Sparring Figures that learn your habits (and train each other).",
