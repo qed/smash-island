@@ -1988,6 +1988,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09: "how long until ctf is done? and also, start b5" (b5 = frame-by-frame batch 5)
 - 2026-12-10: "how long until the cups start?"
 - 2026-12-10: "how long until the cups start? % done?"
+- 2026-12-10: "and how many are done?"
+- 2026-12-10: "also, this isnt the typical speed" (the cup rerun in the browser)
 
 ## Working rules, budget & agents
 
