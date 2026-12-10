@@ -2009,6 +2009,18 @@
           <div class="seg" id="segCupKTime">
             <button data-v="0" class="on">None</button><button data-v="120">2 min</button><button data-v="180">3 min</button><button data-v="300">5 min</button>
           </div></div>
+        <div class="cuprow" title="A knockout from the quarter-finals on is a set: the first side to win most of its games goes through"><div class="seglabel">Quarter-final games</div>
+          <div class="seg" id="segCupSetQF">
+            <button data-v="1">1</button><button data-v="3" class="on">Best of 3</button><button data-v="5">Best of 5</button><button data-v="7">Best of 7</button>
+          </div></div>
+        <div class="cuprow"><div class="seglabel">Semi-final games</div>
+          <div class="seg" id="segCupSetSF">
+            <button data-v="1">1</button><button data-v="3">Best of 3</button><button data-v="5" class="on">Best of 5</button><button data-v="7">Best of 7</button>
+          </div></div>
+        <div class="cuprow"><div class="seglabel">Final games</div>
+          <div class="seg" id="segCupSetF">
+            <button data-v="1">1</button><button data-v="3">Best of 3</button><button data-v="5">Best of 5</button><button data-v="7" class="on">Best of 7</button>
+          </div></div>
         <div class="cuprow"><div class="seglabel">Items</div>
           <div class="seg" id="segCupItems">
             <button data-v="0">Off</button><button data-v="1">Low</button><button data-v="2" class="on">Normal</button><button data-v="3">High</button>
@@ -9333,7 +9345,7 @@ function ctfBegin(){
   if(ctfAsym() && !CTF.bidRes){ const pre = ctfBidNew(); if(pre.lock[0] && pre.lock[1]){ ctfBidApplyRes(ctfBidResolve(pre)); return; } CTF.bidPre = pre; }   // (a match with no human: no bidding to wait for)
   const M = CTF.map;
   const L = CTF.live = { map:M, id:CTF.mapId, phase:'hide', t:0, playT:0, flags:[], keys:[], doors:[], boosts:[], jails:[], score:[0,0],
-    done:{}, flash:null, over:false, winner:-1, lastCapT:0, stalled:false, respawnN:[0,0], dyn:[], seen:[[],[]], cseen:[[],[]], foundAt:[{},{}], kos:[0,0], capLog:[], ping:[null, null], radar:0, n:Math.max(2, Math.floor(fighters.length/2)) };
+    done:{}, flash:null, over:false, winner:-1, lastCapT:0, stalled:false, respawnN:[0,0], dyn:[], seen:[[],[]], cseen:[[],[]], foundAt:[{},{}], kos:[0,0], capLog:[], ping:[null, null], pingAns:[null, null], calls:[], radar:0, n:Math.max(2, Math.floor(fighters.length/2)) };
   for(const d of M.doors) L.doors.push({ id:d.id, n:d.n, team:d.team, color:d.color, x:d.x, y:d.y, w:d.w, h:d.h, op:[true, true] });   // op: open for team 0, for team 1
   M.keys.forEach((k,i)=>L.keys.push({ i, door:k.door, x:k.x, y:k.y, hx:k.x, hy:k.y, st:0, hold:-1, lock:-1, lockT:0, n:+String(k.door).replace('r','') }));
   M.boosts.forEach((b,i)=>L.boosts.push({ i, kind:b.kind, x:b.x, y:b.y, cd:0 }));
@@ -9614,6 +9626,7 @@ function ctfStep(){
   if(L.phase === 'bid'){ ctfBidStep(L); return; }
   if(L.bidShow > 0) L.bidShow--;
   if(L.flash && --L.flash.t <= 0) L.flash = null;
+  if(L.calls && L.calls.length){ for(const c of L.calls) c.t--; if(L.calls[0].t <= 0) L.calls = L.calls.filter(c=>c.t > 0); }   // (the flag callouts fade: ctfCallout)
   for(const f of fighters){ if(f._ctfJT > 0) f._ctfJT--; if(f._springT > 0) f._springT--; if(f._ctfFree > 0) f._ctfFree--; if(f._ghostT > 0) f._ghostT--; }
   if(CTF.nav && !CTF.nav.ready) ctfNavTick(CTF.nav, 40, L.phase === 'hide' ? 8 : 4);
   else if(CTF.nav && CTF.nav.statQ) ctfNavStatTick(CTF.nav, L.phase === 'hide' ? 2 : 1);   // (the CPUs' stat checks, a few flights a step; twice as many while the flags are hidden)
@@ -9642,6 +9655,7 @@ function ctfStep(){
   ctfStepFlags(L);
   ctfStepDamageJail(L);
   if(L.ping[0] && --L.ping[0].t <= 0) L.ping[0] = null; if(L.ping[1] && --L.ping[1].t <= 0) L.ping[1] = null;
+  if(CTF.nav && CTF.nav.ready){ ctfChasers(L, 0, L.t); ctfChasers(L, 1, L.t); }   // (who goes after a carrier: picked as soon as there is one, not at somebody's next choice)
   if(L.playT % 8 === 0) ctfReveal(L);
   if(L.playT % 6 === 0 && CTF.nav) ctfAiSee(L);
   if(L.radar > 0) L.radar--;
@@ -10158,11 +10172,13 @@ function ctfStepFlags(L){
       if(f._jail != null || f.controller === 'ctut') continue;   // (the practice's CPUs walk past flags: one is for the player to find)
       if(Math.abs(f.x - fl.x) < CTF_FLAG_R + f.r*0.5 && f.y > fl.y - 100 && f.y < fl.y + 30){
         if(f.team === fl.team){   // its own side's flag, lying where it fell: picked up, to be hidden again somewhere new (the flag key)
-          if(fl.st === 3 && f._cf < 0 && !(fl.lockT > 0 && fl.lockIdx === f.idx)){ fl.st = 2; fl.car = f.idx; f._cf = fl.id; fl.fall = false; fl.elev = null; fl.pad = null; fl.revealT = 0; ctfSfx('pick'); break; }
+          if(fl.st === 3 && f._cf < 0 && !(fl.lockT > 0 && fl.lockIdx === f.idx)){ fl.st = 2; fl.car = f.idx; f._cf = fl.id; fl.fall = false; fl.elev = null; fl.pad = null; fl.revealT = 0; if(PCAM.on) pcCtfFlag('save', f, fl); ctfCallout(f.name + ' got ' + ctfSideOf(fl) + "'s flag back!", f.team); ctfSfx('pick'); break; }
         }
         else if(f._cf < 0 && !(fl.lockT > 0 && fl.lockIdx === f.idx)){
           fl.st = 2; fl.car = f.idx; f._cf = fl.id; fl.fall = false; fl.elev = null; fl.pad = null; L.seen[0][fl.id] = L.seen[1][fl.id] = true; fl.revealT = CTF_REVEAL_GRAB;   // on both sides' minimaps for 5 s
           if(L.foundAt[f.team][fl.id] == null) L.foundAt[f.team][fl.id] = L.playT;
+          if(PCAM.on) pcCtfFlag('grab', f, fl);   // PLAYS CAMERA (the Flag Cup): a flag play
+          ctfCallout(f.name + ' took ' + ctfSideOf(fl) + "'s flag!", f.team);
           ctfSfx('grab'); break;
         }
       }
@@ -10186,13 +10202,22 @@ function ctfFlagUnspring(fl){
   fl.x = best.x; fl.y = best.y; fl.fall = false; fl.vy = 0; ctfFlagRest(CTF.live, fl);
   for(let i=0;i<8;i++) puff(fl.x, fl.y - 20, '#fff', 4);
 }
-function ctfReturnFlag(fl){ fl.st = 1; fl.car = -1; fl.x = fl.hx; fl.y = fl.hy; fl.fall = false; fl.vy = 0;
+// FLAG CALLOUTS (the owner's list, 2026-12-09): every grab, drop, return and capture says so in a line at the top of the screen, in the colour of the side it is good for:
+// "Fan took Blue's flag!". The newest on top, three at most, each for 3 s and fading. Words only: nothing in the match reads them.
+const CTF_SIDE_NAMES = ['Red', 'Blue'];
+function ctfCallout(txt, team){
+  const L = CTF.live; if(!L || L.phase !== 'play') return;
+  const C = L.calls || (L.calls = []); C.push({ txt, team, t:180 }); if(C.length > 3) C.shift();
+}
+function ctfSideOf(fl){ return CTF_SIDE_NAMES[fl.team] || 'Their'; }
+function ctfReturnFlag(fl){ ctfCallout(ctfSideOf(fl) + "'s flag went back to its hiding place!", fl.team); fl.st = 1; fl.car = -1; fl.x = fl.hx; fl.y = fl.hy; fl.fall = false; fl.vy = 0;
   { const L = CTF.live, e = L && fl.hride != null ? L.elevs[fl.hride] : null; fl.elev = e && !e.mov ? fl.hride : null; fl.pad = e && e.mov ? fl.hride : null; }   // (back on the moving part its hiding place is on, or on nothing that moves)
   for(let i=0;i<8;i++) puff(fl.x, fl.y - 20, '#fff', 4); }
 function ctfDropFlag(f, why, by){
   const L = CTF.live; if(!L) return;
   const fl = L.flags[f._cf]; if(!fl || fl.st !== 2) { f._cf = -1; return; }
   fl.st = 3; fl.car = -1; fl.x = f.x; fl.y = f.y; fl.vy = 0; fl.lockIdx = f.idx; fl.lockT = 50; f._cf = -1;
+  if(fl.team !== f.team) ctfCallout(f.name + ' dropped ' + ctfSideOf(fl) + "'s flag!", fl.team);
   const s = ctfSurfaceBelow(fl.x, fl.y, 2400);
   if(s === null) ctfReturnFlag(fl); else fl.fall = true;
   for(let i=0;i<8;i++) puff(f.x, f.y, '#fff', 4);
@@ -10201,7 +10226,9 @@ function ctfCapture(L, fl, c){
   fl.st = 4; fl.car = -1; c._cf = -1; c._caps = (c._caps||0) + 1;
   L.score[c.team]++; L.lastCapT = L.playT; L.stalled = false;
   L.capLog.push({ flag:fl.id, by:c.idx, team:c.team, t:L.playT });
+  ctfCallout(c.name + ' captured ' + ctfSideOf(fl) + "'s flag!", c.team);
   L.flash = { team:c.team, t:50 };
+  if(PCAM.on) pcCtfFlag('capture', c, fl);   // PLAYS CAMERA (the Flag Cup): the best play there is
   for(let i=0;i<24;i++) puff(c.x, c.y - 20, TEAM_COLORS[c.team % TEAM_COLORS.length], 7);
   shake(7); ctfSfx('capture');
 }
@@ -10235,7 +10262,43 @@ function ctfSpecTargets(f){ return fighters.filter(g=>g.team === f.team && g.idx
 function ctfSpecCycle(f){ const ts = ctfSpecTargets(f); if(!ts.length){ f._spec = null; return; } const i = ts.findIndex(g=>g.idx === f._spec); f._spec = ts[(i + 1) % ts.length].idx; }
 function ctfCamFighter(you){ if(ctfPeeking(you)){ const pt = ctfPeekTarget(CTF.map, you.team); if(pt) return { x:pt.x, y:pt.y, color:you.color, idx:you.idx, _free:true, _peek:true }; }   // (looking through an eyepiece: the other side's home)
   if(you._cam && CTF.live && CTF.live.phase === 'hide') return { x:you._cam.x, y:you._cam.y, color:you.color, idx:you.idx, _free:true }; if(you._jail == null) return you; const ts = ctfSpecTargets(you); let g = ts.find(q=>q.idx === you._spec); if(!g && ts.length){ g = ts[0]; you._spec = g.idx; } return g || you; }
-function ctfPing(f){ const L = CTF.live; let id = f._lastFlagSeen; if(!(id >= 0) || !L.seen[f.team][id] || L.flags[id].st === 4) id = L.flags.findIndex(q=>q.team !== f.team && L.seen[f.team][q.id] && q.st !== 4 && q.st !== 2); if(id >= 0){ L.ping[f.team] = { id, t:420 }; ctfSfx('pick'); } }
+function ctfPing(f){ const L = CTF.live; let id = f._lastFlagSeen; if(!(id >= 0) || !L.seen[f.team][id] || L.flags[id].st === 4) id = L.flags.findIndex(q=>q.team !== f.team && L.seen[f.team][q.id] && q.st !== 4 && q.st !== 2); if(id >= 0){ L.ping[f.team] = { id, t:420 }; ctfSfx('pick'); ctfPingAnswer(L, f.team, id); } }
+// CPU TEAMMATES ANSWER A PING (the owner, 2026-12-09: "cpus dont respond well to pings"). A ping lit the flag up and nothing more: no CPU ever read it, so it was gone for only
+// by whoever the usual choosing happened to send (a defender never: they leave a seen flag alone). Now the nearest one or two CPUs of the side that are free to go (not carrying,
+// not on a key's door, not on their way to free somebody from jail, and never the last defender left at home: one if the side has three or fewer free, two otherwise) drop what they are
+// doing at their next choice (within about a second) and go for that flag for CTF_PING_ANSWER steps, or until it is taken. An "on it!" over each shows who answered.
+// Who goes is worked out from where everybody stands (no dice), and nothing about how they fight changes.
+const CTF_PING_ANSWER = 1200;
+// CPUs CHASE FLAG CARRIERS (the owner's list, 2026-12-09; Castle seed 21: 7 grabs, 7 captures, not one carrier stopped). Only the defenders a plan tagged 'chase', 'cutoff' or
+// 'mark' ever went after a carrier; everybody else carried on with their errands while the flag was run home. Now while an enemy carries one of this side's flags, the one or two
+// of its CPUs best placed (nearest the carrier, within 3000 px; not carrying, not on a key's door, a jail rescue or a ping; never the last defender at home; one if three or fewer
+// are free) go after the carrier: its spot, again at every choice, and the usual fighting when they reach it. The choice holds for 5 s (or until a chaser cannot go on), so they
+// do not swap every step. From where everybody stands: no dice. How they fight is unchanged.
+const CTF_CHASE_HOLD = 300, CTF_CHASE_R = 3000;
+function ctfChasers(L, t, now){
+  const C = L.chase || (L.chase = [null, null]), o = C[t];
+  const carrier = fighters.find(g=>g.team !== t && !g.dead && g._jail == null && g._cf >= 0 && L.flags[g._cf] && L.flags[g._cf].team === t);
+  if(!carrier){ C[t] = null; return null; }
+  const ok = g=>g && g.team === t && !ctfIsHuman(g) && !g.dead && g._jail == null && g._ai && g._cf < 0 && !(g._ck >= 0) && !(g._ai.goal && (g._ai.goal.kind === 'jail' || g._ai.goal.ping));
+  if(o && o.car === carrier.idx && now < o.until && o.who.every(i=>ok(fighters[i]))) return o;
+  const free = fighters.filter(g=>g.team === t && !ctfIsHuman(g) && !g.dead && g._jail == null && g._ai), defs = free.filter(g=>g._ai.role === 'def').length;
+  const pool = free.filter(g=>ok(g) && Math.hypot(g.x - carrier.x, g.y - carrier.y) < CTF_CHASE_R).sort((a, b)=>(Math.hypot(a.x - carrier.x, (a.y - carrier.y)*1.4) - Math.hypot(b.x - carrier.x, (b.y - carrier.y)*1.4)) || a.idx - b.idx);
+  const k = free.length >= 4 ? 2 : 1, who = []; let dUsed = 0;
+  for(const g of pool){ if(who.length >= k) break; if(g._ai.role === 'def'){ if(dUsed >= defs - 1) continue; dUsed++; } who.push(g.idx); }
+  for(const i of who) if(!(o && o.car === carrier.idx && o.who.includes(i))){ const ai = fighters[i]._ai; ai.replan = 0; ai.goNow = true; }   // (a new chaser goes now)
+  return C[t] = who.length ? { car:carrier.idx, who, until:now + CTF_CHASE_HOLD } : null;
+}
+function ctfPingAnswer(L, t, id){
+  const fl = L.flags[id]; if(!L.pingAns) L.pingAns = [null, null];
+  if(!fl || fl.team === t || fl.st === 2 || fl.st === 4){ L.pingAns[t] = null; return; }
+  const free = fighters.filter(g=>g.team === t && !ctfIsHuman(g) && g._jail == null && !g.dead && g._ai), defs = free.filter(g=>g._ai.role === 'def').length;
+  const pool = free.filter(g=>g._cf < 0 && !(g._ck >= 0) && !(g._ai.goal && g._ai.goal.kind === 'jail'));
+  pool.sort((a, b)=>(Math.hypot(a.x - fl.x, (a.y - fl.y)*1.4) - Math.hypot(b.x - fl.x, (b.y - fl.y)*1.4)) || a.idx - b.idx);
+  const k = free.length >= 4 ? 2 : 1, who = []; let dUsed = 0;
+  for(const g of pool){ if(who.length >= k) break; if(g._ai.role === 'def'){ if(dUsed >= defs - 1) continue; dUsed++; } who.push(g.idx); }
+  L.pingAns[t] = who.length ? { id, who, until:L.t + CTF_PING_ANSWER } : null;
+  for(const i of who){ const ai = fighters[i]._ai; ai.replan = 0; ai.pingNow = true; }   // (its next choice is now: ctfAiInputRaw chooses again as soon as it is on the ground, even part-way along a floor, not in a jump)
+}
 // Dropped and lying on its own side's ground, an own flag is hidden again where its carrier stands (it must be somewhere a fighter can reach)
 function ctfPlaceCarried(f){ const L = CTF.live, fl = L.flags[f._cf]; if(!fl) return false; const sy = ctfSurfaceBelow(f.x, f.y + f.r - 10, 500);
   if(sy === null || !ctfHideValid(f.team, f.x, sy) || !ctfAiReachable(f.team, f.x, sy) || ctfOnBreakable(f.x, sy)){ puff(f.x, f.y, '#888', 6); return false; }
@@ -10255,7 +10318,7 @@ function ctfStepDamageJail(L){
 function ctfNoHit(t, from){ return t._jail != null || (from && from._jail != null); }
 function ctfBigHit(t, from){
   if(!(t._cf >= 0)) return;
-  if(Math.hypot(t.vx, t.vy) >= CTF_BIGHIT){ if(t._shield > 0){ t._shield = 0; for(let i=0;i<10;i++) puff(t.x, t.y, '#6ae0a0', 5); return; } ctfDropFlag(t, 'hit', from); ctfSfx('drop'); }
+  if(Math.hypot(t.vx, t.vy) >= CTF_BIGHIT){ if(t._shield > 0){ t._shield = 0; for(let i=0;i<10;i++) puff(t.x, t.y, '#6ae0a0', 5); return; } if(PCAM.on) pcCtfFlag('carrier KO', t, null); ctfDropFlag(t, 'hit', from); ctfSfx('drop'); }
 }
 function ctfJumpV(f){ return JUMP * (f._cf >= 0 ? CTF_CARRY_JUMP : 1) * (f._ctfJT > 0 ? CTF_BOOST_JUMP : 1) * (f.st || STAT_ONE).jump; }   // (FIGHTER STATS: jump)
 function ctfEliminate(f){
@@ -10278,7 +10341,7 @@ function ctfEliminate(f){
   if(f.kit && LIMIT_KITS[f.kit.special]) f.deaths = (f.deaths||0) + 1;
   // what they held falls where they fell
   const px = clamp(f.x, 60, L.map.WW - 60), py = clamp(f.y, 0, L.map.WH - 40);
-  if(f._cf >= 0){ f.x = px; f.y = py; ctfDropFlag(f, 'ko'); }
+  if(f._cf >= 0){ if(PCAM.on) pcCtfFlag('carrier KO', f, null); f.x = px; f.y = py; ctfDropFlag(f, 'ko'); }
   if(f._ck >= 0){ const k = L.keys[f._ck]; if(k){ k.x = px; k.y = py; ctfDropKey(k, f); } f._ck = -1; }
   f._pk = ctfFreshKey(f);   // the personal key is never dropped or taken: a fresh one comes with the respawn
   puff(px, Math.max(20, Math.min(WH-20, f.y)), '#fff', 22);
@@ -11146,6 +11209,8 @@ function ctfNetOut(){
   o.pt2 = fighters.map(f=>L.pts[f.idx] == null ? 0 : L.pts[f.idx]);
   o.dn = fighters.map(f=>L.done[f.idx] ? 1 : 0);
   o.pg = L.ping.map(p=>p ? [p.id, p.t | 0] : 0);
+  o.cl = (L.calls || []).map(c=>[c.txt, c.team, c.t]);
+  o.pa = (L.pingAns || [null, null]).map(p=>p ? [p.id, Math.max(0, p.until - L.t), p.who] : 0);
   o.of = L.offer ? [L.offer.from, L.offer.to, CTF_PIECES.offer.indexOf(L.offer.kind), Object.keys(L.offer.votes).map(Number)] : 0;
   o.bo = [L.bonus[0] | 0, L.bonus[1] | 0]; o.rd = L.radar | 0;
   o.ol = L.offerLast ? [L.offerLast.ok ? 1 : 0, L.offerLast.t | 0, L.offerLast.from] : 0;
@@ -11207,6 +11272,8 @@ function ctfNetIn(c){
   L.pts = {}; (c.pt2 || []).forEach((v, i)=>{ L.pts[i] = v; });
   L.done = {}; (c.dn || []).forEach((v, i)=>{ if(v) L.done[i] = true; });
   L.ping = (c.pg || [0, 0]).map(p=>p ? { id:p[0], t:p[1] } : null);
+  L.calls = (c.cl || []).map(q=>({ txt:q[0], team:q[1], t:q[2] }));
+  L.pingAns = (c.pa || [0, 0]).map(p=>p ? { id:p[0], until:(L.t || 0) + p[1], who:p[2] || [] } : null);
   if(c.of){ const votes = {}; (c.of[3] || []).forEach(i=>{ votes[i] = true; }); L.offer = { from:c.of[0], to:c.of[1], kind:CTF_PIECES.offer[c.of[2]], t:0, votes }; } else L.offer = null;
   if(c.bo) L.bonus = [c.bo[0], c.bo[1]]; L.radar = c.rd | 0;
   L.offerLast = c.ol ? { ok:!!c.ol[0], t:c.ol[1], from:c.ol[2] } : null;
@@ -12331,6 +12398,10 @@ function ctfDrawWorld(){
       ctx.fillStyle = g; ctx.fillRect(bx - 30, vy, 120, vh); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 3; ctx.setLineDash([22, 18]); ctx.lineDashOffset = -T*1.5;
       ctx.beginPath(); ctx.moveTo(M.WW/2, vy); ctx.lineTo(M.WW/2, vy + vh); ctx.stroke(); ctx.restore(); } }
   { const pg = L.ping && L.ping[vt]; if(pg){ const pf = L.flags[pg.id]; if(pf && inView(pf.x - 80, pf.y - 140, 160, 160)){ ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.globalAlpha = 0.5 + 0.4*Math.sin(T*0.3); ctx.beginPath(); ctx.arc(pf.x, pf.y - 30, 70 + (T%40), 0, 7); ctx.stroke(); ctx.restore(); } } }
+  { const pa = L.pingAns && L.pingAns[vt]; if(pa && L.t < pa.until){   // the CPUs answering this side's ping: "on it!" over each (ctfPingAnswer)
+      ctx.save(); ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.fillStyle = '#ffffff'; ctx.globalAlpha = Math.min(1, (pa.until - L.t)/60);
+      for(const i of pa.who){ const g = fighters[i]; if(!g || g.dead || g._jail != null || !inView(g.x - 60, g.y - 160, 120, 160)) continue; const y = g.y - g.r - 70; ctx.strokeText('on it!', g.x, y); ctx.fillText('on it!', g.x, y); }
+      ctx.restore(); } }
   // the free camera while hiding: a cursor, a line down to the floor it points at, and a ghost of the flag there (a tick where it may go, a no-entry where it may not)
   { const me = fighters.find(q=>q.you); if(L.phase === 'hide' && me && me._cam){ const c = me._cam, s = ctfCamSnap(me);
       ctx.save(); ctx.lineCap = 'round';
@@ -12549,6 +12620,17 @@ function drawCtfHud(){
         ctx.save(); ctx.translate(ax, ay); ctx.globalAlpha = 0.65 + 0.35*pu; ctx.rotate(an); const s = 26 + 8*pu;
         ctx.fillStyle = ctfColor(me.team); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = CTF_LW; ctx.beginPath(); ctx.moveTo(s, 0); ctx.lineTo(-s*0.6, -s*0.8); ctx.lineTo(-s*0.25, 0); ctx.lineTo(-s*0.6, s*0.8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
         ctx.save(); ctx.globalAlpha = 1; ctfOpenLockIcon(ctx, ax - Math.cos(an)*54, ay - Math.sin(an)*54, 34, ctfColor(me.team)); ctx.restore(); } } }
+  // EDGE ARROW (the owner's list, 2026-12-09): whoever has your side's flag, while your side can see them (ctfFlagVisible, the same rule as the map and the minimap) and they are off the
+  // screen: an arrow in their side's colour at the edge, pointing at them, with your flag beside it (the jail door's arrow, above, in the carrier's colours)
+  { const me = fighters.find(q=>q.you); if(me && L.phase === 'play'){
+      const z = viewZoom(), vx0 = camX + W/2 - W/(2*z), vy0 = camY + H/2 - H/(2*z), pu = 0.5 + 0.5*Math.sin(hazardT*0.18);
+      for(const fl of L.flags){ if(fl.team !== me.team || fl.st !== 2) continue; const c = fighters[fl.car]; if(!c || c.team === me.team || !ctfFlagVisible(L, fl, me.team)) continue;
+        const sx = (c.x - vx0)*z, sy = (c.y - vy0)*z;
+        if(sx > 70 && sx < W - 70 && sy > 110 && sy < H - 70) continue;   // in view: the carrier itself shows the flag
+        const dx = sx - W/2, dy = sy - H/2, k = Math.min((W/2 - 56)/Math.max(1e-6, Math.abs(dx)), (H/2 - 90)/Math.max(1e-6, Math.abs(dy))), ax = W/2 + dx*k, ay = H/2 + dy*k, an = Math.atan2(dy, dx);
+        ctx.save(); ctx.translate(ax, ay); ctx.globalAlpha = 0.7 + 0.3*pu; ctx.rotate(an); const s = 24 + 6*pu;
+        ctx.fillStyle = ctfColor(c.team); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = CTF_LW; ctx.beginPath(); ctx.moveTo(s, 0); ctx.lineTo(-s*0.6, -s*0.8); ctx.lineTo(-s*0.25, 0); ctx.lineTo(-s*0.6, s*0.8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.save(); ctfFlagIcon(ctx, ax - Math.cos(an)*46, ay - Math.sin(an)*46 + 10, ctfColor(fl.team), 22, hazardT*0.2, null); ctx.restore(); } } }
   const cx = W/2, y = 66;   // under the fighters' card bar
   ctx.save();
   const slot = 30;
@@ -12596,6 +12678,14 @@ function drawCtfHud(){
   if(CTF._loadWait > 20) ctfDrawLoadBanner();   // (the files of ctfLoadGate still coming)
   // a capture flashes the scoring side's colour round the edge of the screen
   if(L.flash){ const a = Math.min(1, L.flash.t/25)*(L.flash.soft ? 0.25 : 0.5); ctx.globalAlpha = a; ctx.strokeStyle = ctfColor(L.flash.team); ctx.lineWidth = 36; ctx.strokeRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  if(L.calls && L.calls.length){   // the flag callouts (ctfCallout), in the loading banner's dress, under the score: the newest on top
+    ctx.font = "700 17px 'Baloo 2', system-ui"; ctx.textAlign = 'center';
+    for(let i = L.calls.length - 1, k = 0; i >= 0; i--, k++){
+      const c = L.calls[i], m = ctx.measureText(c.txt), w = Math.min(W - 40, ((m && m.width) || c.txt.length*9) + 34), by = 140 + k*36;
+      ctx.globalAlpha = Math.min(1, c.t/30); ctx.fillStyle = 'rgba(28,24,38,0.88)'; ctx.fillRect(W/2 - w/2, by, w, 30);
+      ctx.strokeStyle = ctfColor(c.team); ctx.lineWidth = 3; ctx.strokeRect(W/2 - w/2, by, w, 30); ctx.fillStyle = ctfColor(c.team); ctx.fillText(c.txt, W/2, by + 21);
+    }
+    ctx.globalAlpha = 1; ctx.textAlign = 'left'; }
   ctx.restore();
   ctfDrawMinimap();
 }
@@ -12929,6 +13019,7 @@ function ctfSpecOverview(M){
 // ---------------------------------------------------------------------------------------------------------------
 const CTFCUP_KEY = 'bfsi:ctfcup';
 const CTFCUP_SIZES = [4, 8, 16], CTFCUP_CAPS = [0, 5, 8, 12, 20];
+const SET_LENS = [1, 3, 5, 7];   // SETS: the games a knockout set may have (1: a single game). Up here because the cup options are cleaned as the page loads.
 function ctfCupClean(o){
   o = o || {}; const one = (v, ok, d)=>ok.includes(+v) ? +v : d;
   const teams = one(o.teams, CTFCUP_SIZES, 8), size = one(o.size, [2, 3, 4, 5, 6, 7, 8], 3);
@@ -12938,7 +13029,7 @@ function ctfCupClean(o){
   const strat = []; for(let i = 0; i < teams; i++) strat.push(ctfCupCleanStrat(o.strat && o.strat[i], size));
   // play: 0 the watch-only cup (every match the CPUs'), 1 Normal (the owner, 2026-10-19: "flag cup should have a 'normal' option"): you play your team's matches. mine: your team (its card in the builder).
   const mine = Math.max(0, Math.min(teams - 1, Math.round(+o.mine) || 0));
-  return { play:one(o.play, [0, 1], 0), mine, teams, size, map:mapOk(o.map) ? o.map : 'rotate', cpu:one(o.cpu, [0, 1, 2, 3], 1), adv:o.adv ? 1 : 0, gCap:one(o.gCap, CTFCUP_CAPS, 8), kCap:one(o.kCap, CTFCUP_CAPS, 12), slots, skill, strat };
+  return { play:one(o.play, [0, 1], 0), mine, teams, size, map:mapOk(o.map) ? o.map : 'rotate', cpu:one(o.cpu, [0, 1, 2, 3], 1), adv:o.adv ? 1 : 0, pcam:one(o.pcam, [0, 1], 0), setQF:one(o.setQF, SET_LENS, 3), setSF:one(o.setSF, SET_LENS, 3), setF:one(o.setF, SET_LENS, 5), gCap:one(o.gCap, CTFCUP_CAPS, 8), kCap:one(o.kCap, CTFCUP_CAPS, 12), slots, skill, strat };
 }
 // A team's STRATEGY setting (the owner, 2026-10-16: "add strategy settings"): mode 'auto' (the strategist), 'fixed' (the owner's plan all match, the strategist off) or 'adapt' (the owner's plan to begin with, then the strategist may switch).
 // The plan is the planning menu's own parts: a preset (or none), ticks for builds, offence and defence ideas, ideas of the preset switched off, and a role for each SEAT (0, 1, ...: the fighter in that seat; auto is no entry).
@@ -13012,7 +13103,11 @@ const CTFCUP_ROWS = [
   ['cpu', 'CPU skill', ()=>[[0, 'Easy'], [1, 'Normal'], [2, 'Hard'], [3, 'Expert']]],
   ['adv', 'Advanced rules', ()=>[[0, 'Off'], [1, 'On: bargaining and points for speed']]],   // (the AI teams bargain and trade points for speed only when it is on)
   ['gCap', 'Group match cap', ()=>CTFCUP_CAPS.map(n=>[n, n ? n + ' min' : 'None'])],
-  ['kCap', 'Knockout cap', ()=>CTFCUP_CAPS.map(n=>[n, n ? n + ' min' : 'None'])] ];
+  ['kCap', 'Knockout cap', ()=>CTFCUP_CAPS.map(n=>[n, n ? n + ' min' : 'None'])],
+  ['pcam', '📺 Plays Camera (K)', ()=>[[0, 'Off'], [1, 'On (Watch mode)']]],
+  ['setQF', 'Quarter-final games', ()=>SET_LENS.map(n=>[n, n === 1 ? '1' : 'Best of ' + n])],   // SETS (the Flag Cup: 3, 3, 5)
+  ['setSF', 'Semi-final games', ()=>SET_LENS.map(n=>[n, n === 1 ? '1' : 'Best of ' + n])],
+  ['setF', 'Final games', ()=>SET_LENS.map(n=>[n, n === 1 ? '1' : 'Best of ' + n])] ];   // PLAYS CAMERA (the World Cup's, 2026-12-09 for the Flag Cup): watching a match plays the round's others too, and the camera cuts to the best plays
 const CTFCUP_MAIN = new Set(['play', 'size', 'cpu']);   // SIMPLER CUP SETUP: the rows that show; the rest are built under More options (ctfCupMoreRows)
 function ctfCupSyncUI(){
   const host0 = document.getElementById('ctfCupRows'); if(!host0) return;
@@ -13762,7 +13857,14 @@ function ctfCupPickClose(save){
   const box = document.getElementById('ctfCupPicker'); if(box) box.style.display = 'none'; CTFCUP_PICK = null;
   if(save !== false){ ctfCupSave(); ctfCupTeamsRender(); }
 }
-function ctfCupRandomAll(){ CTFCUP.slots = CTFCUP.slots.map(r=>r.map(()=>null)); for(let i = 0; i < CTFCUP.teams; i++) ctfCupFillTeam(i, true); ctfCupSave(); ctfCupTeamsRender(); }
+function ctfCupRandomAll(){ CTFCUP.slots = CTFCUP.slots.map(r=>r.map(()=>null)); for(let i = 0; i < CTFCUP.teams; i++){ ctfCupFillTeam(i, true); ctfCupRandomPlan(i); } ctfCupSave(); ctfCupTeamsRender(); }
+// EVERYTHING RANDOM ROLLS PLANS TOO (the owner, 2026-12-09: "randomize all should effect plans too"): each team gets a plan of its own drawn at random -- one of the
+// menu's presets (or none: the ideas left to the CPUs), played all match or to begin with (fixed / fixed, then adapt; your own team in a Normal cup: your saved plan).
+// The old plan's ticks, roles and kit go with the old fighters (they were by seat).
+function ctfCupRandomPlan(i){
+  const ids = Object.keys(CTF_PRESETS).concat([null]), mine = !!CTFCUP.play && CTFCUP.mine === i;
+  CTFCUP.strat[i] = { mode:mine ? 'fixed' : (Math.random() < 0.5 ? 'fixed' : 'adapt'), preset:ids[Math.floor(Math.random()*ids.length)], ticks:{}, off:{}, assign:{} };
+}
 function ctfCupFillEmpty(){ for(let i = 0; i < CTFCUP.teams; i++) ctfCupFillTeam(i, true); ctfCupSave(); ctfCupTeamsRender(); }
 function ctfCupClearAll(){ CTFCUP.slots = CTFCUP.slots.map(r=>r.map(()=>null)); ctfCupSave(); ctfCupTeamsRender(); }
 // ---- the cup itself ----
@@ -13789,7 +13891,8 @@ function ctfCupStart(){
   const cfg = CTFCUP, N = cfg.teams;
   if(!TOURNEY_PREV) TOURNEY_PREV = { mode:SETTINGS.mode, count:SETTINGS.count, stage, teamKey:SETTINGS.teamKey, stocks:SETTINGS.stocks, itemRate:SETTINGS.itemRate, ai:AI_LEVEL };
   const teams = ctfCupMakeTeams(cfg), mine = cfg.play ? teams[cfg.mine] : null;
-  TOURNEY = { active:true, game:'ctf', teamSize:cfg.size, mode:mine ? 'normal' : 'spectate', teams, cfg:Object.assign({}, TOURNEY_CFG, { cup:N, gTime:0, kTime:0 }), cupSize:N,
+  try{ if(TOURNEY && TOURNEY.active) betSettle(true); }catch(e){}   // WIN TOKEN BETS: an old cup's stakes back
+  TOURNEY = { active:true, game:'ctf', teamSize:cfg.size, mode:mine ? 'normal' : 'spectate', teams, cfg:Object.assign({}, TOURNEY_CFG, { cup:N, gTime:0, kTime:0, pcam:cfg.pcam }), cupSize:N,
     groups:Array.from({ length:N/4 }, (_, g)=>teams.filter(t=>t.group === g)), stage:'group', round:0, fixtures:[], fxIndex:0, bracket:[], knockoutRound:0, champion:null, myTeam:mine, eliminated:false,
     ctf:{ cfg:JSON.parse(JSON.stringify(cfg)), memo:{}, played:0 } };
   buildGroupFixtures(); showTourneyHub();
@@ -13844,6 +13947,7 @@ function ctfCupCapEnd(L){
 // A match played to its end (ctfEnd) or cut short (skip): the score goes in the table, the hub comes back.
 function ctfCupDone(L, win, why, score){
   const cf = CTF.cupFix; if(!cf) return;
+  if(PCAM.on && (PCAM.cur || PCAM.shown)){ pcCtfOver(L, win, why, score); return; }   // PLAYS CAMERA: scored where it stands, and no change of screen
   const fx = cf.fx, mine = cf.you >= 0;
   if(mine){   // your own fixture counts as a Capture the Flag match (progress, unlocks, quests); a watched or simulated one earns nothing
     for(const f of fighters) f.placement = win < 0 ? null : f.team === win ? 1 : 2;
@@ -13854,7 +13958,7 @@ function ctfCupDone(L, win, why, score){
   ctfCupRecord(fx, { sa:sc[0], sb:sc[1], win, why, real:why !== 'skip', L:score ? null : L });
   TOURNEY_WATCHING = null; TOURNEY_MATCH_ACTIVE = false; running = false;
   const nm = win === 0 ? fx.a.name : win === 1 ? fx.b.name : null;
-  try{ banner(nm ? nm + (fx.kind === 'group' ? ' win ' : ' advance ') + fx.result.sa + '-' + fx.result.sb : 'A draw ' + fx.result.sa + '-' + fx.result.sb, 1800); }catch(e){}
+  try{ banner(!fx.played ? (nm || 'A draw') + (nm ? ' take the game: ' : ': ') + fx.result.sa + '-' + fx.result.sb + ' in the set' : nm ? nm + (fx.kind === 'group' ? ' win ' : ' advance ') + fx.result.sa + '-' + fx.result.sb : 'A draw ' + fx.result.sa + '-' + fx.result.sb, 1800); }catch(e){}   // (SETS: a game of a set that goes on)
   setTimeout(()=>{   // your final decides the cup and nothing is left in the round to sim: crowned on the spot (as the World Cup's finishWatchedKnockout)
     if(!ctfCupOn()) return;
     if(mine && TOURNEY.stage === 'knockout' && TOURNEY.fixtures.length === 1 && TOURNEY.fixtures.every(f=>f.played)) advanceKnockout(); else showTourneyHub();
@@ -13865,6 +13969,18 @@ function ctfCupRecord(fx, r){
   let sa = r.sa|0, sb = r.sb|0, win = r.win;
   if(win === 0 && sa <= sb) sa = sb + 1; if(win === 1 && sb <= sa) sb = sa + 1;
   if(win < 0){ sa = sb = Math.min(sa, sb); }
+  if(setOn(fx)){   // SETS: a game of the set (a knockout game is never a draw); the next one on the next map round
+    const s = setOf(fx), map = ctfCupFxMap(fx);
+    s.maps.push(map); fx.how = r.why || ''; fx.real = !!r.real;
+    try{ if(typeof ctfStratLearn === 'function') ctfStratLearn(fx, r); }catch(e){ console.error('ctfStratLearn', e); }
+    TOURNEY.ctf.played++;
+    if(!setGame(fx, win === 0 ? 0 : 1)){   // (a knockout game is settled before it gets here; a draw would go to B, as a single game's always has)
+      const c = TOURNEY.ctf.cfg, ids = ctfMapRandomIds();
+      fx.map = (c.map !== 'rotate' && c.map !== 'random' && CTF_MAPS[c.map]) ? c.map : ids[(Math.max(0, ids.indexOf(map)) + 1) % ids.length];
+      fx.plans = null;
+    }
+    return;
+  }
   fx.result = { sa, sb }; fx.played = true; fx.how = r.why || ''; fx.real = !!r.real;
   if(fx.kind === 'group') applyGroupResult(fx.a, fx.b, sa, sb);
   else fx.winner = win === 0 ? fx.a : fx.b;
@@ -13903,9 +14019,11 @@ function ctfCupSimRollPlain(fx, L){
   return { sa, sb, win, why:'sim' };
 }
 function ctfCupSimFixture(fx){
-  ctfCupFxMap(fx);
-  const r = ctfCupSimRoll(fx, null);
-  ctfCupRecord(fx, Object.assign(r, { real:false }));
+  for(let k = 0; k < 9 && !fx.played; k++){   // (SETS: game by game until the set is decided; a single game once)
+    ctfCupFxMap(fx);
+    const r = ctfCupSimRoll(fx, null);
+    ctfCupRecord(fx, Object.assign(r, { real:false }));
+  }
   return fx.result;
 }
 // ---- the hub: the map of each fixture, and what the strategists did ----
@@ -14085,9 +14203,29 @@ function ctfStratChoose(fx, mapId, sides, capSteps){
     // each member's say: their own lean moves the plan a little, and each says what they would play
     const talk = team.members.map(m=>{ const ln = ctfStratLean(team, m), pk = ctfStratPick(vv.v, ln.lean*0.8); return { name:m.name, lean:ln.lean, why:ln.why, plan:pk.id }; });
     const meanLean = talk.reduce((s, x)=>s + x.lean, 0)/Math.max(1, talk.length), pick = ctfStratPick(vv.v, meanLean);
-    res.push({ id:pick.id, odds:vv.v[pick.id], all:pick.all, belief:vv.belief, talk, meanLean });
+    res.push({ id:pick.id, odds:vv.v[pick.id], all:pick.all, belief:vv.belief, talk, meanLean, open:ctfStratOpenRoll(team, opp, pick.id, R) });
   });
   return { res, W, T, Mp, capT };
+}
+// ---- THE RUSH OPENING (the owner, 2026-12-09: "the optimal start is to 'beat them before they beat you'"; on CPUs: "Only some teams") ----
+// A team may open the match with a rush: its runners (all its CPUs but the heaviest, one of two) go for the other side's half at once, while that side is still
+// settling, and after the opening the team plays its chosen plan. The opening ends 45 s into play, at the side's first capture, or when half its runners are in jail.
+// Who opens: the chance is higher for a lighter team than its opponent, a stronger one (the cup's ratings) and one with dashers; most teams do not. The two plans that
+// already start with everybody out (the all-out rush, and the rush that falls back) never add it. A roll of the match dice, once for the fixture with the plans.
+const CTF_OPEN_T = 2700;
+function ctfStratOpenP(team, opp, id){
+  const d = CTF_STRATS[id]; if(!d || d.ov === 'att' || d.ov === 'phase') return 0;
+  const A = ctfStratFeat(team), B = ctfStratFeat(opp), light = (B.w - A.w)/Math.max(1, (A.w + B.w)/2), strong = (A.rat - B.rat)/Math.max(0.01, (A.rat + B.rat)/2);
+  const dash = team.members.filter(m=>m.kit && DASH_KITS.has(m.kit.special)).length/Math.max(1, team.members.length);
+  return clamp(0.15 + 1.2*light + 1.0*strong + 0.4*dash - (d.ov === 'def' ? 0.1 : 0), 0.03, 0.7);
+}
+function ctfStratOpenRoll(team, opp, id, R){ const p = ctfStratOpenP(team, opp, id); return p > 0 && R() < p; }
+// the runners of an opening: the side's free CPUs, lightest first (a dasher before the rest), but the heaviest stays home when there are two or more
+function ctfStratOpenWho(pl){
+  const cs = pl.cpus.map(i=>fighters[i]).filter(f=>f && !ctfIsHuman(f));
+  const key = f=>(f.w || 90) - (f.kit && DASH_KITS.has(f.kit.special) ? 40 : 0);
+  cs.sort((a, b)=>(key(a) - key(b)) || a.idx - b.idx);
+  return cs.slice(0, cs.length >= 2 ? Math.max(1, cs.length - 1) : cs.length).map(f=>f.idx);
 }
 // ---- learning: what a finished fixture shows each side ----
 function ctfStratLearn(fx, r){
@@ -14160,11 +14298,12 @@ function ctfStratBegin(L){
     cf.pick = ctfStratChoose(fx, cf.map, sides, cf.cap);
     [fx.a, fx.b].forEach((team, i)=>{ const st = team.strat, r = cf.pick.res[i];
       if(st && st.mode !== 'auto' && i !== cf.you){ const cls = ctfStratClassify(st, cf.size); r.custom = st.mode; r.autoId = r.id; r.id = cls; if(r.all[cls] != null) r.odds = r.all[cls]; } });   // (your side's saved plan is your own vote, never the strategist's: ctfCupYouBegin)
-    fx.plans = cf.pick.res.map((r, i)=>{ const st = (i ? fx.b : fx.a).strat; return { id:r.id, name:r.custom ? ctfStratFixedName(st) + (r.custom === 'adapt' ? ' (may adapt)' : '') : CTF_STRATS[r.id].name, odds:r.odds, swaps:[], fixed:!!r.custom }; });
+    fx.plans = cf.pick.res.map((r, i)=>{ const st = (i ? fx.b : fx.a).strat; return { id:r.id, name:r.custom ? ctfStratFixedName(st) + (r.custom === 'adapt' ? ' (may adapt)' : '') : CTF_STRATS[r.id].name + (r.open ? ', rush opening' : ''), odds:r.odds, swaps:[], fixed:!!r.custom, open:!r.custom && !!r.open }; });
   }
   CTF.strat = [0, 1].map(t=>{
     const r = cf.pick.res[t], team = t ? fx.b : fx.a, own = !!r.custom, st = team.strat;
     return { t, team, plan:own ? 'custom' : r.id, first:r.id, phase:null, phT:0, odds:r.odds, all:r.all, talk:own ? [] : r.talk, talkLines:[], last:'', lastT:0, oppRaid:0.5, samples:0, swapT:0, seen:{},
+      open:!own && r.open && L.plans && L.plans[t] ? { who:ctfStratOpenWho(L.plans[t]), done:false, endT:0 } : null,
       model:own ? ctfStratFixedModel(st, cf.size) : null, locked:r.custom === 'fixed', note:own ? (r.custom === 'fixed' ? 'The owner\'s plan, all match: the strategist stays off' : 'The owner\'s plan first: the strategist may switch') : '' };
   });
   for(const t of [0, 1]){ const ss = CTF.strat[t]; if(t === cf.you) ctfCupYouBegin(L, t, ss); else if(ss.plan === 'custom') ctfStratApplyFixed(L, t, ss.team.strat); else ctfStratApply(L, t, ss.plan); }
@@ -14284,6 +14423,13 @@ function ctfStratTeam(L, ss, t){
   const yours = !!(ss.you && CTF.cupFix && CTF.cupFix.mine);   // (a Normal cup: your own plan holds your side, so the strategist keeps out)
   const kept = ctfCupYouRoles(ss);   // (a teammate you gave a role keeps it)
   if(!own && !yours) for(const f of cpus){ if(kept && kept[f.idx] && kept[f.idx] !== 'auto') continue; if(mode) pl.assign[f.idx] = mode; else if(pl.assign[f.idx] === 'att' || pl.assign[f.idx] === 'def') delete pl.assign[f.idx]; }   // (the owner's plan keeps its own roles)
+  // the rush opening (ctfStratOpenP): its runners attack until it ends; then the loop above gives them the plan's roles again
+  const op = ss.open;
+  if(op && !op.done){
+    const caught = op.who.filter(i=>fighters[i] && fighters[i]._jail != null).length;
+    if(T >= CTF_OPEN_T || L.score[t] > 0 || caught >= Math.max(1, Math.ceil(op.who.length/2))){ op.done = true; op.endT = T; ss.last = 'the opening rush is over'; ss.lastT = T; }
+    else if(!own && !yours) for(const i of op.who){ if(kept && kept[i] && kept[i] !== 'auto') continue; pl.assign[i] = 'att'; }
+  }
   // a look again, every 10 s from the first 30 s: from the state of the match, which plan would be best now
   if(T >= 1800 && T % 600 === 6 && T - ss.swapT >= 1200 && !CTF.stratFixed && !ss.locked && !yours) ctfStratReeval(L, ss, t, { need, known, kf, jailMine, up:up.length });
 }
@@ -15293,7 +15439,8 @@ function ctfNavSolidsAt(nav, x, R){
   const a = ctfNavBucket(x - R), b = ctfNavBucket(x + R), la = nav.pb[a] || [];
   if(a === b) return la;
   const lb = nav.pb[b] || []; if(!la.length) return lb; if(!lb.length) return la;
-  const out = la.slice(); for(const q of lb) if(out.indexOf(q) < 0) out.push(q); return out;
+  const k = a + ':' + b, M = nav._pbm || (nav._pbm = new Map()), m = M.get(k); if(m) return m;   // (the two lists put together once, not on every step of every flight: the same list in the same order; nav.pb never changes once made)
+  const out = la.slice(); for(const q of lb) if(out.indexOf(q) < 0) out.push(q); M.set(k, out); return out;
 }
 // One wall-jump route, step by step as step() moves a fighter: from s0 (a standing start on node A unless said), the controller p each step. P: the numbers (ctfNavParams, or a live fighter's);
 // S: the stats (STAT_ONE: the baseline). Returns { node, x, t, kicks } where it comes down, or null (no kick at all is no wall-jump route: the plain moves have those).
@@ -15621,6 +15768,7 @@ const CTF_SPIKE_REACH = 24*0.4 + 4;   // (the trap's own test: the fighter's x w
 function ctfNavNoT(e, t){ return e.noT === t || e.noT === 2; }   // a move side t cannot take
 function ctfNavSpikeSpans(nav, n){ const out = []; for(const s of (nav.spk || [])) if(Math.abs(s.y - n.y) <= 2 && s.x + s.w > n.x0 - 30 && s.x < n.x1 + 30) out.push({ lo:s.x - CTF_SPIKE_REACH, hi:s.x + s.w + CTF_SPIKE_REACH, bl:s.bl }); return out; }
 function ctfNavSpikePatch(nav){
+  nav._ver = (nav._ver || 0) + 1;   // (a search kept as finding no way is not used after this: ctfNavPath)
   if(!nav.spk && !nav.dense) return;
   for(const n of nav.nodes){
     if(n.solid) continue;
@@ -15651,6 +15799,7 @@ function ctfNavSpikePatch(nav){
 function ctfNavPitIn(nav, e){ return e.kind !== 'portal' && nav.nodes[e.to].pit === true; }
 // What each side's home can reach, doors ignored: where a flag may be hidden (a place the foe could never get to is no place for one).
 function ctfNavReach(nav){
+  nav._ver = (nav._ver || 0) + 1;
   for(const t of [0, 1]){
     const seen = new Uint8Array(nav.nodes.length), q = [];
     for(const sp of nav.M.homes[t].spawns){ const n = ctfNavNodeAt(nav, sp.x, sp.y, 12); if(n && !seen[n.id]){ seen[n.id] = 1; q.push(n.id); } }
@@ -15695,48 +15844,96 @@ function ctfAiReachable(team, x, y){
   return !!(nav.reach[1 - team] && nav.reach[1 - team][n.id]);
 }
 // A*. opt.doorOK(id) says which doors may be walked through; opt.skip(node) which places are out; opt.closed: record (and allow, at a price) closed doors instead.
+// THE ROUTE SEARCH'S OPEN LIST (the owner, 2026-12-09: "its hella laggy": a 10-player match on the Forest ran at about 10 frames a second, and nearly all of it was ctfNavPath).
+// It took the place with the lowest score by looking through the whole open list, and looked through it again (includes) for every move it weighed: a search that finds no way
+// (and a CPU's plan may make five: ctfAiPlan) went through thousands of places that way. Now a binary heap holds them, in the same order the old look picked them in: the lowest
+// score first and, among equal scores, the one that went into the list first (each place keeps the number it first went in with). A place whose score went down since is in it twice;
+// the old entry is passed over. So every search picks the same places in the same order, finds the same path and gives up at the same 4000th place: nothing a CPU does changes.
+function ctfNavHeap(){
+  return { f:[], s:[], id:[], n:0, lf:0,
+    push(f, s, id){ const F = this.f, S = this.s, I = this.id; let i = this.n++; while(i > 0){ const p = (i - 1) >> 1; if(F[p] < f || (F[p] === f && S[p] < s)) break; F[i] = F[p]; S[i] = S[p]; I[i] = I[p]; i = p; } F[i] = f; S[i] = s; I[i] = id; },
+    pop(){ const F = this.f, S = this.s, I = this.id, top = I[0]; this.lf = F[0]; const n = --this.n;
+      if(n > 0){ const f = F[n], s = S[n], id = I[n]; let i = 0; for(;;){ let c = 2*i + 1; if(c >= n) break; if(c + 1 < n && (F[c + 1] < F[c] || (F[c + 1] === F[c] && S[c + 1] < S[c]))) c++; if(F[c] > f || (F[c] === f && S[c] > s)) break; F[i] = F[c]; S[i] = S[c]; I[i] = I[c]; i = c; } F[i] = f; S[i] = s; I[i] = id; }
+      return top; } };
+}
+// THE ROUTE SEARCH'S BOOKKEEPING (with the open list above, the owner's "its hella laggy", 2026-12-09): a search kept its scores in Maps made afresh each time, built every move's ban key
+// (a string) whether any move was banned or not, and worked out the guess at the way left again for a place each time its score went down. Now each graph has typed arrays that
+// every search uses again (ctfNavWork: stamped with the search's number, so nothing need be cleared), a move's ban key is made once and kept on it (_bkey) and looked up only when
+// a ban table has something in it, and the guess and the jail-zone test are worked out once a place a search. The same numbers, the same order, the same paths.
+function ctfNavWork(nav){
+  const n = nav.nodes.length; let W = nav._work;
+  if(!W || W.n !== n) W = nav._work = { n, gen:0, st:new Int32Array(n), dn:new Int32Array(n), g:new Float64Array(n), fs:new Float64Array(n), ar:new Float64Array(n), sq:new Int32Array(n), came:new Array(n), hs:new Int32Array(n), hv:new Float64Array(n), ks:new Int32Array(n), kv:new Uint8Array(n) };
+  if(++W.gen > 2e9){ W.gen = 1; W.st.fill(0); W.dn.fill(0); W.hs.fill(0); W.ks.fill(0); }
+  return W;
+}
+function ctfNavAnyKey(o){ if(o) for(const k in o) return true; return false; }
+// A SEARCH THAT FINDS NO WAY, KEPT (the same lag: on the Forest, 10 players, one guard asked for a way to a post it could not reach five times a step, 99% of every search made).
+// With fewer than 4000 places a search that fails has looked at every place it can get to, so its answer depends only on which moves it lets through, not on where the CPU
+// stands on its floor or on the scores: that is the map's moves (CTF_NAV_VER: the spike patch and the reach count, and how many moves there are), the side, the kind of fighter,
+// the bans then in force, the doors (and the key held), the stat check's answers so far (CTF_NAV_CSV) and the plan's switches. A search with all of them as before gives the
+// same no again, and says again whether a move was left out on the fighter's stats (csHit). A search that weighed a wall jump is never kept (that check remembers by time).
+// Only ctfAiPlan's searches are kept (opt.memo: what its door check knows that the options do not, the key held).
+let CTF_NAV_CSV = 0;
+function ctfNavMemoKey(nav, from, to, opt){
+  const L = opt.L, t = opt.team; let k = from + '>' + to + '|' + t + opt.prof + (opt.has && opt.has.jump ? 'j' : '') + (opt.noCross ? 'x' : '') + (opt.closed ? 'c' : '') + '|' + (opt.cs || '') + '|' + opt.memo + '|';
+  for(const d of L.doors) k += d.op[t] ? '1' : '0';
+  for(const T of [opt.ban, opt.gban]){ k += '|'; if(T) for(const b in T) if(T[b] > opt.now) k += b + ','; }
+  return k;
+}
+function ctfNavMemoStamp(nav){ let ec = 0; for(const n of nav.nodes) ec += n.edges.length; return (nav._ver || 0) + ':' + ec + ':' + CTF_NAV_CSV; }
 function ctfNavPath(nav, from, to, opt){
   if(from === to) return { edges:[], doors:[] };
-  const N = nav.nodes, g = new Map(), came = new Map(), open = [from], done = new Set(), goal = N[to];
-  g.set(from, 0);
-  const arr = new Map([[from, opt.x0 != null ? opt.x0 : (N[from].x0 + N[from].x1)/2]]);   // where the walk along each place would start: the way in, so that a long floor is not free to cross
+  let mKey = null, mStamp = null;
+  if(opt.memo != null && opt.L && nav.nodes.length < 4000){
+    mKey = ctfNavMemoKey(nav, from, to, opt); mStamp = ctfNavMemoStamp(nav);
+    const m = nav._fail && nav._fail.get(mKey);
+    if(m && m.st === mStamp && m.L === opt.L && m.bo === opt.bo){ if(m.csHit) opt.csHit = true; return null; }
+  }
+  let csh = false, wj = false;
+  const N = nav.nodes, goal = N[to], W = ctfNavWork(nav), gen = W.gen;
+  W.st[from] = gen; W.g[from] = 0; W.sq[from] = 0; W.came[from] = null;
+  W.ar[from] = opt.x0 != null ? opt.x0 : (N[from].x0 + N[from].x1)/2;   // where the walk along each place would start: the way in, so that a long floor is not free to cross
   // (a map's own interiors, not the oak's mill: their ways out put you far off at once, a door up onto the map or a cannon out over the sky, so where a place in one lies says nothing of the way left from it to a goal outside: no guess
-  // there, every way out is weighed; a place outside is guessed by the distance across alone from a goal inside, how deep that is under the map being no measure; and for a free fighter's plan a cannon is a way across too:
-  // the guess is the shorter of the way straight there and the way by its muzzle and where it lands)
   const ivT = ctfHasIv(nav.M) ? nav.M.ivTop : Infinity, gIn = goal.y >= ivT, gx = (goal.x0 + goal.x1)/2;
   const cans = ivT < Infinity && !gIn && opt.prof !== 'c' && nav.M.cannons && nav.M.cannons.length ? nav.M.cannons.map(k=>({ x:k.mx, y:k.my, d:Math.hypot(k.lx - gx, (k._ly != null ? k._ly : k.ly0) - goal.y) })) : null;
-  const hf = id=>{ const n = N[id], nIn = n.y >= ivT; if(nIn && !gIn) return 0; const nx = (n.x0 + n.x1)/2; let d = Math.hypot(nx - gx, nIn !== gIn ? 0 : n.y - goal.y);
+  const hf0 = id=>{ const n = N[id], nIn = n.y >= ivT; if(nIn && !gIn) return 0; const nx = (n.x0 + n.x1)/2; let d = Math.hypot(nx - gx, nIn !== gIn ? 0 : n.y - goal.y);
     if(cans) for(const k of cans) d = Math.min(d, Math.hypot(nx - k.x, n.y - k.y) + k.d); return d/6; };
-  const fs = new Map([[from, hf(from)]]);
+  const hf = id=>{ if(W.hs[id] === gen) return W.hv[id]; const v = hf0(id); W.hs[id] = gen; W.hv[id] = v; return v; };
+  W.fs[from] = hf(from);
+  const H = ctfNavHeap(); let seqN = 1; H.push(W.fs[from], 0, from);   // (the open list: ctfNavHeap)
+  const banT = ctfNavAnyKey(opt.ban) ? opt.ban : null, gbanT = ctfNavAnyKey(opt.gban) ? opt.gban : null, now = opt.now;
   let guard = 0;
-  while(open.length && guard++ < 4000){
-    let bi = 0; for(let i = 1; i < open.length; i++) if(fs.get(open[i]) < fs.get(open[bi])) bi = i;
-    const cur = open.splice(bi, 1)[0];
+  for(;;){
+    let cur = -1;
+    while(H.n){ const id = H.pop(); if(W.dn[id] !== gen && H.lf === W.fs[id]){ cur = id; break; } }   // (an entry of a place since scored lower, or already done: passed over)
+    if(cur < 0 || !(guard++ < 4000)) break;
     if(cur === to){
       const edges = [], doors = []; let c = to;
-      while(c !== from){ const e = came.get(c); edges.push(e); for(const d of e.doors) if(!opt.doorOK(d, e) && !doors.includes(d)) doors.push(d); c = e.from; }
+      while(c !== from){ const e = W.came[c]; edges.push(e); for(const d of e.doors) if(!opt.doorOK(d, e) && !doors.includes(d)) doors.push(d); c = e.from; }
       return { edges:edges.reverse(), doors };
     }
-    done.add(cur);
+    W.dn[cur] = gen;
+    const gc = W.g[cur], ac = W.ar[cur];
     for(const e of N[cur].edges){
-      { const bk = e.from + '>' + e.to + ':' + Math.round(e.xa); if((opt.ban && opt.ban[bk] > opt.now) || (opt.gban && opt.gban[bk] > opt.now)) continue; }
-      if(opt.cs && e.cs && e.cs[opt.cs] === 0){ opt.csHit = true; continue; }   // (a move this fighter's own stats cannot make: ctfNavStatOK; csHit: one was left out)
+      if(banT || gbanT){ const bk = e._bkey || (e._bkey = e.from + '>' + e.to + ':' + Math.round(e.xa)); if((banT && banT[bk] > now) || (gbanT && gbanT[bk] > now)) continue; }
+      if(opt.cs && e.cs && e.cs[opt.cs] === 0){ opt.csHit = true; csh = true; continue; }   // (a move this fighter's own stats cannot make: ctfNavStatOK; csHit: one was left out)
       if(opt.noCross && ((N[e.from].x0 + N[e.from].x1)/2 < opt.mid) !== ((N[e.to].x0 + N[e.to].x1)/2 < opt.mid)) continue;   // (while hiding the wall across the middle is closed)
       let pen = 0;
       if(e.need && !(opt.has && opt.has[e.need])) continue;
       if(e.prof && opt.prof && e.prof !== opt.prof) continue;   // planned on the other kind of fighter's numbers
-      if(e.kind === 'wall' && opt.wallOK && !opt.wallOK(e)) continue;   // (a wall jump: only a fighter who has it, and whose numbers do this one)
+      if(e.kind === 'wall' && opt.wallOK){ wj = true; if(!opt.wallOK(e)) continue; }   // (a wall jump: only a fighter who has it, and whose numbers do this one)
       if(opt.team != null && ctfNavNoT(e, opt.team)) continue;   // (a drop through a ledge where a pad lies that throws this side back up: the other side's spikes, or a spring)
       if(e.need && !(opt.bo && opt.bo[e.to])) pen += 600;   // a super jump only where nothing else gets there: it is the shakiest move there is
       if(e.doors.length){ let bad = 0; for(const d of e.doors) if(!opt.doorOK(d, e)) bad++; if(bad){ if(!opt.closed) continue; pen = 250*bad; } }
-      if(opt.skip && opt.skip(N[e.to])) continue;
+      if(opt.skip){ const x = e.to; let v; if(W.ks[x] === gen) v = W.kv[x]; else { v = opt.skip(N[x]) ? 1 : 0; W.ks[x] = gen; W.kv[x] = v; } if(v) continue; }   // (the jail zone test: once a place a search)
       if(N[e.to].pit === true && e.kind !== 'portal') continue;   // (into a hole's floor: ctfNavPitIn)
-      if(done.has(e.to)) continue;
-      const sx = (e.kind === 'jump' && e.dir !== 0) ? e.xa - e.dir*(e.run || 0) : e.xa, walk = Math.abs(sx - arr.get(cur))/9;
-      const ng = g.get(cur) + e.cost + pen + walk;
-      if(!g.has(e.to) || ng < g.get(e.to)){ g.set(e.to, ng); arr.set(e.to, e.xb != null ? e.xb : e.xa); came.set(e.to, e); fs.set(e.to, ng + hf(e.to)); if(!open.includes(e.to)) open.push(e.to); }
+      if(W.dn[e.to] === gen) continue;
+      const sx = (e.kind === 'jump' && e.dir !== 0) ? e.xa - e.dir*(e.run || 0) : e.xa, walk = Math.abs(sx - ac)/9;
+      const ng = gc + e.cost + pen + walk, x = e.to, fresh = W.st[x] !== gen;
+      if(fresh || ng < W.g[x]){ if(fresh){ W.st[x] = gen; W.sq[x] = seqN++; } W.g[x] = ng; W.ar[x] = e.xb != null ? e.xb : e.xa; W.came[x] = e; const fv = ng + hf(x); W.fs[x] = fv; H.push(fv, W.sq[x], x); }
     }
   }
+  if(mKey && !wj){ const F = nav._fail || (nav._fail = new Map()); if(F.size > 4000) F.clear(); F.set(mKey, { st:mStamp, L:opt.L, bo:opt.bo, csHit:csh }); }
   return null;
 }
 function ctfNavSweep(nav, side){
@@ -15853,8 +16050,9 @@ function ctfNavFly(nav, s, ctl, free, thru, bst, st, tmax, out){
 function ctfAiPlanFly(nav, f, e, o){
   const free = f._cf < 0, bst = f._ctfJT > 0;
   let djDone = false;
+  const c = { dir:0, jump:false };   // (one set of keys, filled in afresh each step of the flight: ctfNavFly reads it only in that step; a new one every step of the 27 flights a CPU in the air may weigh was work for the garbage collector)
   const ctl = (t, x, y, vx, vy, jumps)=>{
-    const c = { dir:t <= o.T ? o.dir : 0, jump:false };
+    c.dir = t <= o.T ? o.dir : 0; c.jump = false;
     if(o.jumpNow && t === 1) c.jump = true;
     else if(o.dj && !djDone && jumps > 0 && (o.djNow || (t >= 6 && vy >= -0.4))){ c.jump = true; djDone = true; }
     return c;
@@ -15946,7 +16144,7 @@ function ctfAiFollow(f, ai, nav, inp, now){
     }
     if(ai.phase === 'air'){   // came down
       const e = ai.edge; ai.edge = null; ai.phase = '';
-      if(e && cn.id === e.to){ ai.pi++; ctfAiStat('edgeOK'); if(e.cs){ const sig = ctfStatSig(f); if(sig && e.cs[sig] === 0){ e.cs[sig] = 1; ctfAiStat('statLearn'); } } }   // (a move the check had turned down, made all the same: what the CPU does outranks the check)
+      if(e && cn.id === e.to){ ai.pi++; ctfAiStat('edgeOK'); if(e.cs){ const sig = ctfStatSig(f); if(sig && e.cs[sig] === 0){ e.cs[sig] = 1; CTF_NAV_CSV++; ctfAiStat('statLearn'); } } }   // (a move the check had turned down, made all the same: what the CPU does outranks the check)
       else if(e && nav.nodes[e.to].y >= cn.y - 1 && Math.abs((cn.x0 + cn.x1)/2 - (nav.nodes[e.to].x0 + nav.nodes[e.to].x1)/2) < 700){ ctfAiStat('edgeAlt'); ai.path = null; return 'lost'; }   // came down somewhere as high or higher and close (a free fighter's jump is faster and higher than the one planned for): plan again from here, no blame on the move
       else { ctfAiStat('edgeBad'); if(e){ const BL = CTF.stat.badList = CTF.stat.badList || []; if(BL.length < 600) BL.push([e.kind, e.from, e.to, cn.id, Math.round(e.xa), Math.round(f.x), e.dir, e.dj ? 1 : 0, e.T]); ctfAiBanEdge(ai, e, now, f); } ai.path = null; return 'lost'; }
     }
@@ -16299,6 +16497,7 @@ function ctfNavStatOK(nav, e, f, sig, now){
   const C = e.cs || (e.cs = {});
   if(C[sig] === undefined){
     if(!now){ ctfNavStatAsk(nav, e, f, sig, true); return true; }
+    CTF_NAV_CSV++;
     const free = sig.endsWith('f'), one = free ? '1f' : '1c';
     if(ctfNavStatRun(nav, e, ctfStatOf(f), free) !== false) C[sig] = 1;   // (it comes down there, or the check could not tell: kept)
     else { if(C[one] === undefined) C[one] = ctfNavStatRun(nav, e, STAT_ONE, free) === true ? 1 : 0; C[sig] = C[one] ? 0 : 1; }   // (with every stat at 1 it cannot land either, or that could not be told: the check's blind spot, kept)
@@ -16311,7 +16510,7 @@ function ctfNavStatTick(nav, mul){
   let k = 0;
   while(Q.length){
     const j = Q[0], C = j.e.cs;
-    if(C[j.sig] === undefined && j.ph === 1 && C[j.one] !== undefined) C[j.sig] = C[j.one] ? 0 : 1;   // (the move's check at every stat 1 came in meanwhile)
+    if(C[j.sig] === undefined && j.ph === 1 && C[j.one] !== undefined){ C[j.sig] = C[j.one] ? 0 : 1; CTF_NAV_CSV++; }   // (the move's check at every stat 1 came in meanwhile)
     if(C[j.sig] !== undefined){ Q.shift(); if(j.e.csq && j.e.csq[j.sig] === j) delete j.e.csq[j.sig]; continue; }
     if(!j.it){ j.it = ctfNavStatGen(nav, j.e, j.ph ? STAT_ONE : j.S, j.free); j.k = 0; }
     const r = j.it.next();
@@ -16321,6 +16520,7 @@ function ctfNavStatTick(nav, mul){
       if(!j.ph){ if(r.value) C[j.sig] = 1; else if(C[j.one] !== undefined) C[j.sig] = C[j.one] ? 0 : 1; else j.ph = 1; }
       else { C[j.one] = r.value ? 1 : 0; C[j.sig] = r.value ? 0 : 1; }
     }
+    if(C[j.sig] !== undefined) CTF_NAV_CSV++;   // (an answer came in: ctfNavPath's kept searches)
     if(++k >= CTF_STAT_SLICES*(mul || 1)) break;
   }
 }
@@ -16333,6 +16533,7 @@ function ctfAiPlan(f, ai, goalX, goalY, now){
   if(!cn || !gn) return false;
   const sig = ctfStatSig(f);
   const opt = { prof:f._cf >= 0 ? 'c' : 'f', team:f.team, bo:nav.boostOnly && nav.boostOnly[f.team], x0:f.x, doorOK:ctfAiDoorOK(L, f), skip:ctfAiSkip(f), ban:ai.ban, gban:L.ai && L.ai.gban && L.ai.gban[f.team], noCross:L.phase === 'hide', mid:L.map.WW/2, now, closed:false, has:f._ctfJT > 120 && f._cf < 0 ? { jump:true } : null, cs:sig, wallOK:ctfAiWallOK(f, nav) };
+  { const key = f._ck >= 0 ? L.keys[f._ck] : null; opt.L = L; opt.memo = key ? 'k' + key.door : '-'; }   // (what the door check knows: a search that finds no way is kept, ctfNavPath)
   let r = ctfNavPath(nav, cn.id, gn.id, opt);
   if(!r && sig && opt.csHit){ opt.cs = ''; r = ctfNavPath(nav, cn.id, gn.id, opt); }
   if(!r && opt.gban){ opt.gban = null; r = ctfNavPath(nav, cn.id, gn.id, opt); if(r) ctfAiStat('sideBanLast'); }
@@ -16401,10 +16602,11 @@ function ctfAiInputRaw(f){
   if(L.phase === 'fix') return inp;
   ctfAiWatch(f, ai, now);
   // ordinary fighting whenever a foe is close, as it always was
+  if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
   if(ai.fight > 0){ ai.fight--; return null; }
   const carrying = f._cf >= 0;
   if(!carrying && !CTF.noPlan){ const vo = ctfAiVolley(f, ai, L); if(vo) return vo; }   // (a kit that throws, throws at what its shot will reach: aiProjInfo)
-  const holding = ai.goal && ai.goal.kind === 'jail' && ai.goal.role === 'hold';
+  const holding = (ai.goal && ai.goal.kind === 'jail' && ai.goal.role === 'hold') || !!ai.pingNow || !!(ai.goal && ai.goal.ping);   // (holding a jail door, or answering a ping: only a foe in its way, ctfPingAnswer)
   let foe = ctfAiFoe(f, carrying ? 90 : (holding ? 130 : (ai.role === 'def' ? 520 : 300)));
   if(!foe && ai.role === 'def' && !carrying){ const sf = ctfAiFoe(f, 1000); if(sf && (sf.hitstun > 0 || sf._trapT > 0)) foe = sf; }   // a stunned intruder is worth a run
   { const pin = ctfPlanInput(f, ai, L, foe); if(pin) return pin; }   // (a jab to chip, a swing to smash a prop)
@@ -16414,7 +16616,7 @@ function ctfAiInputRaw(f){
   }
   // what to do
   for(let tries = 0; tries < 4; tries++){
-    if(!ai.goal || ctfAiGoalDone(f, ai, L) || (now >= ai.replan && f.onground && !ai.edge)){ const og = ai.goal; ctfAiChoose(f, ai, L, nav, now); ai.replan = now + [110, 45, 30][ctfAiSkill()]; if(ai.goal !== og && ctfAiSkill() === 0) ai.think = 24; }
+    if(!ai.goal || ctfAiGoalDone(f, ai, L) || (now >= ai.replan && f.onground && (!ai.edge || ((ai.pingNow || ai.goNow) && ai.edge.kind === 'walk')))){ const og = ai.goal; ai.pingNow = false; ai.goNow = false; ctfAiChoose(f, ai, L, nav, now); ai.replan = now + [110, 45, 30][ctfAiSkill()]; if(ai.goal !== og && ctfAiSkill() === 0) ai.think = 24; }
     if(!ai.goal || ai.path || !f.onground || ai.goal.kind === 'wait') break;
     const g0 = ai.goal, cn0 = ctfNavNodeOf(nav, f), gn0 = ctfNavNodeAt(nav, g0.x, g0.y, 14);
     if(cn0 && gn0 && cn0.id === gn0.id) break;
@@ -16495,6 +16697,15 @@ function ctfAiChoose(f, ai, L, nav, now){
     const k = L.keys[f._ck], d = ctfDoorShutNear(L, k.door, f);
     if(d && !d.op[t] && d.team !== t){ const left = f.x < d.x; return set({ kind:'door', x:left ? d.x - 28 : d.x + d.w + 28, y:d.y + d.h, door:d.id, dref:d }); }
   }
+  // 2b. a teammate pinged a flag and this CPU is one of those who answered (ctfPingAnswer): go for it while the answer lasts
+  { const pa = L.pingAns && L.pingAns[t];
+    if(pa && pa.who.includes(f.idx)){ const fl = L.flags[pa.id];
+      if(now >= pa.until || !fl || fl.st === 2 || fl.st === 4){ pa.who = pa.who.filter(i=>i !== f.idx); if(!pa.who.length) L.pingAns[t] = null; }
+      else return set({ kind:'flag', id:fl.id, x:fl.x, y:fl.y, mine:'take', ping:true }); } }
+  // 2c. an enemy is running off with one of my side's flags and this CPU is one of its chasers (ctfChasers): after the carrier
+  { const ch = ctfChasers(L, t, now);
+    if(ch && ch.who.includes(f.idx)){ const c = fighters[ch.car], n = c ? ctfPlanFoeNode(nav, c) : null;
+      if(n && !ctfAiSkip(f)(n)) return set({ kind:'guard', x:Math.min(Math.max(c.x, n.x0 + 12), n.x1 - 12), y:n.y, who:c.idx, chase:true }); } }
   // 3. free the prisoners: a fighter of mine is in the enemy's jail. A jailed HUMAN comes first: within about ten seconds the side commits (one rescuer when the door is clear, two when it is
   //    guarded: the second goes in fighting, the first holds the door for the two seconds). A jailed CPU waits a little longer and is not gone for through a well guarded door.
   for(const j of L.jails){
@@ -19894,7 +20105,20 @@ const CHANGELOG = [
     "Balloony stands, walks, runs and falls in his show pictures.",
     "Remote moves frame by frame from her show pictures.",
     "Nickel moves frame by frame from his show pictures.",
-    "Cloudy stands, walks, runs and falls in his show pictures."
+    "Cloudy stands, walks, runs and falls in his show pictures.",
+    "The Flag Cup has the Plays Camera.",
+    "You can bet Win Tokens on watched matches and on the cup winner.",
+    "Everything random also picks each team's plan.",
+    "World Cup knockouts are played in sets: best of 3, then 5, then 7 in the final.",
+    "Flag Cup knockouts are best of 3, 3 and 5.",
+    "You can change how many games each knockout set has.",
+    "Capture the Flag runs much smoother with lots of CPUs.",
+    "Flag Cup matches run smoother at 8x speed.",
+    "CPU teammates answer your pings in Capture the Flag.",
+    "A banner shows every flag grab, drop, return and capture.",
+    "An arrow points to whoever has your flag.",
+    "CPUs chase flag carriers.",
+    "Some Flag Cup teams open with a rush."
   ] },
   { date: '2026-11-25', version: 'Update 13', items: [
     "Sparring Figures that learn your habits (and train each other).",
@@ -22109,7 +22333,7 @@ let TOURNEY_SETUP_MODE = "spectate";
 // items: the match item rate (0..3). pool: which stages the cup uses ('all', 'small', 'big', or the 'pick' list in picks). cpu: AI level.
 // The defaults are today's cup: small stages, normal items, normal CPUs, knockouts to elimination on the match's 3 stocks.
 const CUP_SETUP_KEY = 'bfsi:cupSetup';
-const CUP_DEFAULTS = { cup:48, mates:'pick', gStocks:2, kStocks:3, gTime:90, kTime:0, items:2, pool:'all', picks:[], cpu:1 };   // pool 'all': the owner, 2026-10-13 ("All stages")
+const CUP_DEFAULTS = { cup:48, mates:'pick', gStocks:2, kStocks:3, gTime:90, kTime:0, items:2, pool:'all', picks:[], cpu:1, setQF:3, setSF:5, setF:7 };   // (SETS: best of 3, 5, 7)   // pool 'all': the owner, 2026-10-13 ("All stages")
 function cupClean(src){
   const o = src || {}, one = (v, ok, d) => ok.includes(+v) ? +v : d, str = (v, ok, d) => ok.includes(v) ? v : d;
   return { cup:one(o.cup, [16,32,48], 48), mates:str(o.mates, ['pick','random'], 'pick'),
@@ -22117,7 +22341,8 @@ function cupClean(src){
     gTime:one(o.gTime, [0,60,90,120,180], 90), kTime:one(o.kTime, [0,120,180,300], 0),
     items:one(o.items, [0,1,2,3], 2), pool:str(o.pool, ['all','small','big','pick'], 'small'),
     picks:(Array.isArray(o.picks) ? o.picks : []).filter(id => STAGES.some(st => st.id===id)), cpu:one(o.cpu, [0,1,2,3], 1),
-    pcam:one(o.pcam, [0,1], 0) };   // PLAYS CAMERA, spectator cups only: Off by default
+    pcam:one(o.pcam, [0,1], 0),   // PLAYS CAMERA, spectator cups only: Off by default
+    setQF:one(o.setQF, SET_LENS, 3), setSF:one(o.setSF, SET_LENS, 5), setF:one(o.setF, SET_LENS, 7) };   // SETS: the games in a quarter-final, semi-final and final
 }
 let TOURNEY_CFG = cupClean(CUP_DEFAULTS);
 (function cupLoad(){
@@ -22132,7 +22357,8 @@ let TOURNEY_CFG = cupClean(CUP_DEFAULTS);
 function cupSave(){ try{ localStorage.setItem(CUP_SETUP_KEY, JSON.stringify({ ...TOURNEY_CFG, team:TOURNEY_SETUP_SIZE, mode:TOURNEY_SETUP_MODE })); }catch(e){} }
 // [segment id, TOURNEY_CFG field] -- the two older rows (mode, team size) keep their own globals and have no field
 const CUP_SEGS = [['segTourneyMode',null], ['segTourneySize',null], ['segCupSize','cup'], ['segCupMates','mates'], ['segCupCpu','cpu'], ['segCupPool','pool'],
-  ['segCupGStocks','gStocks'], ['segCupKStocks','kStocks'], ['segCupGTime','gTime'], ['segCupKTime','kTime'], ['segCupItems','items'], ['segCupPcam','pcam']];
+  ['segCupGStocks','gStocks'], ['segCupKStocks','kStocks'], ['segCupGTime','gTime'], ['segCupKTime','kTime'], ['segCupItems','items'], ['segCupPcam','pcam'],
+  ['segCupSetQF','setQF'], ['segCupSetSF','setSF'], ['segCupSetF','setF']];
 // teams that advance from the groups, and the knockout rounds that leaves: 48 -> 32 (a Round of 32), 32 -> 16, 16 -> 8
 function cupAdvancers(n){ return n===48 ? 32 : n/2; }
 function cupKnockoutRounds(n){ return Math.round(Math.log2(cupAdvancers(n))); }
@@ -22813,6 +23039,7 @@ function startTournament(teamSize, mode, opts){
     myTeam.members = [...lead, ...others.slice(0, room)];
     myTeam.name = teamName(myTeam.members, myTeam.id);
   }
+  try{ if(TOURNEY && TOURNEY.active) betSettle(true); }catch(e){}   // WIN TOKEN BETS: an old cup's stakes back
   TOURNEY = {
     active:true, teamSize, mode, teams, cfg, cupSize,
     groups: Array.from({length:cupSize/4}, (_,g)=> teams.filter(t=>t.group===g)),
@@ -23124,6 +23351,11 @@ function seedKnockout(){
 function simKnockoutMatch(fx){
   if(TOURNEY.game === 'ctf') return ctfCupSimFixture(fx);
   const A=fx.a, B=fx.b; const strA=teamStrength(A), strB=teamStrength(B);
+  if(setOn(fx)){   // SETS: game by game, each the stock race below, until a side has most of the games
+    const target = cupStocksFor(fx);
+    while(!fx.played){ let a=0, b=0; while(a<target && b<target){ if(Math.random()*(strA+strB) < strA) a++; else b++; } setGame(fx, a>b ? 0 : 1); }
+    return fx.result;
+  }
   let sa=0,sb=0;
   // a stock battle to the knockout stocks (3 by default, which is the best-of-five it always was); no draws in knockouts
   const target = cupStocksFor(fx);
@@ -23149,6 +23381,7 @@ function simRestOfRound(){
   const my = (TOURNEY.mode==="normal" && !TOURNEY.eliminated) ? TOURNEY.myTeam : null;
   const mine = my ? TOURNEY.fixtures.find(fx=>!fx.played && (fx.a===my||fx.b===my)) : null;
   if(mine){ watchFixture(mine, true); return; }
+  try{ betStart(TOURNEY.fixtures.filter(fx=>!fx.played)); }catch(e){ console.error('betStart', e); }   // WIN TOKEN BETS: simulated fixtures are staked, then settled by their results
   for(const fx of TOURNEY.fixtures){ if(!fx.played){ fx.kind==="group"?simGroupMatch(fx):simKnockoutMatch(fx); } }
   // track knockout elimination for the player's team
   if(TOURNEY.mode==="normal" && !TOURNEY.eliminated && TOURNEY.stage==="knockout"){
@@ -23176,7 +23409,8 @@ function proceedAfterRound(){
 let TOURNEY_WATCHING = null;
 function watchFixture(fx, youPlay){
   if(fx.played){ return; }
-  if(TOURNEY.game === 'ctf'){ ctfCupWatch(fx); return; }   // the Flag Cup: a spectated Capture the Flag match, or (a Normal cup) your own fixture, which you always play
+  try{ betStart([fx]); }catch(e){ console.error('betStart', e); }   // WIN TOKEN BETS: a bet on this fixture is staked now
+  if(TOURNEY.game === 'ctf'){ if(pcWants(fx, youPlay)) pcStart(fx); else ctfCupWatch(fx); return; }   // (PLAYS CAMERA: the Flag Cup's too) the Flag Cup: a spectated Capture the Flag match, or (a Normal cup) your own fixture, which you always play
   if(pcWants(fx, youPlay)){ pcStart(fx); return; }   // PLAYS CAMERA: this fixture on screen, the round's others behind it
   TOURNEY_WATCHING = fx;
   { const cfg0 = TOURNEY.cfg || TOURNEY_CFG, secs = (fx.kind==="group") ? cfg0.gTime : cfg0.kTime; TOURNEY.liveTimer = secs ? secs*60*tourneyTeamSize() : 0; }   // a clock only if the setup gave one (a group fight's is a cap, a knockout runs to elimination), per fighter on a side: a 3v3 has three times the stocks to get through
@@ -23188,7 +23422,7 @@ function watchFixture(fx, youPlay){
   SETTINGS.stocks = (fx.kind==="group") ? cfg.gStocks : cfg.kStocks;   // a group fight is on stocks too, 2 by default; knockouts keep the match's 3
   TOURNEY_MATCH_ACTIVE = true;   // a World Cup match: One's bans do not apply, and the replay is not offered
   const pool = cupStagePool(cfg);
-  if(pool.length) stage = pool[Math.floor(Math.random()*pool.length)];
+  if(pool.length) stage = cupStagePick(fx, pool);   // (SETS: not a stage the set has had)
   go('_none_'); document.getElementById('hud').classList.add('active');
   try{
     resize(); setupWorld(); buildFighters();
@@ -23276,7 +23510,7 @@ function pcRng(seed){
 function pcRand(){ return (PCAM.on && PCAM.real) ? PCAM.real() : Math.random(); }
 // A spectated stock cup with the row On, a fixture nobody of yours plays in.
 function pcWants(fx, youPlay){
-  return !youPlay && !PCAM.on && TOURNEY && TOURNEY.active && TOURNEY.mode === 'spectate' && TOURNEY.game !== 'ctf' && !!(TOURNEY.cfg && TOURNEY.cfg.pcam) && !inNetSession();
+  return !youPlay && !PCAM.on && TOURNEY && TOURNEY.active && TOURNEY.mode === 'spectate' && !!(TOURNEY.cfg && TOURNEY.cfg.pcam) && !inNetSession();   // (the Flag Cup's too, 2026-12-09)
 }
 // EVERY GLOBAL ONE MATCH LIVES IN. A binding left out of here is shared by every match running (a leak); the jsdom proof runs a
 // fixture alone and among others and compares every step, which is what found the list complete.
@@ -23293,7 +23527,8 @@ function pcSave(){
     _koc:Object.assign({}, KOC), _fs:Object.assign({}, FS), _hsf:Object.assign({}, HITSTOP_FIN), _stom:Object.assign({}, STOMACH),
     _fsf:FSF.pend,   // (FS FLOOR: the Final Smashes waiting to settle their foes are one match's own; fsReset gives a match a NEW list, never clears one in place)
     _han:pcCopyHaN(HA_N), _ha:HIT_ART.slice(), _dh:DEBUG_HITS.slice(),
-    _live:(TOURNEY && TOURNEY.liveTimer) || 0, _elim:window.__elimSeq || 0 };
+    _live:(TOURNEY && TOURNEY.liveTimer) || 0, _elim:window.__elimSeq || 0,
+    _ctf:Object.assign({}, CTF) };   // (THE FLAG CUP: the match's Capture the Flag state, CTF's every field -- its live match, map, route graphs, strategists, spectator camera; the map cache is shared, it is never changed by a match)
 }
 function pcLoad(s){
   stage = s.stage; running = s.running; fighters = s.fighters; particles = s.particles; projectiles = s.projectiles; beams = s.beams;
@@ -23316,6 +23551,7 @@ function pcLoad(s){
   HIT_ART.length = 0; for(const e of s._ha) HIT_ART.push(e);
   DEBUG_HITS.length = 0; for(const e of s._dh) DEBUG_HITS.push(e);
   if(TOURNEY) TOURNEY.liveTimer = s._live; window.__elimSeq = s._elim;
+  if(s._ctf) pcSetObj(CTF, s._ctf);
 }
 function pcSetObj(o, src){ for(const k of Object.keys(o)) if(!(k in src)) delete o[k]; Object.assign(o, src); }
 function pcCopyHaN(h){ const o = {}; for(const k of Object.keys(h)) o[k] = Object.assign({}, h[k]); return o; }
@@ -23343,15 +23579,25 @@ function pcInit(fx){
   Object.assign(P, { on:true, bg:false, cur:null, list:[], shown:null, auto:true, cap:PCAM_CAP, frame:0, cutF:0, build:0, ms:0,
     log:[], flashF:0, paceF:0, ending:false });
   P.queue = TOURNEY.fixtures.filter(f=>!f.played && f !== fx);
+  // THE FLAG CUP: what CTF held before the session (put back at its end), and what the cup's strategists had learnt when it began: every fixture
+  // of the round is set up from that (pcBuildCtf), so one that starts later is not set up from what an earlier one taught them in the meantime
+  P.ctf0 = TOURNEY.game === 'ctf' ? Object.assign({}, CTF) : null;
+  P.memo0 = TOURNEY.game === 'ctf' ? JSON.stringify({ memo:TOURNEY.ctf.memo || {}, narrow:TOURNEY.ctf.narrow || {} }) : null;
+  try{ betStart(TOURNEY.fixtures.filter(f=>!f.played)); }catch(e){ console.error('betStart', e); }   // WIN TOKEN BETS: the round's fixtures all start now
 }
 // A match (a copy of one fixture). ahead: the good plays still to come in it, read off its scout (sc); scout/of: this copy IS a scout,
 // and the copy it runs ahead of; chk: the scout's checkpoints (pcCheck).
-function pcNewMatch(fx){ return { fx, rng:pcRng(fx._pcSeed), st:null, over:false, overF:0, steps:0, plays:0, lastGood:null, sung:false,
+function pcNewMatch(fx){ return { fx, rng:pcRng(pcGameSeed(fx)), st:null, over:false, overF:0, steps:0, plays:0, lastGood:null, sung:false,
   ahead:[], sc:null, scout:false, of:null, chk:null,
   det:{ str:{}, big:{}, hit:{}, st:{}, setT:{}, trip:{}, koT:{}, koId:{}, down:{} } }; }
 // Watch a fixture with the Plays Camera: it is set up on its own dice like any other in the round, then given the screen.
-function pcStart(fx){
+function pcStart(fx, ready){
   const P = PCAM;
+  if(TOURNEY.game === 'ctf' && !ready){   // THE FLAG CUP: the maps' route graphs and the shot table are in before any fixture starts (pcCtfPreload)
+    try{ banner('📺 Plays Camera: loading the maps', 1400); }catch(e){}
+    pcCtfPreload().then(()=>{ if(TOURNEY && TOURNEY.active && !fx.played && !PCAM.on) pcStart(fx, true); });
+    return;
+  }
   P.real = Math.random;
   pcSeeds();
   go('_none_'); document.getElementById('hud').classList.add('active');
@@ -23395,6 +23641,7 @@ function pcSetup(fx){
 }
 // One copy of a fixture built from the clean slate on its own dice, without the screen; its globals saved into m.st.
 function pcBuild(m){
+  if(TOURNEY.game === 'ctf'){ pcBuildCtf(m); return; }   // THE FLAG CUP
   const P = PCAM, fx = m.fx;
   pcLoad(pcBase());
   const r0 = Math.random, snd0 = SND.on, x0 = SIMRNG.ext;
@@ -23406,7 +23653,7 @@ function pcBuild(m){
     SETTINGS.mode = (size>1) ? 'teams' : 'ffa'; SETTINGS.count = size*2; SETTINGS.teamKey = (size>1) ? size+'v'+size : '';
     SETTINGS.itemRate = cfg.items; AI_LEVEL = cfg.cpu; SETTINGS.stocks = (fx.kind==="group") ? cfg.gStocks : cfg.kStocks;
     const pool = cupStagePool(cfg);
-    if(pool.length) stage = pool[Math.floor(Math.random()*pool.length)];
+    if(pool.length) stage = cupStagePick(fx, pool);   // (SETS: not a stage the set has had)
     LINEUP_MEMO = null;   // buildFighters draws its slots fresh (a memo left by another setup skipped the draw, and the dice went out of step)
     setupWorld(); buildFighters();
     finishWatchSetup(fx, false, size);
@@ -23512,7 +23759,8 @@ function pcOver(winTeam){
   const fx = m.fx;
   if(fx.kind === 'ko'){
     const wt = (winTeam===0 || winTeam===1) ? winTeam : cupTimedWinner(fx);   // both out on one frame, or the clock: the tie-break
-    fx.winner = wt===0 ? fx.a : fx.b; fx.result = cupKoScore(fx); fx.played = true;
+    if(setOn(fx)){ setOf(fx).stages.push(stage && stage.id); if(!setGame(fx, wt)) P.queue.unshift(fx); }   // SETS: the set's next game, on dice of its own
+    else { fx.winner = wt===0 ? fx.a : fx.b; fx.result = cupKoScore(fx); fx.played = true; }
     try{ recordCupFight(wt); }catch(e){}
   } else {
     const st0 = fx._stk0 || [0,0];
@@ -23527,6 +23775,7 @@ function pcEnd(){
   P.ending = true;
   P.on = false; P.list = []; P.queue = []; P.shown = null; P.cur = null; P.bg = false;
   if(P.real) Math.random = P.real;
+  pcCtfRestore();
   running = false; TOURNEY_WATCHING = null; TOURNEY_MATCH_ACTIVE = false;
   try{ showTourneyHub(); } finally { P.ending = false; }
 }
@@ -23535,6 +23784,7 @@ function pcStop(){
   const P = PCAM; if(!P.on) return;
   P.on = false; P.list = []; P.queue = []; P.shown = null; P.cur = null; P.bg = false;
   if(P.real) Math.random = P.real;
+  pcCtfRestore();
 }
 // ---- the plays ----
 // applyHit, once the hit has landed (its stun stamped): `stun`, they were still in this attacker's stun when it landed (a string).
@@ -23568,6 +23818,7 @@ function pcKo(f, killer){
 }
 // How big a KO is. after: the stock is already gone (eliminate) rather than about to go (the blow).
 function pcKoPlay(m, t, k, after){
+  if(SETTINGS.mode === 'ctf'){ pcCtfKo(m, t, k); return; }   // THE FLAG CUP: no stocks; a carrier's KO is a flag play
   const D = m.det, i = t.idx, now = hazardT, p = t.pct || 0;
   let sc = 30, kind = 'KO';
   if(p < 100){ sc += (100 - p)*0.5; if(p < 70) kind = 'early KO'; }
@@ -23679,7 +23930,7 @@ function pcCut(m, e){
 // hub; elsewhere in a spectated stock cup, the setting itself (and mid-fixture, a session from here: pcAdopt). Only this cup's: the saved
 // setup default is the setup row's alone (K never writes it).
 function pcKey(){
-  if(!TOURNEY || !TOURNEY.active || TOURNEY.mode !== 'spectate' || TOURNEY.game === 'ctf') return;
+  if(!TOURNEY || !TOURNEY.active || TOURNEY.mode !== 'spectate') return;
   const P = PCAM, cfg = TOURNEY.cfg || (TOURNEY.cfg = cupClean(TOURNEY_CFG));
   if(P.on){ P.auto = !P.auto; cfg.pcam = P.auto ? 1 : 0; if(P.auto) P.flashF = P.frame; }
   else {
@@ -23695,15 +23946,103 @@ addEventListener('keydown', e=>{
 });
 // The hub's line about it, in a spectated stock cup.
 function pcHubNote(){
-  if(!TOURNEY || TOURNEY.mode !== 'spectate' || TOURNEY.game === 'ctf' || TOURNEY.stage === 'done') return '';
+  if(!TOURNEY || TOURNEY.mode !== 'spectate' || TOURNEY.stage === 'done') return '';
   const on = !!(TOURNEY.cfg && TOURNEY.cfg.pcam);
   return '<div class="th-sub" style="text-align:center">📺 Plays Camera: <b>' + (on ? 'On' : 'Off') + '</b> · K to switch'
     + (on ? ' · watching a match plays the round\'s other matches too, and the camera cuts to the best plays' : '') + '</div>';
+}
+// ---- THE FLAG CUP's Plays Camera (the owner, 2026-12-09: "add plays camera for flag cup") ----
+// The same session as the World Cup's (each fixture on its own dice from the same clean slate, a scout ahead of the copy that can be shown),
+// for Capture the Flag fixtures. What a CTF match needs on top: CTF's own state rides in pcSave (_ctf); each match gets ROUTE GRAPHS OF ITS
+// OWN (CTF.navs: a graph a match steps keeps checks on it, so a shared one would let one match change another's CPUs), and nothing is fetched
+// part-way (CTF.noFetch: the maps' graphs and the shot table are fetched before the first fixture starts, pcCtfPreload, and a match that
+// waits for a file part-way would wait on the network's time). The strategists plan every fixture from what the cup had taught them when
+// the session began (P.memo0). The FLAG MOMENTS are the best plays: a capture, a carrier KO'd (or knocked loose of the flag), a grab, and a
+// side's own dropped flag picked up before the other side gets it (a save) all count as the KO tier, which the camera cuts to first.
+function pcCtfPreload(){
+  const ps = [];
+  try{
+    if(typeof fetch === 'function'){
+      if(!CTF_PROJ.table){ const nf = CTF.noFetch; CTF.noFetch = false; ctfProjLoad(); CTF.noFetch = nf;
+        ps.push(new Promise(res=>{ const t0 = Date.now(), w = ()=>{ if(!CTF_PROJ.loading || Date.now() - t0 > 8000) res(); else setTimeout(w, 50); }; w(); })); }
+      const band = ctfBandOf(TOURNEY.teamSize*2), seen = {};
+      for(const fx of TOURNEY.fixtures){
+        if(fx.played) continue;
+        for(const id of setOn(fx) ? [ctfCupFxMap(fx)].concat(ctfMapRandomIds()) : [ctfCupFxMap(fx)]){   // (SETS: a set's games go round the maps)
+        const d = CTF_MAPS[id]; if(!d || d.noGraph) continue;
+        for(const sw of d.buildB ? [false, true] : [false]){
+          const M = ctfMapGet(id, sw, band), gid = M.gid || M.id;
+          if(CTF_GRAPHS[gid] || seen[gid]) continue; seen[gid] = 1;
+          ps.push(ctfGraphFetch(gid).then(null, ()=>false));
+        }
+        }
+      }
+    }
+  }catch(e){ console.error('pcCtfPreload', e); }
+  return Promise.race([Promise.all(ps), new Promise(r=>setTimeout(r, 10000))]);
+}
+// One copy of a Flag Cup fixture built from the clean slate on its own dice, without the screen (ctfCupWatch's and beginMatchNow's own steps).
+function pcBuildCtf(m){
+  const P = PCAM, fx = m.fx, T = TOURNEY;
+  pcLoad(pcBase());
+  const r0 = Math.random, snd0 = SND.on, x0 = SIMRNG.ext, memo0 = T.ctf.memo, nar0 = T.ctf.narrow, mm = JSON.parse(P.memo0 || '{"memo":{},"narrow":{}}');
+  Math.random = m.rng; SIMRNG.ext = m.rng; P.bg = true; P.cur = m; SND.on = false;
+  T.ctf.memo = mm.memo; T.ctf.narrow = mm.narrow;
+  try{
+    const size = T.teamSize;
+    TOURNEY_WATCHING = fx;
+    SETTINGS.mode = 'ctf'; SETTINGS.count = size*2; SETTINGS.teamKey = '';
+    Object.assign(CTF, { live:null, map:null, mapId:null, menu:null, strat:null, spec:null, skillOf:null, bidRes:null, bidPre:null, swap:false, _keepPlans:null,
+      nav:null, navs:{}, noFetch:true, cpuHide:{}, errOnce:0, errStrat:0, errPlan:0, errKit:0, stat:null, kitIn:null, _netKey:null, _netN:0, _loadWait:0, netMap:null });
+    CTF.cupFix = { fx, a:fx.a, b:fx.b, size, map:ctfCupFxMap(fx), cap:ctfCupCap(fx), t0:0, you:-1, mine:null };
+    LINEUP_MEMO = null;
+    setupWorld(); buildFighters();
+    running = true; paused = false; hazardT = 0; window.__elimSeq = 0; lastKoFrame = 0;
+    fighters.forEach(f=>{ f.placement = null; f._downOrder = 0; f._kos = 0; f._falls = 0; f._dmgDealt = 0; f._dmgTaken = 0; });
+    ctfSpecSetup(); ctfBegin();
+    particles = []; projectiles = []; beams = []; HIT_ART.length = 0; evil = null; items = []; summons = []; FILE_RIDES = []; FINX = []; FX_PLATS = []; itemTimer = 180; tendrils = []; BOSS_ARENA = null; oneFx = []; cobsFx = [];
+    { const t = camTarget(WW/2, WH/2, CAM_ZOOM); camX = t.x; camY = t.y; }
+  } finally { Math.random = r0; SIMRNG.ext = x0; P.bg = false; P.cur = null; SND.on = snd0; LINEUP_MEMO = null; T.ctf.memo = memo0; T.ctf.narrow = nar0; }
+  m.st = pcSave();
+}
+// A Flag Cup fixture decided in a session (ctfEnd, the cap, S): its result in the table, as ctfCupDone records it; the session goes on.
+function pcCtfOver(L, win, why, score){
+  const P = PCAM, m = P.cur || P.shown; if(!m || m.over) return;
+  running = false;
+  if(m.scout){ m.over = true; m.overF = P.frame; return; }
+  const sc = score || L.score;
+  try{ ctfCupRecord(m.fx, { sa:sc[0], sb:sc[1], win, why, real:why !== 'skip', L:score ? null : L }); }catch(e){ console.error('pcCtfOver', e); }
+  if(!m.fx.played && P.queue.indexOf(m.fx) < 0) P.queue.unshift(m.fx);   // SETS: the set's next game, on dice of its own
+  m.over = true; m.overF = P.frame;
+}
+// CTF as it was before the session (its matches' own state goes with them).
+function pcCtfRestore(){
+  const P = PCAM; if(!P.ctf0) return;
+  pcSetObj(CTF, P.ctf0); P.ctf0 = null; P.memo0 = null;
+  CTF.live = null; CTF.cupFix = null; CTF.skillOf = null; CTF.spec = null; CTF.strat = null; CTF.menu = null;
+}
+// A flag moment in the match being stepped. key: the moment itself; start: its lead-up (for a capture, the run home from the grab).
+function pcCtfFlag(kind, f, fl){
+  const m = PCAM.cur; if(!m || !f || fighters.indexOf(f) < 0) return;
+  const D = m.det, now = hazardT, L = CTF.live;
+  let sc = 70, start = now - 90;
+  if(kind === 'capture'){ sc = 100 + ((L && L.score[f.team] >= ctfNeed(L, f.team)) ? 15 : 0); start = Math.max(now - 300, fl && fl._pcGrab != null ? fl._pcGrab - 30 : now - 180); }
+  else if(kind === 'carrier KO'){ if(now - (D.koT[f.idx] || -999) <= 150) return; D.koT[f.idx] = now; sc = 85; start = now - 75; }
+  else if(kind === 'grab'){ if(fl) fl._pcGrab = now; sc = 72; }
+  else if(kind === 'save') sc = 60;
+  pcPlay(m, kind, sc, true, { id:'ctf' + kind + f.idx + ':' + now, start, key:now, end:now + PCAM_TAIL });
+}
+// The blow that will carry a fighter out, in a Capture the Flag match: a carrier's is a flag play; anyone else's an ordinary one (it never outranks a flag).
+function pcCtfKo(m, t, k){
+  if(t._cf >= 0){ const P = PCAM, c = P.cur; P.cur = m; try{ pcCtfFlag('carrier KO', t, null); } finally { P.cur = c; } return; }
+  const now = hazardT;
+  pcPlay(m, 'KO', 35 + ((t.pct || 0) < 80 ? 8 : 0), false, { id:'ko' + t.idx + ':' + now, start:now - 60, key:now, end:now + PCAM_TAIL });
 }
 // ---- the tag (no words) ----
 // A frame in the two sides' colours (left half, right half), thicker and flashed white on a cut, and bottom left a camera and the two
 // sides' faces in their colours. Drawn over the picture, every frame of a session while the cuts are on.
 function pcSideColor(team){
+  if(SETTINGS.mode === 'ctf') return ctfColor(team);   // (the Flag Cup: the sides' own colours)
   const f = fighters.find(o=>o.team === team);
   if(SETTINGS.mode === 'teams') return TEAM_COLORS[team % TEAM_COLORS.length];
   return (f && safeColor(f.color)) || (team ? '#3a8ee0' : '#e0503a');
@@ -23742,6 +24081,138 @@ function pcFace(c, f, x, y, r, ring){
   c.lineWidth = 3; c.strokeStyle = ring; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
   if(f && f.dead){ c.globalAlpha = 0.55; c.fillStyle = '#000000'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   c.restore();
+}
+// ============================================================
+//  WIN TOKEN BETS (the owner, 2026-12-09: "let ppl take win token 'bets' on who is gonna win")
+// ============================================================
+// Two bets, both on the cup's hub (no screen of their own, and nothing to do to skip one: a stake of 0 is no bet).
+// A MATCH BET: a side of one CPU fixture of the round (World Cup or Flag Cup), staked when that fixture starts (watched, played behind the
+// Plays Camera, or simulated by "Sim rest") and paid when it is decided; a fixture left part-way gives the stake back, and so does a draw.
+// A CUP BET: the cup's winner, set on the hub before the first fixture starts (the kick-off), staked then and paid when the cup is crowned;
+// quitting the cup gives it back. ODDS BY STRENGTH: the chance comes from the numbers the cups already sim with (teamStrength's rolls; the
+// Flag Cup's ctfCupPWin), and a win pays the stake times BET_EDGE/chance: the favourite a little, the underdog a lot. The stake comes off
+// the wallet's `spent` and a win goes on its `earned` (the two totals the wallet keeps), never more than the balance: it never goes below 0.
+// Nothing here rolls the game's dice (the cup's odds use dice of their own), so a bet changes no result.
+const BET_STAKES = [0, 10, 25, 50, 'all'];
+const BET_EDGE = 0.9, BET_MAX = 20, BET_CUP_MAX = 50, BET_CUP_SIMS = 400;
+// the chance to take a race to n stocks when each one is taken with chance q (how simGroupMatch and simKnockoutMatch roll a fixture)
+function betRace(q, n){ n = Math.max(1, n|0); let p = 0, c = 1; for(let j = 0; j < n; j++){ if(j) c = c*(n - 1 + j)/j; p += c*Math.pow(q, n)*Math.pow(1 - q, j); } return p; }
+// the chance side A takes fixture fx
+function betPA(fx){
+  if(TOURNEY && TOURNEY.game === 'ctf') return ctfCupPWin(fx, null);
+  const a = teamStrength(fx.a), b = teamStrength(fx.b);
+  return clamp(betRace(a/(a + b), cupStocksFor(fx) || 3), 0.01, 0.99);
+}
+// the chance side A takes the fixture: the game's, or (SETS) the set's -- most of n games (nFix: the fixtures in its round, for a fixture not drawn yet)
+function betPAset(fx, nFix){ const p = betPA(fx), n = setLenFor(fx, nFix); return n > 1 ? clamp(betRace(p, setNeed(n)), 0.01, 0.99) : p; }
+// what a win pays back (the stake with it): stake*BET_EDGE/chance, at least one more than the stake, at most max times it
+function betPays(stake, p, max){ stake = Math.max(0, Math.floor(+stake || 0)); if(!stake) return 0; return Math.max(stake + 1, Math.min(stake*(max || BET_MAX), Math.round(stake*BET_EDGE/Math.max(0.001, p)))); }
+// each team's chance to win the cup: the cup played BET_CUP_SIMS times on its own dice (groups of four, the top two through, then the knockouts)
+function betCupOdds(){
+  const T = TOURNEY; if(T._betOdds) return T._betOdds;
+  const R = pcRng(0x5EED + T.teams.length), memo = new Map(), wins = new Map(T.teams.map(t=>[t, 0]));
+  const pa = (a, b, ko)=>{ const k = T.teams.indexOf(a) + ':' + T.teams.indexOf(b) + ':' + ko; if(!memo.has(k)) memo.set(k, betPAset({ a, b, kind:ko ? 'ko' : 'group' }, ko)); return memo.get(k); };   // (ko: the fixtures in the round, for its set length)
+  for(let s = 0; s < BET_CUP_SIMS; s++){
+    let left = [];
+    for(const g of T.groups){
+      const pts = new Map(g.map(t=>[t, R()]));   // (a fraction of a point: the tie-break)
+      for(let i = 0; i < g.length; i++) for(let j = i + 1; j < g.length; j++){ const w = R() < pa(g[i], g[j], false) ? g[i] : g[j]; pts.set(w, pts.get(w) + 3); }
+      left.push(...g.slice().sort((x, y)=>pts.get(y) - pts.get(x)).slice(0, 2));
+    }
+    for(let i = left.length - 1; i > 0; i--){ const j = Math.floor(R()*(i + 1)); const x = left[i]; left[i] = left[j]; left[j] = x; }
+    while(left.length > 1){ const next = []; for(let i = 0; i + 1 < left.length; i += 2) next.push(R() < pa(left[i], left[i + 1], Math.floor(left.length/2)) ? left[i] : left[i + 1]); if(left.length % 2) next.push(left[left.length - 1]); left = next; }
+    if(left[0]) wins.set(left[0], wins.get(left[0]) + 1);
+  }
+  const odds = new Map(); for(const t of T.teams) odds.set(t, Math.max(0.5, wins.get(t))/BET_CUP_SIMS);
+  return (T._betOdds = odds);
+}
+function betS(){ const T = TOURNEY; return T.bets || (T.bets = { fx:null, side:0, stake:0, taken:0, pays:0, cup:null, cupStake:0, cupTaken:0, cupPays:0, cupLocked:false, note:'' }); }
+function betStakeOf(v){ return v === 'all' ? walletBalance() : Math.max(0, Math.floor(+v || 0)); }
+// the stake off the wallet (no more than is there): what was taken
+function betTake(n){ if(!PROFILE) return 0; shopPeek(); n = Math.min(Math.max(0, Math.floor(+n || 0)), walletBalance()); if(n <= 0) return 0; walletState().spent += n; return n; }
+function betGive(n){ n = Math.max(0, Math.floor(+n || 0)); if(n && PROFILE) walletEarn(n); }
+function betSave(){ try{ saveProfile(); }catch(e){} try{ refreshWallets(); }catch(e){} }
+// the CPU fixtures of the round a match bet can be on (never one your own team plays)
+function betFixtures(){ const T = TOURNEY, my = T.mode === 'normal' ? T.myTeam : null; return T.fixtures.filter(fx=>!fx.played && !(fx.set && fx.set.g) && !(my && (fx.a === my || fx.b === my))); }   // (SETS: not a set already under way)
+// Fixtures starting (watched, the Plays Camera's round, "Sim rest"): the cup bet is staked at the cup's first start, and the match bet when its fixture starts.
+function betStart(list){
+  if(!TOURNEY || !TOURNEY.active || !PROFILE) return;
+  const B = betS(); let ch = false;
+  if(!B.cupLocked){ B.cupLocked = true;
+    if(B.cup && B.cupStake){ const n = betTake(betStakeOf(B.cupStake)); if(n){ B.cupTaken = n; B.cupPays = betPays(n, betCupOdds().get(B.cup) || 0.01, BET_CUP_MAX); ch = true; } } }
+  if(B.fx && B.stake && !B.taken && !B.fx.played && list.includes(B.fx)){
+    const n = betTake(betStakeOf(B.stake));
+    if(n){ const p = betPAset(B.fx); B.taken = n; B.g0 = 0; B.pays = betPays(n, B.side ? 1 - p : p); ch = true; }
+  }
+  if(ch) betSave();
+}
+// Back on the hub (or the cup quit): a decided fixture pays or loses, one left part-way gives the stake back; the crowned cup pays the cup bet.
+function betSettle(quit){
+  if(!TOURNEY || !TOURNEY.bets) return;
+  const B = TOURNEY.bets; let ch = false;
+  if(B.taken){
+    const fx = B.fx, r = fx && fx.played ? fx.result : null; let keep = false;
+    if(r){
+      const w = fx.winner ? (fx.winner === fx.a ? 0 : 1) : (r.sa > r.sb ? 0 : r.sb > r.sa ? 1 : -1);
+      if(w < 0){ betGive(B.taken); B.note = 'Bet: a draw, ' + B.taken + ' Win Tokens back.'; }
+      else if(w === B.side){ betGive(B.pays); B.note = 'Bet won: +' + B.pays + ' Win Tokens'; }
+      else B.note = 'Bet lost: -' + B.taken;
+      B.fx = null; B.stake = 0;
+    } else if(!quit && fx && fx.set && fx.set.g > (B.g0 || 0) && TOURNEY.fixtures.includes(fx)){ keep = true; B.g0 = fx.set.g; }   // (SETS: a game of the set was finished and the set goes on: the stake stays on it until it is decided; a game left part-way gives it back)
+    else { betGive(B.taken); B.note = 'Bet: the match was left part-way, ' + B.taken + ' Win Tokens back.'; }
+    if(!keep){ B.taken = 0; B.pays = 0; ch = true; }
+  } else if(B.fx && (B.fx.played || !TOURNEY.fixtures.includes(B.fx))){ B.fx = null; B.stake = 0; }   // (its round has gone by)
+  if(B.cupTaken){
+    if(TOURNEY.stage === 'done' && TOURNEY.champion){
+      if(TOURNEY.champion === B.cup){ betGive(B.cupPays); B.note = 'Cup bet won: +' + B.cupPays + ' Win Tokens'; } else B.note = 'Cup bet lost: -' + B.cupTaken;
+      B.cupTaken = 0; ch = true;
+    } else if(quit){ betGive(B.cupTaken); B.cupTaken = 0; ch = true; }
+  }
+  if(quit){ B.fx = null; B.stake = 0; }
+  if(ch) betSave();
+}
+// The hub's bet rows: a side and a stake for a match, and (before the kick-off) a team and a stake for the cup; "pays N" is what a win gives back.
+function betHub(body){
+  if(!TOURNEY || !TOURNEY.active || !PROFILE || !body) return;
+  betSettle(false);
+  const host = document.createElement('div'); host.className = 'betrows'; host.style.cssText = 'text-align:center;margin:4px 0 8px';
+  body.insertBefore(host, body.firstChild);
+  betRows(host);
+}
+function betRows(host){
+  const T = TOURNEY, B = betS(), bal = walletBalance();
+  host.innerHTML = '';
+  const line = (txt)=>{ const d = document.createElement('div'); d.className = 'th-sub'; d.style.opacity = '1'; if(txt) d.textContent = txt; host.appendChild(d); return d; };
+  const chip = (d, text, on, fn, title)=>{ const b = document.createElement('button'); b.className = 'cupchip' + (on ? ' on' : ''); b.textContent = text; if(title) b.title = title; b.onclick = ()=>{ fn(); betRows(host); }; d.appendChild(b); d.appendChild(document.createTextNode(' ')); return b; };
+  const stakes = (d, cur, set)=>{ for(const v of BET_STAKES) chip(d, v === 'all' ? 'All' : String(v), String(cur) === String(v), ()=>set(v), v ? 'Stake ' + (v === 'all' ? 'all your' : v) + ' Win Tokens' : 'No bet'); };
+  if(B.note) line(B.note);
+  if(T.stage === 'done') return;
+  // the cup winner, before the kick-off
+  if(!B.cupLocked){
+    const odds = betCupOdds(), teams = T.teams.slice().sort((a, b)=>odds.get(b) - odds.get(a));
+    if(!B.cup || !teams.includes(B.cup)) B.cup = teams[0];
+    const d = line(''); d.appendChild(document.createTextNode('🏆 Bet on the cup winner: '));
+    const at = teams.indexOf(B.cup);
+    chip(d, '◀', false, ()=>{ B.cup = teams[(at - 1 + teams.length) % teams.length]; });
+    const nm = document.createElement('b'); nm.textContent = B.cup.name + ' (' + Math.round(odds.get(B.cup)*100) + '%)'; d.appendChild(nm); d.appendChild(document.createTextNode(' '));
+    chip(d, '▶', false, ()=>{ B.cup = teams[(at + 1) % teams.length]; });
+    stakes(d, B.cupStake, v=>{ B.cupStake = v; });
+    const n = Math.min(betStakeOf(B.cupStake), bal); d.appendChild(document.createTextNode(n ? 'pays ' + betPays(n, odds.get(B.cup), BET_CUP_MAX) : ''));
+  } else if(B.cupTaken) line('🏆 Cup bet: ' + B.cupTaken + ' on ' + B.cup.name + ', pays ' + B.cupPays);
+  // a match of this round
+  if(B.taken){ line('Bet: ' + B.taken + ' on ' + (B.side ? B.fx.b : B.fx.a).name + ', pays ' + B.pays); return; }
+  const fxs = betFixtures(); if(!fxs.length) return;
+  const opts = []; for(const fx of fxs){ opts.push([fx, 0]); opts.push([fx, 1]); }
+  let at = opts.findIndex(o=>o[0] === B.fx && o[1] === B.side); if(at < 0){ at = 0; B.fx = opts[0][0]; B.side = 0; }
+  const d = line(''); d.appendChild(document.createTextNode('🪙 Bet on a match: '));
+  const pick = k=>{ const o = opts[(k + opts.length) % opts.length]; B.fx = o[0]; B.side = o[1]; };
+  chip(d, '◀', false, ()=>pick(at - 1));
+  const p = betPAset(B.fx), ps = B.side ? 1 - p : p, me = B.side ? B.fx.b : B.fx.a, them = B.side ? B.fx.a : B.fx.b;
+  const nm = document.createElement('b'); nm.textContent = me.name + ' (' + Math.round(ps*100) + '%)'; d.appendChild(nm); d.appendChild(document.createTextNode(' to beat ' + them.name + ' '));
+  chip(d, '▶', false, ()=>pick(at + 1));
+  stakes(d, B.stake, v=>{ B.stake = v; });
+  const n = Math.min(betStakeOf(B.stake), bal); d.appendChild(document.createTextNode(n ? 'pays ' + betPays(n, ps) : ''));
+  line('You have ' + bal + ' Win Tokens. A stake is taken when the match starts.');
 }
 function finishWatchSetup(fx, youPlay, size){
   // in normal mode, YOU control your team; the side your team sits on becomes the human side.
@@ -23806,6 +24277,47 @@ function tourneyLiveTick(){
 function cupTeamStocks(team){ return fighters.filter(f=>f.team===team).reduce((n,f)=>n+(!koIn(f) ? 0 : Math.max(0, f.stocks)), 0); }
 // A knockout that ran out of clock: the side with more stocks left, then the side that took less damage (the % of the fighters still
 // standing), then a coin. A knockout has to have a winner.
+// ============================================================
+//  SETS (the owner, 2026-12-09: "add sets. by default, starting qf, 3 game set, then 5 game sets for semis, 7 game sets in finals. for ctf, 3 game, 3 game, 5 game";
+//  then "you can change set amounts")
+// ============================================================
+// A knockout fixture from the quarter-finals on is a SET: best of 1, 3, 5 or 7 games, chosen per round in the cup's options (setQF, setSF, setF;
+// the World Cup 3 / 5 / 7, the Flag Cup 3 / 3 / 5; 1 is a single game, as before). It ends as soon as a side has the majority; until then the
+// fixture is not played, and the hub shows the set's score ("1-0") with a Watch for the next game. Each game picks its own stage (the World Cup:
+// from the cup's pool, never one the set has had while the pool has others) or map (the Flag Cup: the next map round from the last). A set nobody
+// watches is simulated game by game. The Plays Camera plays a set's games one after another, each on dice of its own (pcGameSeed).
+// the set length of a knockout fixture: by its round (the quarter-finals have 4 fixtures, the semis 2, the final 1); groups and earlier rounds are single games
+function setLenFor(fx, nFix){
+  if(!fx || fx.kind !== 'ko' || !TOURNEY) return 1;
+  const n = nFix || (TOURNEY.fixtures && TOURNEY.fixtures.includes(fx) ? TOURNEY.fixtures.length : 0), k = n === 4 ? 'setQF' : n === 2 ? 'setSF' : n === 1 ? 'setF' : null;
+  if(!k) return 1;
+  const cfg = TOURNEY.game === 'ctf' ? (TOURNEY.ctf && TOURNEY.ctf.cfg) : (TOURNEY.cfg || TOURNEY_CFG), v = cfg ? +cfg[k] : 1;
+  return SET_LENS.includes(v) ? v : 1;
+}
+function setOf(fx){ return fx.set || (fx.set = { n:setLenFor(fx), w:[0, 0], g:0, stages:[], maps:[] }); }
+function setNeed(n){ return Math.floor(n/2) + 1; }
+// A game of a set is over: win 0 (side A) or 1. True once the set is decided (fx.winner, fx.result and fx.played are then the set's).
+function setGame(fx, win){
+  const s = setOf(fx);
+  s.g++; if(win === 0 || win === 1) s.w[win]++;
+  fx.result = { sa:s.w[0], sb:s.w[1] };
+  const need = setNeed(s.n);
+  if(s.w[0] >= need || s.w[1] >= need){ fx.winner = s.w[0] > s.w[1] ? fx.a : fx.b; fx.played = true; return true; }
+  return false;
+}
+function setOn(fx){ return setLenFor(fx) > 1; }
+// The stage for the next game (the World Cup): from the pool, leaving out what the set has had while there is something else.
+function cupStagePick(fx, pool){
+  const used = (fx && fx.set && fx.set.stages) || [], left = pool.filter(st=>!used.includes(st.id)), from = left.length ? left : pool;
+  return from[Math.floor(Math.random()*from.length)];
+}
+// The hub's line for a set: its length and, once it has begun, its score.
+function setLabel(fx){
+  const n = setLenFor(fx); if(n <= 1) return '';
+  const s = fx.set; return ' · best of ' + n + (s && s.g && !fx.played ? ' (' + s.w[0] + '–' + s.w[1] + ', game ' + (s.g + 1) + ')' : '');
+}
+// Each game of a set on its own dice (the Plays Camera): the fixture's seed and the game's number.
+function pcGameSeed(fx){ return ((fx._pcSeed >>> 0) + Math.imul((fx.set && fx.set.g) || 0, 0x9E3779B1)) >>> 0; }
 function cupTimedWinner(fx){
   const l0=cupTeamStocks(0), l1=cupTeamStocks(1); if(l0!==l1) return l0>l1 ? 0 : 1;
   const pct = t => fighters.filter(f=>f.team===t && !f.dead).reduce((n,f)=>n+(f.pct||0), 0);
@@ -23832,9 +24344,20 @@ function finishWatchedGroup(fx){
 function finishWatchedKnockout(fx, winTeam){
   // winTeam: 0 => A, 1 => B
   if(fx.played) return;
+  if(setOn(fx)){   // SETS: a game of the set; the set goes on until a side has most of its games
+    setOf(fx).stages.push(stage && stage.id);
+    if(!setGame(fx, winTeam)){
+      recordCupFight(winTeam);
+      running=false; TOURNEY_WATCHING=null; TOURNEY_MATCH_ACTIVE=false;
+      const you = fighters.find(f=>f.you);
+      try{ if(you) ysCupMatch(you, you.team===winTeam); }catch(e){}
+      showTourneyHub(); return;
+    }
+  } else {
   fx.winner = winTeam===0 ? fx.a : fx.b;
   fx.result = cupKoScore(fx);
   fx.played=true;
+  }
   recordCupFight(winTeam);   // for DWS: the fight as it was played
   running=false; TOURNEY_WATCHING=null; TOURNEY_MATCH_ACTIVE=false;
   const you = fighters.find(f=>f.you);
@@ -23847,7 +24370,8 @@ function finishWatchedKnockout(fx, winTeam){
   if(mine && TOURNEY.stage==="knockout" && TOURNEY.fixtures.length===1 && TOURNEY.fixtures.every(f=>f.played)){ advanceKnockout(); return; }
   showTourneyHub();
 }
-function endTournament(){ TOURNEY.active=false; TOURNEY_WATCHING=null; CTF.cupFix=null; CTF.skillOf=null; tourneyRestore(); }
+function endTournament(){ try{ betSettle(true); }catch(e){}   // WIN TOKEN BETS: a stake still out comes back
+  TOURNEY.active=false; TOURNEY_WATCHING=null; CTF.cupFix=null; CTF.skillOf=null; tourneyRestore(); }
 
 // ---- Tournament hub: render standings / fixtures with watchable matches ----
 function showTourneyHub(){
@@ -23873,6 +24397,7 @@ function showTourneyHub(){
     else { proceed.textContent="Back to Title"; proceed.onclick=()=>{ endTournament(); go('title'); }; }
     if(TOURNEY.game === 'ctf'){ const un = ctfCupUnlockText(); brand.textContent = 'Flag Cup champions';   // (what your final and the cup win unlocked: ctfCupUnlockText)
       body.innerHTML = erased + '<div class="tourney-champ">' + (won ? 'You win the Flag Cup!' : esc(TOURNEY.champion.name) + ' win the Flag Cup!') + '</div>' + (un ? '<div class="tourney-champ" style="font-size:16px">' + esc(un) + '</div>' : '') + ctfCupChampNote(); }
+    try{ betHub(body); }catch(e){ console.error('betHub', e); }   // WIN TOKEN BETS: the cup bet paid (or lost)
     return;
   }
   // NORMAL MODE: if your team has an unplayed fixture this round, you must play it before continuing.
@@ -23898,6 +24423,7 @@ function showTourneyHub(){
     proceed.onclick=simRestOfRound;
   }
   if(TOURNEY.game === 'ctf') ctfCupHubExtras(brand, title, body);
+  try{ betHub(body); }catch(e){ console.error('betHub', e); }   // WIN TOKEN BETS: the rows, and the last bet settled
   wireWatchButtons();
 }
 function renderGroupHub(){
@@ -23931,7 +24457,7 @@ function renderKnockoutHub(){
   let h='<div class="tourney-fixtures"><div class="th-sub">Click ▶ to watch a knockout match live:</div>';
   TOURNEY.fixtures.forEach((fx,i)=>{
     const done=fx.played;
-    const label = done ? (fx.winner===fx.a?'▲ ':'')+fx.a.name+"  "+fx.result.sa+"–"+fx.result.sb+"  "+fx.b.name+(fx.winner===fx.b?' ▲':'') : fx.a.name+" vs "+fx.b.name;
+    const label = (done ? (fx.winner===fx.a?'▲ ':'')+fx.a.name+"  "+fx.result.sa+"–"+fx.result.sb+"  "+fx.b.name+(fx.winner===fx.b?' ▲':'') : fx.a.name+" vs "+fx.b.name) + setLabel(fx);   // (SETS: its length, and its score while it goes on)
     h+='<div class="th-fx"><span class="th-a" style="flex:1">'+label+'</span>'
       +(done?'<span class="th-done">✓</span>':'<button class="th-watch" data-fx="'+i+'">▶ Watch</button>')
       +'</div>';
@@ -33446,6 +33972,19 @@ const FIXED_STEP = true;   // false: one step() per animation frame, as it was
 const STEP_CLOCK = { ms:1000/60, catchUp:4, gap:250, slack:1, last:0, owed:0 };
 function stepClockReset(){ STEP_CLOCK.last = performance.now(); STEP_CLOCK.owed = 0; INTERP_ST.last = 0; }
 // The whole 60ths of a second that passed on clock C since it was last asked (C: { last, owed }; STEP_CLOCK itself drives the match).
+// FAST CAPTURE THE FLAG (the owner, 2026-12-09: "flag cup matches need to be smoother on 8x speed"). At 2x/4x/8x every frame ran the speed times the steps the clock owed,
+// and the clock owes up to 4 at once when a frame came late: a Flag Cup frame at 8x stepped the match on screen, its scout and the matches behind it 8 to 32 times over, so a
+// slow frame made the next one slower still and the picture came in lurches. Now the steps owed at the speed are paid as the frame has time for: as many as fit FAST_BUDGET ms
+// (from how long a step has taken lately), the rest the next frame, and never more than two frames' worth owed (past that the match runs a little slower than the speed asks,
+// smoothly, instead of in bursts). Only how many steps run in each frame changes: every match takes the same steps in the same order on its own dice, so it plays out the same.
+const FAST_BUDGET = 22;   // ms of steps a frame (with the drawing on top, about 30-60 frames a second)
+const FAST = { debt:0, ms:4 };
+function ctfFastSteps(n, sp){
+  FAST.debt = Math.min(FAST.debt + n*sp, sp*2);
+  if(FAST.debt < 1) return 0;
+  return Math.max(1, Math.min(Math.floor(FAST.debt), Math.floor(FAST_BUDGET/Math.max(0.25, FAST.ms))));
+}
+function ctfFastDone(k, ms){ if(k > 0){ FAST.debt -= k; FAST.ms = FAST.ms*0.7 + (ms/k)*0.3; } }
 function tickClock(C, now){
   const S = STEP_CLOCK, dt = now - C.last;
   C.last = now;
@@ -33570,9 +34109,11 @@ function loop(){
       drawView(ip, true); ageView(n); clipCapture(n);
     } else {
       // however many steps the clock owes (none on a frame that came early), then one picture of where the match is now
-      const nn = (CTF.spec && CTF.spec.speed > 1 && SETTINGS.mode === 'ctf') ? n*CTF.spec.speed : n;   // (a spectated Capture the Flag match can run fast: F)
+      const sp = (CTF.spec && CTF.spec.speed > 1 && SETTINGS.mode === 'ctf') ? CTF.spec.speed : 1;   // (a spectated Capture the Flag match can run fast: F)
+      const nn = sp > 1 ? ctfFastSteps(n, sp) : n, tf = performance.now();   // (fast: as many as fit the frame, ctfFastSteps)
       if(PCAM.on) pcFrame(nn);   // PLAYS CAMERA: the match on screen, then the round's others behind it, and the cuts
       else for(let i = 0; i < nn && running && !paused; i++){ if(INTERP && FIXED_STEP && !fsSlowSkips()) interpRecord(false); step(); }   // (fsSlowSkips: a step the Final Smash slow-mo skips)
+      if(sp > 1) ctfFastDone(nn, performance.now() - tf);
       drawView(ip || (INTERP && FIXED_STEP && fsSlowBlend() != null), false); if(PCAM.on) pcDrawTag(); ageView(n); clipCapture(n);
       if(role==="host" && n > 0) window.NET.broadcastState();   // host relays authoritative state, once for each frame that moved the match
     }
