@@ -42,11 +42,13 @@ if 'ctf' in F:
     rows = sorted(c['rows'], key=lambda r: (-r['theta'], r['name']))
     ctf_rat = '{\r\n    ' + '\r\n    '.join('%s: %.3f,' % (json.dumps(r['name']), r['theta']) for r in rows) + '\r\n  }'
     ctf_lv = '[%s]' % ', '.join('%.3f' % x for x in c['L'])
-    ctf_sc = '%.3f' % c['scale']['c']
-    head += ['// FIGHTER_CTF_RATING: from %d real 4v4 Flag Cup fixtures (random teams, the six maps, a random CPU level a team). A team\'s Capture the Flag power' % c['games'],
-             '// is the mean of its four ratings plus CTF_LEVEL_SHIFT[its CPU level] (log-odds: a 1.0 lead is about a 73%% chance). Each rating is the fighter\'s',
+    ctf_sc = '{ ' + ', '.join('%s:%.3f' % (n, v['c']) for n, v in sorted(c['scale']['bySize'].items(), key=lambda t: int(t[0]))) + ' }'
+    played = ', '.join('%s a side: %d' % (n, k) for n, k in sorted(c.get('sizes', {}).items()))
+    head += ['// FIGHTER_CTF_RATING: from %d real Flag Cup fixtures (%s; random teams, the six maps, a random CPU level a team). A team\'s Capture the Flag power' % (c['games'], played),
+             '// is the mean of its fighters\' ratings plus CTF_LEVEL_SHIFT[its CPU level] (log-odds: a 1.0 lead is about a 73%% chance). Each rating is the fighter\'s',
              '// 1v1 strength times %.2f (how much of it carries into CTF, fitted) plus its own CTF part, shrunk toward 0 (prior sd %s, picked by cross-validation).' % (c['a'], c['tau']),
-             '// CTF_SIM_SCALE: how hard the strategists\' model has to be pushed to give those odds (its rating share is exp(scale x power)).']
+             '// CTF_SIM_SCALE: by team size, how hard the strategists\' model has to be pushed to give those odds (its rating share is exp(scale x power));',
+             '// the same power gap is taken to give the same chance at every size (measured only at the sizes played above).']
 if 'maps' in F and any(v is not None for v in F['maps']['narrow'].values()):
     ctf_nw = '{ ' + ', '.join('%s:%.3f' % (k, v) for k, v in F['maps']['narrow'].items() if v is not None) + ' }'
     head += ['// CTF_MAP_NARROW: each map\'s share of ways under 300 px (ctfPlanNarrow), read from the built maps in those fixtures, so a skipped one needs no map.']

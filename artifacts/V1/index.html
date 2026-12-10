@@ -13997,14 +13997,20 @@ function ctfCupSkip(){
 // ---- a fixture nobody watches ----
 // A team's Capture the Flag power, in log-odds: the mean of its fighters' CTF ratings (FIGHTER_CTF_RATING, measured in real Flag Cup fixtures, not the
 // 1v1 table) and the shift its CPU level gives (CTF_LEVEL_SHIFT, measured the same way). A lead of 1.0 is about a 73% chance.
+// (until a CTF table is baked, the skipped Flag Cup fixture works exactly as it did before: the 1v1 ratings)
+function ctfRatingsBaked(){ for(const k in FIGHTER_CTF_RATING) return true; return false; }
 function fighterCtfRating(name){ const v = FIGHTER_CTF_RATING[name]; return typeof v === 'number' ? v : 0; }
 function ctfTeamPower(team){
   let s = 0; for(const m of team.members) s += fighterCtfRating(m && m.name);
   return s/Math.max(1, team.members.length) + (CTF_LEVEL_SHIFT[ctfCupSkillOf(team)] || 0);
 }
+// how hard the model is pushed for a team of n (measured by team size; a plain number is every size's)
+function ctfSimScale(n){ const c = CTF_SIM_SCALE; if(typeof c === 'number') return c; let best = null; for(const k in c) if(best == null || Math.abs(k - n) < Math.abs(best - n)) best = k; return best != null ? c[best] : 1; }   // (a size not measured: the nearest one measured)
 // the chance that team A takes it: the two teams' powers; a lead on the board, when a match is cut short, moves it
 function ctfCupPWin(fx, L){
-  let p = 1/(1 + Math.exp(ctfTeamPower(fx.b) - ctfTeamPower(fx.a)));
+  let p;
+  if(ctfRatingsBaked()) p = 1/(1 + Math.exp(ctfTeamPower(fx.b) - ctfTeamPower(fx.a)));
+  else { const sa = teamStrength(fx.a), sb = teamStrength(fx.b); p = Math.pow(sa, 1.6)/(Math.pow(sa, 1.6) + Math.pow(sb, 1.6)); }
   if(L){ const need0 = ctfNeed(L, 0), need1 = ctfNeed(L, 1), lead = L.score[0]/need0 - L.score[1]/need1; p = 1/(1 + Math.exp(-(Math.log(p/(1 - p)) + 3*lead))); }
   return clamp(p, 0.04, 0.96);
 }
@@ -14084,7 +14090,7 @@ function ctfStratFeat(team){
   if(C[team.id]) return C[team.id];
   const trs = team.members.map((m, i)=>{ try{ return ctfPlanTraits(makeFighter({ ...m, you:false }, 0, 0, i)); }catch(e){ return { w:90, kb:7, reach:0, shot:null }; } });
   const mean = k=>trs.reduce((s, a)=>s + (+a[k] || 0), 0)/Math.max(1, trs.length);
-  return C[team.id] = { n:team.members.length, rat:Math.exp(CTF_SIM_SCALE*ctfTeamPower(team)), w:mean('w'), kb:mean('kb'), reach:mean('reach'), shoot:trs.filter(a=>a.shot).length/Math.max(1, trs.length) };
+  return C[team.id] = { n:team.members.length, rat:ctfRatingsBaked() ? Math.exp(ctfSimScale(team.members.length)*ctfTeamPower(team)) : team.members.reduce((s, m)=>s + fighterRating(m), 0)/Math.max(1, team.members.length), w:mean('w'), kb:mean('kb'), reach:mean('reach'), shoot:trs.filter(a=>a.shot).length/Math.max(1, trs.length) };
 }
 // a map in numbers: how narrow it is (a share of its ways under 300 px: read from the map's graph once a match has built it; until then the measured value, CTF_MAP_NARROW: a skipped fixture never builds a map), and the value of the half a side plays (ctf asym)
 function ctfStratMap(id, sides){
@@ -20059,7 +20065,9 @@ const CHANGELOG = [
     "An arrow points to whoever has your flag.",
     "CPUs chase flag carriers.",
     "Some Flag Cup teams open with a rush.",
-    "Profily, Pillow, Taco and Ruler move frame by frame from their show pictures."
+    "Profily, Pillow, Taco and Ruler move frame by frame from their show pictures.",
+    "Skipped cup matches use fresh fighter ratings.",
+    "Skipped Flag Cup matches now count each map's shape and the side bid."
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -23114,133 +23122,132 @@ function simGroupMatch(fx){
 // look perfectly healthy. That is why the tests assert the SIGN of the correlation, not just its
 // magnitude.
 //
-// The numbers below are measured win rates from `scripts/balance-tournament.mjs` — real in-engine
-// matches, the same data the balance passes are made from. Regenerate with:
-//     node scripts/bake-ratings.mjs scripts/balance-ranking-wave2-after.json
+// The numbers below are measured win rates from real in-engine 1v1 matches, the same kind of data the balance passes are made from.
+// Re-measure after each balance update (one command, from the repo root; see the top of the script):
+//     node scripts/cup-ratings.mjs all --tag <date>
 /* BAKED-RATINGS-START */
-  // Measured 2026-11-30 on the Update 14 build (with the 11-29 smash-charge and CPU edge fixes): 2056 real 1v1 matches, Expert CPU, 2 stocks, Goiky, items and smash balls off.
-  // Each playable fighter (117) played 8 fixed mid-table foes, then 8 more with the sides swapped unless it went 0-1 or 7-8 of 8;
-  // the top and bottom groups then played 8 more against the strongest / weakest. All games go into one Bradley-Terry fit (chance to
-  // beat an average fighter), shrunk for noise and mapped onto mean 0.203 / sd 0.107, the scale the World Cup was tuned on
-  // (scripts/rank-from-1v1.mjs). Stalled games are left out. Raw rates: smash-bal/reports/roster-winrates-2026-11-30.md
+  // Measured 2026-12-09 (build 25df7b75; no kit changes since): 3894 real 1v1 matches (1 stalled or timed out, left out), Expert CPU, 2 stocks, Goiky, items and smash balls off,
+  // every playable fighter (117), paired Swiss-style so most games are close. One Bradley-Terry fit (chance to beat an average fighter; median
+  // standard error 6.0 points), shrunk for noise and mapped onto mean 0.202 / sd 0.107, the scale the World Cup was tuned on.
+  // Regenerate: node scripts/cup-ratings.mjs all (see the top of that script). Data: scripts/cup-ratings/2026-12-10/fit-bake.json
   const FIGHTER_WINRATE = {
-    "Pickle": 0.430,
-    "Cake": 0.419,
-    "Black Hole": 0.416,
-    "Jack": 0.404,
-    "Naily": 0.398,
-    "Ruby": 0.387,
-    "Tree": 0.385,
-    "Donut": 0.377,
-    "Golf Ball": 0.372,
-    "Needle": 0.372,
-    "Bot": 0.362,
-    "Teardrop": 0.351,
-    "David": 0.337,
-    "Firey": 0.337,
-    "Grassy": 0.337,
-    "Tapey": 0.337,
-    "Toothpaste": 0.337,
-    "Barf Bag": 0.334,
-    "Fries": 0.330,
-    "Baseball": 0.319,
-    "Bomby": 0.319,
-    "Taco": 0.313,
-    "Bomb": 0.300,
-    "Cheesy": 0.300,
-    "Gelatin": 0.300,
-    "Paintbrush": 0.300,
-    "Soap": 0.300,
-    "Ruler": 0.293,
-    "Match": 0.280,
-    "Magnet": 0.261,
-    "Pencil": 0.261,
-    "Puffball": 0.261,
-    "Basketball": 0.257,
-    "Bell": 0.257,
-    "Cammy": 0.257,
-    "Jammy": 0.257,
-    "Remote": 0.257,
-    "Teddy Bear": 0.257,
-    "Eraser": 0.254,
-    "Profily": 0.242,
-    "Blocky": 0.233,
-    "Book": 0.233,
-    "Clover": 0.233,
-    "Lollipop": 0.233,
-    "Nickel": 0.233,
-    "Nickel (II)": 0.233,
-    "Yin-Yang": 0.233,
-    "Bubble": 0.220,
-    "Balloony": 0.217,
-    "TV": 0.212,
-    "Dough": 0.210,
-    "Firey Jr.": 0.210,
-    "Flower": 0.210,
-    "Lifering": 0.210,
-    "Lightning": 0.210,
-    "Marshmallow": 0.210,
-    "Rose": 0.210,
-    "Test Tube": 0.210,
-    "Trophy": 0.210,
-    "Woody": 0.210,
-    "Spikey": 0.204,
-    "Blueberry": 0.186,
-    "Bonesaw": 0.186,
-    "Candle": 0.186,
-    "Clock": 0.186,
-    "Lightbulb": 0.186,
-    "Pie": 0.186,
-    "Salt": 0.186,
-    "Liy": 0.177,
-    "Tea Kettle": 0.172,
-    "8-Ball": 0.163,
-    "Apple": 0.163,
-    "Bow": 0.163,
-    "Box": 0.163,
-    "Bracelety": 0.163,
-    "Coiny": 0.163,
-    "Paper": 0.163,
-    "Pillow": 0.163,
-    "Rocky": 0.163,
-    "Silver Spoon": 0.163,
-    "Sticker": 0.163,
-    "Saw": 0.148,
-    "Bottle": 0.138,
-    "Cherries": 0.138,
-    "Dora": 0.138,
-    "Gaty": 0.138,
-    "Marker": 0.138,
-    "Pin": 0.138,
-    "Tennis Ball": 0.138,
-    "Cloudy": 0.112,
-    "Fan": 0.112,
-    "Ice Cube": 0.112,
-    "Money": 0.112,
-    "Fanny": 0.094,
-    "MeTag": 0.094,
-    "Poppy": 0.094,
-    "Roboty": 0.094,
-    "Spongy": 0.094,
-    "Stapy": 0.094,
-    "Yellow Face": 0.091,
-    "Knife": 0.066,
-    "Loser": 0.066,
-    "Microphone": 0.066,
-    "Pen": 0.066,
-    "Sidewalky": 0.058,
-    "Leafy": 0.049,
-    "Snowball": 0.049,
-    "Needy": 0.045,
-    "Foldy": 0.041,
-    "Balloon": 0.019,
-    "Starfruit": 0.019,
-    "Taco (II)": 0.019,
-    "Tissues": 0.013,
-    "Beach Ball": 0.008,
-    "Goo": 0.001,
-    "Fern": 0.000,
-    "Hot Dog": 0.000,
+    "Needle": 0.431,
+    "Black Hole": 0.393,
+    "Cloudy": 0.381,
+    "Pickle": 0.373,
+    "Teddy Bear": 0.371,
+    "Sticker": 0.363,
+    "Cake": 0.357,
+    "Clock": 0.357,
+    "Donut": 0.349,
+    "Ruby": 0.348,
+    "Tree": 0.348,
+    "Golf Ball": 0.347,
+    "Grassy": 0.345,
+    "David": 0.343,
+    "Lollipop": 0.343,
+    "Spongy": 0.343,
+    "Firey Jr.": 0.334,
+    "Soap": 0.332,
+    "Naily": 0.329,
+    "Pencil": 0.317,
+    "Baseball": 0.314,
+    "Pie": 0.310,
+    "Barf Bag": 0.304,
+    "Tapey": 0.298,
+    "Bottle": 0.296,
+    "Teardrop": 0.294,
+    "Eraser": 0.293,
+    "Clover": 0.292,
+    "Jack": 0.292,
+    "Taco": 0.292,
+    "Test Tube": 0.291,
+    "Trophy": 0.283,
+    "Bomby": 0.282,
+    "Gelatin": 0.282,
+    "Magnet": 0.282,
+    "Stapy": 0.281,
+    "Beach Ball": 0.280,
+    "Jammy": 0.280,
+    "Toothpaste": 0.273,
+    "Firey": 0.272,
+    "Lightning": 0.267,
+    "Rocky": 0.263,
+    "Remote": 0.262,
+    "Bonesaw": 0.261,
+    "Salt": 0.259,
+    "8-Ball": 0.254,
+    "Cheesy": 0.243,
+    "Puffball": 0.236,
+    "Yin-Yang": 0.234,
+    "Hot Dog": 0.232,
+    "Bomb": 0.229,
+    "Lightbulb": 0.229,
+    "Bot": 0.228,
+    "Woody": 0.226,
+    "Flower": 0.214,
+    "Foldy": 0.214,
+    "Ruler": 0.214,
+    "Bell": 0.201,
+    "Box": 0.194,
+    "Blueberry": 0.190,
+    "Dora": 0.190,
+    "Balloony": 0.187,
+    "Basketball": 0.186,
+    "Bubble": 0.185,
+    "Match": 0.176,
+    "Poppy": 0.175,
+    "Blocky": 0.174,
+    "Nickel (II)": 0.172,
+    "Fanny": 0.171,
+    "Liy": 0.167,
+    "Profily": 0.167,
+    "Fries": 0.165,
+    "Balloon": 0.160,
+    "Apple": 0.152,
+    "TV": 0.152,
+    "Tea Kettle": 0.149,
+    "Bow": 0.147,
+    "Spikey": 0.141,
+    "Knife": 0.138,
+    "Pillow": 0.138,
+    "Cammy": 0.136,
+    "Fan": 0.132,
+    "Bracelety": 0.131,
+    "Rose": 0.127,
+    "Book": 0.121,
+    "Nickel": 0.117,
+    "Lifering": 0.116,
+    "Sidewalky": 0.114,
+    "Taco (II)": 0.112,
+    "Paintbrush": 0.110,
+    "Silver Spoon": 0.110,
+    "Needy": 0.109,
+    "Pin": 0.108,
+    "Marshmallow": 0.103,
+    "Pen": 0.096,
+    "Gaty": 0.095,
+    "Paper": 0.093,
+    "MeTag": 0.091,
+    "Roboty": 0.090,
+    "Dough": 0.087,
+    "Cherries": 0.085,
+    "Candle": 0.081,
+    "Microphone": 0.078,
+    "Money": 0.068,
+    "Saw": 0.068,
+    "Yellow Face": 0.068,
+    "Marker": 0.066,
+    "Coiny": 0.064,
+    "Fern": 0.032,
+    "Loser": 0.029,
+    "Ice Cube": 0.025,
+    "Leafy": 0.024,
+    "Snowball": 0.023,
+    "Starfruit": 0.007,
+    "Tennis Ball": 0.002,
+    "Goo": 0.000,
+    "Tissues": 0.000,
   };
   const FIGHTER_WINRATE_MEAN = 0.203;
   /* BAKED-RATINGS-END */
@@ -23248,11 +23255,14 @@ function simGroupMatch(fx){
 // each fighter's Capture the Flag rating, the shift a CPU level gives a Flag Cup team, how hard the strategists' model is pushed, each CTF map's
 // narrowness, and the share of the rating spread that shows at each World Cup CPU level.
 /* BAKED-CUP-RATINGS-START */
+  // Measured 2026-12-10 (node scripts/cup-ratings.mjs all; data scripts/cup-ratings/2026-12-10/fit-bake.json).
+  // CTF_MAP_NARROW: each map's share of ways under 300 px (ctfPlanNarrow), read from the built maps in those fixtures, so a skipped one needs no map.
+  // CUP_LEVEL_SPREAD: the share of the rating spread that shows in real World Cup fixtures at each CPU level (Easy..Expert), from 122 fixtures.
   const FIGHTER_CTF_RATING = {};
   const CTF_LEVEL_SHIFT = [0, 0, 0, 0];
   const CTF_SIM_SCALE = 1;
-  const CTF_MAP_NARROW = {};
-  const CUP_LEVEL_SPREAD = [1, 1, 1, 1];
+  const CTF_MAP_NARROW = { castle:0.921, mines:0.631, factory:0.278, forest:0.697, sky:0.490, oak:0.942 };
+  const CUP_LEVEL_SPREAD = [1.00, 1.00, 1.00, 1.00];
   /* BAKED-CUP-RATINGS-END */
 
 // A local install's own tallies are used only once there are enough of them to mean anything —

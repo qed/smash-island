@@ -18,7 +18,7 @@
 //
 // Only the Flag Cup part (after the CTF CPUs change):   node scripts/cup-ratings.mjs all --tag <date> --h1v1 0 --hwc 0 --hctf 3
 // A run is resumable: the same --tag picks up where it stopped (touch scripts/cup-ratings/<tag>/STOP to stop it cleanly).
-// At most --lanes (default 2) node games run at once. Data: scripts/cup-ratings/<tag>/ (jsonl per lane, fit.json, validate.json).
+// At most --lanes (default 2) node games run at once, at Normal priority (--prio below to yield to other jobs). Data: scripts/cup-ratings/<tag>/ (jsonl per lane, fit.json, validate.json).
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,11 +35,15 @@ const TAG = A.tag || new Date().toISOString().slice(0, 10);
 const DIR = path.join(ROOT, 'scripts/cup-ratings', TAG);
 const LANES = Math.max(1, Math.min(2, +(A.lanes || 2)));
 const CTF_MAPS = ['castle', 'mines', 'factory', 'forest', 'sky', 'oak'];
+// Normal priority; --prio below when other jobs on the machine come first (the owner switched both ways on 2026-12-10)
 try { os.setPriority(0, os.constants.priority[A.prio === 'below' ? 'PRIORITY_BELOW_NORMAL' : 'PRIORITY_NORMAL']); } catch (e) {}
 
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const readJsonl = (f) => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean) : [];
-const games = (kind) => fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.startsWith(kind + '-lane') && f.endsWith('.jsonl')).flatMap((f) => readJsonl(path.join(DIR, f))) : [];
+// --use1v1 / --usewc / --usectf <tag>: fit and check with that kind's games from another run (e.g. the CTF games re-measured after a CTF change, the rest kept)
+// (a comma list pools several runs; each game keeps its run in g.run, and its k is made unique across runs)
+const dirsOf = (kind) => A['use' + kind] ? A['use' + kind].split(',').map((t) => path.join(ROOT, 'scripts/cup-ratings', t)) : [DIR];
+const games = (kind) => { const ds = dirsOf(kind); return ds.flatMap((d, di) => fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.startsWith(kind + '-lane') && f.endsWith('.jsonl')).flatMap((f) => readJsonl(path.join(d, f))).map((g) => ds.length > 1 ? { ...g, run: path.basename(d), k: di * 100000 + g.k } : g) : []); };
 const sig = (x) => 1 / (1 + Math.exp(-x));
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -150,11 +154,11 @@ function jobsWc(names, seed, n) {
   return out;
 }
 function jobsCtf(names, seed, n) {
-  // 8 different fighters a fixture, cut 4 and 4; maps in turn; each team's CPU level drawn on its own (0 Easy .. 3 Expert), so level gaps are measured too
-  const rnd = mulberry32(seed), out = [];
+  // 2 x --ctfsize different fighters a fixture (default 5 a side: the owner's Flag Cups are 5v5 since 2026-12-10; the 12-09/12-10 runs were 4v4), cut in two; maps in turn; each team's CPU level drawn on its own (0 Easy .. 3 Expert), so level gaps are measured too
+  const rnd = mulberry32(seed), out = [], sz = Math.max(2, Math.min(8, +(A.ctfsize || 5)));
   for (let i = 0; i < n; i++) {
     const p = names.slice(); for (let k = p.length - 1; k > 0; k--) { const q = Math.floor(rnd() * (k + 1)); [p[k], p[q]] = [p[q], p[k]]; }
-    out.push({ k: i, map: CTF_MAPS[i % CTF_MAPS.length], A: p.slice(0, 4), B: p.slice(4, 8), la: Math.floor(rnd() * 4), lb: Math.floor(rnd() * 4), cap: 8, seed: Math.floor(rnd() * 2 ** 31) });
+    out.push({ k: i, map: CTF_MAPS[i % CTF_MAPS.length], A: p.slice(0, sz), B: p.slice(sz, 2 * sz), la: Math.floor(rnd() * 4), lb: Math.floor(rnd() * 4), cap: 8, seed: Math.floor(rnd() * 2 ** 31) });
   }
   return out;
 }
@@ -299,16 +303,18 @@ function fitWcK(rows, tab, mean) {
   return [0, 1, 2, 3].map((L) => { const rs = rows.filter((r) => r.lvl === L); return rs.length >= 10 ? best(rs) : 1; });
 }
 
-async function simScale(fitTheta) {
+// for every Flag Cup team size (2..8): the fit says a power gap D gives logistic(D) at any size (measured at the sizes played; an assumption at the others)
+async function simScaleBySize() { const by = {}; for (const n of (A.sizes || '2,3,4,5,6,7,8').split(',').map(Number)) { by[n] = await simScale(n); console.log(`  sim scale, ${n} a side: c ${by[n].c.toFixed(3)}`); } return by; }
+async function simScale(size = 4) {
   // How hard the Flag Cup model has to be pushed: the model's chance for A when A's rating share is exp(c*D) against exp(0), measured over its own dice,
   // so that c makes the model give logistic(D) (what the fit says). Teams are otherwise identical (the same traits), on a map with no sides.
   const w = await boot(7);
   try {
-    w.eval(`CTFCUP = ctfCupClean({ teams:4, size:4, map:'castle', cpu:1, gCap:8, kCap:12 }); ctfCupStart(); simSeed(99);`);
+    w.eval(`CTFCUP = ctfCupClean({ teams:4, size:${size}, map:'castle', cpu:1, gCap:8, kCap:12 }); ctfCupStart(); simSeed(99);`);
     const Ds = [-1.2, -0.6, -0.3, 0, 0.3, 0.6, 1.2], n = +(A.simn || 200), out = [];
     for (const D of Ds) {
       const p = w.eval(`(function(){ var fx = TOURNEY.fixtures[0], w = 0; for(var i = 0; i < ${n}; i++){ var f = { a:fx.a, b:fx.b, kind:'group', map:'castle' }; TOURNEY.ctf.memo = {};
-        TOURNEY.ctf.feat = {}; TOURNEY.ctf.feat[fx.a.id] = { n:4, rat:Math.exp(${D}), w:90, kb:7, reach:0, shoot:0 }; TOURNEY.ctf.feat[fx.b.id] = { n:4, rat:1, w:90, kb:7, reach:0, shoot:0 };
+        TOURNEY.ctf.feat = {}; TOURNEY.ctf.feat[fx.a.id] = { n:${size}, rat:Math.exp(${D}), w:90, kb:7, reach:0, shoot:0 }; TOURNEY.ctf.feat[fx.b.id] = { n:${size}, rat:1, w:90, kb:7, reach:0, shoot:0 };
         var r = ctfStratSim(f); w += r.win === 0 ? 1 : r.win < 0 ? 0.5 : 0; } return w / ${n}; })()`);
       out.push({ D, p });
     }
@@ -346,19 +352,27 @@ async function fit() {
     const tm = names.reduce((s, n) => s + ft.theta[n], 0) / names.length;
     out.ctf = { games: rows.length, left: GC.length - rows.length, tau, cvLoss: Object.fromEntries(taus.map((t, i) => [t, +cvLoss[i].toFixed(4)])), a: ft.a, aSe: ft.aSe, L: ft.L, LSe: ft.LSe, S: ft.S, SSe: ft.SSe,
       rows: names.map((n) => ({ name: n, theta: ft.theta[n] - tm, se: ft.se[n], games: rows.filter((r) => r.A.includes(n) || r.B.includes(n)).length })) };
-    out.ctf.scale = prev.ctf && prev.ctf.scale && !A.rescale ? prev.ctf.scale : await simScale();
+    out.ctf.scale = prev.ctf && prev.ctf.scale && prev.ctf.scale.bySize && !A.rescale ? prev.ctf.scale : { bySize: await simScaleBySize() };
+    out.ctf.sizes = GC.reduce((o, g) => { if (g.A) o[g.A.length] = (o[g.A.length] || 0) + 1; return o; }, {});
   } else if (prev.ctf) out.ctf = prev.ctf;
   // 4. the World Cup's CPU-level spread
   const WR = wcRows(games('wc'));
   if (WR.length && out.general) {
     const tab = Object.fromEntries(out.general.rows.map((r) => [r.name, r.cup])), mean = Object.values(tab).reduce((a, b) => a + b, 0) / names.length;
-    out.wc = { games: WR.length, k: fitWcK(WR, tab, mean), n: [0, 1, 2, 3].map((L) => WR.filter((r) => r.lvl === L).length) };
+    // three ways, each scored out of sample (5 folds, log loss, a draw as half a win): no level term (k 1), one k for every level, a k per level.
+    // The one that predicts best is baked; with too few fixtures that is k 1 (the table as it is), which is a measured answer, not a default.
+    const fo = folds(WR), ll = (P) => WR.reduce((s, r, i) => s + logloss(P[i], r.y), 0) / WR.length;
+    const pooled = (rs) => { const k = fitWcK(rs.map((r) => ({ ...r, lvl: 0 })), tab, mean)[0]; return [k, k, k, k]; };
+    const cv = (how) => { const ks = [0, 1, 2, 3, 4].map((f) => { const tr = WR.filter((_, q) => fo[q] !== f); return how === 'one' ? [1, 1, 1, 1] : how === 'pooled' ? pooled(tr) : fitWcK(tr, tab, mean); }); return ll(WR.map((r, i) => wcP(r, tab, mean, ks[fo[i]][r.lvl]))); };
+    const cvs = { one: cv('one'), pooled: cv('pooled'), perLevel: cv('perLevel') }, pick = Object.keys(cvs).reduce((a, b) => cvs[b] < cvs[a] - 1e-9 ? b : a, 'one');
+    const kAll = { one: [1, 1, 1, 1], pooled: pooled(WR), perLevel: fitWcK(WR, tab, mean) };
+    out.wc = { games: WR.length, draws: WR.filter((r) => r.y === 0.5).length, cv: cvs, pick, kMeasured: kAll, k: kAll[pick], n: [0, 1, 2, 3].map((L) => WR.filter((r) => r.lvl === L).length) };
   } else if (prev.wc) out.wc = prev.wc;
   fs.writeFileSync(path.join(DIR, 'fit.json'), JSON.stringify(out, null, 1));
   console.log(`fit -> ${path.join(DIR, 'fit.json')}`);
   if (out.general) console.log(`  general: ${out.general.games} games, median se ${(100 * out.general.seMedian).toFixed(1)} pts (chance to beat an average fighter)`);
-  if (out.ctf) console.log(`  ctf: ${out.ctf.games} games, tau ${out.ctf.tau}, carry-over a ${out.ctf.a.toFixed(2)}+-${out.ctf.aSe.toFixed(2)}, levels ${out.ctf.L.map((x) => x.toFixed(2)).join('/')}, side ${out.ctf.S.toFixed(2)}+-${out.ctf.SSe.toFixed(2)}, sim c ${out.ctf.scale.c.toFixed(2)}`);
-  if (out.wc) console.log(`  wc: ${out.wc.games} games, spread by level ${out.wc.k.join('/')} (n ${out.wc.n.join('/')})`);
+  if (out.ctf) console.log(`  ctf: ${out.ctf.games} games, tau ${out.ctf.tau}, carry-over a ${out.ctf.a.toFixed(2)}+-${out.ctf.aSe.toFixed(2)}, levels ${out.ctf.L.map((x) => x.toFixed(2)).join('/')}, side ${out.ctf.S.toFixed(2)}+-${out.ctf.SSe.toFixed(2)}, sizes played ${JSON.stringify(out.ctf.sizes)}, sim c by size ${Object.entries(out.ctf.scale.bySize).map(([n, v]) => n + ':' + v.c.toFixed(2)).join(' ')}`);
+  if (out.wc) console.log(`  wc: ${out.wc.games} games (${out.wc.draws} draws); out-of-sample log loss: no level term ${out.wc.cv.one.toFixed(4)}, one k ${out.wc.cv.pooled.toFixed(4)}, k per level ${out.wc.cv.perLevel.toFixed(4)} -> ${out.wc.pick}: spread by level ${out.wc.k.join('/')} (n ${out.wc.n.join('/')})`);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -388,10 +402,12 @@ async function validate() {
   if (WR.length && F.general) {
     const tab = Object.fromEntries(F.general.rows.map((r) => [r.name, r.cup])), mean = Object.values(tab).reduce((a, b) => a + b, 0) / names.length, fo = folds(WR);
     const Pb = WR.map((r) => wcP(r, oldTab, oldMean, 1)), Pn = WR.map((r) => wcP(r, tab, mean, 1));
-    const kf = [0, 1, 2, 3, 4].map((f) => fitWcK(WR.filter((_, q) => fo[q] !== f), tab, mean));
+    const kf = [0, 1, 2, 3, 4].map((f) => { const tr = WR.filter((_, q) => fo[q] !== f); if (F.wc.pick === 'one') return [1, 1, 1, 1]; if (F.wc.pick === 'pooled') { const k = fitWcK(tr.map((r) => ({ ...r, lvl: 0 })), tab, mean)[0]; return [k, k, k, k]; } return fitWcK(tr, tab, mean); });
     const Pa = WR.map((r, i) => wcP(r, tab, mean, kf[fo[i]][r.lvl]));
     const Y = WR.map((r) => r.y);
-    out.wc = { before: calib(Pb, Y), freshTableOnly: calib(Pn, Y), after: calib(Pa, Y), byLevel: [0, 1, 2, 3].map((L) => { const ii = WR.map((r, i) => i).filter((i) => WR[i].lvl === L); return { lvl: L, n: ii.length, before: calib(ii.map((i) => Pb[i]), ii.map((i) => Y[i])).brier, after: calib(ii.map((i) => Pa[i]), ii.map((i) => Y[i])).brier }; }),
+    const D = WR.map((r, i) => i).filter((i) => Y[i] !== 0.5), dsub = (P) => calib(D.map((i) => P[i]), D.map((i) => Y[i]));
+    const acc = (P) => D.filter((i) => (P[i] > 0.5) === (Y[i] === 1)).length / Math.max(1, D.length);
+    out.wc = { draws: WR.length - D.length, decisive: { before: dsub(Pb), after: dsub(Pa), accBefore: acc(Pb), accAfter: acc(Pa) }, before: calib(Pb, Y), freshTableOnly: calib(Pn, Y), after: calib(Pa, Y), byLevel: [0, 1, 2, 3].map((L) => { const ii = WR.map((r, i) => i).filter((i) => WR[i].lvl === L); return { lvl: L, n: ii.length, before: calib(ii.map((i) => Pb[i]), ii.map((i) => Y[i])).brier, after: calib(ii.map((i) => Pa[i]), ii.map((i) => Y[i])).brier }; }),
       byStage: Object.entries(WR.reduce((o, r, i) => { (o[r.stage] = o[r.stage] || []).push(i); return o; }, {})).map(([st, ii]) => ({ stage: st, n: ii.length, after: calib(ii.map((i) => Pa[i]), ii.map((i) => Y[i])).brier })) };
     // timing of a skipped World Cup fixture (the real simGroupMatch, new build)
     const w = await boot(5);
