@@ -19975,7 +19975,8 @@ const CHANGELOG = [
     "World Cup knockouts are played in sets: best of 3, then 5, then 7 in the final.",
     "Flag Cup knockouts are best of 3, 3 and 5.",
     "You can change how many games each knockout set has.",
-    "Capture the Flag runs much smoother with lots of CPUs."
+    "Capture the Flag runs much smoother with lots of CPUs.",
+    "Flag Cup matches run smoother at 8x speed."
   ] },
   { date: '2026-11-25', version: 'Update 13', items: [
     "Sparring Figures that learn your habits (and train each other).",
@@ -33829,6 +33830,19 @@ const FIXED_STEP = true;   // false: one step() per animation frame, as it was
 const STEP_CLOCK = { ms:1000/60, catchUp:4, gap:250, slack:1, last:0, owed:0 };
 function stepClockReset(){ STEP_CLOCK.last = performance.now(); STEP_CLOCK.owed = 0; INTERP_ST.last = 0; }
 // The whole 60ths of a second that passed on clock C since it was last asked (C: { last, owed }; STEP_CLOCK itself drives the match).
+// FAST CAPTURE THE FLAG (the owner, 2026-12-09: "flag cup matches need to be smoother on 8x speed"). At 2x/4x/8x every frame ran the speed times the steps the clock owed,
+// and the clock owes up to 4 at once when a frame came late: a Flag Cup frame at 8x stepped the match on screen, its scout and the matches behind it 8 to 32 times over, so a
+// slow frame made the next one slower still and the picture came in lurches. Now the steps owed at the speed are paid as the frame has time for: as many as fit FAST_BUDGET ms
+// (from how long a step has taken lately), the rest the next frame, and never more than two frames' worth owed (past that the match runs a little slower than the speed asks,
+// smoothly, instead of in bursts). Only how many steps run in each frame changes: every match takes the same steps in the same order on its own dice, so it plays out the same.
+const FAST_BUDGET = 22;   // ms of steps a frame (with the drawing on top, about 30-60 frames a second)
+const FAST = { debt:0, ms:4 };
+function ctfFastSteps(n, sp){
+  FAST.debt = Math.min(FAST.debt + n*sp, sp*2);
+  if(FAST.debt < 1) return 0;
+  return Math.max(1, Math.min(Math.floor(FAST.debt), Math.floor(FAST_BUDGET/Math.max(0.25, FAST.ms))));
+}
+function ctfFastDone(k, ms){ if(k > 0){ FAST.debt -= k; FAST.ms = FAST.ms*0.7 + (ms/k)*0.3; } }
 function tickClock(C, now){
   const S = STEP_CLOCK, dt = now - C.last;
   C.last = now;
@@ -33953,9 +33967,11 @@ function loop(){
       drawView(ip, true); ageView(n); clipCapture(n);
     } else {
       // however many steps the clock owes (none on a frame that came early), then one picture of where the match is now
-      const nn = (CTF.spec && CTF.spec.speed > 1 && SETTINGS.mode === 'ctf') ? n*CTF.spec.speed : n;   // (a spectated Capture the Flag match can run fast: F)
+      const sp = (CTF.spec && CTF.spec.speed > 1 && SETTINGS.mode === 'ctf') ? CTF.spec.speed : 1;   // (a spectated Capture the Flag match can run fast: F)
+      const nn = sp > 1 ? ctfFastSteps(n, sp) : n, tf = performance.now();   // (fast: as many as fit the frame, ctfFastSteps)
       if(PCAM.on) pcFrame(nn);   // PLAYS CAMERA: the match on screen, then the round's others behind it, and the cuts
       else for(let i = 0; i < nn && running && !paused; i++){ if(INTERP && FIXED_STEP && !fsSlowSkips()) interpRecord(false); step(); }   // (fsSlowSkips: a step the Final Smash slow-mo skips)
+      if(sp > 1) ctfFastDone(nn, performance.now() - tf);
       drawView(ip || (INTERP && FIXED_STEP && fsSlowBlend() != null), false); if(PCAM.on) pcDrawTag(); ageView(n); clipCapture(n);
       if(role==="host" && n > 0) window.NET.broadcastState();   // host relays authoritative state, once for each frame that moved the match
     }
