@@ -1265,6 +1265,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-10 (batch 5 + deco boxes): deco: "Round 2 in the play views (Recommended)"; Mines crystal / Moon cost: "Leave both"; batch 5: "Push it live (Recommended)"; batch 5 details: "for pillow, it should kick, but not off the body. limbs should stay on the body but still move.,Keep Pillow's leg still,Props into the hand"
 - 2026-12-10: "Houston, we have a problem: limbs dont move much for any tilts."
 - 2026-12-10: "oh, and limbs arent there for some specials or smashes"
+- 2026-12-10 (asked what to improve in the Wardrobe): "the items, and the backgrounds. also, improve how ko effects sync up."
 
 ## Online, UI & players
 
