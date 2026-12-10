@@ -9345,7 +9345,7 @@ function ctfBegin(){
   if(ctfAsym() && !CTF.bidRes){ const pre = ctfBidNew(); if(pre.lock[0] && pre.lock[1]){ ctfBidApplyRes(ctfBidResolve(pre)); return; } CTF.bidPre = pre; }   // (a match with no human: no bidding to wait for)
   const M = CTF.map;
   const L = CTF.live = { map:M, id:CTF.mapId, phase:'hide', t:0, playT:0, flags:[], keys:[], doors:[], boosts:[], jails:[], score:[0,0],
-    done:{}, flash:null, over:false, winner:-1, lastCapT:0, stalled:false, respawnN:[0,0], dyn:[], seen:[[],[]], cseen:[[],[]], foundAt:[{},{}], kos:[0,0], capLog:[], ping:[null, null], pingAns:[null, null], radar:0, n:Math.max(2, Math.floor(fighters.length/2)) };
+    done:{}, flash:null, over:false, winner:-1, lastCapT:0, stalled:false, respawnN:[0,0], dyn:[], seen:[[],[]], cseen:[[],[]], foundAt:[{},{}], kos:[0,0], capLog:[], ping:[null, null], pingAns:[null, null], calls:[], radar:0, n:Math.max(2, Math.floor(fighters.length/2)) };
   for(const d of M.doors) L.doors.push({ id:d.id, n:d.n, team:d.team, color:d.color, x:d.x, y:d.y, w:d.w, h:d.h, op:[true, true] });   // op: open for team 0, for team 1
   M.keys.forEach((k,i)=>L.keys.push({ i, door:k.door, x:k.x, y:k.y, hx:k.x, hy:k.y, st:0, hold:-1, lock:-1, lockT:0, n:+String(k.door).replace('r','') }));
   M.boosts.forEach((b,i)=>L.boosts.push({ i, kind:b.kind, x:b.x, y:b.y, cd:0 }));
@@ -9626,6 +9626,7 @@ function ctfStep(){
   if(L.phase === 'bid'){ ctfBidStep(L); return; }
   if(L.bidShow > 0) L.bidShow--;
   if(L.flash && --L.flash.t <= 0) L.flash = null;
+  if(L.calls && L.calls.length){ for(const c of L.calls) c.t--; if(L.calls[0].t <= 0) L.calls = L.calls.filter(c=>c.t > 0); }   // (the flag callouts fade: ctfCallout)
   for(const f of fighters){ if(f._ctfJT > 0) f._ctfJT--; if(f._springT > 0) f._springT--; if(f._ctfFree > 0) f._ctfFree--; if(f._ghostT > 0) f._ghostT--; }
   if(CTF.nav && !CTF.nav.ready) ctfNavTick(CTF.nav, 40, L.phase === 'hide' ? 8 : 4);
   else if(CTF.nav && CTF.nav.statQ) ctfNavStatTick(CTF.nav, L.phase === 'hide' ? 2 : 1);   // (the CPUs' stat checks, a few flights a step; twice as many while the flags are hidden)
@@ -10170,12 +10171,13 @@ function ctfStepFlags(L){
       if(f._jail != null || f.controller === 'ctut') continue;   // (the practice's CPUs walk past flags: one is for the player to find)
       if(Math.abs(f.x - fl.x) < CTF_FLAG_R + f.r*0.5 && f.y > fl.y - 100 && f.y < fl.y + 30){
         if(f.team === fl.team){   // its own side's flag, lying where it fell: picked up, to be hidden again somewhere new (the flag key)
-          if(fl.st === 3 && f._cf < 0 && !(fl.lockT > 0 && fl.lockIdx === f.idx)){ fl.st = 2; fl.car = f.idx; f._cf = fl.id; fl.fall = false; fl.elev = null; fl.pad = null; fl.revealT = 0; if(PCAM.on) pcCtfFlag('save', f, fl); ctfSfx('pick'); break; }
+          if(fl.st === 3 && f._cf < 0 && !(fl.lockT > 0 && fl.lockIdx === f.idx)){ fl.st = 2; fl.car = f.idx; f._cf = fl.id; fl.fall = false; fl.elev = null; fl.pad = null; fl.revealT = 0; if(PCAM.on) pcCtfFlag('save', f, fl); ctfCallout(f.name + ' got ' + ctfSideOf(fl) + "'s flag back!", f.team); ctfSfx('pick'); break; }
         }
         else if(f._cf < 0 && !(fl.lockT > 0 && fl.lockIdx === f.idx)){
           fl.st = 2; fl.car = f.idx; f._cf = fl.id; fl.fall = false; fl.elev = null; fl.pad = null; L.seen[0][fl.id] = L.seen[1][fl.id] = true; fl.revealT = CTF_REVEAL_GRAB;   // on both sides' minimaps for 5 s
           if(L.foundAt[f.team][fl.id] == null) L.foundAt[f.team][fl.id] = L.playT;
           if(PCAM.on) pcCtfFlag('grab', f, fl);   // PLAYS CAMERA (the Flag Cup): a flag play
+          ctfCallout(f.name + ' took ' + ctfSideOf(fl) + "'s flag!", f.team);
           ctfSfx('grab'); break;
         }
       }
@@ -10199,13 +10201,22 @@ function ctfFlagUnspring(fl){
   fl.x = best.x; fl.y = best.y; fl.fall = false; fl.vy = 0; ctfFlagRest(CTF.live, fl);
   for(let i=0;i<8;i++) puff(fl.x, fl.y - 20, '#fff', 4);
 }
-function ctfReturnFlag(fl){ fl.st = 1; fl.car = -1; fl.x = fl.hx; fl.y = fl.hy; fl.fall = false; fl.vy = 0;
+// FLAG CALLOUTS (the owner's list, 2026-12-09): every grab, drop, return and capture says so in a line at the top of the screen, in the colour of the side it is good for:
+// "Fan took Blue's flag!". The newest on top, three at most, each for 3 s and fading. Words only: nothing in the match reads them.
+const CTF_SIDE_NAMES = ['Red', 'Blue'];
+function ctfCallout(txt, team){
+  const L = CTF.live; if(!L || L.phase !== 'play') return;
+  const C = L.calls || (L.calls = []); C.push({ txt, team, t:180 }); if(C.length > 3) C.shift();
+}
+function ctfSideOf(fl){ return CTF_SIDE_NAMES[fl.team] || 'Their'; }
+function ctfReturnFlag(fl){ ctfCallout(ctfSideOf(fl) + "'s flag went back to its hiding place!", fl.team); fl.st = 1; fl.car = -1; fl.x = fl.hx; fl.y = fl.hy; fl.fall = false; fl.vy = 0;
   { const L = CTF.live, e = L && fl.hride != null ? L.elevs[fl.hride] : null; fl.elev = e && !e.mov ? fl.hride : null; fl.pad = e && e.mov ? fl.hride : null; }   // (back on the moving part its hiding place is on, or on nothing that moves)
   for(let i=0;i<8;i++) puff(fl.x, fl.y - 20, '#fff', 4); }
 function ctfDropFlag(f, why, by){
   const L = CTF.live; if(!L) return;
   const fl = L.flags[f._cf]; if(!fl || fl.st !== 2) { f._cf = -1; return; }
   fl.st = 3; fl.car = -1; fl.x = f.x; fl.y = f.y; fl.vy = 0; fl.lockIdx = f.idx; fl.lockT = 50; f._cf = -1;
+  if(fl.team !== f.team) ctfCallout(f.name + ' dropped ' + ctfSideOf(fl) + "'s flag!", fl.team);
   const s = ctfSurfaceBelow(fl.x, fl.y, 2400);
   if(s === null) ctfReturnFlag(fl); else fl.fall = true;
   for(let i=0;i<8;i++) puff(f.x, f.y, '#fff', 4);
@@ -10214,6 +10225,7 @@ function ctfCapture(L, fl, c){
   fl.st = 4; fl.car = -1; c._cf = -1; c._caps = (c._caps||0) + 1;
   L.score[c.team]++; L.lastCapT = L.playT; L.stalled = false;
   L.capLog.push({ flag:fl.id, by:c.idx, team:c.team, t:L.playT });
+  ctfCallout(c.name + ' captured ' + ctfSideOf(fl) + "'s flag!", c.team);
   L.flash = { team:c.team, t:50 };
   if(PCAM.on) pcCtfFlag('capture', c, fl);   // PLAYS CAMERA (the Flag Cup): the best play there is
   for(let i=0;i<24;i++) puff(c.x, c.y - 20, TEAM_COLORS[c.team % TEAM_COLORS.length], 7);
@@ -11177,6 +11189,7 @@ function ctfNetOut(){
   o.pt2 = fighters.map(f=>L.pts[f.idx] == null ? 0 : L.pts[f.idx]);
   o.dn = fighters.map(f=>L.done[f.idx] ? 1 : 0);
   o.pg = L.ping.map(p=>p ? [p.id, p.t | 0] : 0);
+  o.cl = (L.calls || []).map(c=>[c.txt, c.team, c.t]);
   o.pa = (L.pingAns || [null, null]).map(p=>p ? [p.id, Math.max(0, p.until - L.t), p.who] : 0);
   o.of = L.offer ? [L.offer.from, L.offer.to, CTF_PIECES.offer.indexOf(L.offer.kind), Object.keys(L.offer.votes).map(Number)] : 0;
   o.bo = [L.bonus[0] | 0, L.bonus[1] | 0]; o.rd = L.radar | 0;
@@ -11239,6 +11252,7 @@ function ctfNetIn(c){
   L.pts = {}; (c.pt2 || []).forEach((v, i)=>{ L.pts[i] = v; });
   L.done = {}; (c.dn || []).forEach((v, i)=>{ if(v) L.done[i] = true; });
   L.ping = (c.pg || [0, 0]).map(p=>p ? { id:p[0], t:p[1] } : null);
+  L.calls = (c.cl || []).map(q=>({ txt:q[0], team:q[1], t:q[2] }));
   L.pingAns = (c.pa || [0, 0]).map(p=>p ? { id:p[0], until:(L.t || 0) + p[1], who:p[2] || [] } : null);
   if(c.of){ const votes = {}; (c.of[3] || []).forEach(i=>{ votes[i] = true; }); L.offer = { from:c.of[0], to:c.of[1], kind:CTF_PIECES.offer[c.of[2]], t:0, votes }; } else L.offer = null;
   if(c.bo) L.bonus = [c.bo[0], c.bo[1]]; L.radar = c.rd | 0;
@@ -12633,6 +12647,14 @@ function drawCtfHud(){
   if(CTF._loadWait > 20) ctfDrawLoadBanner();   // (the files of ctfLoadGate still coming)
   // a capture flashes the scoring side's colour round the edge of the screen
   if(L.flash){ const a = Math.min(1, L.flash.t/25)*(L.flash.soft ? 0.25 : 0.5); ctx.globalAlpha = a; ctx.strokeStyle = ctfColor(L.flash.team); ctx.lineWidth = 36; ctx.strokeRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  if(L.calls && L.calls.length){   // the flag callouts (ctfCallout), in the loading banner's dress, under the score: the newest on top
+    ctx.font = "700 17px 'Baloo 2', system-ui"; ctx.textAlign = 'center';
+    for(let i = L.calls.length - 1, k = 0; i >= 0; i--, k++){
+      const c = L.calls[i], m = ctx.measureText(c.txt), w = Math.min(W - 40, ((m && m.width) || c.txt.length*9) + 34), by = 140 + k*36;
+      ctx.globalAlpha = Math.min(1, c.t/30); ctx.fillStyle = 'rgba(28,24,38,0.88)'; ctx.fillRect(W/2 - w/2, by, w, 30);
+      ctx.strokeStyle = ctfColor(c.team); ctx.lineWidth = 3; ctx.strokeRect(W/2 - w/2, by, w, 30); ctx.fillStyle = ctfColor(c.team); ctx.fillText(c.txt, W/2, by + 21);
+    }
+    ctx.globalAlpha = 1; ctx.textAlign = 'left'; }
   ctx.restore();
   ctfDrawMinimap();
 }
@@ -20006,7 +20028,8 @@ const CHANGELOG = [
     "You can change how many games each knockout set has.",
     "Capture the Flag runs much smoother with lots of CPUs.",
     "Flag Cup matches run smoother at 8x speed.",
-    "CPU teammates answer your pings in Capture the Flag."
+    "CPU teammates answer your pings in Capture the Flag.",
+    "A banner shows every flag grab, drop, return and capture."
   ] },
   { date: '2026-11-25', version: 'Update 13', items: [
     "Sparring Figures that learn your habits (and train each other).",
