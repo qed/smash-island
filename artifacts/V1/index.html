@@ -9345,7 +9345,7 @@ function ctfBegin(){
   if(ctfAsym() && !CTF.bidRes){ const pre = ctfBidNew(); if(pre.lock[0] && pre.lock[1]){ ctfBidApplyRes(ctfBidResolve(pre)); return; } CTF.bidPre = pre; }   // (a match with no human: no bidding to wait for)
   const M = CTF.map;
   const L = CTF.live = { map:M, id:CTF.mapId, phase:'hide', t:0, playT:0, flags:[], keys:[], doors:[], boosts:[], jails:[], score:[0,0],
-    done:{}, flash:null, over:false, winner:-1, lastCapT:0, stalled:false, respawnN:[0,0], dyn:[], seen:[[],[]], cseen:[[],[]], foundAt:[{},{}], kos:[0,0], capLog:[], ping:[null, null], radar:0, n:Math.max(2, Math.floor(fighters.length/2)) };
+    done:{}, flash:null, over:false, winner:-1, lastCapT:0, stalled:false, respawnN:[0,0], dyn:[], seen:[[],[]], cseen:[[],[]], foundAt:[{},{}], kos:[0,0], capLog:[], ping:[null, null], pingAns:[null, null], radar:0, n:Math.max(2, Math.floor(fighters.length/2)) };
   for(const d of M.doors) L.doors.push({ id:d.id, n:d.n, team:d.team, color:d.color, x:d.x, y:d.y, w:d.w, h:d.h, op:[true, true] });   // op: open for team 0, for team 1
   M.keys.forEach((k,i)=>L.keys.push({ i, door:k.door, x:k.x, y:k.y, hx:k.x, hy:k.y, st:0, hold:-1, lock:-1, lockT:0, n:+String(k.door).replace('r','') }));
   M.boosts.forEach((b,i)=>L.boosts.push({ i, kind:b.kind, x:b.x, y:b.y, cd:0 }));
@@ -10249,7 +10249,24 @@ function ctfSpecTargets(f){ return fighters.filter(g=>g.team === f.team && g.idx
 function ctfSpecCycle(f){ const ts = ctfSpecTargets(f); if(!ts.length){ f._spec = null; return; } const i = ts.findIndex(g=>g.idx === f._spec); f._spec = ts[(i + 1) % ts.length].idx; }
 function ctfCamFighter(you){ if(ctfPeeking(you)){ const pt = ctfPeekTarget(CTF.map, you.team); if(pt) return { x:pt.x, y:pt.y, color:you.color, idx:you.idx, _free:true, _peek:true }; }   // (looking through an eyepiece: the other side's home)
   if(you._cam && CTF.live && CTF.live.phase === 'hide') return { x:you._cam.x, y:you._cam.y, color:you.color, idx:you.idx, _free:true }; if(you._jail == null) return you; const ts = ctfSpecTargets(you); let g = ts.find(q=>q.idx === you._spec); if(!g && ts.length){ g = ts[0]; you._spec = g.idx; } return g || you; }
-function ctfPing(f){ const L = CTF.live; let id = f._lastFlagSeen; if(!(id >= 0) || !L.seen[f.team][id] || L.flags[id].st === 4) id = L.flags.findIndex(q=>q.team !== f.team && L.seen[f.team][q.id] && q.st !== 4 && q.st !== 2); if(id >= 0){ L.ping[f.team] = { id, t:420 }; ctfSfx('pick'); } }
+function ctfPing(f){ const L = CTF.live; let id = f._lastFlagSeen; if(!(id >= 0) || !L.seen[f.team][id] || L.flags[id].st === 4) id = L.flags.findIndex(q=>q.team !== f.team && L.seen[f.team][q.id] && q.st !== 4 && q.st !== 2); if(id >= 0){ L.ping[f.team] = { id, t:420 }; ctfSfx('pick'); ctfPingAnswer(L, f.team, id); } }
+// CPU TEAMMATES ANSWER A PING (the owner, 2026-12-09: "cpus dont respond well to pings"). A ping lit the flag up and nothing more: no CPU ever read it, so it was gone for only
+// by whoever the usual choosing happened to send (a defender never: they leave a seen flag alone). Now the nearest one or two CPUs of the side that are free to go (not carrying,
+// not on a key's door, not on their way to free somebody from jail, and never the last defender left at home: one if the side has three or fewer free, two otherwise) drop what they are
+// doing at their next choice (within about a second) and go for that flag for CTF_PING_ANSWER steps, or until it is taken. An "on it!" over each shows who answered.
+// Who goes is worked out from where everybody stands (no dice), and nothing about how they fight changes.
+const CTF_PING_ANSWER = 1200;
+function ctfPingAnswer(L, t, id){
+  const fl = L.flags[id]; if(!L.pingAns) L.pingAns = [null, null];
+  if(!fl || fl.team === t || fl.st === 2 || fl.st === 4){ L.pingAns[t] = null; return; }
+  const free = fighters.filter(g=>g.team === t && !ctfIsHuman(g) && g._jail == null && !g.dead && g._ai), defs = free.filter(g=>g._ai.role === 'def').length;
+  const pool = free.filter(g=>g._cf < 0 && !(g._ck >= 0) && !(g._ai.goal && g._ai.goal.kind === 'jail'));
+  pool.sort((a, b)=>(Math.hypot(a.x - fl.x, (a.y - fl.y)*1.4) - Math.hypot(b.x - fl.x, (b.y - fl.y)*1.4)) || a.idx - b.idx);
+  const k = free.length >= 4 ? 2 : 1, who = []; let dUsed = 0;
+  for(const g of pool){ if(who.length >= k) break; if(g._ai.role === 'def'){ if(dUsed >= defs - 1) continue; dUsed++; } who.push(g.idx); }
+  L.pingAns[t] = who.length ? { id, who, until:L.t + CTF_PING_ANSWER } : null;
+  for(const i of who){ const ai = fighters[i]._ai; ai.replan = 0; ai.pingNow = true; }   // (its next choice is now: ctfAiInputRaw chooses again as soon as it is on the ground, even part-way along a floor, not in a jump)
+}
 // Dropped and lying on its own side's ground, an own flag is hidden again where its carrier stands (it must be somewhere a fighter can reach)
 function ctfPlaceCarried(f){ const L = CTF.live, fl = L.flags[f._cf]; if(!fl) return false; const sy = ctfSurfaceBelow(f.x, f.y + f.r - 10, 500);
   if(sy === null || !ctfHideValid(f.team, f.x, sy) || !ctfAiReachable(f.team, f.x, sy) || ctfOnBreakable(f.x, sy)){ puff(f.x, f.y, '#888', 6); return false; }
@@ -11160,6 +11177,7 @@ function ctfNetOut(){
   o.pt2 = fighters.map(f=>L.pts[f.idx] == null ? 0 : L.pts[f.idx]);
   o.dn = fighters.map(f=>L.done[f.idx] ? 1 : 0);
   o.pg = L.ping.map(p=>p ? [p.id, p.t | 0] : 0);
+  o.pa = (L.pingAns || [null, null]).map(p=>p ? [p.id, Math.max(0, p.until - L.t), p.who] : 0);
   o.of = L.offer ? [L.offer.from, L.offer.to, CTF_PIECES.offer.indexOf(L.offer.kind), Object.keys(L.offer.votes).map(Number)] : 0;
   o.bo = [L.bonus[0] | 0, L.bonus[1] | 0]; o.rd = L.radar | 0;
   o.ol = L.offerLast ? [L.offerLast.ok ? 1 : 0, L.offerLast.t | 0, L.offerLast.from] : 0;
@@ -11221,6 +11239,7 @@ function ctfNetIn(c){
   L.pts = {}; (c.pt2 || []).forEach((v, i)=>{ L.pts[i] = v; });
   L.done = {}; (c.dn || []).forEach((v, i)=>{ if(v) L.done[i] = true; });
   L.ping = (c.pg || [0, 0]).map(p=>p ? { id:p[0], t:p[1] } : null);
+  L.pingAns = (c.pa || [0, 0]).map(p=>p ? { id:p[0], until:(L.t || 0) + p[1], who:p[2] || [] } : null);
   if(c.of){ const votes = {}; (c.of[3] || []).forEach(i=>{ votes[i] = true; }); L.offer = { from:c.of[0], to:c.of[1], kind:CTF_PIECES.offer[c.of[2]], t:0, votes }; } else L.offer = null;
   if(c.bo) L.bonus = [c.bo[0], c.bo[1]]; L.radar = c.rd | 0;
   L.offerLast = c.ol ? { ok:!!c.ol[0], t:c.ol[1], from:c.ol[2] } : null;
@@ -12345,6 +12364,10 @@ function ctfDrawWorld(){
       ctx.fillStyle = g; ctx.fillRect(bx - 30, vy, 120, vh); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 3; ctx.setLineDash([22, 18]); ctx.lineDashOffset = -T*1.5;
       ctx.beginPath(); ctx.moveTo(M.WW/2, vy); ctx.lineTo(M.WW/2, vy + vh); ctx.stroke(); ctx.restore(); } }
   { const pg = L.ping && L.ping[vt]; if(pg){ const pf = L.flags[pg.id]; if(pf && inView(pf.x - 80, pf.y - 140, 160, 160)){ ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.globalAlpha = 0.5 + 0.4*Math.sin(T*0.3); ctx.beginPath(); ctx.arc(pf.x, pf.y - 30, 70 + (T%40), 0, 7); ctx.stroke(); ctx.restore(); } } }
+  { const pa = L.pingAns && L.pingAns[vt]; if(pa && L.t < pa.until){   // the CPUs answering this side's ping: "on it!" over each (ctfPingAnswer)
+      ctx.save(); ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.fillStyle = '#ffffff'; ctx.globalAlpha = Math.min(1, (pa.until - L.t)/60);
+      for(const i of pa.who){ const g = fighters[i]; if(!g || g.dead || g._jail != null || !inView(g.x - 60, g.y - 160, 120, 160)) continue; const y = g.y - g.r - 70; ctx.strokeText('on it!', g.x, y); ctx.fillText('on it!', g.x, y); }
+      ctx.restore(); } }
   // the free camera while hiding: a cursor, a line down to the floor it points at, and a ghost of the flag there (a tick where it may go, a no-entry where it may not)
   { const me = fighters.find(q=>q.you); if(L.phase === 'hide' && me && me._cam){ const c = me._cam, s = ctfCamSnap(me);
       ctx.save(); ctx.lineCap = 'round';
@@ -16498,10 +16521,11 @@ function ctfAiInputRaw(f){
   if(L.phase === 'fix') return inp;
   ctfAiWatch(f, ai, now);
   // ordinary fighting whenever a foe is close, as it always was
+  if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
   if(ai.fight > 0){ ai.fight--; return null; }
   const carrying = f._cf >= 0;
   if(!carrying && !CTF.noPlan){ const vo = ctfAiVolley(f, ai, L); if(vo) return vo; }   // (a kit that throws, throws at what its shot will reach: aiProjInfo)
-  const holding = ai.goal && ai.goal.kind === 'jail' && ai.goal.role === 'hold';
+  const holding = (ai.goal && ai.goal.kind === 'jail' && ai.goal.role === 'hold') || !!ai.pingNow || !!(ai.goal && ai.goal.ping);   // (holding a jail door, or answering a ping: only a foe in its way, ctfPingAnswer)
   let foe = ctfAiFoe(f, carrying ? 90 : (holding ? 130 : (ai.role === 'def' ? 520 : 300)));
   if(!foe && ai.role === 'def' && !carrying){ const sf = ctfAiFoe(f, 1000); if(sf && (sf.hitstun > 0 || sf._trapT > 0)) foe = sf; }   // a stunned intruder is worth a run
   { const pin = ctfPlanInput(f, ai, L, foe); if(pin) return pin; }   // (a jab to chip, a swing to smash a prop)
@@ -16511,7 +16535,7 @@ function ctfAiInputRaw(f){
   }
   // what to do
   for(let tries = 0; tries < 4; tries++){
-    if(!ai.goal || ctfAiGoalDone(f, ai, L) || (now >= ai.replan && f.onground && !ai.edge)){ const og = ai.goal; ctfAiChoose(f, ai, L, nav, now); ai.replan = now + [110, 45, 30][ctfAiSkill()]; if(ai.goal !== og && ctfAiSkill() === 0) ai.think = 24; }
+    if(!ai.goal || ctfAiGoalDone(f, ai, L) || (now >= ai.replan && f.onground && (!ai.edge || (ai.pingNow && ai.edge.kind === 'walk')))){ const og = ai.goal; ai.pingNow = false; ctfAiChoose(f, ai, L, nav, now); ai.replan = now + [110, 45, 30][ctfAiSkill()]; if(ai.goal !== og && ctfAiSkill() === 0) ai.think = 24; }
     if(!ai.goal || ai.path || !f.onground || ai.goal.kind === 'wait') break;
     const g0 = ai.goal, cn0 = ctfNavNodeOf(nav, f), gn0 = ctfNavNodeAt(nav, g0.x, g0.y, 14);
     if(cn0 && gn0 && cn0.id === gn0.id) break;
@@ -16592,6 +16616,11 @@ function ctfAiChoose(f, ai, L, nav, now){
     const k = L.keys[f._ck], d = ctfDoorShutNear(L, k.door, f);
     if(d && !d.op[t] && d.team !== t){ const left = f.x < d.x; return set({ kind:'door', x:left ? d.x - 28 : d.x + d.w + 28, y:d.y + d.h, door:d.id, dref:d }); }
   }
+  // 2b. a teammate pinged a flag and this CPU is one of those who answered (ctfPingAnswer): go for it while the answer lasts
+  { const pa = L.pingAns && L.pingAns[t];
+    if(pa && pa.who.includes(f.idx)){ const fl = L.flags[pa.id];
+      if(now >= pa.until || !fl || fl.st === 2 || fl.st === 4){ pa.who = pa.who.filter(i=>i !== f.idx); if(!pa.who.length) L.pingAns[t] = null; }
+      else return set({ kind:'flag', id:fl.id, x:fl.x, y:fl.y, mine:'take', ping:true }); } }
   // 3. free the prisoners: a fighter of mine is in the enemy's jail. A jailed HUMAN comes first: within about ten seconds the side commits (one rescuer when the door is clear, two when it is
   //    guarded: the second goes in fighting, the first holds the door for the two seconds). A jailed CPU waits a little longer and is not gone for through a well guarded door.
   for(const j of L.jails){
@@ -19976,7 +20005,8 @@ const CHANGELOG = [
     "Flag Cup knockouts are best of 3, 3 and 5.",
     "You can change how many games each knockout set has.",
     "Capture the Flag runs much smoother with lots of CPUs.",
-    "Flag Cup matches run smoother at 8x speed."
+    "Flag Cup matches run smoother at 8x speed.",
+    "CPU teammates answer your pings in Capture the Flag."
   ] },
   { date: '2026-11-25', version: 'Update 13', items: [
     "Sparring Figures that learn your habits (and train each other).",
