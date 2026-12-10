@@ -14203,9 +14203,29 @@ function ctfStratChoose(fx, mapId, sides, capSteps){
     // each member's say: their own lean moves the plan a little, and each says what they would play
     const talk = team.members.map(m=>{ const ln = ctfStratLean(team, m), pk = ctfStratPick(vv.v, ln.lean*0.8); return { name:m.name, lean:ln.lean, why:ln.why, plan:pk.id }; });
     const meanLean = talk.reduce((s, x)=>s + x.lean, 0)/Math.max(1, talk.length), pick = ctfStratPick(vv.v, meanLean);
-    res.push({ id:pick.id, odds:vv.v[pick.id], all:pick.all, belief:vv.belief, talk, meanLean });
+    res.push({ id:pick.id, odds:vv.v[pick.id], all:pick.all, belief:vv.belief, talk, meanLean, open:ctfStratOpenRoll(team, opp, pick.id, R) });
   });
   return { res, W, T, Mp, capT };
+}
+// ---- THE RUSH OPENING (the owner, 2026-12-09: "the optimal start is to 'beat them before they beat you'"; on CPUs: "Only some teams") ----
+// A team may open the match with a rush: its runners (all its CPUs but the heaviest, one of two) go for the other side's half at once, while that side is still
+// settling, and after the opening the team plays its chosen plan. The opening ends 45 s into play, at the side's first capture, or when half its runners are in jail.
+// Who opens: the chance is higher for a lighter team than its opponent, a stronger one (the cup's ratings) and one with dashers; most teams do not. The two plans that
+// already start with everybody out (the all-out rush, and the rush that falls back) never add it. A roll of the match dice, once for the fixture with the plans.
+const CTF_OPEN_T = 2700;
+function ctfStratOpenP(team, opp, id){
+  const d = CTF_STRATS[id]; if(!d || d.ov === 'att' || d.ov === 'phase') return 0;
+  const A = ctfStratFeat(team), B = ctfStratFeat(opp), light = (B.w - A.w)/Math.max(1, (A.w + B.w)/2), strong = (A.rat - B.rat)/Math.max(0.01, (A.rat + B.rat)/2);
+  const dash = team.members.filter(m=>m.kit && DASH_KITS.has(m.kit.special)).length/Math.max(1, team.members.length);
+  return clamp(0.15 + 1.2*light + 1.0*strong + 0.4*dash - (d.ov === 'def' ? 0.1 : 0), 0.03, 0.7);
+}
+function ctfStratOpenRoll(team, opp, id, R){ const p = ctfStratOpenP(team, opp, id); return p > 0 && R() < p; }
+// the runners of an opening: the side's free CPUs, lightest first (a dasher before the rest), but the heaviest stays home when there are two or more
+function ctfStratOpenWho(pl){
+  const cs = pl.cpus.map(i=>fighters[i]).filter(f=>f && !ctfIsHuman(f));
+  const key = f=>(f.w || 90) - (f.kit && DASH_KITS.has(f.kit.special) ? 40 : 0);
+  cs.sort((a, b)=>(key(a) - key(b)) || a.idx - b.idx);
+  return cs.slice(0, cs.length >= 2 ? Math.max(1, cs.length - 1) : cs.length).map(f=>f.idx);
 }
 // ---- learning: what a finished fixture shows each side ----
 function ctfStratLearn(fx, r){
@@ -14278,11 +14298,12 @@ function ctfStratBegin(L){
     cf.pick = ctfStratChoose(fx, cf.map, sides, cf.cap);
     [fx.a, fx.b].forEach((team, i)=>{ const st = team.strat, r = cf.pick.res[i];
       if(st && st.mode !== 'auto' && i !== cf.you){ const cls = ctfStratClassify(st, cf.size); r.custom = st.mode; r.autoId = r.id; r.id = cls; if(r.all[cls] != null) r.odds = r.all[cls]; } });   // (your side's saved plan is your own vote, never the strategist's: ctfCupYouBegin)
-    fx.plans = cf.pick.res.map((r, i)=>{ const st = (i ? fx.b : fx.a).strat; return { id:r.id, name:r.custom ? ctfStratFixedName(st) + (r.custom === 'adapt' ? ' (may adapt)' : '') : CTF_STRATS[r.id].name, odds:r.odds, swaps:[], fixed:!!r.custom }; });
+    fx.plans = cf.pick.res.map((r, i)=>{ const st = (i ? fx.b : fx.a).strat; return { id:r.id, name:r.custom ? ctfStratFixedName(st) + (r.custom === 'adapt' ? ' (may adapt)' : '') : CTF_STRATS[r.id].name + (r.open ? ', rush opening' : ''), odds:r.odds, swaps:[], fixed:!!r.custom, open:!r.custom && !!r.open }; });
   }
   CTF.strat = [0, 1].map(t=>{
     const r = cf.pick.res[t], team = t ? fx.b : fx.a, own = !!r.custom, st = team.strat;
     return { t, team, plan:own ? 'custom' : r.id, first:r.id, phase:null, phT:0, odds:r.odds, all:r.all, talk:own ? [] : r.talk, talkLines:[], last:'', lastT:0, oppRaid:0.5, samples:0, swapT:0, seen:{},
+      open:!own && r.open && L.plans && L.plans[t] ? { who:ctfStratOpenWho(L.plans[t]), done:false, endT:0 } : null,
       model:own ? ctfStratFixedModel(st, cf.size) : null, locked:r.custom === 'fixed', note:own ? (r.custom === 'fixed' ? 'The owner\'s plan, all match: the strategist stays off' : 'The owner\'s plan first: the strategist may switch') : '' };
   });
   for(const t of [0, 1]){ const ss = CTF.strat[t]; if(t === cf.you) ctfCupYouBegin(L, t, ss); else if(ss.plan === 'custom') ctfStratApplyFixed(L, t, ss.team.strat); else ctfStratApply(L, t, ss.plan); }
@@ -14402,6 +14423,13 @@ function ctfStratTeam(L, ss, t){
   const yours = !!(ss.you && CTF.cupFix && CTF.cupFix.mine);   // (a Normal cup: your own plan holds your side, so the strategist keeps out)
   const kept = ctfCupYouRoles(ss);   // (a teammate you gave a role keeps it)
   if(!own && !yours) for(const f of cpus){ if(kept && kept[f.idx] && kept[f.idx] !== 'auto') continue; if(mode) pl.assign[f.idx] = mode; else if(pl.assign[f.idx] === 'att' || pl.assign[f.idx] === 'def') delete pl.assign[f.idx]; }   // (the owner's plan keeps its own roles)
+  // the rush opening (ctfStratOpenP): its runners attack until it ends; then the loop above gives them the plan's roles again
+  const op = ss.open;
+  if(op && !op.done){
+    const caught = op.who.filter(i=>fighters[i] && fighters[i]._jail != null).length;
+    if(T >= CTF_OPEN_T || L.score[t] > 0 || caught >= Math.max(1, Math.ceil(op.who.length/2))){ op.done = true; op.endT = T; ss.last = 'the opening rush is over'; ss.lastT = T; }
+    else if(!own && !yours) for(const i of op.who){ if(kept && kept[i] && kept[i] !== 'auto') continue; pl.assign[i] = 'att'; }
+  }
   // a look again, every 10 s from the first 30 s: from the state of the match, which plan would be best now
   if(T >= 1800 && T % 600 === 6 && T - ss.swapT >= 1200 && !CTF.stratFixed && !ss.locked && !yours) ctfStratReeval(L, ss, t, { need, known, kf, jailMine, up:up.length });
 }
@@ -20066,7 +20094,8 @@ const CHANGELOG = [
     "CPU teammates answer your pings in Capture the Flag.",
     "A banner shows every flag grab, drop, return and capture.",
     "An arrow points to whoever has your flag.",
-    "CPUs chase flag carriers."
+    "CPUs chase flag carriers.",
+    "Some CPU teams open with a rush in Capture the Flag."
   ] },
   { date: '2026-11-25', version: 'Update 13', items: [
     "Sparring Figures that learn your habits (and train each other).",
