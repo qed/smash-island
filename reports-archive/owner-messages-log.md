@@ -1630,6 +1630,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (boxes after the weak-four build): push "Push it live"; MeTag name clash (back throw Escorted Out vs new Escorted Off the Premises): "Rename the new one"; Prize third pound / Paper top-meter Gust: "Keep both as they are"
 - 2026-12-09: "put the new updates up to now in the wiki changelog, and update the wiki. start frame-by-frame batches"
 - 2026-12-09: "also, seperate entries in the changelog. i dont want nonseperated textwalls, because ctrl f exists, so it's fine"
+- 2026-12-09 (box: push the finished CTF parts early: lag fix, Flag Cup camera/bets/random plans, sets): "Push them now (Recommended)" (after checking the sets/bets menus on screen)
 
 ## Status questions & check-ins
 
