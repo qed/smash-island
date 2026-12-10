@@ -310,6 +310,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-10: "any fighters that have not made it in?" / "hello?" / "HELLO???" / "wait, leafy is so low, but she has so much movement.... why?"
 - 2026-12-10: "oh, do the live group stage as well." (final tournament fully live at normal speed)
 - 2026-12-10: "go, start the champions rounds"
+- 2026-12-10 (champions rounds were cups of 8): "done?" / "dude, do cups of 16." / "that's why i said 3200 cups"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
