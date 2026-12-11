@@ -317,6 +317,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-11 (live final commentary): "and do commentary for dukes and stuff like that" (read as: duels / fights)
 - 2026-12-11 (watching the live final): "keep going with the commentary. lets have a cool commentator dialogue. thing is, lightning's last flag is isolated from the stash. OH! a jailbreak"
 - 2026-12-11 (live final): "CAKE IS CARRYING THE LAST FLAG" / "no, like between me and you" (the commentator dialogue should be the owner and me, not two made-up commentators)
+- 2026-12-11 (live final, Cake +4 vs Knife +4, co-commentating): "hiding's going well" / "im thinking that salt could be a good de, with all the zoning" / "same for marsh. having shieldbreak and stun could really camp out hidden flags" / "salt is duking like crazy" / "but with a high damage tracker and a rooter with a command grab on her, we dont know whats happening next" / "oh! salt's duking has paid off! easy flag with loads of space" / "wow! jammy pulling out all the stops in a 2v1" / "salt with another flag!" / "and soap has one on the way!" / "cherries and 2 others with dflags! could be a flash comeback"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -1363,6 +1364,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-08 (box: push the Moon Caves fix; which features turned off on the moon should be on): "Push it live"; turn on: Star and screen KOs, Marshmallow's spring pad, Bow's animated chair, Moving Final Smashes; and "oh, and marsh doesnt have her sprites."
 - 2026-12-09 (playing CTF as Leafy, Forest 5v5): "oh, and its hella laggy" (measured ~10 fps; CPU pathfinding ctfNavPath is ~70% of the frame)
 - 2026-12-10: "why arent halloween skins available for me? i unlocked them" (cause: looks unlocked for 0 Win Tokens, e.g. from The Vault, were hidden out of season; only bought ones showed)
+- 2026-12-11 (live final): "but toothpaste seems to have routing problems" (seen: Toothpaste carried Cake +4's last flag from ~x3200 at 3:44 to ~x11000 at 5:05, then stood idle with it short of the stash) / "and bomby got a flag!" / "oh! flag for toothpaste on the way!"
 
 ## Updates, pushes & process
 
