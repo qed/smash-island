@@ -312,6 +312,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-10: "go, start the champions rounds"
 - 2026-12-10 (champions rounds were cups of 8): "done?" / "dude, do cups of 16." / "that's why i said 3200 cups"
 - 2026-12-11 (box: the live final froze overnight, how to play it): "restart the live tourney. and have good commentary"
+- 2026-12-11: "oh, and start commentary"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
