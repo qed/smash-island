@@ -9755,6 +9755,12 @@ function ctfStepZones(L){
     }
   }
 }
+// SAME COLOUR OPENS ALL (the owner, 2026-12-11: "same colour opens all"). A map's doors and keys come in mirrored pairs, '1' on the left half and '1r' on the right, drawn the same colour
+// (CTF_DOOR_COL[n - 1]); a key used to open only the door with its very id, so the red key of one half did nothing at the red doors of the other. A key now opens every door of its colour number on
+// either half; still one door a trip, and then it goes back to where it lies. The CPUs plan with the same rule (ctfAiDoorOK, ctfAiGoalFailed, ctfKeyDoorNear).
+function ctfDoorNum(id){ return +String(id).replace('r', ''); }
+function ctfKeyFits(k, id){ return !!k && String(id)[0] !== 'J' && ctfDoorNum(id) === ctfDoorNum(k.door); }
+function ctfKeyDoorNear(L, k, f){ let best = null, bd = 1e9; for(const d of L.doors){ if(!ctfKeyFits(k, d.id) || d.op[f.team]) continue; const q = Math.hypot(d.x + d.w/2 - f.x, (d.y + d.h/2 - f.y)*1.5); if(q < bd){ bd = q; best = d; } } return best; }   // the nearest door this key opens that is shut for f's side
 function ctfStepKeys(L){
   for(const k of L.keys){
     if(k.st === 2) continue;
@@ -9765,7 +9771,7 @@ function ctfStepKeys(L){
       if(!h || h._jail != null){ ctfDropKey(k, h); continue; }
       k.x = h.x; k.y = h.y - h.r - 4;
       for(const d of L.doors){
-        if(d.op[h.team] || d.id !== k.door) continue;
+        if(d.op[h.team] || !ctfKeyFits(k, d.id)) continue;
         if(h.x > d.x - 70 - h.r && h.x < d.x + d.w + 70 + h.r && h.y > d.y - 60 && h.y < d.y + d.h + 60){
           d.op[h.team] = true; ctfRebuildDyn(L); ctfSfx('door');   // open for this team; the key goes back, the other side needs it too
           k.st = 0; k.hold = -1; k.lock = h.idx; k.lockT = 240; k.x = k.hx; k.y = k.hy; k.fall = false; h._ck = -1;
@@ -16342,7 +16348,7 @@ function ctfAiHomeGoal(f, nav, M){
 // ---- the plan -------------------------------------------------------------------------------------------------------
 function ctfAiDoorOK(L, f){
   const key = f._ck >= 0 ? L.keys[f._ck] : null;
-  return (id, e)=>{ if(id[0] === 'J') return false; const d = ctfDoorOfEdge(L, id, e); return !d || d.op[f.team] || (key && key.door === id); };
+  return (id, e)=>{ if(id[0] === 'J') return false; const d = ctfDoorOfEdge(L, id, e); return !d || d.op[f.team] || (key && ctfKeyFits(key, id)); };
 }
 // (CTF fix 2026-11-19: doors open one at a time (a key or a personal key opens the door it is held up to), but two doors can share an id (the Mines: two '1r' doors 1200 px apart), and the CPUs
 // asked only the first of them: a CPU with a personal key was sent to the far one, whose way in was through the near one, then to the map key behind them, then to the far door again, every
@@ -16559,7 +16565,7 @@ function ctfAiPlan(f, ai, goalX, goalY, now){
   if(!cn || !gn) return false;
   const sig = ctfStatSig(f);
   const opt = { prof:f._cf >= 0 ? 'c' : 'f', team:f.team, bo:nav.boostOnly && nav.boostOnly[f.team], x0:f.x, doorOK:ctfAiDoorOK(L, f), skip:ctfAiSkip(f), ban:ai.ban, gban:L.ai && L.ai.gban && L.ai.gban[f.team], noCross:L.phase === 'hide', mid:L.map.WW/2, now, closed:false, has:f._ctfJT > 120 && f._cf < 0 ? { jump:true } : null, cs:sig, wallOK:ctfAiWallOK(f, nav) };
-  { const key = f._ck >= 0 ? L.keys[f._ck] : null; opt.L = L; opt.memo = key ? 'k' + key.door : '-'; }   // (what the door check knows: a search that finds no way is kept, ctfNavPath)
+  { const key = f._ck >= 0 ? L.keys[f._ck] : null; opt.L = L; opt.memo = key ? 'k' + ctfDoorNum(key.door) : '-'; }   // (what the door check knows: a search that finds no way is kept, ctfNavPath)
   let r = ctfNavPath(nav, cn.id, gn.id, opt);
   if(!r && sig && opt.csHit){ opt.cs = ''; r = ctfNavPath(nav, cn.id, gn.id, opt); }
   if(!r && opt.gban){ opt.gban = null; r = ctfNavPath(nav, cn.id, gn.id, opt); if(r) ctfAiStat('sideBanLast'); }
@@ -16688,7 +16694,7 @@ function ctfAiGoalFailed(f, ai, L, r, now){
   if(g && CTF.nav){ const gn = ctfNavNodeAt(CTF.nav, g.x, g.y, 14); if(gn){ ai.deadN = ai.deadN || {}; ai.deadN[gn.id] = now + (r && r.need ? 600 : 3000); } if(g.kind === 'flag'){ ai.dead = ai.dead || {}; ai.dead['f' + g.id] = now + 1200; } }
   if(r && r.need && g){
     // a locked door is in the way: the key that opens it
-    const k = L.keys.find(q=>q.door === r.need && q.st === 0);
+    const k = L.keys.filter(q=>ctfKeyFits(q, r.need) && q.st === 0).sort((a, b)=>Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];   // (the nearest key of the door's colour: either half's, ctfKeyFits)
     const ad = ai.dead = ai.dead || {}, dd = f._pk && !(ad['d' + r.need] > now) ? ctfDoorShutNear(L, r.need, f) : null, dep = (g.dk || 0) + 1, dsx = dd ? ctfAiDoorSide(f, ai, dd, now) : null;
     if(g.kind === 'door' || g.kind === 'key' || (dd && dsx == null)){ ad['d' + r.need] = now + 900; if(k) ad['k' + k.i] = now + 900; }   // (CTF fix 2026-11-19: a door or key errand that itself needs a door, or a door neither side of which it can get to: that door and its key are left for 15 s; before, the chain was tried again every step: Loser, Mines, about 8,000 times in 12,000 frames)   // (dk: how deep in door-and-key errands this is: a door errand that needs a key that needs a door... is given up at the third, CTF fix 2026-11-19)
     if(dd && dsx != null && g.kind !== 'door' && dep <= 2){ ai.goal = { kind:'door', x:dsx, y:dd.y + dd.h, door:dd.id, dref:dd, dk:dep }; ai.replan = now + 400; return; }   // the personal key opens it
@@ -16720,7 +16726,7 @@ function ctfAiChoose(f, ai, L, nav, now){
   }
   // 2. a key in hand goes to the door it opens (a place behind it waits there to be searched)
   if(f._ck >= 0){
-    const k = L.keys[f._ck], d = ctfDoorShutNear(L, k.door, f);
+    const k = L.keys[f._ck], d = ctfKeyDoorNear(L, k, f);   // (the nearest shut door of the key's colour, on either half)
     if(d && !d.op[t] && d.team !== t){ const left = f.x < d.x; return set({ kind:'door', x:left ? d.x - 28 : d.x + d.w + 28, y:d.y + d.h, door:d.id, dref:d }); }
   }
   // 2b. a teammate pinged a flag and this CPU is one of those who answered (ctfPingAnswer): go for it while the answer lasts
