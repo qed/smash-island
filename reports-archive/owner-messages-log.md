@@ -350,6 +350,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (MD3, Remote +4 v Knife +4): "who are your top picks, carl?"
 2026-12-11 (after I said I missed 3.5 min of Remote +4 v Knife +4 and the game now pauses while the pane is hidden): "doesnt matter"
 2026-12-11 (Lightning +4 v Cake +4, Cake +4 up 0-2 early; Bomby and Jammy scored): "bomby already!" / "bomby, jammy, go easy"
+2026-12-11 (Lightning +4 0-3 Cake +4, Jammy x2): "wow"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
