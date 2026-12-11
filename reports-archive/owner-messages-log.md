@@ -367,6 +367,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (after Barf Bag +4 0-1 Black Hole +4): "standings?"
 2026-12-11 (about Barf Bag +4 0-1 Black Hole +4): "didnt bh win by members up?"
 2026-12-11 (Pie +4 v Tapey +4; after learning a level game at the cap is won by more fighters free): "expert cpus should play for fighters up if even at the end"
+2026-12-11 (Pie +4 1-0 Tapey +4, about 4:20): "stop"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
