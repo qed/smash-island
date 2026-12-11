@@ -373,6 +373,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (Yin-Yang carrying for Pie +4): "unless baloon can meet him in time"
 2026-12-11 (Pie +4 4-3 Tapey +4): "not enough time"
 2026-12-11 (Pie +4 5-3 Tapey +4): "we really need that ctf specific cpu"
+2026-12-11 (end of Pie +4 5-3 Tapey +4): "do we have the ctf-specific rankings yet?"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
