@@ -1268,6 +1268,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-10: "Houston, we have a problem: limbs dont move much for any tilts."
 - 2026-12-10: "oh, and limbs arent there for some specials or smashes"
 - 2026-12-10 (asked what to improve in the Wardrobe): "the items, and the backgrounds. also, improve how ko effects sync up."
+- 2026-12-11 (Wardrobe report questions): "push the halloween fix and wardrobe. yeah, small pop. sure for 2. for 3, rename the shower the advantage token shower. for firey, special interaction: the hats will be in tatters, and the shimmer egg will be sunny side up. if any other interactions are possible, do them"
 
 ## Online, UI & players
 
