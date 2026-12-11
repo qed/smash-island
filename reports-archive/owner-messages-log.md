@@ -375,6 +375,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (Pie +4 5-3 Tapey +4): "we really need that ctf specific cpu"
 2026-12-11 (end of Pie +4 5-3 Tapey +4): "do we have the ctf-specific rankings yet?"
 2026-12-11 (Donut +4 v Toothpaste +4, MD3): "test tube and black hole!"
+2026-12-11 (Donut +4 0-2 Toothpaste +4): "they got this in the bag!"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
