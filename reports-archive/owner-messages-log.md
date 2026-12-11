@@ -337,6 +337,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (end of Pie +4 v Black Hole +4): "i think that needle might do it. her counter is slightly better in ctf, because of hiding- oh! they did the breakthrough tactic! 4 of them in there" / "pie +4's cave is basically the choke setup, but changed to be a deadlock. shit i clicked s"
 2026-12-11: "wow that design is human level" (about Pie +4 cave deadlock)
 2026-12-11: "and, the  best way to get out is on the top, so it is basically impossible to beat" (Pie +4 cave)
+2026-12-11 (Donut +4 v Bomby +4, MD2): "scores so far?" / "from now on lets go at 2x speed"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
