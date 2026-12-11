@@ -333,6 +333,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (Lightning +4 v Knife +4): "flash comeback!!" / "can you yourself track the action? i dont like relying on the auto camera"
 2026-12-11 (Barf Bag +4 v Tapey +4): "give me teh data to import into ai models to make them make the best teams possible. 4 teams per ai"
 2026-12-11 (end of Barf Bag +4 v Tapey +4): "dude, we neeed to know what the duels are in context of. remember, right now those duels are on the way home for a flag"
+2026-12-11 (Pie +4 v Black Hole +4, MD2): "show me their setups" / "oh! it's that wall stopping them from accessing the wing with all the flags easily" / "eveeryone goes into that chokehold inside the caves" / "and it is really hard to get out of that cave"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
