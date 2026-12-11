@@ -16983,6 +16983,11 @@ function ctfAiHideTick(L){
 // =================================================================================================================================================================
 const CTF_BUILD_ROLES = ['waller', 'corridor', 'trapper', 'runner'];   // the shares of a side: about 1 : 2 : 4 : 1 of every eight
 const CTF_BUILDS = {};
+// NEAR ITS FLAG (CPU building, 2026-12-11, the owner's Flag Cup: a 'Stun the landing' pad about 800 px from the flag it was for, a side on the trap plan that built 3 pieces in all, setups logged
+// with 0 pieces). A setup that guards a flag puts its pieces within CTF_BUILD_NEAR px of it (the piece's foot to the flag), and looks for its floors there; one that finds no place for any piece
+// is let go of and the next best setup is built in its place (ctfPlanBuildTeam). The setups that guard something else (a key, a pickup, a slope, the side's own catapult, a cut bridge, a fake
+// gauntlet far from every flag on purpose, the guard camp) are as before.
+const CTF_BUILD_NEAR = 700, CTF_BUILD_FAR_OK = ['camp', 'catapult', 'cutbridge', 'keybait', 'boostdeny', 'slide', 'fakegaunt', 'twin'];
 const CTF_PRESETS = {};   // the menu's whole-team plans (filled below)
 function ctfBuildDef(id, name, roles, fit, run){ CTF_BUILDS[id] = { id, name, roles, fit, run }; }
 
@@ -17070,17 +17075,19 @@ function ctfPlanCtx(L, plan){
   // put one piece, from the points of the one whose job it is (the role), then of the others
   const bud = ctfKitBudgetState(plan);   // (a kit's budget: each fighter buys exactly these pieces)
   c.bud = bud;
+  c.near = null;   // the flag the setup being built guards (ctfPlanBuildTeam): its pieces go within CTF_BUILD_NEAR of it
+  c.far = (tool, kind, x, y)=>{ const fl = c.near; if(!fl) return false; const sh = ctfEditShape(tool, kind, x, y); return !sh || Math.hypot(sh.x + sh.w/2 - fl.x, sh.y + sh.h - fl.y) > CTF_BUILD_NEAR; };
   c.put = (role, tool, kind, x, y, offs)=>{
     const cost = CTF_COSTS[tool], type = ctfKitPieceType(tool, kind);
     if(bud){   // the one who bought this piece places it; nobody bought it: it is not built
       const who = cpuF.filter(f=>bud[f.idx] && type && bud[f.idx][type] > 0 && (L.pts[f.idx] || 0) >= cost).sort((a, b)=>((plan.roles[b.idx] === role) - (plan.roles[a.idx] === role)) || (bud[b.idx][type] - bud[a.idx][type]));
       if(!who.length) return null;
-      for(const dx of (offs || [0])){ if(ctfHomeBlocks(t, tool, kind, x + dx, y)) continue; const e = ctfEditPlaceAt(who[0], tool, kind, x + dx, y); if(e){ bud[who[0].idx][type]--; c.placed++; return e; } }
+      for(const dx of (offs || [0])){ if(ctfHomeBlocks(t, tool, kind, x + dx, y) || c.far(tool, kind, x + dx, y)) continue; const e = ctfEditPlaceAt(who[0], tool, kind, x + dx, y); if(e){ bud[who[0].idx][type]--; c.placed++; return e; } }
       return null;
     }
     const order = cpuF.filter(f=>(L.pts[f.idx] || 0) >= cost).sort((a, b)=>((plan.roles[b.idx] === role) - (plan.roles[a.idx] === role)) || ((L.pts[b.idx] || 0) - (L.pts[a.idx] || 0)));
     if(!order.length) return null;
-    for(const dx of (offs || [0])){ if(ctfHomeBlocks(t, tool, kind, x + dx, y)) continue; const e = ctfEditPlaceAt(order[0], tool, kind, x + dx, y); if(e){ c.placed++; return e; } }   // (a wall or a block never even tried in the side's own home)
+    for(const dx of (offs || [0])){ if(ctfHomeBlocks(t, tool, kind, x + dx, y) || c.far(tool, kind, x + dx, y)) continue; const e = ctfEditPlaceAt(order[0], tool, kind, x + dx, y); if(e){ c.placed++; return e; } }   // (a wall or a block never even tried in the side's own home)
     return null;
   };
   // YOUR OWN HOME STAYS OPEN (see ctfHomeCells): can a wall or a block of this kind go at one of these spots, out of the side's home? How much of a floor is out of it, for a wall?
@@ -17102,7 +17109,7 @@ function ctfPlanCtx(L, plan){
     return c.cache[key] = out;
   };
   // the stretches of the route in a range of distances from the flag, wide enough, on this side and out of the jail's zone
-  c.seg = (fl, lo, hi, minW)=>{ const r = c.route(fl); if(!r) return []; return r.list.filter(q=>q.d >= lo && q.d <= hi && q.w >= (minW || 100) && !skip(q.nd) && (t === 0 ? (q.nd.x0 + q.nd.x1)/2 < mid - 500 : (q.nd.x0 + q.nd.x1)/2 > mid + 500)); };
+  c.seg = (fl, lo, hi, minW)=>{ const r = c.route(fl); if(!r) return []; return r.list.filter(q=>q.d >= lo && q.d <= hi && q.w >= (minW || 100) && !skip(q.nd) && (t === 0 ? (q.nd.x0 + q.nd.x1)/2 < mid - 500 : (q.nd.x0 + q.nd.x1)/2 > mid + 500) && (!c.near || Math.hypot(Math.min(Math.max(fl.x, q.nd.x0), q.nd.x1) - fl.x, q.nd.y - fl.y) <= CTF_BUILD_NEAR)); };   // (a flag's setup: floors that come within CTF_BUILD_NEAR of it)
   c.segW = (fl, lo, hi, minW)=>c.seg(fl, lo, hi, minW).filter(q=>c.outW(q.nd) >= (minW || 100));   // (the same, for walls: enough of the floor out of the side's own home)
   c.longest = (a)=>a.slice().sort((p, q)=>q.w - p.w)[0] || null;
   c.pick = a=>a[Math.floor(R()*a.length)];
@@ -17128,9 +17135,11 @@ ctfBuildDef('seeit', 'See it, cannot reach', ['waller'], (c, fl)=>c.wallOK('wall
   if(c.put('waller', 'wall', 'block', x, fl.y - 300, [0, 60, -60])) n++;   // (a second above it: the way over is a long one)
   return n; });
 ctfBuildDef('stunland', 'Stun the landing', ['trapper'], (c, fl)=>{ const r = c.route(fl); return r && r.list.some(q=>q.e && (q.e.kind === 'jump' || q.e.kind === 'drop') && q.d < 2800) ? 1.4 : 0; }, (c, fl)=>{
-  const r = c.route(fl), js = r.list.filter(q=>q.e && (q.e.kind === 'jump' || q.e.kind === 'drop') && q.d < 2800 && !c.skip(c.nav.nodes[q.e.to])); if(!js.length) return 0; const q = c.pick(js), n2 = c.nav.nodes[q.e.to];
-  const x = Math.min(Math.max(q.e.xb != null ? q.e.xb : (n2.x0 + n2.x1)/2, n2.x0 + 30), n2.x1 - 30);
-  return c.put('trapper', 'trap', 'stun', x, n2.y - 20, [0, 40, -40]) ? 1 : 0; });
+  const r = c.route(fl), js = r.list.filter(q=>q.e && (q.e.kind === 'jump' || q.e.kind === 'drop') && q.d < 2800 && !c.skip(c.nav.nodes[q.e.to])); if(!js.length) return 0;
+  const at = q=>{ const n2 = c.nav.nodes[q.e.to], x = Math.min(Math.max(q.e.xb != null ? q.e.xb : (n2.x0 + n2.x1)/2, n2.x0 + 30), n2.x1 - 30); return { x, y:n2.y, d:Math.hypot(x - fl.x, n2.y - fl.y) }; };
+  const near = js.filter(q=>at(q).d <= CTF_BUILD_NEAR), first = near.length ? c.pick(near) : null;   // (a landing near the flag, any of them; then the others nearest first, CTF_BUILD_NEAR)
+  for(const q of [first].concat(js.slice().sort((p, q2)=>at(p).d - at(q2).d))){ if(!q) continue; const o = at(q); if(c.put('trapper', 'trap', 'stun', o.x, o.y - 20, [0, 40, -40])) return 1; }
+  return 0; });
 ctfBuildDef('camp', 'Guard camp', ['trapper'], (c, fl)=>0.9, (c, fl)=>{
   const gn = ctfNavNodeAt(c.nav, fl.x, fl.y, 14); if(!gn || c.skip(gn)) return 0;
   const camps = c.L.bld.camps[c.t]; if(!camps.some(q=>q.node === gn.id)) camps.push({ x:Math.min(Math.max(fl.x + c.dirE*90, gn.x0 + 30), gn.x1 - 30), y:gn.y, node:gn.id });
@@ -17142,9 +17151,35 @@ ctfBuildDef('shell', 'Shell game', ['corridor'], (c, fl)=>1, (c, fl)=>{
   const set = ctfDecoSet(fl.x, fl.y) || ['crate'], kind = set[Math.floor(c.R()*set.length)]; let n = c.put('corridor', 'deco', kind, fl.x + (c.R()*30 - 15), fl.y - 20, [0, 30, -30]) ? 1 : 0;
   for(const off of [-420, -240, 240, 420, 600].sort(()=>c.R() - 0.5).slice(0, 3 + (c.sk >= 2 ? 1 : 0))) if(c.put('corridor', 'deco', kind, fl.x + off, fl.y - 20, [0, 40, -40])) n++;
   return n; });
-ctfBuildDef('choke', 'One choke point', ['trapper', 'trapper', 'trapper'], (c, fl)=>c.seg(fl, 300, 2800, 40).length ? 1.5 : 0, (c, fl)=>{
-  const a = c.seg(fl, 300, 2800, 40).sort((p, q)=>p.w - q.w); const q = a[0], nd = q.nd, mx = (nd.x0 + nd.x1)/2; let n = 0;
-  const row = ['stun', 'stun', 'spikes', 'stun', 'spikes']; for(let k = 0; k < row.length; k++){ const x = nd.x1 - nd.x0 > 400 ? nd.x0 + 90 + k*110 : mx + (k - 2)*60; if(x < nd.x0 + 30 || x > nd.x1 - 30) break; if(c.put('trapper', 'trap', row[k], x, nd.y - 20)) n++; }
+ctfBuildDef('choke', 'One choke point', ['waller', 'trapper', 'trapper'], (c, fl)=>c.route(fl) ? 1.5 : 0, (c, fl)=>{
+  // THE OWNER'S CHOKE (2026-12-11: "block off all entrances to the flag room safe for a 1 block gap that has stun pads"). The flag's room: what lies within CTF_BUILD_NEAR of it. The other side's
+  // way to the flag (c.route) comes into it by one move: that is the gap, left open, with stun pads just inside it. Then the next way in with the gap left out is asked for (ctfNavPath, the moves
+  // already shut left out) and a wall goes on the floor it comes in on, between where it comes in and the flag; and again, until there is no other way in or four walls stand. A floor the gap's own
+  // way crosses to reach the flag gets no wall (that would shut the gap too). Before, this took the narrowest floor on the way in (on Castle a step of a slope, 52 px) and lined it with pads that
+  // did not fit on it: 0 pieces, and the plan logged the setup all the same.
+  const r = c.route(fl); if(!r || !r.list.length) return 0;
+  const nav = c.nav, N = nav.nodes, near = nd=>Math.hypot(Math.min(Math.max(fl.x, nd.x0), nd.x1) - fl.x, nd.y - fl.y) <= CTF_BUILD_NEAR;
+  let gi = r.list.length - 1; for(let i = 0; i < r.list.length; i++){ const q = r.list[i]; if(q.e && near(N[q.e.to]) && !near(q.nd)){ gi = i; break; } }   // (the move that comes into the flag's room)
+  const g = r.list[gi].e, gx = g.xb != null ? g.xb : g.xa, gd = Math.sign(fl.x - gx) || 1, used = new Set(r.list.slice(gi).map(q=>q.e.to));
+  let n = 0;
+  // (the pads: on the first floor of the gap's way that they fit on (on Castle the way in is often a slope, steps of 52 px) and that is within CTF_BUILD_NEAR of the flag: just past where the way comes
+  //  onto it, or else the part of it nearest the flag (a way that drops onto one long floor comes onto it far from the flag))
+  for(let i = gi; i < r.list.length && !n; i++){ const e2 = r.list[i].e, v2 = N[e2.to]; if(v2.x1 - v2.x0 < 150) continue;
+    const ex2 = e2.xb != null ? e2.xb : e2.xa, pd = Math.sign(fl.x - ex2) || gd;
+    for(const base of [ex2 + pd*70, fl.x - pd*110]){ const b0 = Math.min(Math.max(base, v2.x0 + 55), v2.x1 - 55); for(let k = 0; k < 2; k++){ const x = Math.min(Math.max(b0 + pd*k*110, v2.x0 + 55), v2.x1 - 55); if(c.put('trapper', 'trap', 'stun', x, v2.y - 20, [0, 30, -30, 60, -60])) n++; } if(n) break; } }
+  const sp = c.M.homes[1 - c.t].spawns[0], sn = ctfNavNodeAt(nav, sp.x, sp.y, 14), ban = {}, shut = e=>{ for(const q of N[e.from].edges) if(q.to === e.to) ban[q.from + '>' + q.to + ':' + Math.round(q.xa)] = 1e9; };
+  shut(g);
+  if(sn && r.gn) for(let k = 0, walls = 0; k < 8 && walls < 4; k++){
+    let p = null; try{ p = ctfNavPath(nav, sn.id, r.gn.id, { doorOK:()=>true, now:0, ban, team:1 - c.t }); }catch(err){ p = null; }
+    if(!p || !p.edges.length) break;   // no other way in: the room is shut but for the gap
+    const es = p.edges; let i = es.length - 1; for(let j = 0; j < es.length; j++){ if(near(N[es[j].to]) && !near(N[es[j].from])){ i = j; break; } }
+    shut(es[i]);
+    let e = null; for(let j = i; j < es.length; j++){ const v2 = N[es[j].to]; if(used.has(v2.id)) break; if(v2.x1 - v2.x0 >= 110){ e = es[j]; break; } }   // (the first floor of this way in a wall stands on, before it joins the gap's own way)
+    if(!e) continue;
+    const v = N[e.to], ex = e.xb != null ? e.xb : e.xa, dir = Math.sign(fl.x - ex) || 1;
+    const x = Math.min(Math.max(fl.x >= v.x0 && fl.x <= v.x1 ? (ex + fl.x)/2 : ex + dir*80, v.x0 + 40), v.x1 - 40);
+    if(c.put('waller', 'wall', 'wall', x, v.y - 130, [0, 60, -60, 120, -120])){ n++; walls++; }
+  }
   return n; });
 ctfBuildDef('fakegaunt', 'Fake gauntlet', ['trapper', 'trapper'], (c, fl)=>1, (c, fl)=>{
   // a floor that leads nowhere: a place on this side with one way in and none through, far from every flag of the side
@@ -17213,21 +17248,26 @@ function ctfPlanBuildTeam(L, plan){
   const scored = [];
   const bestFlag = {};
   for(const id of Object.keys(CTF_BUILDS)){ if(id === 'twin') continue; const d = CTF_BUILDS[id]; let fit = 0, bf = null;
-    for(const fl of fls){ let q = 0; try{ q = d.fit(c, fl) || 0; }catch(err){ q = 0; } if(q > fit || (q > 0 && q === fit && c.R() < 0.5)){ fit = q; bf = fl; } }
+    for(const fl of fls){ let q = 0; c.near = CTF_BUILD_FAR_OK.includes(id) ? null : fl; try{ q = d.fit(c, fl) || 0; }catch(err){ q = 0; } c.near = null;   // (judged as it will be built: near its flag, CTF_BUILD_NEAR)
+      if(q > fit || (q > 0 && q === fit && c.R() < 0.5)){ fit = q; bf = fl; } }
     if(!bf) bf = c.pick(fls); bestFlag[id] = bf;
     if(ctfPlanOn(plan, id)) fit = Math.max(fit, 1) + 2; if(!ctfPlanOk(plan, id)) fit = 0; fit *= ctfPlanBuildBias(id, plan, L); if(fit > 0) scored.push({ id, fit: fit*(0.55 + c.R()) }); }
   scored.sort((a, b)=>b.fit - a.fit);
-  const picks = scored.slice(0, Math.max(nSet, ticked.length)).map(s=>s.id);
+  const want = Math.max(nSet, ticked.length); let done = 0;   // (setups built: one that finds no place for any piece is let go of and the next best one is built instead, CTF_BUILD_NEAR)
   const total = c.pts(); const budget = total*(c.bud ? 1.01 : [0.55, 0.85, 0.97][sk]);   // (a kit's pieces are all spent, where the setups have a place for them)
   const spent = ()=>total - c.pts();
-  for(const id of picks){
-    if(spent() >= budget) break;
-    const d = CTF_BUILDS[id], fl = bestFlag[id];
+  for(const s of scored){
+    if(done >= want || spent() >= budget) break;
+    const id = s.id, d = CTF_BUILDS[id], fl = bestFlag[id];
+    c.near = CTF_BUILD_FAR_OK.includes(id) ? null : fl;
     let n = 0; try{ n = d.run(c, fl) || 0; }catch(err){ console.error('ctf plan', id, err); }
+    c.near = null;
+    if(!n){ (plan.dropped = plan.dropped || []).push(id); continue; }   // (no place for it: let go of, the next one is built)
+    done++;
     plan.log.push({ id, n, flag:fl.id });
     if(id !== 'camp' && n && plan.cpus.length >= 2 && c.flags.length > 1 && c.R() < 0.18 && !plan.allow){   // twin bases: the same setup again at a place that holds no flag (attackers cannot tell which is which)
       const dec = c.nav.nodes.filter(nd=>{ const cx = (nd.x0 + nd.x1)/2; return nd.x1 - nd.x0 > 300 && (c.t === 0 ? cx < c.mid - 900 : cx > c.mid + 900) && !c.skip(nd) && fls.every(f=>Math.hypot(cx - f.x, nd.y - f.y) > 1200); });
-      if(dec.length){ const nd = c.pick(dec), fake = { x:(nd.x0 + nd.x1)/2, y:nd.y, team:c.t, id:-1 }; try{ const n2 = d.run(c, fake) || 0; if(n2) plan.log.push({ id:id + '*', n:n2, flag:-1 }); }catch(err){} }
+      if(dec.length){ const nd = c.pick(dec), fake = { x:(nd.x0 + nd.x1)/2, y:nd.y, team:c.t, id:-1 }; c.near = CTF_BUILD_FAR_OK.includes(id) ? null : fake; try{ const n2 = d.run(c, fake) || 0; if(n2) plan.log.push({ id:id + '*', n:n2, flag:-1 }); }catch(err){} c.near = null; }
     }
   }
 }
@@ -17994,7 +18034,7 @@ const CTF_DESC = {
   camp:'Guard camp: the guards stand watch at the flag, ready to jump whoever arrives.',
   springback:'Spring bounce-back: a spring and a stun pad that throw a raider back the way it came.',
   shell:'Shell game: look-alike props round the flag, so a raider cannot tell which spot is real.',
-  choke:'One choke point: the narrowest way in is lined with stun pads and spikes.',
+  choke:'One choke point: every way to the flag is walled off but one, and that gap has stun pads.',
   fakegaunt:'Fake gauntlet: a trap-filled dead end far from the flags, to waste raiders\' time.',
   wallshort:'Wall the shortcut: a wall across the quick way in, so raiders take the long road.',
   airlock:'Airlock: two walls with a one-hop gap and a stun pad between them.',
