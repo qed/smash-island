@@ -140519,7 +140519,7 @@ function jpAdd(k, x, y, vx, vy, life, s, a, col){
   const i = JP_HEAD; JP_HEAD = (i + 1) % JFX.n;
   JP_K[i] = k; JP_L[i] = life; JP_T[i] = hazardT; JP_X[i] = x; JP_Y[i] = y; JP_VX[i] = vx; JP_VY[i] = vy; JP_S[i] = s; JP_A[i] = a; JP_C[i] = col;
 }
-function juiceClear(){ JP_K.fill(0); JW.length = 0; JZ.t = -1e9; JFLASH.t = -1e9; JSW.clear(); KOV_L.length = 0; KOV_SCR = -1e9; }   // (KOV_L: VARIED KOs)
+function juiceClear(){ JP_K.fill(0); JW.length = 0; JZ.t = -1e9; JFLASH.t = -1e9; JSW.clear(); KOV_L.length = 0; KOV_SCR = -1e9; COS_KO_SEEN.length = 0; }   // (KOV_L: VARIED KOs)
 // What the drawing saw last of each fighter (by slot): the last hit and KO it played, and where the body was the last 8 frames.
 const JW = [];
 const JZ = { t:-1e9, x:0, y:0 }, JFLASH = { t:-1e9 };
@@ -140595,6 +140595,8 @@ function juiceKo(f, ko){
   if(mc){ const M = MCAVE, r = mcRad(rx, ry) || 1, k = r > M.Rblast - 64 ? (M.Rblast - 64)/r : 1; x = M.cx + (rx - M.cx)*k; y = M.cy + (ry - M.cy)*k; }   // MOON CAVES: where they went out, at the blast ring
   const kv = kovStart(f, rx, ry, x, y, Math.floor(ko/268435456)) ? KOV_L[KOV_L.length - 1].k : 0;   // VARIED KOs: the star, the screen, the splash (kovKind), or the blast
   const ang = mc ? (mcRad(rx, ry) < MCAVE.rKill ? Math.atan2(y - MCAVE.cy, x - MCAVE.cx) : Math.atan2(MCAVE.cy - y, MCAVE.cx - x)) : Math.atan2((groundY() - 160) - y, WW/2 - x);   // back at the stage (MOON CAVES: at its middle; out of the core)
+  COS_KO_SEEN.push({ i:f.idx != null ? f.idx : fighters.indexOf(f), t0:Math.floor(ko/268435456), x:x, y:y, kv:kv, ang:ang, S:kv ? KOV_L[KOV_L.length - 1] : null });   // (for the KO effect: drawCosKoFx)
+  if(COS_KO_SEEN.length > 16) COS_KO_SEEN.shift();
   if(!kv) jpAdd(6, x, y, 0, 0, 30, JUICE_LOW ? 0.7 : 1, ang, juiceTint(f.color));
   if(kv === 1 || kv === 2) return;   // (a star or a screen KO has no flash and no push-in: the fighter is the show)
   if(JUICE_LOW || KOC.on || FS.slow > 0 || FS.freeze > 0) return;   // (the last KO and a Final Smash's KO have their own close-up)
@@ -140622,6 +140624,10 @@ function juiceKo(f, ko){
 const KOV = { n:8, star:120, starTw:50, screen:88, splash:60, gap:240, fast:36, near:140, recent:300 };   // fast: px a frame (a top KO's measured 13-43): faster bursts at the line
 const KOV_P = { x:0, y:0, t:-1 };   // juiceWatch: where the drawing last saw the fighter before the KO, and on which frame (their speed out: kovKind)
 const KOV_L = [];   // the KOs being shown: { k, t0, x, y, rx, name, kit, color, R, seed, skin }
+// KO EFFECTS IN TIME (the owner, 2026-12-10: "improve how ko effects sync up"): every KO the drawing notices (juiceKo), with where and how it is shown,
+// so the KO effect of whoever scored it (drawCosKoFx) plays with that show: { i (the fighter's slot), t0 (the KO's frame), x, y (where the beam or the
+// splash starts), kv (0 blast, 1 star, 2 screen, 3 splash), ang (the way back to the stage), S (the star's or the screen's own entry in KOV_L) }.
+const COS_KO_SEEN = [];
 let KOV_SCR = -1e9;   // the frame the last screen KO began
 function kovKind(f, rx, ry, t0){
   const sk = f._kovK || 0, sim = Math.floor(sk/4) === t0 ? sk % 4 : 0;
@@ -140885,6 +140891,7 @@ function juiceCamApply(c, zoom){
 }
 function juiceDrawScreen(){
   kovDrawScreenAll();   // VARIED KOs: the screen KO, over the world and under the HUD
+  drawCosKoFx(1);   // ...and the KO effect on its glass (cosKoScreen)
   const a = hazardT - JFLASH.t; if(!(a >= 0 && a < 8) || JUICE_LOW) return;
   ctx.save(); ctx.globalAlpha = 0.3*(1 - a/8); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); ctx.restore();
 }
@@ -145713,7 +145720,7 @@ function draw(){
   stkDrawGold(ctx);   // STICKER REMADE: the gold running off a foe they painted
   needyDrawWorld('over');   // NEEDY'S WEEK: red eyes on the evil (her serum, her contest), ON POINT's tip sparks
   drawArenaHazard('over');   // and a boss arena's hazard, over the fighters
-  drawCosKoFx();   // cosmetic KO bursts (see WIN TOKENS): drawn from their own list, never from `particles`
+  drawCosKoFx(0);   // cosmetic KO bursts (see WIN TOKENS): drawn from their own list, never from `particles`, in time with each KO's show (cosKoPlace)
 
   if(CROOM) crmCover();   // ROOMS APART (contests): the view from inside a room, or from outside them
   ctx.restore();   // end world space
@@ -184601,9 +184608,13 @@ let COS_KO_FX = [];    // {x, y, id, t0}: live bursts, render-only
 let COS_KO_OUT = [];   // a host's bursts since its last snapshot, [x, y, which]: they ride that snapshot once (s.ko)
 const COS_KO_LIFE = 48;
 const COS_KO_WAIT = 120;   // how far ahead of the clock a burst may be stamped and still wait for it (see drawCosKoFx)
-function cosKoPush(x, y, id, t0){
+// v: the slot of the fighter knocked out (null from an older host), so the effect finds that KO's show (COS_KO_SEEN) and plays with it. One KO plays
+// one effect: the same fighter and frame again (a snapshot resent, the same list twice) is not a second one.
+function cosKoPush(x, y, id, t0, v){
   if(!cosItem(id) || !Number.isFinite(x) || !Number.isFinite(y)) return;
-  COS_KO_FX.push({ x, y, id, t0: t0 | 0 });
+  const vi = Number.isInteger(v) && v >= 0 ? v : null;
+  if(vi != null && COS_KO_FX.some(e=>e.v === vi && e.t0 === (t0 | 0))) return;
+  COS_KO_FX.push({ x, y, id, t0: t0 | 0, v: vi });
   if(COS_KO_FX.length > 12) COS_KO_FX.shift();
 }
 function cosKoBurst(victim){
@@ -184613,9 +184624,11 @@ function cosKoBurst(victim){
   if(!id) return;
   // On the stage, where the eye is: a KO happens past the blast line, off the edge of the view.
   const x = Math.max(24, Math.min(WW - 24, victim.x)), y = Math.max(24, Math.min(WH - 24, victim.y));
-  cosKoPush(x, y, id, hazardT);
+  cosKoPush(x, y, id, hazardT, victim.idx);
   if(window.NET && window.NET.role === 'host'){
-    COS_KO_OUT.push([Math.round(x), Math.round(y), cosOfKind('ko').findIndex(k=>k.id === id) + 1]);
+    // [x, y, which, whose KO, its frame]: the last two are new (2026-12-10) and an older guest reads only the first three; a guest stamped every burst
+    // with the frame of the snapshot that carried it, a frame or more after the KO, so its effect started late
+    COS_KO_OUT.push([Math.round(x), Math.round(y), cosOfKind('ko').findIndex(k=>k.id === id) + 1, victim.idx | 0, hazardT | 0]);
     if(COS_KO_OUT.length > 8) COS_KO_OUT.shift();
   }
 }
@@ -184625,7 +184638,7 @@ function cosKoFromNet(list, t0){
   for(const e of list.slice(-8)){
     if(!Array.isArray(e)) continue;
     const it = kos[(e[2] | 0) - 1];
-    if(it) cosKoPush(+e[0], +e[1], it.id, t0);
+    if(it) cosKoPush(+e[0], +e[1], it.id, Number.isFinite(e[4]) ? e[4] : t0, Number.isInteger(e[3]) ? e[3] : null);   // (an older host: no KO frame, so the snapshot's, as before)
   }
 }
 // aim (optional): { ang } the way back to the stage from the KO point (the burst leans that way and the machines work from that side, so nothing is thrown
@@ -184753,20 +184766,74 @@ function drawKoBurst(c, id, x, y, t, aim){
   }
   c.restore();
 }
-function drawCosKoFx(){
+// IN TIME WITH THE KO (2026-12-10). The burst played on the KO frame at the fighter's own spot pulled 24 px inside the stage's box: not where the KO's
+// beam starts (that keeps the room past the ledges: juiceKo), half off the screen on a side KO, a burst at the top edge while a STAR KO was still
+// flying the fighter away for another second, and nowhere near the glass on a SCREEN KO. Now each burst finds its KO's show (COS_KO_SEEN) and plays
+// with it:
+//   the BLAST    on the KO frame, where the beam starts, aimed with it back at the stage;
+//   the SPLASH   on the KO frame, where they went in, up;
+//   the STAR     when the fighter twinkles out (KOV.star - KOV.starTw frames on), on the twinkle;
+//   the SCREEN   the frame they hit the glass (12 on), on the glass, over them;
+//   no show      (Capture the Flag's KOs, an older host's): where it was sent, on its frame, as before.
+// A world burst is kept inside the view as it is drawn this frame (the camera's zoom, its push-in and the shake all included), so it never plays off
+// the screen. A guest gets the KO's own frame from the host now (cosKoFromNet), so it starts on time there too.
+function cosKoPlace(e){
+  if(e.r) return e.r;
+  const q = e.v != null ? COS_KO_SEEN.find(s=>s.i === e.v && Math.abs(s.t0 - e.t0) <= 2) : null;
+  if(q){
+    const S = q.S, TW = KOV.star - KOV.starTw;
+    if(q.kv === 1 && S && !S.mc) return (e.r = { pass:0, x:S.x + (WW/2 - S.x)*0.22, y:S.y + 46, delay:TW, ang:null });   // (kovDrawStar's twinkle)
+    if(q.kv === 1 && S) return (e.r = { pass:1, S:S, star:true, delay:TW });
+    if(q.kv === 2 && S) return (e.r = { pass:1, S:S, delay:12 });
+    if(q.kv === 3) return (e.r = { pass:0, x:q.x, y:q.y + 40, delay:0, ang:-Math.PI/2 });   // (kovDrawSplash's edge)
+    return (e.r = { pass:0, x:q.x, y:q.y, delay:0, ang:q.ang });
+  }
+  const f = e.v != null ? fighters[e.v] : null, jk = f && f._jKo > 0 ? Math.floor(f._jKo/268435456) : -1;
+  if(jk === e.t0 && JW_T < e.t0) return null;   // its show is not noticed yet (juiceWatch runs first in every frame): wait for it
+  return (e.r = { pass:0, x:e.x, y:e.y, delay:0, ang:Math.atan2((groundY() - 160) - e.y, WW/2 - e.x) });
+}
+// A world burst at (x, y), pulled inside the view as this frame draws it (ctx's own transform), aimed back at the stage.
+function cosKoWorld(e, r, a){
+  let x = r.x, y = r.y;
+  const M = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null, cw = ctx.canvas && ctx.canvas.width, ch = ctx.canvas && ctx.canvas.height;
+  if(M && Number.isFinite(M.a) && cw > 0 && ch > 0){
+    const det = M.a*M.d - M.b*M.c;
+    if(Math.abs(det) > 1e-9){
+      const m = 44*Math.sqrt(Math.abs(det)), dx = M.a*x + M.c*y + M.e, dy = M.b*x + M.d*y + M.f;
+      const cx = Math.max(m, Math.min(cw - m, dx)), cy = Math.max(m, Math.min(ch - m, dy));
+      if(cx !== dx || cy !== dy){ const ux = cx - M.e, uy = cy - M.f; x = (M.d*ux - M.c*uy)/det; y = (-M.b*ux + M.a*uy)/det; }
+    }
+  }
+  drawKoBurst(ctx, e.id, x, y, a, { ang:r.ang != null ? r.ang : Math.atan2((groundY() - 160) - y, WW/2 - x) });
+}
+// A screen-space burst: on the glass of a screen KO (kovDrawScreen's spot, a little bigger than life: it is on the screen) or on the moon's twinkle.
+function cosKoScreen(e, r, a){
+  const S = r.S; let x, y, sc;
+  if(r.star){ const Q = kovStarMoonQ(S); if(!Q) return; x = Q.xf; y = Q.yf; sc = Q.z || 1; }
+  else { const p = fsToScreen(S.x, S.y); x = W/2 + Math.max(-W*0.28, Math.min(W*0.28, (p.x - W/2)*0.5)); y = H*0.4; sc = 1.5*H/720; }
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+  drawKoBurst(ctx, e.id, 0, 0, a, { ang:Math.atan2(H/2 - y, W/2 - x) });
+  ctx.restore();
+}
+// pass 0: world space (draw, over the fighters); pass 1: screen space (juiceDrawScreen, over a screen KO's body)
+function drawCosKoFx(pass){
   if(!COS_KO_FX.length) return;
-  // A burst that has not started yet WAITS. An online client stamps a burst with the time of the snapshot that carried it
-  // (cosKoFromNet), while its own clock glides from the snapshot before towards that one (netInterpolate), so for a frame
-  // or two every burst it is sent lies just ahead of it; dropping those dropped every KO effect a client was ever sent.
-  // Only a burst that is over, or stamped absurdly far ahead (a clock that started again), is thrown away.
-  COS_KO_FX = COS_KO_FX.filter(e=>hazardT - e.t0 < COS_KO_LIFE && e.t0 - hazardT <= COS_KO_WAIT);
+  pass = pass | 0;
+  // A burst that has not started yet WAITS. An online client may stamp a burst with the time of the snapshot that carried it (an older host:
+  // cosKoFromNet), while its own clock glides from the snapshot before towards that one (netInterpolate), so for a frame or two it lies just ahead
+  // of it; dropping those dropped every KO effect a client was ever sent. Only a burst that is over, or stamped absurdly far ahead (a clock that
+  // started again), is thrown away.
+  if(!pass) COS_KO_FX = COS_KO_FX.filter(e=>hazardT - e.t0 - (e.r ? e.r.delay : 0) < COS_KO_LIFE && hazardT - e.t0 < COS_KO_LIFE + 160 && e.t0 - hazardT <= COS_KO_WAIT);
   for(const e of COS_KO_FX){
     if(hazardT < e.t0) continue;
-    try{ drawKoBurst(ctx, e.id, e.x, e.y, hazardT - e.t0); }catch(err){ cosDrawFail(err); }
+    let r = null; try{ r = cosKoPlace(e); }catch(err){ cosDrawFail(err); r = e.r = { pass:0, x:e.x, y:e.y, delay:0, ang:null }; }
+    if(!r || (r.pass | 0) !== pass) continue;
+    const a = hazardT - e.t0 - r.delay; if(a < 0 || a >= COS_KO_LIFE) continue;
+    try{ if(pass) cosKoScreen(e, r, a); else cosKoWorld(e, r, a); }catch(err){ cosDrawFail(err); }
   }
 }
 // A new match (beginMatchNow): nothing of the last one's bursts or tallies carries over.
-function shopMatchReset(){ QSTAT.smashes = 0; QSTAT.armed = false; QSTAT.until = -1; QSTAT.seq = -1; COS_KO_FX = []; COS_KO_OUT = []; QUEST_NOTE.length = 0; }
+function shopMatchReset(){ QSTAT.smashes = 0; QSTAT.armed = false; QSTAT.until = -1; QSTAT.seq = -1; COS_KO_FX = []; COS_KO_OUT = []; COS_KO_SEEN.length = 0; QUEST_NOTE.length = 0; }
 
 // ---- screens ----
 function openQuests(){ go('quests'); }
