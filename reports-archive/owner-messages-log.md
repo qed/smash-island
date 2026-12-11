@@ -362,6 +362,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (box: what to do about CTF CPUs -- fix after cup / helper now / smarter CTF CPU overall): "1 and 3. cuz ppl dont use foldy's movement or dashes at all."
 2026-12-11 (Barf Bag +4 v Black Hole +4, floor brawl on Neon City): "they're FIGHTING. none are trying to escape a fight"
 2026-12-11 (Barf Bag +4 v Black Hole +4, 0-0 late): "no one is gonna score, are they?"
+2026-12-11 (Barf Bag +4 v Black Hole +4, 0-0, Tea Kettle carrying late): "tk... please"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
