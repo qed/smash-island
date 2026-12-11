@@ -314,6 +314,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-11 (box: the live final froze overnight, how to play it): "restart the live tourney. and have good commentary"
 - 2026-12-11: "oh, and start commentary"
 - 2026-12-11: "keep the commentary up"
+- 2026-12-11 (live final commentary): "and do commentary for dukes and stuff like that" (read as: duels / fights)
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
