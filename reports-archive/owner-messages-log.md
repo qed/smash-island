@@ -330,6 +330,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (Flag Cup restart, Donut +4 v Bomby +4): "also, trench setups can be good with wall piercing projectiles, or by using things like tb's pinball" / "and we can do tb's spring plus fan as well" / "wait, is there an apple +4 team?" / "show me their setups" / "cuz i make these absurdly inpenetrable setups normally" / "i also do just long downward stun pad tunnels, then right before the flag, a jump pad to continue the cycle. also, any other interactions with items to do?" / "thing is, clover isnt playing how she should. in theory, you would block off all entrances to the flag room safe for a 1 block gap that has stun pads and clover. inside the flag room you would have baseball" / "clover is blocking ruby" / "baloon falls, even with 3 jumps" / "3" / "2" / "1" / "keep doing the groups, but i have to go to recess"
 2026-12-11 (back from recess): "score so far?"
 2026-12-11 (Lightning +4 v Knife +4, MD2): "salt has a flag" / "lolipop dropping and flying around and away" / "like, we need to see more detailed commentary, and in relation to other stuff and are on the map"
+2026-12-11 (Lightning +4 v Knife +4): "flash comeback!!" / "can you yourself track the action? i dont like relying on the auto camera"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
