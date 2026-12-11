@@ -378,6 +378,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (Donut +4 0-2 Toothpaste +4): "they got this in the bag!"
 2026-12-11 (Donut +4 0-3 Toothpaste +4, about 5:30): "stop. start a new job(s)\\" / "oh! like the hat interaction research"
 2026-12-11 (after starting the CTF CPU jobs): "remember to make them learn how to make defenses adaptible. sure, a spike tunnel is hard to get through, but it doesnt give you an advantage the way a stun pad tunnel does, where it is hard for them to attack you, but easy for you to"
+2026-12-11 (about my summary of item 6, adaptable defences: advantage pieces like stun pads, adapt to opponents): "not just that, but kind of that"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
