@@ -358,6 +358,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (Lightning +4 lost 0-4 to Cake +4; Knife +4 top Group A): "wow. just wow"
 2026-12-11 (about Lightning +4 losing 0-4 to Cake +4): "what a horrible performance"
 2026-12-11 (MD3, Barf Bag +4 v Black Hole +4 starting): "how is group 2 going?"
+2026-12-11 (Barf Bag +4 v Black Hole +4): "well, black hole is gonna have an advantage, with 6 flags. i think that we need capture teh flag cpus"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
