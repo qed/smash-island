@@ -1377,6 +1377,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-11 (live final, Ruler +4 vs Apple +4): "needle's ai is broken" (seen 5:37-5:40: Needle carrying a Ruler +4 flag on Castle Yoyleberry stood at x3216 jumping straight up and falling back, y 2384-2496, no sideways movement, _stuck stayed 0) / "ugggghhh we need to fix ai"
 2026-12-11 (Flag Cup, Cake +4 v Knife +4 restart; Cake +4's 'traps' plan built only 3 pieces, Knife +4's 'see it' trap logged with nothing built): "we need to fix that. the traps, i mea"
 2026-12-11 (Flag Cup, Tapey +4 v Black Hole +4 on Castle Yoyleberry): "issue: keys dont work on all toors"
+2026-12-11 (answer to the key-rule box: Castle Yoyleberry key '1' opened only left doors, '1r' only right doors, both drawn red): "Same colour opens all (Recommended)" -- a red key opens every red door on either side; it still teleports home after each door
 
 ## Updates, pushes & process
 
