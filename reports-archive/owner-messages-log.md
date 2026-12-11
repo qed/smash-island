@@ -364,6 +364,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (Barf Bag +4 v Black Hole +4, 0-0 late): "no one is gonna score, are they?"
 2026-12-11 (Barf Bag +4 v Black Hole +4, 0-0, Tea Kettle carrying late): "tk... please"
 2026-12-11 (Barf Bag +4 v Black Hole +4, final seconds, Tea Kettle carrying on the Neon floor): "FAHHHHH"
+2026-12-11 (after Barf Bag +4 0-1 Black Hole +4): "standings?"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
