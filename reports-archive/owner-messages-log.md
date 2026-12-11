@@ -347,6 +347,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (Apple +4 beat Jammy +4): "5-4!!!!!!"
 2026-12-11 (Apple +4 5-4 Jammy +4; Apple +4 needed 6, Jammy +4 needed 5): "5/6 is bigger than 4/5!!!!!"
 2026-12-11 (Group D before MD3: Teddy 4, Ruler 3, Apple 3, Jammy 1): "so for apple to win her group, she must win and jammy must win?"
+2026-12-11 (MD3, Remote +4 v Knife +4): "who are your top picks, carl?"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
