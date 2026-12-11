@@ -341,6 +341,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (Bomby +4 v Toothpaste +4, MD2): "lets hope apple +4 wins"
 2026-12-11 (Bomby +4 v Toothpaste +4): "lets go on 4" (4x speed)
 2026-12-11 (start of Apple +4 v Jammy +4, MD2, after Ruler +4 lost 2-3 to Teddy Bear +4): "gulp"
+2026-12-11 (Apple +4 v Jammy +4, Apple +4 leading 5-2 then 5-3): "OMG SO CLOSE"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
