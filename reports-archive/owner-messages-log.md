@@ -318,6 +318,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-11 (watching the live final): "keep going with the commentary. lets have a cool commentator dialogue. thing is, lightning's last flag is isolated from the stash. OH! a jailbreak"
 - 2026-12-11 (live final): "CAKE IS CARRYING THE LAST FLAG" / "no, like between me and you" (the commentator dialogue should be the owner and me, not two made-up commentators)
 - 2026-12-11 (live final, Cake +4 vs Knife +4, co-commentating): "hiding's going well" / "im thinking that salt could be a good de, with all the zoning" / "same for marsh. having shieldbreak and stun could really camp out hidden flags" / "salt is duking like crazy" / "but with a high damage tracker and a rooter with a command grab on her, we dont know whats happening next" / "oh! salt's duking has paid off! easy flag with loads of space" / "wow! jammy pulling out all the stops in a 2v1" / "salt with another flag!" / "and soap has one on the way!" / "cherries and 2 others with dflags! could be a flash comeback"
+- 2026-12-11 (live final, Barf Bag +4 vs Pie +4): "pie +4 for sure, golf ball's a beast. and with tapey's long range command grab? there's no telling what might happen, even with foldy's movement" / "yeah, theyre cooked" / "stop the dialogue"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
