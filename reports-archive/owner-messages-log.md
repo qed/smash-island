@@ -1434,6 +1434,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (Flag Cup, Cake +4 v Knife +4 restart; Cake +4's 'traps' plan built only 3 pieces, Knife +4's 'see it' trap logged with nothing built): "we need to fix that. the traps, i mea"
 2026-12-11 (Flag Cup, Tapey +4 v Black Hole +4 on Castle Yoyleberry): "issue: keys dont work on all toors"
 2026-12-11 (answer to the key-rule box: Castle Yoyleberry key '1' opened only left doors, '1r' only right doors, both drawn red): "Same colour opens all (Recommended)" -- a red key opens every red door on either side; it still teleports home after each door
+2026-12-12: "issue: down throw drops you through a platform"
 
 ## Updates, pushes & process
 
