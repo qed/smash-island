@@ -1286,6 +1286,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-08 (box: Nap): "Replace: Used Tissue"; (box: more jumps as a balance tool): "Balloon only for now"
 - 2026-12-09: "oh, and cpus dont respond well to pings"
 2026-12-12 (after QF4): "make ocs deal 200% in damage"
+2026-12-12 (right after the 200% message): "no, that was my brother!!!" / "he mains an oc and he wants to beat the heck out of me" (the OC 200% change was reverted)
 
 ## Art, animation & polish
 
