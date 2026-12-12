@@ -442,6 +442,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (after the Flag Cup QFs): "start the semis."
 2026-12-12 (SF1 game 1 over): "start the next match"
 2026-12-12 (SF1 game 2): "i see we are back to boring commentary"
+2026-12-12 (after SF1): "start the next match"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
