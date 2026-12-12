@@ -386,6 +386,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (cup paused at Donut +4 0-3 Toothpaste +4, 5:52): "resume the cup"
 2026-12-12 (cup commentary, Donut +4 0-3 Toothpaste +4): "are we going back to the boring commentary? guess what theyre going to do with the jailbreak, etc. etc., the way a commentator would"
 2026-12-12 (Ruler +4 1-3 Jammy +4, before Apple +4 v Teddy Bear +4): "what if they draw 4-4"
+2026-12-12 (follow-up): "like, apple"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
