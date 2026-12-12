@@ -16680,14 +16680,65 @@ function ctfAiRunner(f, ai, L, lv){
 function ctfAiNoBrawl(f){ const r = aiThink(f); if(r){ r.attack = false; r.smash = false; if(f.onground) r.special = false; } return r || ctfAiInpNew(); }
 // A runner on the move with a foe close: its movement move if it has one (ctfAiTech, 'escape'), else a short hop over a foe standing in its way on the floor (not in a jump's run-up).
 function ctfAiEscape(f, ai, L, nav, inp, now, lv){
-  const foe = ctfAiFoe(f, 320, 200); if(!foe) return;
+  const foe = ctfAiFoe(f, 320, 200); if(!foe){ ctfAiTech(f, ai, L, nav, inp, now, lv, false); return; }
   if(ctfAiTech(f, ai, L, nav, inp, now, lv, true)) return;
   const dir = inp.right ? 1 : inp.left ? -1 : 0; if(!dir || !f.onground || (ai.hopT || 0) > now) return;
   if(ai.edge && ai.edge.kind !== 'walk') return;
   const dx = (foe.x - f.x)*dir; if(dx < 0 || dx > 150 || Math.abs(foe.y - f.y) > 70) return;
   inp.jump = inp.up = true; ai.hopT = now + 40; ctfAiStat('flee');
 }
-function ctfAiTech(){ return false; }   // (the movement moves: item 5, below)
+// MOVEMENT MOVES (the owner, 2026-12-11: "ppl dont use foldy's movement or dashes at all"; the dashers have CTF-only super and hyper dash tech). The CPU's keys never pressed a
+// movement special while travelling, and nothing ever set f._aiHyJump, so a CPU never hypered (mtDashJump). From the kit study (reports/ctf-kits-2026-12-11.md, its table
+// ctf-kit-table.js, the rows whose move goes along the ground the way the fighter faces or the arrows point): kit -> [travel press, escape press, about how far it goes (px),
+// aim ('f' the way it faces, 'a' the arrows held), 1 = a dasher whose ground dash can become a hyper]. Press 'dd' is down + forward + C (the dashers' angled dash along the floor),
+// 'C' is C alone (with the arrows let go for a moment, so a converted fighter's side special is not what comes out) or, for 'a', with the arrow held.
+// The moves that a CPU cannot aim off a recovery (up specials steered by recGoal/recCpuAim) or that need holding (8-Ball's spin, Beach Ball's bounces) or steering in the air
+// (Puffball's flight) are left out: they need hooks of their own.
+const CTF_MOVE_KIT = {
+  dash:['dd', 'dd', 350, 'f', 1], switch:['dd', null, 220, 'f', 1], fraidy:['dd', 'dd', 220, 'f', 1],   // Leafy (BFDIA Sprint, untouchable), Liy (Flip Switch), Woody (Fraidy Dash): then a hyper
+  chair:['C', 'C', 240, 'a', 0],   // Bow's Teleport (half as far with a flag)
+  airrel:['C', 'C', 180, 'f', 0], collide:['C', 'C', 180, 'f', 0], pickle:['C', 'C', 215, 'f', 0], tackle:['C', 'C', 170, 'f', 0],   // Balloon, Bomb, Pickle, Snowball
+  glaze:['C', null, 120, 'f', 0], paperplane:['C', null, 370, 'f', 0], lifeguard:['C', null, 240, 'f', 0]   // Donut, Foldy (Fold and Fly), Lifering
+};
+// How far the CPU can go straight on along the floor it walks (ai.path's walks the same way at the same height), up to the next move's run-up or its errand, and short of a spring
+// pad (any side's: it throws) and the other side's trap pads.
+function ctfAiRunway(f, ai, nav, L, dir){
+  const cn = ctfNavNodeOf(nav, f); if(!cn) return 0;
+  let end = dir > 0 ? cn.x1 : cn.x0, last = cn; const P = ai.path, N = nav.nodes, y = cn.y;
+  const lim = x=>{ end = dir > 0 ? Math.min(end, x) : Math.max(end, x); };
+  if(P){ let j = ai.pi || 0;
+    for(; j < P.length; j++){ const e = P[j]; if(e.kind !== 'walk') break; const n2 = N[e.to]; if(Math.abs(n2.y - y) > 40 || Math.sign((n2.x0 + n2.x1)/2 - (last.x0 + last.x1)/2) !== dir) break; end = dir > 0 ? n2.x1 : n2.x0; last = n2; }
+    if(j < P.length){ const e = P[j]; lim(e.kind === 'jump' && e.dir !== 0 ? e.xa - e.dir*((e.run || 0) + 40) : e.xa); } else if(ai.goal) lim(ai.goal.x); }
+  else if(ai.goal) lim(ai.goal.x);
+  const SP = ctfNavSprSpans(nav); for(const id of [cn.id, last.id]) for(const s of ((SP && SP[id]) || [])) if((s[1] - f.x)*dir > 0 || (s[0] - f.x)*dir > 0) lim(dir > 0 ? s[0] : s[1]);
+  for(const q of (L.edits || [])) if(q.tool === 'trap' && (q.team !== f.team || q.kind === 'spring') && Math.abs(q.y + q.h - y) <= 30 && ((q.x - f.x)*dir > 0 || (q.x + q.w - f.x)*dir > 0)) lim(dir > 0 ? q.x - 20 : q.x + q.w + 20);
+  return (end - f.x)*dir;
+}
+// On a long enough clear floor, walking (not lining up a jump), its cooldown ready: the travel move, by skill (Normal about a third of the chances, Hard about two thirds, Expert
+// and up every one), and on a long run Hard and up turn a dasher's dash into a hyper. Escaping (a runner with a foe close: ctfAiEscape), Normal and up use the escape move every time.
+function ctfAiTech(f, ai, L, nav, inp, now, lv, esc){
+  if(ai.tq){ if(now <= ai.tq.until){ inp.left = inp.right = false; return true; } ai.tq = null; }   // (a 'C' move: the arrows let go while it comes out)
+  if(ai.hy){
+    if(now > ai.hy.until || (!f.onground && !(f._dashing > 0))) ai.hy = null;
+    else if(f._dashing > 0 && f.onground){ f._aiHyJump = hazardT; inp.jump = true; inp.up = false; inp.down = false; if(ai.hy.dir > 0){ inp.right = true; inp.left = false; } else { inp.left = true; inp.right = false; } ai.hy = null; ctfAiStat('mvHyper'); return true; }
+    else { if(ai.hy.dir > 0){ inp.right = true; inp.left = false; } else { inp.left = true; inp.right = false; } return true; }   // (the dash's wind-up: keep going that way)
+  }
+  const K = CTF_MOVE_KIT[f.kit && f.kit.special]; if(!K || lv < 1) return false;
+  if(!f.onground || f.spCd > 0 || f._windup || f._sp || f.hitstun > 0 || (ai.techT || 0) > now) return false;
+  const dir = inp.right && !inp.left ? 1 : inp.left && !inp.right ? -1 : 0; if(!dir) return false;
+  if(ai.edge && ai.edge.kind !== 'walk') return false;
+  if(f.vx*dir < 1.5) return false;   // (already on its way that way)
+  const press = esc ? (K[1] || null) : K[0]; if(!press) return false;
+  if(!esc && (Math.floor(now/20) + f.idx*3) % 10 >= (lv >= 3 ? 10 : lv >= 2 ? 6 : 3)) return false;
+  const run = ctfAiRunway(f, ai, nav, L, dir), len = K[2]*(f._cf >= 0 && K[3] === 'a' ? 0.5 : 1);
+  if(run < len + 140) return false;
+  inp.special = true; if(press === 'dd') inp.down = true;
+  if(press === 'C' && K[3] === 'f'){ inp.left = inp.right = false; ai.tq = { until:now + 6 }; }
+  ai.techT = now + 50;
+  if(K[4] && press === 'dd' && lv >= 2 && run >= 1150 && typeof mtOn === 'function' && mtOn(f)) ai.hy = { until:now + 40, dir };
+  ctfAiStat('mvTech'); ctfAiStat(press === 'dd' ? 'mvDash' : 'mvSpec');
+  return true;
+}
 function ctfAiFoe(f, range, vert){
   let best = null, bd = range*range;
   for(const g of fighters){
@@ -16776,6 +16827,7 @@ function ctfAiInputRaw(f){
   if(f.onground && cn && gn && cn.id === gn.id){   // on the right piece of floor: walk up to it
     if(Math.abs(f.x - g.x) > 16) ctfAiWalk(f, inp, g.x, 8);
     ai.path = null; ai.edge = null;
+    if(lv >= 1) ctfAiTech(f, ai, L, nav, inp, now, lv, false);   // (a long walk on one floor: the movement move too, ctfAiTech)
     return inp;
   }
   if(!ai.path && f.onground){
@@ -16784,7 +16836,7 @@ function ctfAiInputRaw(f){
   }
   const st = ctfAiFollow(f, ai, nav, inp, now);
   if(st === 'lost'){ ctfAiResetMove(ai); if(!f.onground) return null; if(ai.lost > 40){ ai.lost = 0; ai.fight = 100; return null; } }   // standing where the graph has no place: the ordinary AI gets us out
-  if(runner && lv >= 1) ctfAiEscape(f, ai, L, nav, inp, now, lv);
+  if(runner && lv >= 1) ctfAiEscape(f, ai, L, nav, inp, now, lv); else ctfAiTech(f, ai, L, nav, inp, now, lv, false);
   if(f.onground && Math.abs(f.x - ai.lastX) < 0.25 && (inp.left || inp.right)){ if(++ai.still > 50){ ai.still = 0; if(ai.edge) ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 900; ctfAiResetMove(ai); ai.fight = 14; } } else ai.still = 0;
   ai.lastX = f.x;
   return inp;
