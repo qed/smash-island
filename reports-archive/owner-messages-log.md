@@ -426,6 +426,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF2 game 2, ~3:10): "but teddy bear as well! and yet wrong way"
 2026-12-12 (QF2 game 2): "teddy escapes"
 2026-12-12 (QF2 game 2, 2-2 ~5:00): "what are you thinking? any pivots?"
+2026-12-12 (QF2 game 2 end?): "1-1. this is close"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
