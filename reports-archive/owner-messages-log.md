@@ -397,6 +397,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF Pie +4 v Jammy +4, game 1): "firey jr is holding the caves well. he has the same type of up c as his dad and trophy, and really good zoning tools"
 2026-12-12 (QF Pie +4 v Jammy +4, game 1, about Firey Jr. holding the caves): "on top of that, as a defender, he cant be killed"
 2026-12-12 (follow-up, Firey Jr.): "so his limit plays a bigger part"
+2026-12-12 (after the lift-and-carry family: Firey Jr., Firey, Trophy): "check for other families"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
