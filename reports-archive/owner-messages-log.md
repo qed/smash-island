@@ -383,6 +383,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (after both CTF CPU helpers failed on a connection error/stall): "try again. also, make a super-expert bot"
 2026-12-12 (box: where should the super-expert bot play?): "Everywhere (Recommended)"
 2026-12-12 (after the CTF kit study report): "anything else interesting in ctf?"
+2026-12-12 (cup paused at Donut +4 0-3 Toothpaste +4, 5:52): "resume the cup"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
