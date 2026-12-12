@@ -392,6 +392,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (Apple +4 v Teddy Bear +4): "3-1"
 2026-12-12 (Apple +4 3-1 Teddy Bear +4, 5 v 3): "get 3 on 1 ed, pie"
 2026-12-12 (Apple +4 v Teddy Bear +4, end): "THAT WAS CRAZYYYYY"
+2026-12-12 (Flag Cup quarter-final screen): "ready, begin!!"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
