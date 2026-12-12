@@ -15814,6 +15814,22 @@ function ctfNavPitIn(nav, e){ return e.kind !== 'portal' && nav.nodes[e.to].pit 
 // both coming down to the floor's height) is not cut, so the place runs to the floor's very ends and the graph has drops off both of them: walks straight into the walls (a body is 24 px
 // each side of its middle, so it stops 24 px short of each; those two blocks were ones a side built in the match). Such a drop is marked blocked when the graph is ready or grows (the same walls on every machine), and no route
 // takes it (ctfNavPath, ctfNavReach). A drop is blocked when a solid (no door, no step of a slope) stands at body height within a body's half-width of the end it leaves from.
+// SPRINGS UNDERFOOT (CPU CTF, 2026-12-11: Ruby and Toothpaste carried flags back and forth for 20 s in Neon City's low street beside a spring). The springs' moves ARE in the graph (a jump from
+// inside a pad: Neon City and the Works have 74 pads, and the probe's take-offs already give nearly every one its moves up). What was wrong is the walking: the game throws whoever steps
+// on a pad, walking or not, but a walk along a floor in the search crossed a pad as if it were floor. A CPU sent along the street was thrown up onto a ledge by every pad on the way, planned
+// again from there, walked back down, and was thrown again. Now walking ACROSS a pad (one that lies between where the walk starts and where it ends, not one it walks onto to use it)
+// costs as much as a long detour (CTF_SPR_WALK), so the search goes round, or takes the pad's own move up when that is the way. The pads under each floor: nav.sprOn (ctfNavSprSpans).
+const CTF_SPR_WALK = 400;
+function ctfNavSprSpans(nav){
+  if(nav.sprOn !== undefined) return nav.sprOn;
+  const zs = CTF.noZones ? [] : (nav.M.zones || []).filter(z=>z.type === 'spring'); let out = null;
+  for(const z of zs) for(const n of nav.nodes){
+    if(n.x1 < z.x || n.x0 > z.x + z.w || n.y < z.y || n.y > z.y + z.h + 40) continue;
+    out = out || {}; (out[n.id] = out[n.id] || []).push([z.x - 6, z.x + z.w + 6]);
+  }
+  return nav.sprOn = out;
+}
+function ctfNavSprCross(sp, a, b){ const lo = Math.min(a, b), hi = Math.max(a, b); for(const s of sp) if(s[0] > lo && s[1] < hi) return true; return false; }
 function ctfNavBlockEnds(nav){
   let k = 0;
   for(const n of nav.nodes) for(const e of n.edges){
@@ -15932,7 +15948,7 @@ function ctfNavPath(nav, from, to, opt){
   const hfH = HM ? (id=>HM.h(N[id])) : hf0, hf = id=>{ if(W.hs[id] === gen) return W.hv[id]; const v = hfH(id); W.hs[id] = gen; W.hv[id] = v; return v; };
   W.fs[from] = hf(from);
   const H = ctfNavHeap(); let seqN = 1; H.push(W.fs[from], 0, from);   // (the open list: ctfNavHeap)
-  const banT = ctfNavAnyKey(opt.ban) ? opt.ban : null, gbanT = ctfNavAnyKey(opt.gban) ? opt.gban : null, now = opt.now;
+  const banT = ctfNavAnyKey(opt.ban) ? opt.ban : null, gbanT = ctfNavAnyKey(opt.gban) ? opt.gban : null, now = opt.now, SPR = ctfNavSprSpans(nav);
   let guard = 0;
   for(;;){
     let cur = -1;
@@ -15960,7 +15976,7 @@ function ctfNavPath(nav, from, to, opt){
       if(opt.skip){ const x = e.to; let v; if(W.ks[x] === gen) v = W.kv[x]; else { v = opt.skip(N[x]) ? 1 : 0; W.ks[x] = gen; W.kv[x] = v; } if(v) continue; }   // (the jail zone test: once a place a search)
       if(N[e.to].pit === true && e.kind !== 'portal') continue;   // (into a hole's floor: ctfNavPitIn)
       if(W.dn[e.to] === gen) continue;
-      const sx = (e.kind === 'jump' && e.dir !== 0) ? e.xa - e.dir*(e.run || 0) : e.xa, walk = Math.abs(sx - ac)/9;
+      const sx = (e.kind === 'jump' && e.dir !== 0) ? e.xa - e.dir*(e.run || 0) : e.xa, walk = Math.abs(sx - ac)/9 + (SPR && SPR[cur] && ctfNavSprCross(SPR[cur], ac, sx) ? CTF_SPR_WALK : 0);   // (across a spring pad: ctfNavSprSpans)
       const ng = gc + e.cost + pen + walk, x = e.to, fresh = W.st[x] !== gen;
       if(fresh || ng < W.g[x]){ if(fresh){ W.st[x] = gen; W.sq[x] = seqN++; } W.g[x] = ng; W.ar[x] = e.xb != null ? e.xb : e.xa; W.came[x] = e; const fv = ng + hf(x); W.fs[x] = fv; H.push(fv, W.sq[x], x); }
     }
@@ -16232,6 +16248,7 @@ function ctfAiFollow(f, ai, nav, inp, now){
   if(e.kind === 'wall') return ctfAiWallFollow(f, ai, nav, inp, now, e, cn);
   const n = nav.nodes[e.from], free = f._cf < 0;
   const hit = r=>!!(r && r.node.id === e.to);
+  if((ai.phase === 'stage' || ai.phase === 'run') && !f.onground && f._springT > 0){ ai.phase = 'air'; ai.jt = 0; }   // (thrown by a spring pad on the way to the take-off: it is in the air now, steer as a jump)
   if(ai.phase === 'stage' || ai.phase === 'run'){
     if(e.kind === 'drop'){
       // walk off the end and steer down
