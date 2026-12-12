@@ -408,6 +408,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF Pie +4 1-3 Jammy +4, game 2): "needy has one" / "but cloudy is defending"
 2026-12-12 (QF Pie +4 2-4 Jammy +4, game 2): "firey jr is going througjh unimpeded" / "cloudy!"
 2026-12-12 (QF game 2 end): "that was a blitz"
+2026-12-12 (Jammy +4 beat Pie +4 2-0 in the QF): "what an upset"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
