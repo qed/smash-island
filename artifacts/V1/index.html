@@ -16695,6 +16695,37 @@ function ctfAiUpMode(f, L, lv){
 // defends, never how many): a Limit kit (LIMIT_KITS: it fills with damage taken, and a defender at home cannot be jailed, so it soaks and fills; the powered moves then come out
 // through the ordinary fighting AI, limWorth), and a kit with a lifting up special (the carry kind: ctfAiClear's cave guard). 0 = first, 1 = the rest.
 function ctfAiHomePref(f){ if(ctfAiSkill() < 1 || !f) return 1; return (typeof isLimitKit === 'function' && isLimitKit(f)) || ctfAiClearRow(f) ? 0 : 1; }
+// THE OTHER SIDE'S PADS ON THE WAY (the owner, 2026-12-12: "clover kept hitting herself on a spike"). The route graph has the built pieces' walls in it, but a spike or stun pad
+// lying on a floor is no wall: a walk went straight over it, the spikes threw the CPU back the way it came (8% each time, toward the jail line on that half), and it walked on
+// into them again. Now, at every skill: walking on a floor toward one of the other side's spike or stun pads, a CPU jumps it (from 40 px plus four steps of its speed out, the
+// jump held 14 steps, only when the floor goes on 70 px past the pad and nothing is just overhead). And a hit by the same pad is remembered (ctfAiPadMemo): the third within
+// 20 s bans the move it was on for 40 s, and it plans again (another way, or the jump next time).
+function ctfAiPadMemo(f, ai, L, now){
+  if(!(f._trapT > 0)){ ai.trapSeen = false; return; }
+  if(ai.trapSeen) return; ai.trapSeen = true;
+  let best = null, bd = 1e9;
+  for(const q of (L.edits || [])) if(q.tool === 'trap' && q.team !== f.team && q.kind !== 'trapdoor'){ const d = Math.abs(f.x - (q.x + q.w/2)) + Math.abs(f.y - (q.y + q.h)); if(d < bd){ bd = d; best = q; } }
+  if(!best || bd > 260) return;
+  const k = (best.x | 0) + ',' + (best.y | 0), H = ai.padHit = ai.padHit || {}, h = H[k] && now - H[k].t < 1200 ? H[k] : { n:0 };
+  h.n++; h.t = now; H[k] = h; ctfAiStat('padHit'); if(h.n >= 2) ctfAiStat('padRepeat');
+  if(h.n >= 3 && ai.edge && ai.ban){ ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 2400; ctfAiResetMove(ai); h.n = 0; ctfAiStat('padBan'); }
+}
+function ctfAiTrapHop(f, ai, L, nav, inp, now){
+  if((ai.padJ || 0) > now){ inp.jump = true; return; }
+  if(!f.onground || f.hitstun > 0 || inp.jump || inp.special) return;
+  const dir = inp.right && !inp.left ? 1 : inp.left && !inp.right ? -1 : 0; if(!dir) return;
+  if(ai.edge && ai.edge.kind !== 'walk') return;
+  const cn = ctfNavNodeOf(nav, f); if(!cn) return;
+  const sp = Math.max(3, Math.abs(f.vx));
+  for(const q of (L.edits || [])){
+    if(q.tool !== 'trap' || q.team === f.team || (q.kind !== 'spikes' && q.kind !== 'stun')) continue;
+    if(Math.abs(q.y + q.h - cn.y) > 24) continue;
+    const near = dir > 0 ? q.x - f.x : f.x - (q.x + q.w); if(near < 0 || near > 40 + sp*4) continue;
+    const far = dir > 0 ? q.x + q.w + 70 : q.x - 70; if(far < cn.x0 || far > cn.x1) continue;
+    if(!ctfLOS(f.x, f.y - f.r, f.x + dir*60, f.y - f.r - 110)) continue;
+    inp.jump = true; ai.padJ = now + 14; ctfAiStat('padHop'); return;
+  }
+}
 function ctfAiClearRow(f){ const U = typeof upRowOf === 'function' ? upRowOf(f) : null; return U && U.shape === 'carry' ? U : null; }
 function ctfAiClearWhy(f, L, t){
   for(const g of fighters) if(g.team === f.team && g !== f && g._cf >= 0 && !g.dead && g._jail == null && Math.hypot(g.x - t.x, g.y - t.y) < 450) return 'escort';
@@ -16786,7 +16817,7 @@ function ctfAiTech(f, ai, L, nav, inp, now, lv, esc){
     else { if(ai.hy.dir > 0){ inp.right = true; inp.left = false; } else { inp.left = true; inp.right = false; } return true; }   // (the dash's wind-up: keep going that way)
   }
   const K = CTF_MOVE_KIT[f.kit && f.kit.special]; if(!K || lv < 1) return false;
-  if(!f.onground || f.spCd > 0 || f._windup || f._sp || f.hitstun > 0 || (ai.techT || 0) > now) return false;
+  if(inp.jump || !f.onground || f.spCd > 0 || f._windup || f._sp || f.hitstun > 0 || (ai.techT || 0) > now) return false;
   const dir = inp.right && !inp.left ? 1 : inp.left && !inp.right ? -1 : 0; if(!dir) return false;
   if(ai.edge && ai.edge.kind !== 'walk') return false;
   if(f.vx*dir < 1.5) return false;   // (already on its way that way)
@@ -16853,7 +16884,7 @@ function ctfAiInputRaw(f){
   const now = L.t;
   if(L.phase === 'hide') return ctfAiHide(f, ai, L, nav, inp, now);
   if(L.phase === 'fix') return inp;
-  ctfAiWatch(f, ai, now); ctfAiCarryWatch(f, ai, now, L);
+  ctfAiWatch(f, ai, now); ctfAiCarryWatch(f, ai, now, L); ctfAiPadMemo(f, ai, L, now);
   const lv = brainLevel(f), carrying = f._cf >= 0, runner = ctfAiRunner(f, ai, L, lv);   // (a carrier, or a raider that must not be jailed: ctfAiRunner)
   // ordinary fighting whenever a foe is close, as it always was
   if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
@@ -16890,6 +16921,7 @@ function ctfAiInputRaw(f){
   if(f.onground && cn && gn && cn.id === gn.id){   // on the right piece of floor: walk up to it
     if(Math.abs(f.x - g.x) > 16) ctfAiWalk(f, inp, g.x, 8);
     ai.path = null; ai.edge = null;
+    ctfAiTrapHop(f, ai, L, nav, inp, now);
     if(lv >= 1) ctfAiTech(f, ai, L, nav, inp, now, lv, false);   // (a long walk on one floor: the movement move too, ctfAiTech)
     return inp;
   }
@@ -16899,6 +16931,7 @@ function ctfAiInputRaw(f){
   }
   const st = ctfAiFollow(f, ai, nav, inp, now);
   if(st === 'lost'){ ctfAiResetMove(ai); if(!f.onground) return null; if(ai.lost > 40){ ai.lost = 0; ai.fight = 100; return null; } }   // standing where the graph has no place: the ordinary AI gets us out
+  ctfAiTrapHop(f, ai, L, nav, inp, now);   // (over the other side's spike and stun pads on its floor: ctfAiTrapHop)
   if(lv >= 1 && ctfAiClear(f, ai, L, inp, now)) return inp;   // (a lifting up special on a foe in a teammate's way: ctfAiClear)
   if(runner && lv >= 1) ctfAiEscape(f, ai, L, nav, inp, now, lv); else ctfAiTech(f, ai, L, nav, inp, now, lv, false);
   if(f.onground && Math.abs(f.x - ai.lastX) < 0.25 && (inp.left || inp.right)){ if(++ai.still > 50){ ai.still = 0; if(ai.edge) ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 900; ctfAiResetMove(ai); ai.fight = 14; } } else ai.still = 0;
