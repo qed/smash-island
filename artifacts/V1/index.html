@@ -16596,7 +16596,7 @@ function ctfNavStatTick(nav, mul){
 function ctfAiPlan(f, ai, goalX, goalY, now){
   const nav = CTF.nav, L = CTF.live;
   const cn = ctfNavNodeOf(nav, f) || (ai.lastNode != null ? nav.nodes[ai.lastNode] : null);
-  { const hg = ai.goal && ai.goal.kind === 'home' && ai.goal.cap && f._cf >= 0 ? ai.goal : null;
+  { const hg = ai.goal && ((ai.goal.kind === 'home' && ai.goal.cap && f._cf >= 0) || ai.goal.back) ? ai.goal : null;
     if(cn && hg){ if(ctfAiHomePlan(f, ai, cn, now)) return true; hg.cap = false; ctfAiStat('homeOld'); } }   // (no way found by the search for any place home: the nearest place, as before)
   const gn = ctfNavNodeAt(nav, goalX, goalY, 14);
   if(!cn || !gn) return false;
@@ -16629,7 +16629,7 @@ function ctfAiHomePlan(f, ai, cn, now){
   const HM = { ok:n=>(t === 0 ? n.x0 < mid - 70 : n.x1 > mid + 70) && n.x1 - n.x0 >= 40 && !n.pit && !(dn[n.id] > now) && !skip(n) && (t === 0 ? px(n) >= n.x0 : px(n) <= n.x1),
     h:n=>(t === 0 ? Math.max(0, n.x0 - (mid - 70)) : Math.max(0, (mid + 70) - n.x1))/6 };
   const sig = ctfStatSig(f);
-  const opt = { prof:'c', team:t, bo:nav.boostOnly && nav.boostOnly[t], x0:f.x, doorOK:ctfAiDoorOK(L, f), skip, ban:ai.ban, gban:L.ai && L.ai.gban && L.ai.gban[t], noCross:false, mid, now, closed:false, has:null, cs:sig, wallOK:ctfAiWallOK(f, nav), home:HM, L };
+  const opt = { prof:f._cf >= 0 ? 'c' : 'f', team:t, bo:nav.boostOnly && nav.boostOnly[t], x0:f.x, doorOK:ctfAiDoorOK(L, f), skip, ban:ai.ban, gban:L.ai && L.ai.gban && L.ai.gban[t], noCross:false, mid, now, closed:false, has:f._ctfJT > 120 && f._cf < 0 ? { jump:true } : null, cs:sig, wallOK:ctfAiWallOK(f, nav), home:HM, L };
   { const key = f._ck >= 0 ? L.keys[f._ck] : null; opt.memo = (key ? 'k' + ctfDoorNum(key.door) : '-') + 'H' + dk.join(','); }
   const to = 'H' + t;
   let r = ctfNavPath(nav, cn.id, to, opt);
@@ -16664,6 +16664,30 @@ function ctfAiCarryWatch(f, ai, now, L){
   if(ai.goal && ai.goal.hn != null && w.n >= 2){ ai.deadN = ai.deadN || {}; ai.deadN[ai.goal.hn] = now + 2400; }
   ai.goal = null; ctfAiResetMove(ai);
 }
+// RUN, DON'T BRAWL (the owner, 2026-12-11, watching a CPU 5v5 cup: "they're FIGHTING. none are trying to escape a fight"; Tea Kettle, Foldy and Balloon were each jailed with a flag).
+// A RUNNER is a CPU that has more to lose than to win in a fight: a carrier (an enemy flag in hand: a hit of 13+ px a frame drops it, a KO jails it), and on the other side's half a raider
+// whose damage is near the jail line there (from 3/4 of ctfJailThreshold: Normal and up), or one sent home by the fighters-up endgame (ai.upHold, ctfAiUpMode). A runner never starts a brawl
+// (the 20 steps of the ordinary AI a foe in reach used to get), never swings at a foe in its way (Easy carriers still jab, as before), and when the ordinary AI must move it (to get
+// unstuck) it gets at most 20 steps of it with no attacks (ctfAiNoBrawl). A hurt raider with a foe close goes back toward its own half for a few seconds (goal.back), by the cheapest way.
+// Defenders on their own half cannot be jailed, only launched: they fight as before.
+function ctfAiRunner(f, ai, L, lv){
+  if(f._cf >= 0){ const fl = L.flags[f._cf]; return fl && fl.team !== f.team ? 'carry' : null; }
+  if(lv < 1 || f._ctfFree > 0 || (f.x < L.map.WW/2 ? 0 : 1) === f.team) return null;
+  if(ai.goal && ai.goal.kind === 'jail' && ai.goal.role === 'hold') return null;   // (holding a jail door: it fights what comes, as before)
+  if(f.pct >= ctfJailThreshold(L.n)*0.75) return 'hurt';
+  return ai.upHold ? 'hold' : null;
+}
+function ctfAiNoBrawl(f){ const r = aiThink(f); if(r){ r.attack = false; r.smash = false; if(f.onground) r.special = false; } return r || ctfAiInpNew(); }
+// A runner on the move with a foe close: its movement move if it has one (ctfAiTech, 'escape'), else a short hop over a foe standing in its way on the floor (not in a jump's run-up).
+function ctfAiEscape(f, ai, L, nav, inp, now, lv){
+  const foe = ctfAiFoe(f, 320, 200); if(!foe) return;
+  if(ctfAiTech(f, ai, L, nav, inp, now, lv, true)) return;
+  const dir = inp.right ? 1 : inp.left ? -1 : 0; if(!dir || !f.onground || (ai.hopT || 0) > now) return;
+  if(ai.edge && ai.edge.kind !== 'walk') return;
+  const dx = (foe.x - f.x)*dir; if(dx < 0 || dx > 150 || Math.abs(foe.y - f.y) > 70) return;
+  inp.jump = inp.up = true; ai.hopT = now + 40; ctfAiStat('flee');
+}
+function ctfAiTech(){ return false; }   // (the movement moves: item 5, below)
 function ctfAiFoe(f, range, vert){
   let best = null, bd = range*range;
   for(const g of fighters){
@@ -16717,17 +16741,20 @@ function ctfAiInputRaw(f){
   if(L.phase === 'hide') return ctfAiHide(f, ai, L, nav, inp, now);
   if(L.phase === 'fix') return inp;
   ctfAiWatch(f, ai, now); ctfAiCarryWatch(f, ai, now, L);
+  const lv = brainLevel(f), carrying = f._cf >= 0, runner = ctfAiRunner(f, ai, L, lv);   // (a carrier, or a raider that must not be jailed: ctfAiRunner)
   // ordinary fighting whenever a foe is close, as it always was
   if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
-  if(ai.fight > 0){ ai.fight--; return null; }
-  const carrying = f._cf >= 0;
+  if(ai.fight > 0){ if(runner && lv >= 1){ if(ai.fight > 20) ai.fight = 20; ai.fight--; return ctfAiNoBrawl(f); } ai.fight--; return null; }   // (a runner is moved by the ordinary AI, to get unstuck, but swings at nobody)
+  if(runner === 'hurt' && !(ai.goal && ai.goal.back) && now >= (ai.backT || 0)){ const th = ctfAiFoe(f, 380, 260);
+    if(th){ const h = ctfAiHomeGoal(f, nav, L.map); if(h){ ai.goal = { kind:'guard', x:h.x, y:h.y, back:true, until:now + 240 }; ctfAiResetMove(ai); ai.backT = now + 300; ctfAiStat('backoff'); } } }   // (hurt on their half and a foe close: back to its own half for a few seconds)
   if(!carrying && !CTF.noPlan){ const vo = ctfAiVolley(f, ai, L); if(vo) return vo; }   // (a kit that throws, throws at what its shot will reach: aiProjInfo)
   const holding = (ai.goal && ai.goal.kind === 'jail' && ai.goal.role === 'hold') || !!ai.pingNow || !!(ai.goal && ai.goal.ping);   // (holding a jail door, or answering a ping: only a foe in its way, ctfPingAnswer)
   let foe = ctfAiFoe(f, carrying ? 90 : (holding ? 130 : (ai.role === 'def' ? 520 : 300)));
   if(!foe && ai.role === 'def' && !carrying){ const sf = ctfAiFoe(f, 1000); if(sf && (sf.hitstun > 0 || sf._trapT > 0)) foe = sf; }   // a stunned intruder is worth a run
   { const pin = ctfPlanInput(f, ai, L, foe); if(pin) return pin; }   // (a jab to chip, a swing to smash a prop)
   if(foe && (carrying || (ai.role === 'def' ? foe.x < L.map.WW/2 === (f.team === 0) : true)) && ctfLOS(f.x, f.y - 6, foe.x, foe.y - 6)){
-    if(carrying){ if(Math.abs(foe.x - f.x) < 80 && f.atkCd <= 0){ inp.attack = true; } }
+    if(carrying){ if(lv <= 0 && Math.abs(foe.x - f.x) < 80 && f.atkCd <= 0){ inp.attack = true; } }   // (Easy still swings at a foe in its way; the others run: ctfAiEscape)
+    else if(runner && lv >= 1){ /* a raider that must not be jailed does not stop to brawl (ctfAiRunner) */ }
     else { ai.fight = 20; ai.path = null; ai.edge = null; ai.phase = ''; return null; }
   }
   // what to do
@@ -16757,6 +16784,7 @@ function ctfAiInputRaw(f){
   }
   const st = ctfAiFollow(f, ai, nav, inp, now);
   if(st === 'lost'){ ctfAiResetMove(ai); if(!f.onground) return null; if(ai.lost > 40){ ai.lost = 0; ai.fight = 100; return null; } }   // standing where the graph has no place: the ordinary AI gets us out
+  if(runner && lv >= 1) ctfAiEscape(f, ai, L, nav, inp, now, lv);
   if(f.onground && Math.abs(f.x - ai.lastX) < 0.25 && (inp.left || inp.right)){ if(++ai.still > 50){ ai.still = 0; if(ai.edge) ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 900; ctfAiResetMove(ai); ai.fight = 14; } } else ai.still = 0;
   ai.lastX = f.x;
   return inp;
@@ -16769,6 +16797,7 @@ function ctfAiGoalDone(f, ai, L){
   if(g.kind === 'jail'){ const j = L.jails[g.jail]; if(!j.pris.length) return true; }
   if(g.kind === 'home'){ if(f._cf < 0) return true; }
   if(g.kind === 'boost'){ if(f._ctfJT > 260) return true; const b = L.boosts[g.id]; if(b && b.cd > 0) return true; }
+  if(g.back && L.t > g.until) return true;   // (a hurt raider's few seconds back: ctfAiInputRaw)
   if(g.kind === 'guard' && f.onground && CTF.nav){ const cn = ctfNavNodeOf(CTF.nav, f), gn = ctfNavNodeAt(CTF.nav, g.x, g.y, 14); if(cn && gn && cn.id === gn.id && Math.abs(f.x - g.x) < 36) return true; }
   if(g.kind === 'door'){ const d = g.dref || L.doors.find(q=>q.id === g.door); if(!d || d.op[f.team] || (f._ck < 0 && !f._pk)) return true; }
   return false;
@@ -16792,6 +16821,7 @@ function ctfAiGoalFailed(f, ai, L, r, now){
 }
 // Pick this CPU's goal, in the order a sensible player would.
 function ctfAiChoose(f, ai, L, nav, now){
+  if(ai.goal && ai.goal.back && now <= ai.goal.until && f._cf < 0) return;   // (a hurt raider backing off keeps at it for its few seconds: ctfAiRunner)
   const t = f.team, M = L.map, mates = fighters.filter(g=>g.team === t);
   const set = (goal)=>{
     const o = ai.goal;
