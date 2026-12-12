@@ -16682,6 +16682,52 @@ function ctfAiUpMode(f, L, lv){
   const up = t=>fighters.filter(g=>g.team === t && g._jail == null && !g.dead).length, um = up(f.team), uf = up(1 - f.team);
   return um > uf || lv < 3 ? 'keep' : 'free';
 }
+// CLEARING THE WAY (the owner, 2026-12-12: "trophy has a forcelift up special so he can clear the path"). Up specials of the CARRY kind (UPSPEC shape 'carry': the rise takes whoever
+// it meets up with it, and the hit at the top stuns or flings them) lift a foe off the floor it stands on: Trophy (Horseplay), Pickle, Firey, Bell, Lollipop, Firey Jr., Cake, Donut,
+// Jack, Teddy Bear, and an OC's Corkscrew. Normal and up: a CPU with one, not carrying, presses it (up + special, on the floor) on a foe in its reach when that foe is
+//   'escort'  within 450 px of a teammate carrying a flag (the way home is cleared),
+//   'door'    within 300 px of the door of a jail that holds a teammate (the guard is lifted off the door),
+//   'stop'    carrying one of the side's flags (held up and stunned for the chasers),
+//   'guard'   (a defender) a raider on the side's own half, in a cave or tunnel (a ceiling within 300 px over the defender) or within 500 px of one of the side's flags: carried up
+//             and out (the owner, 2026-12-12: Firey Jr. "is holding the caves well. he has the same type of up c as his dad and trophy").
+// And (ctfAiEscortGoal) the one such CPU nearest a foe that stands within 400 px of a teammate carrier, not behind it, goes to that foe while the carrier is within 1100 px.
+function ctfAiClearRow(f){ const U = typeof upRowOf === 'function' ? upRowOf(f) : null; return U && U.shape === 'carry' ? U : null; }
+function ctfAiClearWhy(f, L, t){
+  for(const g of fighters) if(g.team === f.team && g !== f && g._cf >= 0 && !g.dead && g._jail == null && Math.hypot(g.x - t.x, g.y - t.y) < 450) return 'escort';
+  for(const j of (L.jails || [])){ if(!j.door || !(j.pris || []).some(i=>fighters[i] && fighters[i].team === f.team)) continue; if(Math.hypot(t.x - (j.door.x + j.door.w/2), t.y - (j.door.y + j.door.h)) < 300) return 'door'; }
+  if(t._cf >= 0){ const fl = L.flags[t._cf]; if(fl && fl.team === f.team) return 'stop'; }
+  if(f._ai && f._ai.role === 'def' && (t.x < L.map.WW/2 ? 0 : 1) === f.team){
+    if(!ctfLOS(f.x, f.y - f.r, f.x, f.y - f.r - 300)) return 'guard';
+    if(L.flags.some(fl=>fl.team === f.team && fl.st === 1 && Math.hypot(fl.x - t.x, fl.y - t.y) < 500)) return 'guard';
+  }
+  return null;
+}
+function ctfAiClear(f, ai, L, inp, now){
+  const U = ctfAiClearRow(f); if(!U || f._cf >= 0 || !f.onground || f.spCd > 0 || f._windup || f._sp || f.hitstun > 0 || f._helpless || (ai.clrT || 0) > now) return false;
+  const reach = f.r + (U.rad || 30) - 8;
+  for(const t of fighters){
+    if(t.team === f.team || t.dead || t._jail != null || t.invuln > 0 || t._carriedBy != null) continue;
+    if(Math.abs(t.y - f.y) > 50 || Math.hypot(t.x - f.x, t.y - f.y) - (t.r || 24) > reach) continue;
+    const why = ctfAiClearWhy(f, L, t); if(!why) continue;
+    inp.special = true; inp.up = true; inp.down = false; inp.jump = false; inp.left = inp.right = false; ai.clrT = now + 90; ctfAiStat('clear'); ctfAiStat('clear_' + why); return true;
+  }
+  return false;
+}
+function ctfAiEscortGoal(f, ai, L, now){
+  if(brainLevel(f) < 1 || f._cf >= 0 || f._jail != null || !ctfAiClearRow(f)) return null;
+  const t = f.team, home = t === 0 ? -1 : 1, mid = L.map.WW/2;
+  let best = null, bd = 1e9;
+  for(const g of fighters){
+    if(g.team !== t || g === f || g._cf < 0 || g.dead || g._jail != null || Math.hypot(g.x - f.x, g.y - f.y) > 1100) continue;
+    for(const e of fighters){
+      if(e.team === t || e.dead || e._jail != null || !e.onground || Math.hypot(e.x - g.x, e.y - g.y) > 400 || (e.x - g.x)*home < -80) continue;
+      const d = Math.hypot(e.x - f.x, e.y - f.y); if(d < bd){ bd = d; best = e; }
+    }
+  }
+  if(!best) return null;
+  if(fighters.some(m=>m !== f && m.team === t && m._cf < 0 && !m.dead && m._jail == null && !ctfIsHuman(m) && ctfAiClearRow(m) && Math.hypot(best.x - m.x, best.y - m.y) < bd)) return null;   // (the nearest one goes)
+  ctfAiStat('escort'); return { kind:'guard', x:Math.round(best.x/80)*80, y:best.y, escort:true };
+}
 function ctfAiRunner(f, ai, L, lv){
   if(f._cf >= 0){ const fl = L.flags[f._cf]; return fl && fl.team !== f.team ? 'carry' : null; }
   if(lv < 1 || f._ctfFree > 0 || (f.x < L.map.WW/2 ? 0 : 1) === f.team) return null;
@@ -16807,6 +16853,7 @@ function ctfAiInputRaw(f){
   const lv = brainLevel(f), carrying = f._cf >= 0, runner = ctfAiRunner(f, ai, L, lv);   // (a carrier, or a raider that must not be jailed: ctfAiRunner)
   // ordinary fighting whenever a foe is close, as it always was
   if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
+  if(lv >= 1 && !runner && ctfAiClear(f, ai, L, inp, now)) return inp;   // (a lifting up special on a foe in a teammate's way, at a jail door, or a raider in its cave: ctfAiClear)
   if(ai.fight > 0){ if(runner && lv >= 1){ if(ai.fight > 20) ai.fight = 20; ai.fight--; return ctfAiNoBrawl(f); } ai.fight--; return null; }   // (a runner is moved by the ordinary AI, to get unstuck, but swings at nobody)
   if(runner === 'hurt' && !(ai.goal && ai.goal.back) && now >= (ai.backT || 0)){ const th = ctfAiFoe(f, 380, 260);
     if(th){ const h = ctfAiHomeGoal(f, nav, L.map); if(h){ ai.goal = { kind:'guard', x:h.x, y:h.y, back:true, until:now + 240 }; ctfAiResetMove(ai); ai.backT = now + 300; ctfAiStat('backoff'); } } }   // (hurt on their half and a foe close: back to its own half for a few seconds)
@@ -16848,6 +16895,7 @@ function ctfAiInputRaw(f){
   }
   const st = ctfAiFollow(f, ai, nav, inp, now);
   if(st === 'lost'){ ctfAiResetMove(ai); if(!f.onground) return null; if(ai.lost > 40){ ai.lost = 0; ai.fight = 100; return null; } }   // standing where the graph has no place: the ordinary AI gets us out
+  if(lv >= 1 && ctfAiClear(f, ai, L, inp, now)) return inp;   // (a lifting up special on a foe in a teammate's way: ctfAiClear)
   if(runner && lv >= 1) ctfAiEscape(f, ai, L, nav, inp, now, lv); else ctfAiTech(f, ai, L, nav, inp, now, lv, false);
   if(f.onground && Math.abs(f.x - ai.lastX) < 0.25 && (inp.left || inp.right)){ if(++ai.still > 50){ ai.still = 0; if(ai.edge) ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 900; ctfAiResetMove(ai); ai.fight = 14; } } else ai.still = 0;
   ai.lastX = f.x;
@@ -16918,6 +16966,8 @@ function ctfAiChoose(f, ai, L, nav, now){
   { const ch = ctfChasers(L, t, now);
     if(ch && ch.who.includes(f.idx)){ const c = fighters[ch.car], n = c ? ctfPlanFoeNode(nav, c) : null;
       if(n && !ctfAiSkip(f)(n)) return set({ kind:'guard', x:Math.min(Math.max(c.x, n.x0 + 12), n.x1 - 12), y:n.y, who:c.idx, chase:true }); } }
+  // 2d. clear the way: a teammate carrier with a foe on its way home, and this CPU can lift that foe off (ctfAiEscortGoal)
+  { const e = ctfAiEscortGoal(f, ai, L, now); if(e) return set(e); }
   // 3. free the prisoners: a fighter of mine is in the enemy's jail. A jailed HUMAN comes first: within about ten seconds the side commits (one rescuer when the door is clear, two when it is
   //    guarded: the second goes in fighting, the first holds the door for the two seconds). A jailed CPU waits a little longer and is not gone for through a well guarded door.
   for(const j of L.jails){
