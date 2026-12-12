@@ -15829,6 +15829,17 @@ function ctfNavSprSpans(nav){
   }
   return nav.sprOn = out;
 }
+// SPIKES AFTER A SPRING (the owner, 2026-12-12: "spikes that are right after springs are good, cuz if you use the spring you get damaged nmw"). The attackers' side of it: a jump off one of the
+// map's springs whose landing is within 250 px of the other side's spike pad on the floor it lands on costs CTF_SPR_SPIKE more (as a long detour), so the search takes that spring only
+// when nothing else is near as good. The other side's spikes per floor: ctfNavFoeSpikes (kept per side and per number of pieces). The springs a side builds itself are not looked at.
+const CTF_SPR_SPIKE = 500;
+function ctfNavFoeSpikes(nav, L, team){
+  if(!L || team == null) return null;
+  const k = team + ':' + (L.edits ? L.edits.length : 0), C = nav._fsp || (nav._fsp = {}); if(C[k] !== undefined) return C[k];
+  let out = null;
+  for(const q of (L.edits || [])){ if(q.tool !== 'trap' || q.kind !== 'spikes' || q.team === team) continue; const nd = ctfNavNodeAt(nav, q.x + q.w/2, q.y + q.h, 30); if(!nd) continue; out = out || {}; (out[nd.id] = out[nd.id] || []).push([q.x - 30, q.x + q.w + 30]); }
+  return C[k] = out;
+}
 function ctfNavSprCross(sp, a, b){ const lo = Math.min(a, b), hi = Math.max(a, b); for(const s of sp) if(s[0] > lo && s[1] < hi) return true; return false; }
 function ctfNavBlockEnds(nav){
   let k = 0;
@@ -15948,7 +15959,7 @@ function ctfNavPath(nav, from, to, opt){
   const hfH = HM ? (id=>HM.h(N[id])) : hf0, hf = id=>{ if(W.hs[id] === gen) return W.hv[id]; const v = hfH(id); W.hs[id] = gen; W.hv[id] = v; return v; };
   W.fs[from] = hf(from);
   const H = ctfNavHeap(); let seqN = 1; H.push(W.fs[from], 0, from);   // (the open list: ctfNavHeap)
-  const banT = ctfNavAnyKey(opt.ban) ? opt.ban : null, gbanT = ctfNavAnyKey(opt.gban) ? opt.gban : null, now = opt.now, SPR = ctfNavSprSpans(nav);
+  const banT = ctfNavAnyKey(opt.ban) ? opt.ban : null, gbanT = ctfNavAnyKey(opt.gban) ? opt.gban : null, now = opt.now, SPR = ctfNavSprSpans(nav), FSP = SPR ? ctfNavFoeSpikes(nav, opt.L || CTF.live, opt.team) : null;
   let guard = 0;
   for(;;){
     let cur = -1;
@@ -15976,6 +15987,7 @@ function ctfNavPath(nav, from, to, opt){
       if(opt.skip){ const x = e.to; let v; if(W.ks[x] === gen) v = W.kv[x]; else { v = opt.skip(N[x]) ? 1 : 0; W.ks[x] = gen; W.kv[x] = v; } if(v) continue; }   // (the jail zone test: once a place a search)
       if(N[e.to].pit === true && e.kind !== 'portal') continue;   // (into a hole's floor: ctfNavPitIn)
       if(W.dn[e.to] === gen) continue;
+      if(FSP && FSP[e.to] && e.kind === 'jump' && SPR[cur] && SPR[cur].some(s=>e.xa >= s[0] && e.xa <= s[1])){ const lx = e.xb != null ? e.xb : e.xa; if(FSP[e.to].some(s=>lx > s[0] - 250 && lx < s[1] + 250)) pen += CTF_SPR_SPIKE; }   // (a spring that throws it onto the other side's spikes: ctfNavFoeSpikes)
       const sx = (e.kind === 'jump' && e.dir !== 0) ? e.xa - e.dir*(e.run || 0) : e.xa, walk = Math.abs(sx - ac)/9 + (SPR && SPR[cur] && ctfNavSprCross(SPR[cur], ac, sx) ? CTF_SPR_WALK : 0);   // (across a spring pad: ctfNavSprSpans)
       const ng = gc + e.cost + pen + walk, x = e.to, fresh = W.st[x] !== gen;
       if(fresh || ng < W.g[x]){ if(fresh){ W.st[x] = gen; W.sq[x] = seqN++; } W.g[x] = ng; W.ar[x] = e.xb != null ? e.xb : e.xa; W.came[x] = e; const fv = ng + hf(x); W.fs[x] = fv; H.push(fv, W.sq[x], x); }
