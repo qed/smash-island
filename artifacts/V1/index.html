@@ -16722,6 +16722,19 @@ function ctfAiPadMemo(f, ai, L, now){
   h.n++; h.t = now; H[k] = h; ctfAiStat('padHit'); if(h.n >= 2) ctfAiStat('padRepeat');
   if(h.n >= 3 && ai.edge && ai.ban){ ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 2400; ctfAiResetMove(ai); h.n = 0; ctfAiStat('padBan'); }
 }
+// OFF THE PAD (measured 2026-12-12: one CPU was stunned 18 times in a row by the same stun pad). A stun pad holds a fighter, and takes hold again 6 steps after the stun ends if it
+// is still standing on it (ctfStep traps). The ordinary fighting AI, which runs a CPU with a foe close, has no idea of the pad, so it stood there. Now, at every skill, a CPU on
+// the floor on one of the other side's stun or spike pads, out of hitstun, jumps off it at once, the way its goal lies (else away from the pad's middle).
+function ctfAiPadOff(f, ai, L, nav, inp){
+  if(!f.onground || f.hitstun > 0 || L.phase !== 'play') return false;
+  const cn = ctfNavNodeOf(nav, f), fy = cn ? cn.y : f.y;
+  const q = (L.edits || []).find(q=>q.tool === 'trap' && q.team !== f.team && (q.kind === 'stun' || q.kind === 'spikes') && Math.abs(q.y + q.h - fy) <= 24 && f.x > q.x - f.r*0.4 - 8 && f.x < q.x + q.w + f.r*0.4 + 8);
+  if(!q) return false;
+  const g = ai.goal, dir = g && Math.abs(g.x - f.x) > 40 ? Math.sign(g.x - f.x) : (f.x < q.x + q.w/2 ? -1 : 1);
+  inp.jump = true; inp.up = false; inp.down = false; inp.special = false; inp.attack = false;
+  if(dir > 0){ inp.right = true; inp.left = false; } else { inp.left = true; inp.right = false; }
+  ai.padJ = (L.t || 0) + 14; ctfAiStat('padOff'); return true;
+}
 function ctfAiTrapHop(f, ai, L, nav, inp, now){
   if((ai.padJ || 0) > now){ inp.jump = true; return; }
   if(!f.onground || f.hitstun > 0 || inp.jump || inp.special) return;
@@ -16900,6 +16913,7 @@ function ctfAiInputRaw(f){
   const lv = brainLevel(f), carrying = f._cf >= 0, runner = ctfAiRunner(f, ai, L, lv);   // (a carrier, or a raider that must not be jailed: ctfAiRunner)
   // ordinary fighting whenever a foe is close, as it always was
   if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
+  if(ctfAiPadOff(f, ai, L, nav, inp)) return inp;   // (standing on the other side's stun or spike pad: off it at once, ctfAiPadOff)
   if(lv >= 1 && !runner && ctfAiClear(f, ai, L, inp, now)) return inp;   // (a lifting up special on a foe in a teammate's way, at a jail door, or a raider in its cave: ctfAiClear)
   if(ai.fight > 0){ if(runner && lv >= 1){ if(ai.fight > 20) ai.fight = 20; ai.fight--; return ctfAiNoBrawl(f); } ai.fight--; return null; }   // (a runner is moved by the ordinary AI, to get unstuck, but swings at nobody)
   if(runner === 'hurt' && !(ai.goal && ai.goal.back) && now >= (ai.backT || 0)){ const th = ctfAiFoe(f, 380, 260);
