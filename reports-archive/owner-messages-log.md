@@ -400,6 +400,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (after the lift-and-carry family: Firey Jr., Firey, Trophy): "check for other families"
 2026-12-12 (QF Pie +4 v Jammy +4, game 1): "gb and pie left, but teddy bear is having some problems moving out"
 2026-12-12 (follow-up on Teddy Bear): "was having some problems(before)"
+2026-12-12 (QF Pie +4 4-4 Jammy +4, game 1): "WHAT A COMEBACK. THEY ARE AT HIGHER FLAG %"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
