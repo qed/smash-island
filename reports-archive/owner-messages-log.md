@@ -437,6 +437,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (box: CTF CPU next, after captures fell 15->13): "Find what lowered it (Recommended)"
 2026-12-12: "start the next qf's"
 2026-12-12 (QF3 game 2): "hello? what happeneed?"
+2026-12-12 (QF3 decider): "the match started"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
