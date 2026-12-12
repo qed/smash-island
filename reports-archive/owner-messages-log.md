@@ -394,6 +394,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (Apple +4 v Teddy Bear +4, end): "THAT WAS CRAZYYYYY"
 2026-12-12 (Flag Cup quarter-final screen): "ready, begin!!"
 2026-12-12 (QF Pie +4 v Jammy +4, game 1 start): "pie made the trench structure. it is a good stalling and fighting structure. jammy may eb cooked"
+2026-12-12 (QF Pie +4 v Jammy +4, game 1): "firey jr is holding the caves well. he has the same type of up c as his dad and trophy, and really good zoning tools"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
