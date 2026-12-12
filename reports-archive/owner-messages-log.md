@@ -431,6 +431,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF2 game 3, ~2:00, prediction): "I think that they will get a 2-0 or 2-1 lead and then hold that for the rest of the game"
 2026-12-12 (QF2 game 3, 2-2): "teddy bear go!"
 2026-12-12 (QF2 game 3, 2-3): "lolipop go!"
+2026-12-12 (QF2 game 3, 2-4): "baseball!"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
