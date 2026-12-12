@@ -413,6 +413,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF Black Hole +4 1-0 Lightning +4, game 1): "ruby is countering though!"
 2026-12-12 (QF Black Hole +4 1-1 Lightning +4, game 1): "needle going for bait and flag"
 2026-12-12 (QF Black Hole +4 v Lightning +4, Needle then Clover fighting with the flag): "the cpu ai sucks ahhh"
+2026-12-12 (QF Black Hole +4 v Lightning +4): "do we have ctf-only ratings?"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
