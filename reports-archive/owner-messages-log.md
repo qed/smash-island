@@ -447,6 +447,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (SF2 game 2 over, Knife +4 forced a decider): "the game is done. START!"
 2026-12-12 (SF2 decider): "soap is rushing!"
 2026-12-12 (SF2 decider, about Soap rushing): "doesnt have a key tho"
+2026-12-12 (Flag Cup final ready, Bomby +4 vs Lightning +4): "go!"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
