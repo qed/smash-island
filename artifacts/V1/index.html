@@ -17724,7 +17724,9 @@ function ctfPlanDef0(f, ai, L, nav, now, set){
     case 'fallback': { if(!own.length) return false; return stand(near(own[0], 420)); }
     case 'choke': {
       const ns = ctfPlanSideNodes(nav, M, t, 500, 3200, 40).filter(n=>n.x1 - n.x0 < 260 && !z(n)); if(!ns.length) return false;
-      ns.sort((a, b)=>(a.x1 - a.x0) - (b.x1 - b.x0)); const n = ns[k % Math.min(3, ns.length)], q = ctfPlanAt(n); set({ kind:'guard', x:q.x, y:q.y, plan:id }); return true; }
+      ns.sort((a, b)=>(a.x1 - a.x0) - (b.x1 - b.x0));
+      { const q = ctfPlanChokeRole(f, pl, L, nav, ns, defs, z); if(q){ set({ kind:'guard', x:q.x, y:q.y, plan:id, cr:q.cr }); return true; } }   // (two or more at the choke: by what each does best)
+      const n = ns[k % Math.min(3, ns.length)], q = ctfPlanAt(n); set({ kind:'guard', x:q.x, y:q.y, plan:id }); return true; }
     case 'jailguard': { const j = L.jails.find(q=>q.owner === t); if(!j) return false; const out = j.face === 1 ? 1 : -1; set({ kind:'guard', x:j.door.x + (out === 1 ? j.door.w + 520 : -520), y:j.door.y + j.door.h, plan:id }); return true; }
     case 'bait': { if(own.length < 2) return false; return stand(near(own.slice().sort((a, b)=>Math.abs(a.hx - mid) - Math.abs(b.hx - mid))[0], 400)); }
     case 'decoy': {
@@ -17746,6 +17748,36 @@ function ctfPlanDef0(f, ai, L, nav, now, set){
       const hi = ctfPlanSideNodes(nav, M, t, 400, 3200, 100).filter(n=>n.y < M.WH*0.45 && !z(n)); return hi.length ? stand(hi) : false; }
   }
   return false;   // (lurk: the ordinary lurk, a prop close to a flag)
+}
+// WHAT A GUARD IS GOOD AT (the kit study's guard column, reports/ctf-kits-2026-12-11, and the fighter's own numbers, ctfPlanTraits): 'trap' a kit whose guard move holds, roots, stuns,
+// slows or traps (CTF_GUARD_TRAP), 'zone' one that shoots (its projectiles, aiProjInfo, or a ranged kit), 'heavy' a heavy hitter (knockback or weight well over the field's), else ''.
+const CTF_GUARD_TRAP = new Set(['wallmart', 'spike', 'serve', 'anvil', 'photo', 'fry', 'grasstree', 'zap', 'sucker', 'spark', 'pricetag', 'measure', 'testtube', 'paste', 'static']);
+function ctfAiGuardKind(f, ro){
+  const sp = f.kit && f.kit.special; if(CTF_GUARD_TRAP.has(sp)) return 'trap';
+  const a = ro && ro.mine.find(q=>q.idx === f.idx) || ctfPlanTraits(f);
+  if(a.ranged || (a.shot && a.shot.range > 300)) return 'zone';
+  if(ro && (ro.rel('kb', a) > 1.12 || ro.rel('w', a) > 1.12)) return 'heavy';
+  return '';
+}
+// THE CHOKE BY ROLE (the owner's choke, and an earlier proposal: debuffers or zoners at the gap, heavy hitters inside). With two or more defenders on the choke, Normal and up: the best at
+// holding a gap from range or with a trap (a trapper first, then a zoner) stands at the narrowest floor, the gap; the others, heavy hitters first, stand inside it, deeper into the side
+// (120-900 px further from the middle, about the same height), at the inner end of one of the side's own stun pads there if it has one (a stunned raider is theirs to punish). One alone on
+// the choke, or nobody inside to stand on: as before. The emergent defences (the caves, the zones and the camps) are untouched.
+function ctfPlanChokeRole(f, pl, L, nav, ns, defs, z){
+  if(ctfAiSkill() < 1) return null;
+  const ch = defs.filter(g=>pl.defTags && pl.defTags[g.idx] === 'choke'); if(ch.length < 2) return null;
+  const ro = pl._ro && pl._ro.t === L.playT ? pl._ro.v : (pl._ro = { t:L.playT, v:ctfPlanRoster(L, f.team) }).v;
+  const val = g=>{ const k = ctfAiGuardKind(g, ro); return k === 'trap' ? 3 : k === 'zone' ? 2 : k === 'heavy' ? -1 : 0; };
+  const rk = ch.slice().sort((a, b)=>val(b) - val(a) || a.idx - b.idx), r = rk.indexOf(f); if(r < 0) return null;
+  const gap = ns[0], t = f.team, mid = L.map.WW/2, dep = n=>t === 0 ? mid - (n.x0 + n.x1)/2 : (n.x0 + n.x1)/2 - mid;
+  if(r === 0){ const q = ctfPlanAt(gap); q.cr = 'gap'; return q; }
+  const ins = nav.nodes.filter(n=>n.x1 - n.x0 > 60 && !z(n) && Math.abs(n.y - gap.y) < 360 && dep(n) - dep(gap) >= 120 && dep(n) - dep(gap) <= 900);
+  if(!ins.length) return null;
+  ins.sort((a, b)=>Math.hypot((a.x0 + a.x1)/2 - (gap.x0 + gap.x1)/2, a.y - gap.y) - Math.hypot((b.x0 + b.x1)/2 - (gap.x0 + gap.x1)/2, b.y - gap.y));
+  const n = ins[(r - 1) % Math.min(3, ins.length)], inward = t === 0 ? -1 : 1;
+  const pad = (L.edits || []).find(e=>e.team === t && e.tool === 'trap' && e.kind === 'stun' && Math.abs(e.y + e.h - n.y) <= 24 && e.x + e.w >= n.x0 && e.x <= n.x1);
+  if(pad){ const x = Math.min(Math.max(inward > 0 ? pad.x + pad.w + 70 : pad.x - 70, n.x0 + 12), n.x1 - 12); return { x, y:n.y, cr:'pad' }; }
+  const q = ctfPlanAt(n); q.cr = 'inside'; return q;
 }
 // BOOST FOR THE RUN HOME: a carrier with a speed boost close to the way home takes it, so the boost is spent on the escape (the plan keeps the others off the boosts at the start: ctfPlanBoostSaved)
 function ctfPlanBoostRun(f, ai, L, nav, now, set){
