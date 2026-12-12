@@ -439,6 +439,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF3 game 2): "hello? what happeneed?"
 2026-12-12 (QF3 decider): "the match started"
 2026-12-12 (QF4 game 2): "how is it going?"
+2026-12-12 (after the Flag Cup QFs): "start the semis."
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
@@ -1287,6 +1288,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09: "oh, and cpus dont respond well to pings"
 2026-12-12 (after QF4): "make ocs deal 200% in damage"
 2026-12-12 (right after the 200% message): "no, that was my brother!!!" / "he mains an oc and he wants to beat the heck out of me" (the OC 200% change was reverted)
+2026-12-12: "also, have we done ctf-only rankings yet? if so, then do that, because these rankings are invalid. actually, make 64 teams that are optimal in different ways, each with their own plan and fighters. you must have an explanation why they are optimal, then make them fight! 8 cups leading to a final 8"
 
 ## Art, animation & polish
 
