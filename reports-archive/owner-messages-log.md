@@ -1285,6 +1285,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-08 (weak-fighter boxes): Balloon: "oh, we could have ppl have more jumps, as a balance tool." + Buff two smashes, Helium Rocket, Air fighter kit; Tissues: "what does nap even do?????" + Buff recovery + up X; Paper: Free Gust; MeTag: Stronger Under Arrest, Escorted Off
 - 2026-12-08 (box: Nap): "Replace: Used Tissue"; (box: more jumps as a balance tool): "Balloon only for now"
 - 2026-12-09: "oh, and cpus dont respond well to pings"
+2026-12-12 (after QF4): "make ocs deal 200% in damage"
 
 ## Art, animation & polish
 
