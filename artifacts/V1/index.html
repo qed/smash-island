@@ -16158,6 +16158,23 @@ function ctfNavLostTo(nav, x, feet){
   for(const k of [b0 - 1, b0, b0 + 1]) for(const n of (nav.nb[k] || [])){ const dy = n.y - feet; if(dy < -30 || dy > 900) continue; const dx = x < n.x0 ? n.x0 - x : x > n.x1 ? x - n.x1 : 0, d = dx + Math.max(0, dy)*0.2; if(d < bd){ bd = d; best = n; } }
   return best;
 }
+// ONE PLACE, TWO NODES (CPU routes, 2026-12-11: Castle seed 2, 5v5: two carriers in turn stood 5-20 s on the stair down to the middle line, x 12330, holding a flag). The graph
+// can hold two places over the same ground a hair apart: the last step of a slope (node 941, top 1075) lies 5 px over the end of a one-way ledge (node 145, top 1080). A fighter standing there
+// is on the step (ctfNavNodeOf takes the nearer), never on the ledge, so a walk to the ledge never arrived and the ledge's own moves never started: the CPU stood with no key held. A fighter
+// standing over a place's floor, its top within 9 px of the one it stands on, is on that place too.
+function ctfAiOnAlso(nav, f, cn, id){ const n = nav.nodes[id]; return !!(n && cn && f.onground && Math.abs(n.y - cn.y) <= 9 && f.x >= n.x0 - 4 && f.x <= n.x1 + 4); }
+// STUN PADS ON THE RUN-UP (CPU routes, 2026-12-11: Castle seed 4, 5v5: a carrier missed a jump, walked back to its run-up, which lay on a stun pad of the other side, was stunned, and did it
+// again for 20 s). Where a jump's run-up would start on an enemy stun or spike pad on that floor, it starts just past the pad, on the side the jump goes; none of that floor clear of pads: as before.
+function ctfAiPadFree(f, n, x, dir){
+  const L = CTF.live; if(!L || !L.edits || !L.edits.length || !dir) return x;
+  let nx = x;
+  for(let k = 0; k < 6; k++){
+    const e = L.edits.find(q=>q.tool === 'trap' && (q.kind === 'stun' || q.kind === 'spikes') && q.team !== f.team && Math.abs(q.y + q.h - n.y) <= 24 && nx > q.x - f.r*0.4 - 8 && nx < q.x + q.w + f.r*0.4 + 8);
+    if(!e) break;
+    nx = dir > 0 ? e.x + e.w + f.r*0.4 + 10 : e.x - f.r*0.4 - 10;
+  }
+  return nx >= n.x0 + 4 && nx <= n.x1 - 4 ? nx : x;
+}
 function ctfAiFollow(f, ai, nav, inp, now){
   if(ai.edge && ai.edge.kind === 'wheel') return ctfAiWheel(f, ai, nav, inp, now);
   const cn = ctfNavNodeOf(nav, f);
@@ -16176,7 +16193,7 @@ function ctfAiFollow(f, ai, nav, inp, now){
     }
     if(ai.phase === 'air'){   // came down
       const e = ai.edge; ai.edge = null; ai.phase = '';
-      if(e && cn.id === e.to){ ai.pi++; ctfAiStat('edgeOK'); if(e.cs){ const sig = ctfStatSig(f); if(sig && e.cs[sig] === 0){ e.cs[sig] = 1; CTF_NAV_CSV++; ctfAiStat('statLearn'); } } }   // (a move the check had turned down, made all the same: what the CPU does outranks the check)
+      if(e && (cn.id === e.to || ctfAiOnAlso(nav, f, cn, e.to))){ ai.pi++; ctfAiStat('edgeOK'); if(e.cs){ const sig = ctfStatSig(f); if(sig && e.cs[sig] === 0){ e.cs[sig] = 1; CTF_NAV_CSV++; ctfAiStat('statLearn'); } } }   // (a move the check had turned down, made all the same: what the CPU does outranks the check)
       else if(e && nav.nodes[e.to].y >= cn.y - 1 && Math.abs((cn.x0 + cn.x1)/2 - (nav.nodes[e.to].x0 + nav.nodes[e.to].x1)/2) < 700){ ctfAiStat('edgeAlt'); ai.path = null; return 'lost'; }   // came down somewhere as high or higher and close (a free fighter's jump is faster and higher than the one planned for): plan again from here, no blame on the move
       else { ctfAiStat('edgeBad'); if(e){ const BL = CTF.stat.badList = CTF.stat.badList || []; if(BL.length < 600) BL.push([e.kind, e.from, e.to, cn.id, Math.round(e.xa), Math.round(f.x), e.dir, e.dj ? 1 : 0, e.T]); ctfAiBanEdge(ai, e, now, f); } ai.path = null; return 'lost'; }
     }
@@ -16186,9 +16203,9 @@ function ctfAiFollow(f, ai, nav, inp, now){
   let e = ai.path[ai.pi];
   if(!ai.edge){
     if(!f.onground) return false;
-    if(!cn || cn.id !== e.from){ ai.path = null; return 'lost'; }
+    if(!cn || (cn.id !== e.from && !ctfAiOnAlso(nav, f, cn, e.from))){ ai.path = null; return 'lost'; }
     { const cs = ctfStatSig(f); if(cs && !ai.csOff && !ctfNavStatOK(nav, e, f, cs)){ ctfAiStat('statSkip'); ai.path = null; return 'lost'; } }   // (a move its own stats cannot make: plan again without it; a path planned past the check, as the last way, is taken as it is)
-    ai.edge = e; ai.phase = 'stage'; ai.et = 0; ai.dj = false; ai.edgeHit = false; ai.etMax = 260 + Math.abs((e.kind === 'jump' && e.dir !== 0 ? e.xa - e.dir*(e.run || 0) : e.xa) - f.x)/7;
+    ai.edge = e; ai.tryE = e; ai.phase = 'stage'; ai.et = 0; ai.dj = false; ai.edgeHit = false; ai.etMax = 260 + Math.abs((e.kind === 'jump' && e.dir !== 0 ? e.xa - e.dir*(e.run || 0) : e.xa) - f.x)/7;
   }
   e = ai.edge; ai.et = (ai.et || 0) + 1;
   if(e.kind === 'wheel'){ ai.et = 0; return ctfAiWheel(f, ai, nav, inp, now); }
@@ -16209,7 +16226,7 @@ function ctfAiFollow(f, ai, nav, inp, now){
     let wx = e.xb; const wto = nav.nodes[e.to];
     if(f.onground && cn && cn.id === e.from && wto && (Math.abs(f.x - e.xb) < 8 || ai.wpush === e)){ ai.wpush = e; const s = Math.sign(e.xb - e.xa) || Math.sign((wto.x0 + wto.x1)/2 - f.x) || 1; wx = Math.min(Math.max(e.xb + s*(2*f.r + 40), wto.x0 + 6), wto.x1 - 6); }
     ctfAiWalk(f, inp, wx, 4);
-    if(f.onground && cn && cn.id === e.to){ ai.edge = null; ai.pi++; }
+    if(f.onground && cn && (cn.id === e.to || ctfAiOnAlso(nav, f, cn, e.to))){ ai.edge = null; ai.pi++; }
     return false;
   }
   if(e.kind === 'wall') return ctfAiWallFollow(f, ai, nav, inp, now, e, cn);
@@ -16231,8 +16248,9 @@ function ctfAiFollow(f, ai, nav, inp, now){
     const xs = e.xa - e.dir*(e.run || 0), T = e.T >= 200 ? 999 : e.T;
     if(ai.phase === 'stage'){
       if(e.dir === 0){ if(Math.abs(f.x - e.xa) > 80){ ctfAiWalk(f, inp, e.xa, 20); return false; } ai.phase = 'run'; ai.rt = 0; ai.jT = null; }
-      else if((f.x - xs)*e.dir <= 26 && Math.abs(f.vx) < 2.5){ ai.phase = 'run'; ai.rt = 0; ai.jT = null; }   // behind the run-up's start (or at it) and not moving much: go
-      else { ctfAiWalk(f, inp, Math.min(Math.max(xs - e.dir*40, n.x0 + 4), n.x1 - 4), 14); return false; }
+      else { const sx0 = Math.min(Math.max(xs - e.dir*40, n.x0 + 4), n.x1 - 4), sx = ctfAiPadFree(f, n, sx0, e.dir);   // (the run-up's start, moved off an enemy pad: ctfAiPadFree)
+        if(((f.x - xs)*e.dir <= 26 || (sx !== sx0 && Math.abs(f.x - sx) < 16)) && Math.abs(f.vx) < 2.5){ ai.phase = 'run'; ai.rt = 0; ai.jT = null; }   // behind the run-up's start (or at it) and not moving much: go
+        else { ctfAiWalk(f, inp, sx, 14); return false; } }
     }
     // phase 'run'
     const o = { dir:e.dir, T, dj:!!e.dj, jumpNow:true };
