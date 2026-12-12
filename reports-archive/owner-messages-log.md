@@ -435,6 +435,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF2 game 3, 3-4): "black hole! they have found the stash!"
 2026-12-12 (QF2 game 3, Ruby carrying the mill flag): "but ruby is doing it!" / "only 5" / "4" / "3" / "THEY DID IT"
 2026-12-12 (box: CTF CPU next, after captures fell 15->13): "Find what lowered it (Recommended)"
+2026-12-12: "start the next qf's"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
