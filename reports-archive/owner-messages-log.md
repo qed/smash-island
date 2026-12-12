@@ -381,6 +381,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (about my summary of item 6, adaptable defences: advantage pieces like stun pads, adapt to opponents): "not just that, but kind of that"
 2026-12-12 (box on adaptable CPU defences: a understand why it works / b learn from the match / c both / d fit the team kits): "a, and that's just an example. you have to find defenses that are good for flags but also good in general. and d. and b."
 2026-12-12 (after both CTF CPU helpers failed on a connection error/stall): "try again. also, make a super-expert bot"
+2026-12-12 (box: where should the super-expert bot play?): "Everywhere (Recommended)"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
