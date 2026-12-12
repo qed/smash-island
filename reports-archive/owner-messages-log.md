@@ -429,6 +429,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF2 game 2 end?): "1-1. this is close"
 2026-12-12 (QF2 game 3, The Old Oak and the Meadow): "i hope that someone uses the mill. there are good spots there."
 2026-12-12 (QF2 game 3, ~2:00, prediction): "I think that they will get a 2-0 or 2-1 lead and then hold that for the rest of the game"
+2026-12-12 (QF2 game 3, 2-2): "teddy bear go!"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
