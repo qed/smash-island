@@ -380,6 +380,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (after starting the CTF CPU jobs): "remember to make them learn how to make defenses adaptible. sure, a spike tunnel is hard to get through, but it doesnt give you an advantage the way a stun pad tunnel does, where it is hard for them to attack you, but easy for you to"
 2026-12-11 (about my summary of item 6, adaptable defences: advantage pieces like stun pads, adapt to opponents): "not just that, but kind of that"
 2026-12-12 (box on adaptable CPU defences: a understand why it works / b learn from the match / c both / d fit the team kits): "a, and that's just an example. you have to find defenses that are good for flags but also good in general. and d. and b."
+2026-12-12 (after both CTF CPU helpers failed on a connection error/stall): "try again. also, make a super-expert bot"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
