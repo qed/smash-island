@@ -421,6 +421,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (during QF Black Hole +4 v Lightning +4): "oh, and the ais should learn how to play against certain teams as expert and super expert bots, and make defenses to counter them"
 2026-12-12 (after QF2 game 1): "but spikes that are right after springs are good, cuz if you use the spring you get damaged nmw. start"
 2026-12-12 (QF2 game 2, 1:31): "2 on 2 at the border, and CLOVER SCORES"
+2026-12-12 (QF2 game 2): "clover is raiding"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
