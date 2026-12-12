@@ -15921,7 +15921,7 @@ function ctfNavPath(nav, from, to, opt){
     if(m && m.st === mStamp && m.L === opt.L && m.bo === opt.bo){ if(m.csHit) opt.csHit = true; return null; }
   }
   let csh = false, wj = false;
-  const N = nav.nodes, goal = N[to], W = ctfNavWork(nav), gen = W.gen;
+  const HM = opt.home || null, N = nav.nodes, goal = HM ? N[from] : N[to], W = ctfNavWork(nav), gen = W.gen;   // (HM: a carrier's way home, ANY place on its own side: ctfAiHomePlan)
   W.st[from] = gen; W.g[from] = 0; W.sq[from] = 0; W.came[from] = null;
   W.ar[from] = opt.x0 != null ? opt.x0 : (N[from].x0 + N[from].x1)/2;   // where the walk along each place would start: the way in, so that a long floor is not free to cross
   // (a map's own interiors, not the oak's mill: their ways out put you far off at once, a door up onto the map or a cannon out over the sky, so where a place in one lies says nothing of the way left from it to a goal outside: no guess
@@ -15929,7 +15929,7 @@ function ctfNavPath(nav, from, to, opt){
   const cans = ivT < Infinity && !gIn && opt.prof !== 'c' && nav.M.cannons && nav.M.cannons.length ? nav.M.cannons.map(k=>({ x:k.mx, y:k.my, d:Math.hypot(k.lx - gx, (k._ly != null ? k._ly : k.ly0) - goal.y) })) : null;
   const hf0 = id=>{ const n = N[id], nIn = n.y >= ivT; if(nIn && !gIn) return 0; const nx = (n.x0 + n.x1)/2; let d = Math.hypot(nx - gx, nIn !== gIn ? 0 : n.y - goal.y);
     if(cans) for(const k of cans) d = Math.min(d, Math.hypot(nx - k.x, n.y - k.y) + k.d); return d/6; };
-  const hf = id=>{ if(W.hs[id] === gen) return W.hv[id]; const v = hf0(id); W.hs[id] = gen; W.hv[id] = v; return v; };
+  const hfH = HM ? (id=>HM.h(N[id])) : hf0, hf = id=>{ if(W.hs[id] === gen) return W.hv[id]; const v = hfH(id); W.hs[id] = gen; W.hv[id] = v; return v; };
   W.fs[from] = hf(from);
   const H = ctfNavHeap(); let seqN = 1; H.push(W.fs[from], 0, from);   // (the open list: ctfNavHeap)
   const banT = ctfNavAnyKey(opt.ban) ? opt.ban : null, gbanT = ctfNavAnyKey(opt.gban) ? opt.gban : null, now = opt.now;
@@ -15938,10 +15938,10 @@ function ctfNavPath(nav, from, to, opt){
     let cur = -1;
     while(H.n){ const id = H.pop(); if(W.dn[id] !== gen && H.lf === W.fs[id]){ cur = id; break; } }   // (an entry of a place since scored lower, or already done: passed over)
     if(cur < 0 || !(guard++ < 4000)) break;
-    if(cur === to){
-      const edges = [], doors = []; let c = to;
+    if(HM ? HM.ok(N[cur]) : cur === to){
+      const edges = [], doors = []; let c = cur;
       while(c !== from){ const e = W.came[c]; edges.push(e); for(const d of e.doors) if(!opt.doorOK(d, e) && !doors.includes(d)) doors.push(d); c = e.from; }
-      return { edges:edges.reverse(), doors };
+      return { edges:edges.reverse(), doors, end:cur };
     }
     W.dn[cur] = gen;
     const gc = W.g[cur], ac = W.ar[cur];
@@ -16579,6 +16579,8 @@ function ctfNavStatTick(nav, mul){
 function ctfAiPlan(f, ai, goalX, goalY, now){
   const nav = CTF.nav, L = CTF.live;
   const cn = ctfNavNodeOf(nav, f) || (ai.lastNode != null ? nav.nodes[ai.lastNode] : null);
+  { const hg = ai.goal && ai.goal.kind === 'home' && ai.goal.cap && f._cf >= 0 ? ai.goal : null;
+    if(cn && hg){ if(ctfAiHomePlan(f, ai, cn, now)) return true; hg.cap = false; ctfAiStat('homeOld'); } }   // (no way found by the search for any place home: the nearest place, as before)
   const gn = ctfNavNodeAt(nav, goalX, goalY, 14);
   if(!cn || !gn) return false;
   const sig = ctfStatSig(f);
@@ -16597,6 +16599,53 @@ function ctfAiPlan(f, ai, goalX, goalY, now){
   ai.path = r.edges; ai.pi = 0; ai.edge = null; ai.phase = ''; ai.pathGoal = gn.id; ai.goalX = goalX; ai.csOff = !!sig && !opt.cs;
   if(opt.cs) for(const q of r.edges) ctfNavStatAsk(nav, q, f, sig, false);   // (the path's moves checked in the background, in order, before the CPU gets to them)
   return true;
+}
+// THE WAY HOME, NOT THE NEAREST PLACE HOME (CPU CTF, 2026-12-11, the owner's 5v5 cup: carriers went round in circles with a flag: Rocky 107 s on a belt and the lower level of the Deeps,
+// Ruby and Toothpaste 20 s back and forth in Neon City's low street beside a spring, six carriers caught on Neon City's floor 5,800 px from home). A carrier's errand was the place on its own side
+// NEAREST AS THE CROW FLIES (ctfAiHomeGoal), and the search went to that one place: often a ledge right over the line that is a long way round to get onto, while a spring or a belt nearby
+// leads home sooner. Now the search looks for the CHEAPEST way onto ANY place of its own side (ctfNavPath with opt.home), with every move the map's graph has: springs, belts, wind and
+// updrafts are in the moves already (their flights are simulated with the zones: ctfNavZoneFx), so a spring that is the quick way home is taken. Places it gave up on (deadN) are out.
+function ctfAiHomePlan(f, ai, cn, now){
+  const nav = CTF.nav, L = CTF.live, t = f.team, mid = L.map.WW/2, skip = ctfAiSkip(f), dn = ai.deadN || {};
+  const px = n=>t === 0 ? Math.min(n.x1 - 10, mid - 90) : Math.max(n.x0 + 10, mid + 90);
+  const dk = []; for(const k in dn) if(dn[k] > now) dk.push(k);
+  const HM = { ok:n=>(t === 0 ? n.x0 < mid - 70 : n.x1 > mid + 70) && n.x1 - n.x0 >= 40 && !n.pit && !(dn[n.id] > now) && !skip(n) && (t === 0 ? px(n) >= n.x0 : px(n) <= n.x1),
+    h:n=>(t === 0 ? Math.max(0, n.x0 - (mid - 70)) : Math.max(0, (mid + 70) - n.x1))/6 };
+  const sig = ctfStatSig(f);
+  const opt = { prof:'c', team:t, bo:nav.boostOnly && nav.boostOnly[t], x0:f.x, doorOK:ctfAiDoorOK(L, f), skip, ban:ai.ban, gban:L.ai && L.ai.gban && L.ai.gban[t], noCross:false, mid, now, closed:false, has:null, cs:sig, wallOK:ctfAiWallOK(f, nav), home:HM, L };
+  { const key = f._ck >= 0 ? L.keys[f._ck] : null; opt.memo = (key ? 'k' + ctfDoorNum(key.door) : '-') + 'H' + dk.join(','); }
+  const to = 'H' + t;
+  let r = ctfNavPath(nav, cn.id, to, opt);
+  if(!r && sig && opt.csHit){ opt.cs = ''; r = ctfNavPath(nav, cn.id, to, opt); }
+  if(!r && opt.gban){ opt.gban = null; r = ctfNavPath(nav, cn.id, to, opt); }
+  if(!r) return false;
+  const en = nav.nodes[r.end], g = ai.goal; g.x = px(en); g.y = en.y; g.hn = en.id;
+  ai.path = r.edges; ai.pi = 0; ai.edge = null; ai.phase = ''; ai.pathGoal = en.id; ai.goalX = g.x; ai.csOff = !!sig && !opt.cs;
+  if(opt.cs) for(const q of r.edges) ctfNavStatAsk(nav, q, f, sig, false);
+  ctfAiStat('homeSearch');
+  return true;
+}
+// NO WAY FORWARD WITH A FLAG (the same cup): a carrier that has not got 150 px nearer its own side, and has not reached new ground (300 px from everywhere it stood 2 to 15 s ago), for 7 s
+// is going round in circles (a belt that carries it back, a jump it keeps missing, a street walked back and forth). Every move it tried in that time is left out for 40 s and it plans again,
+// so the search finds another way (a spring, the long way round); the second time the crossing it was making for is left out too. A climb or a detour away from home is new ground, so it is
+// let be. Stunned, or riding a lift, a line or a cannon: the clock waits. (It replaces the earlier ctfAiProgress, which the owner was told made totals worse.)
+function ctfAiCarryWatch(f, ai, now, L){
+  const fl = f._cf >= 0 ? L.flags[f._cf] : null;
+  if(!fl || fl.team === f.team){ ai.cw = null; ai.cwR = null; return; }
+  if(ai.edge && ai.edge !== ai.cwE){ ai.cwE = ai.edge; const R = ai.cwR = ai.cwR || []; R.push(ai.edge); if(R.length > 12) R.shift(); }
+  if(now % 30 !== f.idx % 30) return;
+  const mid = L.map.WW/2, left = f.team === 0 ? f.x - (mid - 90) : (mid + 90) - f.x;
+  const w = ai.cw || (ai.cw = { best:left, t:now, n:0, s:[] });
+  const old = w.s.filter(s=>now - s[0] >= 120), fresh = !old.length || old.every(s=>Math.hypot(f.x - s[1], f.y - s[2]) >= 300);
+  w.s.push([now, f.x, f.y]); while(w.s.length && now - w.s[0][0] > 900) w.s.shift();
+  if(left < w.best - 150 || fresh){ if(left < w.best) w.best = left; w.t = now; return; }
+  if(f.hitstun > 0 || f._zip || f._can || f._fuse || (ai.edge && (ai.edge.kind === 'wheel' || ai.edge.kind === 'portal'))){ w.t += 30; return; }
+  if(now - w.t < 420) return;
+  ctfAiStat('carReplan'); w.n++; w.t = now; w.best = left; w.s = [];
+  for(const e of (ai.cwR || [])) if(e.from != null) ai.ban[e.from + '>' + e.to + ':' + Math.round(e.xa)] = now + 2400;
+  ai.cwR = [];
+  if(ai.goal && ai.goal.hn != null && w.n >= 2){ ai.deadN = ai.deadN || {}; ai.deadN[ai.goal.hn] = now + 2400; }
+  ai.goal = null; ctfAiResetMove(ai);
 }
 function ctfAiFoe(f, range, vert){
   let best = null, bd = range*range;
@@ -16650,7 +16699,7 @@ function ctfAiInputRaw(f){
   const now = L.t;
   if(L.phase === 'hide') return ctfAiHide(f, ai, L, nav, inp, now);
   if(L.phase === 'fix') return inp;
-  ctfAiWatch(f, ai, now);
+  ctfAiWatch(f, ai, now); ctfAiCarryWatch(f, ai, now, L);
   // ordinary fighting whenever a foe is close, as it always was
   if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
   if(ai.fight > 0){ ai.fight--; return null; }
@@ -16729,6 +16778,7 @@ function ctfAiChoose(f, ai, L, nav, now){
   const t = f.team, M = L.map, mates = fighters.filter(g=>g.team === t);
   const set = (goal)=>{
     const o = ai.goal;
+    if(o && o.kind === 'home' && goal.kind === 'home' && o.cap && goal.cap && ai.path) return;   // (a carrier on its way home keeps the way the search found: ctfAiHomePlan)
     if(o && o.kind === goal.kind && o.id === goal.id && o.pi === goal.pi && o.jail === goal.jail && Math.hypot(o.x - goal.x, o.y - goal.y) < 24){ ai.goal = goal; return; }   // the same errand: keep the path
     ai.goal = goal; ai.path = null; ai.edge = null; ai.phase = '';
   };
@@ -16740,7 +16790,7 @@ function ctfAiChoose(f, ai, L, nav, now){
       if(f.onground && (ai.placeT || 0) <= now && ctfHideValid(t, f.x, f.y + f.r)){ ai.placeT = now + 30; if(ctfPlaceCarried(f)) { ai.goal = null; return; } }
       const h = ctfAiHideGoal(f, nav, M); if(h) return set({ kind:'home', x:h.x, y:h.y });
     }
-    else { if(ctfPlanCarry(f, ai, L, nav, now, set)) return; if(ctfPlanBoostRun(f, ai, L, nav, now, set)) return; const h = ctfAiHomeGoal(f, nav, M); if(h) return set({ kind:'home', x:h.x, y:h.y }); }
+    else { if(ctfPlanCarry(f, ai, L, nav, now, set)) return; if(ctfPlanBoostRun(f, ai, L, nav, now, set)) return; const h = ctfAiHomeGoal(f, nav, M); if(h) return set({ kind:'home', x:h.x, y:h.y, cap:true }); }
   }
   // 2. a key in hand goes to the door it opens (a place behind it waits there to be searched)
   if(f._ck >= 0){
