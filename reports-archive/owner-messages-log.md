@@ -405,6 +405,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF Pie +4 v Jammy +4, game 2): "this may be an upset!"
 2026-12-12 (QF Pie +4 v Jammy +4, game 2): "jammy's builds caused a forced 14% on yin yang. 1-0 spikes"
 2026-12-12 (QF Pie +4 1-2 Jammy +4, game 2): "teddy bear has one! enough speed to make it!"
+2026-12-12 (QF Pie +4 1-3 Jammy +4, game 2): "needy has one" / "but cloudy is defending"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
