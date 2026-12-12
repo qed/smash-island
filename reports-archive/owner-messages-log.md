@@ -1292,6 +1292,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (right after the 200% message): "no, that was my brother!!!" / "he mains an oc and he wants to beat the heck out of me" (the OC 200% change was reverted)
 2026-12-12: "also, have we done ctf-only rankings yet? if so, then do that, because these rankings are invalid. actually, make 64 teams that are optimal in different ways, each with their own plan and fighters. you must have an explanation why they are optimal, then make them fight! 8 cups leading to a final 8"
 2026-12-12 (box: which CPU for the 64-team cups, wait for the fixed CPU or run now on today's): "both"
+2026-12-12 (SF1 game 2, Cloudy and Needle frozen with a flag in the wind on The Old Oak and the Meadow): "sigh... the cpus NEED to be better at ctf"
 
 ## Art, animation & polish
 
