@@ -423,6 +423,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF2 game 2, 1:31): "2 on 2 at the border, and CLOVER SCORES"
 2026-12-12 (QF2 game 2): "clover is raiding"
 2026-12-12 (QF2 game 2): "needle going for it"
+2026-12-12 (QF2 game 2, ~3:10): "but teddy bear as well! and yet wrong way"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
