@@ -17202,6 +17202,11 @@ function ctfPlanRoster(L, t){
 function ctfPlanWatch(L){
   for(const f of fighters){
     if(f.dead || f._jail != null) continue;
+    if(L.playT % 30 === 0){ const tr = f._trl = f._trl || []; tr.push([L.playT, f.x, f.y]); if(tr.length > 8) tr.shift(); }   // (where it has been, for the ways in: ctfPlanBreachGuard)
+    if(f._cf >= 0){ const fl = L.flags[f._cf];
+      if(fl && fl.team !== f.team && f._brRec !== f._cf && L.ai){ f._brRec = f._cf; const p = (f._trl || []).find(q=>L.playT - q[0] <= 200) || [L.playT, f.x, f.y], B = L.ai.breach = L.ai.breach || [[], []];
+        B[fl.team].push({ x:p[1], y:p[2], fx:fl.hx != null ? fl.hx : fl.x, fy:fl.hy != null ? fl.hy : fl.y, t:L.playT, by:f.idx }); if(B[fl.team].length > 12) B[fl.team].shift(); } }
+    else f._brRec = null;
     const q = f._ptel = f._ptel || { air:0.3, top:6, n:0 };
     q.n++; q.air += ((f.onground ? 0 : 1) - q.air)/Math.min(q.n, 240); q.top = Math.max(q.top*0.9995, Math.abs(f.vx));
   }
@@ -17436,13 +17441,16 @@ function ctfPlanBuildTeam(L, plan){
   const c = ctfPlanCtx(L, plan), sk = ctfAiSkill(), fls = c.flags; if(!fls.length) return;
   // the plan's picks: a menu's ticks first (a ticked setup is run), then the best fits by luck
   const nSet = [2, 4, 6][sk] + (plan.cpus.length >= 6 ? 2 : 0), ticked = Object.keys(CTF_BUILDS).filter(id=>ctfPlanOn(plan, id));
+  const adv = sk >= 1 ? ctfPlanAdvCtx(L, plan) : null;
   const scored = [];
   const bestFlag = {};
   for(const id of Object.keys(CTF_BUILDS)){ if(id === 'twin') continue; const d = CTF_BUILDS[id]; let fit = 0, bf = null;
     for(const fl of fls){ let q = 0; c.near = CTF_BUILD_FAR_OK.includes(id) ? null : fl; try{ q = d.fit(c, fl) || 0; }catch(err){ q = 0; } c.near = null;   // (judged as it will be built: near its flag, CTF_BUILD_NEAR)
       if(q > fit || (q > 0 && q === fit && c.R() < 0.5)){ fit = q; bf = fl; } }
     if(!bf) bf = c.pick(fls); bestFlag[id] = bf;
-    if(ctfPlanOn(plan, id)) fit = Math.max(fit, 1) + 2; if(!ctfPlanOk(plan, id)) fit = 0; fit *= ctfPlanBuildBias(id, plan, L); if(fit > 0) scored.push({ id, fit: fit*(0.55 + c.R()) }); }
+    if(ctfPlanOn(plan, id)) fit = Math.max(fit, 1) + 2; if(!ctfPlanOk(plan, id)) fit = 0; fit *= ctfPlanBuildBias(id, plan, L);
+    if(fit > 0 && sk >= 1){ c.near = CTF_BUILD_FAR_OK.includes(id) ? null : bf; const a = ctfPlanAdvOf(c, d, bf, adv); c.near = null; fit *= a.mul; (plan.adv = plan.adv || {})[id] = Math.round(a.v*100)/100; }   // (what it would do for the defenders: ctfPlanAdvOf)
+    if(fit > 0) scored.push({ id, fit: fit*(0.55 + c.R()) }); }
   scored.sort((a, b)=>b.fit - a.fit);
   const want = Math.max(nSet, ticked.length); let done = 0;   // (setups built: one that finds no place for any piece is let go of and the next best one is built instead, CTF_BUILD_NEAR)
   const total = c.pts(); const budget = total*(c.bud ? 1.01 : [0.55, 0.85, 0.97][sk]);   // (a kit's pieces are all spent, where the setups have a place for them)
@@ -17461,6 +17469,70 @@ function ctfPlanBuildTeam(L, plan){
       if(dec.length){ const nd = c.pick(dec), fake = { x:(nd.x0 + nd.x1)/2, y:nd.y, team:c.t, id:-1 }; c.near = CTF_BUILD_FAR_OK.includes(id) ? null : fake; try{ const n2 = d.run(c, fake) || 0; if(n2) plan.log.push({ id:id + '*', n:n2, flag:-1 }); }catch(err){} c.near = null; }
     }
   }
+}
+// DEFENCES BY THE ADVANTAGE THEY GIVE (the owner, 2026-12-11: "sure, a spike tunnel is hard to get through, but it doesnt give you an advantage the way a stun pad tunnel does, where it is hard
+// for them to attack you, but easy for you to"; "you have to find defenses that are good for flags but also good in general"). Every setup the side could build is first laid out
+// in the head (its own run, with the placing turned into a note of what would go where: nothing is placed, nothing else is changed), and what it would lay is weighed by what each
+// piece does in the game (step(), the trap and edit code):
+//   stun pad 1.0      a raider on it is held (hitstun, stopped) while a guard hits it freely: the advantage the owner means
+//   trapdoor 0.6      drops a raider to the floor below: off the way, and in reach of whoever waits there
+//   spring 0.4        throws a raider back up and away (and anyone else: a guard too)
+//   spikes 0.35       damage and a bounce: no opening for a guard, though the damage counts toward the jail line on this half
+//   plat 0.3          height for a guard to hit down from
+//   prop 0.25         cover: a guard hides in it and comes out on whoever passes (more against shooters)
+//   wall/block 0.2    only blocks: the raider takes another way or breaks it, nobody gets a free hit
+//   a guard camp 0.7  (no piece: a post for a guard at the flag)
+// A piece on the floors the other side's way to the flag crosses counts 1.4 times. Against a side of fliers walls and spikes count 0.6 (they go over). FITTED TO THE SIDE'S OWN KITS
+// (ctfAiGuardKind, the kit study's guard column): stun pads count more for each trapper (their own traps go there too) and with heavy hitters to punish what they hold; with
+// shooters, pads on a long floor (a lane to shoot down) count more and walls (that cut the lane) less. The setup's fit is then multiplied by 0.55 + its mean (at most 1.2): a setup of
+// stun pads on the way in wins over a spike moat of the same fit. Normal and up (Easy builds as before). The numbers per setup: plan.adv.
+const CTF_ADV_V = { stun:1, trapdoor:0.6, spring:0.4, spikes:0.35, plat:0.3, deco:0.25, wall:0.2 };
+function ctfPlanAdvCtx(L, plan){
+  const ro = ctfPlanRoster(L, plan.t), foe = ctfPlanRoster(L, 1 - plan.t), mine = plan.cpus.map(i=>fighters[i]).filter(Boolean);
+  const kinds = mine.map(f=>ctfAiGuardKind(f, ro));
+  return { trap:kinds.filter(k=>k === 'trap').length, heavy:kinds.filter(k=>k === 'heavy').length, zone:kinds.filter(k=>k === 'zone').length, n:Math.max(1, mine.length), fly:foe.air > 1.15, shoot:foe.shooters >= 0.4 };
+}
+function ctfPlanAdvOf(c, d, fl, A){
+  const rec = [], put0 = c.put, placed0 = c.placed, cp = a=>a ? a.slice() : a;
+  const keep = { camps:cp(c.plan.camps), amb:cp(c.plan.ambush), ov:cp(c.plan.overhangs), bc:c.L.bld && c.L.bld.camps ? cp(c.L.bld.camps[c.t]) : null };
+  c.put = (role, tool, kind, x, y, offs)=>{ for(const dx of (offs || [0])){ if(ctfHomeBlocks(c.t, tool, kind, x + dx, y) || c.far(tool, kind, x + dx, y)) continue; const sh = ctfEditShape(tool, kind, x + dx, y); if(!sh) continue; rec.push({ tool, kind, sh }); return Object.assign({ cx:sh.x + sh.w/2, fy:sh.y + sh.h, hp:1 }, sh); } return null; };
+  let n = 0; try{ n = d.run(c, fl) || 0; }catch(err){ n = 0; }
+  c.put = put0; c.placed = placed0; c.plan.camps = keep.camps; c.plan.ambush = keep.amb; c.plan.overhangs = keep.ov; if(keep.bc) c.L.bld.camps[c.t] = keep.bc;
+  if(!rec.length) return n > 0 ? { v:0.7, mul:1.25 } : { v:0, mul:1 };   // (a camp: a guard post; nothing laid: no change, the real run will tell)
+  const r = c.route(fl), on = new Set(r ? r.list.map(q=>q.nd.id) : []);
+  let s = 0;
+  for(const p of rec){
+    const k = p.tool === 'trap' ? p.kind : p.tool === 'wall' ? 'wall' : p.tool; let v = CTF_ADV_V[k] != null ? CTF_ADV_V[k] : 0.2;
+    const nd = ctfNavNodeAt(c.nav, p.sh.x + p.sh.w/2, p.sh.y + p.sh.h, 30);
+    if(nd && on.has(nd.id)) v *= 1.4;
+    if(A.fly && (k === 'wall' || k === 'spikes')) v *= 0.6;
+    if(A.shoot && k === 'deco') v *= 1.5;
+    if(k === 'stun'){ v *= 1 + 0.12*Math.min(2, A.trap) + (A.heavy ? 0.15 : 0); if(A.zone && nd && nd.x1 - nd.x0 >= 500) v *= 1.15; }
+    if(k === 'wall' && A.zone) v *= 0.85;
+    s += v;
+  }
+  const v = s/rec.length; return { v, mul:0.55 + Math.min(1.2, v) };
+}
+// LEARNING IN THE MATCH (the owner: "learn during the match"). Building is allowed only in the hiding (ctfEditPlaceAt: phase 'hide'), so the pieces cannot be moved in play. What the side
+// can change is where its guards stand: every time a raider takes one of its flags, where that raider was about 3 s before (its way in) is noted (L.ai.breach, ctfPlanWatch). Hard and up:
+// while a flag of the side still stands within 900 px of a way in used in the last 2 minutes, the free defender nearest that way in (not one chasing, marking or on another job about a foe;
+// never the only defender) stands on it, at the inner end of an own stun pad there if there is one. The latest way in is the one held.
+function ctfPlanBreachGuard(f, ai, L, nav, now, set){
+  if(ctfAiSkill() < 2 || !L.ai || !L.ai.breach) return false;
+  const t = f.team, B = L.ai.breach[t].filter(b=>L.playT - b.t < 7200 && L.flags.some(fl=>fl.team === t && fl.st === 1 && Math.hypot(fl.hx - b.fx, fl.hy - b.fy) < 900)); if(!B.length) return false;
+  const pl = L.plans && L.plans[t]; if(!pl) return false;
+  const defs = pl.cpus.map(i=>fighters[i]).filter(g=>g && g._ai && g._ai.role === 'def' && !g.dead && g._jail == null && g._cf < 0).sort((a, b)=>a.idx - b.idx);
+  if(defs.length < 2) return false;
+  const b = B[B.length - 1], free = defs.filter(g=>CTF_DEF_SITUATIONAL.indexOf(pl.defTags && pl.defTags[g.idx]) < 0); if(!free.length) return false;
+  const who = free.slice().sort((p, q)=>Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y))[0]; if(who !== f) return false;
+  const z = ctfAiSkip(f), mid = L.map.WW/2, px = t === 0 ? Math.min(b.x, mid - 300) : Math.max(b.x, mid + 300);
+  let best = null, bd = 1e9;
+  for(const n of nav.nodes){ if(n.x1 - n.x0 < 60 || z(n)) continue; const cx = (n.x0 + n.x1)/2; if(t === 0 ? cx > mid - 300 : cx < mid + 300) continue; const d = Math.hypot(Math.min(Math.max(px, n.x0), n.x1) - px, (n.y - b.y)*1.3); if(d < bd){ bd = d; best = n; } }
+  if(!best || bd > 600) return false;
+  const inward = Math.sign(b.fx - px) || (t === 0 ? -1 : 1);
+  const pad = (L.edits || []).find(e=>e.team === t && e.tool === 'trap' && e.kind === 'stun' && Math.abs(e.y + e.h - best.y) <= 24 && e.x + e.w >= best.x0 && e.x <= best.x1);
+  const x0 = pad ? (inward > 0 ? pad.x + pad.w + 70 : pad.x - 70) : px + inward*60, x = Math.min(Math.max(x0, best.x0 + 12), best.x1 - 12);
+  ctfAiStat('breachGuard'); set({ kind:'guard', x, y:best.y, plan:'breach' }); return true;
 }
 // the menu's and the situation's lean on a setup (1 = none)
 function ctfPlanBuildBias(id, plan, L){
@@ -17693,6 +17765,7 @@ function ctfPlanDef(f, ai, L, nav, now, set){
   const pl = L.plans && L.plans[f.team]; if(!pl || CTF.noPlan) return false;
   const id = pl.defTags && pl.defTags[f.idx], hasArea = pl.areas && pl.areas[f.idx] != null;
   if(hasArea && CTF_DEF_SITUATIONAL.indexOf(id) < 0 && ctfPlanAreaGoal(f, ai, L, nav, now, set)) return true;   // (sent to an area: it holds it, unless the tactic is about a foe)
+  if(CTF_DEF_SITUATIONAL.indexOf(id) < 0 && ctfPlanBreachGuard(f, ai, L, nav, now, set)) return true;   // (the way in a raider took a flag by: held, ctfPlanBreachGuard)
   if(ctfPlanDef0(f, ai, L, nav, now, set)) return true;
   return hasArea ? ctfPlanAreaGoal(f, ai, L, nav, now, set) : false;
 }
