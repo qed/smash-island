@@ -427,6 +427,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF2 game 2): "teddy escapes"
 2026-12-12 (QF2 game 2, 2-2 ~5:00): "what are you thinking? any pivots?"
 2026-12-12 (QF2 game 2 end?): "1-1. this is close"
+2026-12-12 (QF2 game 3, The Old Oak and the Meadow): "i hope that someone uses the mill. there are good spots there."
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
