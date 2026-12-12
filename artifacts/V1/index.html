@@ -16670,6 +16670,18 @@ function ctfAiCarryWatch(f, ai, now, L){
 // (the 20 steps of the ordinary AI a foe in reach used to get), never swings at a foe in its way (Easy carriers still jab, as before), and when the ordinary AI must move it (to get
 // unstuck) it gets at most 20 steps of it with no attacks (ctfAiNoBrawl). A hurt raider with a foe close goes back toward its own half for a few seconds (goal.back), by the cheapest way.
 // Defenders on their own half cannot be jailed, only launched: they fight as before.
+// FIGHTERS UP (the owner, 2026-12-11: "expert cpus should play for fighters up if even at the end"). A Flag Cup match that reaches its cap level on flags is won by the side with more
+// fighters free (ctfCupCapEnd). In the last minute of a capped match with the score level, an Expert (and any level above it) CPU plays for that: 'keep' when its side has more fighters
+// free (no raids: its attackers go home to their own half, where nobody can jail them and the defenders jail what comes; a carrier still runs, a capture wins it), 'free' when it has
+// as many or fewer (jailed teammates are freed first: the rescue goes sooner, with two through a guarded door, and also for a prisoner the jail's own timer would let out only after
+// the cap; then home as for 'keep'). Hard does 'keep' only, in the last 25 s. Normal and Easy play on as before. A side behind on flags is never held back: it must attack.
+// Outside a capped cup match there is no clock to play for: nothing changes.
+function ctfAiUpMode(f, L, lv){
+  const cap = CTF.cupFix && CTF.cupFix.cap; if(!(cap > 0) || !L || L.phase !== 'play' || L.score[0] !== L.score[1]) return null;
+  const win = lv >= 3 ? 3600 : lv >= 2 ? 1500 : 0, left = cap - L.playT; if(!win || left < 0 || left > win) return null;
+  const up = t=>fighters.filter(g=>g.team === t && g._jail == null && !g.dead).length, um = up(f.team), uf = up(1 - f.team);
+  return um > uf || lv < 3 ? 'keep' : 'free';
+}
 function ctfAiRunner(f, ai, L, lv){
   if(f._cf >= 0){ const fl = L.flags[f._cf]; return fl && fl.team !== f.team ? 'carry' : null; }
   if(lv < 1 || f._ctfFree > 0 || (f.x < L.map.WW/2 ? 0 : 1) === f.team) return null;
@@ -16875,6 +16887,7 @@ function ctfAiGoalFailed(f, ai, L, r, now){
 function ctfAiChoose(f, ai, L, nav, now){
   if(ai.goal && ai.goal.back && now <= ai.goal.until && f._cf < 0) return;   // (a hurt raider backing off keeps at it for its few seconds: ctfAiRunner)
   const t = f.team, M = L.map, mates = fighters.filter(g=>g.team === t);
+  const um = ai.upHold = ctfAiUpMode(f, L, brainLevel(f)), capLeft = um ? CTF.cupFix.cap - L.playT : 0;   // (the fighters-up endgame: ctfAiUpMode)
   const set = (goal)=>{
     const o = ai.goal;
     if(o && o.kind === 'home' && goal.kind === 'home' && o.cap && goal.cap && ai.path) return;   // (a carrier on its way home keeps the way the search found: ctfAiHomePlan)
@@ -16911,13 +16924,13 @@ function ctfAiChoose(f, ai, L, nav, now){
     if(j.owner === t || !j.pris.length || j.lock > 0) continue;
     const mine = j.pris.map(i=>fighters[i]).filter(p=>p && p.team === t); if(!mine.length) continue;
     const humanIn = mine.some(p=>ctfIsHuman(p)), age = Math.max(...mine.map(p=>p._jailT || 0));
-    if(age < (humanIn ? 90 : 420)) continue;   // a beat to react
-    if(CTF_JAIL_AUTO - age < 900) continue;   // under about 15 s left: the timer will do it, no risky rescue
+    if(age < (humanIn ? 90 : um === 'free' ? 60 : 420)) continue;   // a beat to react
+    if(CTF_JAIL_AUTO - age < 900 && !(um === 'free' && CTF_JAIL_AUTO - age > capLeft)) continue;   // under about 15 s left: the timer will do it, no risky rescue (unless the clock ends the match first: fighters up)
     const jid = L.jails.indexOf(j), cx = j.door.x + j.door.w/2, cy = j.door.y + j.door.h;
     const guards = fighters.filter(g=>g.team !== t && g._jail == null && !g.dead && Math.hypot(g.x - cx, g.y - cy) < (humanIn ? 420 : 250)).length;
-    const want = humanIn ? (guards > 0 ? 2 : 1) : (guards > 0 ? 0 : 1);
+    const want = humanIn || um === 'free' ? (guards > 0 ? 2 : 1) : (guards > 0 ? 0 : 1);
     if(!want) continue;
-    if(!humanIn && ctfPlanHoldRescue(L, f, j)) continue;   // (a jailbreak: the rescuer alone, once enough are in)
+    if(!humanIn && um !== 'free' && ctfPlanHoldRescue(L, f, j)) continue;   // (a jailbreak: the rescuer alone, once enough are in)
     const goalOf = g=>g._ai && g._ai.goal && g._ai.goal.kind === 'jail' && g._ai.goal.jail === jid && g._jail == null && !g.dead;
     // (jailbreak routes, 2026-12-10: a CPU that just found no way to this door (ctfAiGoalFailed marks the spot for a while) is not sent again at once, nor counted on: another goes.
     //  Forest seed 6: one CPU took the rescue, found no way and dropped it 70 times in a match, and as the side's chosen rescuer it kept the others from going.)
@@ -16926,7 +16939,7 @@ function ctfAiChoose(f, ai, L, nav, now){
     if(!mineIn){
       if(sent.length >= want || f._cf >= 0 || ctfIsHuman(f) || noWay(f)) continue;
       const noAtt = !mates.some(g=>g._jail == null && !g.dead && !ctfIsHuman(g) && g._ai && g._ai.role === 'att');   // every attacker is in jail: the defenders go too
-      if(!(humanIn || noAtt || ai.role === 'att' || Math.abs(f.x - j.door.x) < 900)) continue;
+      if(!(humanIn || noAtt || um === 'free' || ai.role === 'att' || Math.abs(f.x - j.door.x) < 900)) continue;
       const pool = mates.filter(g=>g._jail == null && !g.dead && !ctfIsHuman(g) && g._cf < 0 && !goalOf(g) && !noWay(g)).sort((a, b)=>Math.abs(a.x - j.door.x) - Math.abs(b.x - j.door.x));
       if(!pool.slice(0, want - sent.length).includes(f)) continue;
     }
@@ -16934,6 +16947,11 @@ function ctfAiChoose(f, ai, L, nav, now){
     const role = mineIn ? f._ai.goal.role : (holder ? 'bait' : 'hold');
     const out = j.face === 1 ? 1 : -1, fx = role === 'hold' ? j.door.x + (out === 1 ? j.door.w + 50 : -50) : j.door.x + (out === 1 ? j.door.w + 420 : -420);
     return set({ kind:'jail', jail:jid, role, x:fx, y:j.door.y + j.door.h });
+  }
+  // 3a. the fighters-up endgame: no raids, home to its own half (the defenders there jail what comes)
+  if(um && f._cf < 0 && (ai.role === 'att' || (t === 0 ? f.x > M.WW/2 : f.x < M.WW/2))){
+    const z = ctfAiSkip(f), ns = ctfPlanSideNodes(nav, M, t, 300, 2400, 80).filter(n=>!z(n));
+    if(ns.length){ ctfAiStat('upHold'); const n = ns[(f.idx*7 + Math.floor(now/1800)) % ns.length], q = ctfPlanAt(n); return set({ kind:'guard', x:q.x, y:q.y, upHold:true }); }
   }
   // 3b. the plan's own jobs (a rescuer waiting for a jailbreak, a key runner, a scout...)
   if(ctfPlanChoose(f, ai, L, nav, now, set)) return;
