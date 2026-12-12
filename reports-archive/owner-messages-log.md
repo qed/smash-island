@@ -1289,6 +1289,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (after QF4): "make ocs deal 200% in damage"
 2026-12-12 (right after the 200% message): "no, that was my brother!!!" / "he mains an oc and he wants to beat the heck out of me" (the OC 200% change was reverted)
 2026-12-12: "also, have we done ctf-only rankings yet? if so, then do that, because these rankings are invalid. actually, make 64 teams that are optimal in different ways, each with their own plan and fighters. you must have an explanation why they are optimal, then make them fight! 8 cups leading to a final 8"
+2026-12-12 (box: which CPU for the 64-team cups, wait for the fixed CPU or run now on today's): "both"
 
 ## Art, animation & polish
 
@@ -2226,6 +2227,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-10: "go at lower priority, im doing evo sim. do it at the same priority as them." (evo sim runs are BelowNormal; Smash jobs moved to BelowNormal)
 - 2026-12-10 (cup timing box): "put yout jobs at good priority; i wanna be able to finish this by the end of the school day." (Smash jobs back to Normal; cups + live final by ~3:30 PM)
 - 2026-12-10 ~13:35 (cups done, champions rounds about to start): "stop for now. im doing my art class" (paused everything: cups saved, jailbreak job paused)
+2026-12-12: "remove your silly emojis"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
