@@ -456,6 +456,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (Flag Cup final game 4, Bomby +4 lead 2-4): "next time, when the cpus are better, lets set the limit to none. erm, its gonna be 2-5"
 2026-12-12 (Flag Cup final game 4, 2-5): "theyre on trap alley"
 2026-12-12 (Flag Cup final, 2-2 before game 5): "staart"
+2026-12-12 (Flag Cup final game 5, 5-4 to Lightning +4 in the last minute): "BOMBY WON!!"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
