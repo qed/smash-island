@@ -14052,6 +14052,7 @@ function ctfCupHubExtras(brand, title, body){
     row.appendChild(span);
     if(fx.played && fx.plans){ const pl = document.createElement('div'); pl.className = 'ctfcup-plans'; pl.textContent = fx.plans.map(p=>p && p.name).filter(Boolean).join('  vs  '); row.parentNode.insertBefore(pl, row.nextSibling); }
   });
+  try{ const d = document.createElement('div'); d.id = 'cupAutoRow'; d.className = 'th-sub'; d.style.margin = '4px 0 8px'; cupAutoRowFill(d); body.insertBefore(d, body.firstChild); cupAutoArm(true); }catch(e){ console.error('cupAuto', e); }   // WATCH-ONLY AUTO-RUN
 }
 // What your fixtures unlocked (a Normal cup): your matches never reach the result screen, so it is said on the next hub, and the last of it (your final,
 // the cup win's trophy) with the champions. Drains the queue (as showUnlockNote does), so nothing is left over for the next result screen or the next cup.
@@ -14061,6 +14062,88 @@ function ctfCupUnlockText(){
   return fresh.length === 1 ? '★ NEW FIGHTER UNLOCKED: ' + fresh[0] + '!' : '★ ' + fresh.length + ' NEW FIGHTERS: ' + fresh.join(', ') + '!';
 }
 function ctfCupChampNote(){ try{ return typeof ctfStratReport === 'function' ? ctfStratReport() : ''; }catch(e){ return ''; } }
+// ---- WATCH-ONLY AUTO-RUN (the owner, 2026-12-13: "dont run it headless, but only run it while im in the tab, so use a detector to automatically pause and unpause things") ----
+// On the Flag Cup hub, with Auto-run on (TOURNEY.ctf.auto: On by itself for a cup started with the Plays Camera; the hub's button switches it), the cup plays
+// on by itself while the tab is seen: CUPAUTO_WAIT after the hub comes back (the score stays up that long) it watches the round's next fixture not yet played
+// (the Plays Camera plays the round's others with it: a fixture it played or is playing is never started again), and once EVERY fixture of the round has
+// really been played it presses Continue (simRestOfRound, which then has nothing left to simulate: auto-run never presses it with a fixture unplayed). It goes
+// through the knockout sets game by game and stops at the champions. Never your own fixture (a Normal cup: you play it), never online.
+// A hidden tab: nothing starts, and a fixture on screen is paused with the AWAY mark (cupAwayVis) until the tab is seen again. Only document.hidden counts:
+// clicking into another window (the chat) leaves the tab visible and the cup running.
+const CUPAUTO = { t:null, pending:null, pendT:0 };
+const CUPAUTO_WAIT = 3000, CUPAUTO_WAIT_GO = 4000;   // ms before the next fixture is watched / before Continue
+function cupAutoOn(){
+  if(!ctfCupOn() || inNetSession()) return false;
+  const C = TOURNEY.ctf; if(C.auto == null) C.auto = !!(C.cfg && C.cfg.pcam);
+  return !!C.auto;
+}
+function cupAutoHubShown(){ const h = document.getElementById('tourneyHub'); return !!(h && h.classList.contains('active')); }
+// what auto-run would do now: watch a fixture, go on (Continue), or wait (why; retry: look again in a second)
+function cupAutoPlan(){
+  if(!cupAutoOn()) return { act:null, why:'Off: the cup waits for you (Watch or Continue).' };
+  if(!cupAutoHubShown()) return { act:null, why:'' };
+  if(TOURNEY.stage === 'done') return { act:null, why:'The cup is over.' };
+  if(document.hidden) return { act:null, why:'Waiting for you to come back to the tab.' };
+  if(PCAM.on || TOURNEY_WATCHING || CTF.cupFix || CUPBR.on) return { act:null, why:'', retry:true };
+  const my = (TOURNEY.mode === 'normal' && !TOURNEY.eliminated) ? TOURNEY.myTeam : null;
+  if(my && TOURNEY.fixtures.some(fx=>!fx.played && (fx.a === my || fx.b === my))) return { act:null, why:'Your own match is next: play it (auto-run never plays it for you).' };
+  const fx = TOURNEY.fixtures.find(f=>!f.played);
+  if(fx){
+    if(CUPAUTO.pending === fx && Date.now() - CUPAUTO.pendT < 20000) return { act:null, why:'Starting ' + fx.a.name + ' vs ' + fx.b.name + '...', retry:true };   // (the Plays Camera loads its maps first)
+    return { act:'watch', fx };
+  }
+  return TOURNEY.fixtures.length && TOURNEY.fixtures.every(f=>f.played) ? { act:'go' } : { act:null, why:'' };
+}
+function cupAutoArm(fromHub){
+  if(CUPAUTO.t){ clearTimeout(CUPAUTO.t); CUPAUTO.t = null; }
+  if(fromHub) CUPAUTO.pending = null;
+  const p = cupAutoPlan();
+  if(p.act || p.retry) CUPAUTO.t = setTimeout(cupAutoStep, p.act === 'go' ? CUPAUTO_WAIT_GO : p.act ? CUPAUTO_WAIT : 1000);
+  cupAutoNote(p);
+}
+function cupAutoStep(){
+  CUPAUTO.t = null;
+  const p = cupAutoPlan();
+  if(p.act === 'watch'){ CUPAUTO.pending = p.fx; CUPAUTO.pendT = Date.now(); watchFixture(p.fx); return; }
+  if(p.act === 'go'){ if(TOURNEY.fixtures.every(f=>f.played)) simRestOfRound(); return; }   // (every fixture really played: nothing is simulated)
+  if(p.retry) CUPAUTO.t = setTimeout(cupAutoStep, 1000);
+  cupAutoNote(p);
+}
+function cupAutoNote(p){
+  const s = document.getElementById('cupAutoWhat'); if(!s) return;
+  p = p || cupAutoPlan();
+  s.textContent = p.act === 'watch' ? 'Watching ' + p.fx.a.name + ' vs ' + p.fx.b.name + ' next, by itself. Pauses while you are away from this tab.'
+    : p.act === 'go' ? 'Every match of the round is played: going on by itself.' : (p.why || '');
+}
+function cupAutoRowFill(d){
+  const on = cupAutoOn();
+  d.textContent = '';
+  const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'cupAutoBtn'; b.textContent = on ? 'Auto-run: ON' : 'Auto-run: OFF'; b.onclick = cupAutoToggle;
+  const s = document.createElement('span'); s.id = 'cupAutoWhat'; s.style.marginLeft = '10px';
+  d.appendChild(b); d.appendChild(s);
+}
+function cupAutoToggle(){
+  if(!ctfCupOn()) return;
+  TOURNEY.ctf.auto = !cupAutoOn();
+  const d = document.getElementById('cupAutoRow'); if(d) cupAutoRowFill(d);
+  cupAutoArm(true);
+}
+// THE TAB DETECTOR: the tab hidden during a Flag Cup fixture pauses it (AWAY); seen again, that pause (and only that one) is lifted and auto-run picks up.
+function cupAwayVis(){
+  if(document.hidden){
+    if(ctfCupOn() && !inNetSession() && !paused && (PCAM.on || (running && CTF.cupFix))){
+      setPaused(true); PAUSE_AWAY = true;
+      const n = document.getElementById('pauseResumeNote'); if(n) n.textContent = 'Paused: you left the tab. It carries on by itself when you come back.';
+    }
+    if(CUPAUTO.t){ clearTimeout(CUPAUTO.t); CUPAUTO.t = null; }
+    cupAutoNote();
+  } else {
+    if(PAUSE_AWAY && paused) setPaused(false);
+    PAUSE_AWAY = false;
+    if(ctfCupOn()) cupAutoArm(false);
+  }
+}
+addEventListener('visibilitychange', ()=>{ try{ cupAwayVis(); }catch(e){ console.error('cupAwayVis', e); } });
 
 // ---------------------------------------------------------------------------------------------------------------
 //  THE STRATEGIST (the owner, 2026-10-16: "the ais discuss strats among themselves to make it AS HARD AS POSSIBLE for the enemies to win, even if that means no defense, just rush, go back, and wait on de until it shows
@@ -19423,6 +19506,7 @@ if(typeof window!=='undefined' && window.addEventListener){
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let W=1100,H=720, running=false, paused=false, raf=0;
+let PAUSE_AWAY = false;   // WATCH-ONLY AUTO-RUN: the pause is the one the tab detector made (cupAwayVis), so only it is lifted when the tab is seen again; an Esc pause never is
 // ---- SCALE TO FIT ("scale to fit", the owner, 2026-10-07) ----
 // #app is a box of exactly 1100x720 LOGICAL pixels (LOGICAL_W x LOGICAL_H), and the whole of it -- every menu, the match, the HUD -- is scaled by k to fill
 // the window, letterboxed where the window's shape is not the box's (k is the smaller of the two ratios). W and H are that logical size and nothing else, so a
@@ -20257,7 +20341,7 @@ function go(id){
   if(FIGM.spar && id !== 'result' && id !== '_none_') figSparEnd();   // SPARRING FIGURES: leaving the Spar puts the player's mode, count and stage back
   if(PCAM.on && id !== '_none_') pcStop();   // PLAYS CAMERA: left part-way; the fixtures not finished stay to watch or sim
   if(id !== 'ctfCupTeams' && typeof CTFKIT_UI !== 'undefined' && CTFKIT_UI){ try{ ctfKitClose(); }catch(e){ CTFKIT_UI = null; } }   // a kit box left open must not eat the next screen's Esc (playtest)
-  paused=false; { const pc=document.getElementById('pauseCard'); if(pc) pc.style.display='none'; }   // no screen is reached paused
+  paused=false; PAUSE_AWAY=false; { const pc=document.getElementById('pauseCard'); if(pc) pc.style.display='none'; }   // no screen is reached paused
   try{ stopReplay(); }catch(e){}   // a looping replay must not survive leaving the result screen
   if(id!=='result'){ try{ musicReplayHush(); }catch(e){} }   // ...and nor may the replay video, with the last match's music in it (musicReplayPlaying)
   try{ stopMoonScene(); }catch(e){}   // ...and neither may the Moon's own animation loop
@@ -173936,6 +174020,7 @@ function exitTest(){
 function setPaused(on){
   const was = paused;
   paused = !!on;
+  if(!paused) PAUSE_AWAY = false;   // (WATCH-ONLY AUTO-RUN: Esc or Resume over an AWAY pause is an ordinary resume)
   KEY_LATCH = {}; KEY_LATCH_NOW = {};   // (PRESS LATCH: a key tapped while paused is not played on resume)
   quitAskNo();   // (a pause starts, and ends, with no quit question open)
   const el = document.getElementById('pauseCard'); if(el) el.style.display = paused ? 'flex' : 'none';
