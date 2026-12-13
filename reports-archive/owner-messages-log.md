@@ -1315,6 +1315,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-13 (CTF 64-team cups): "why did the cups stop? start new jobs"
 2026-12-13 (CTF 64-team cups): "also, i dont use my mains for ctf. actually, dont run it headless, but only run it while im in the tab, so use a detector to automatically pause and unpause things"
 2026-12-13 (CTF mains): "i use leafy for ctf, ruby if im on defense"
+2026-12-13 (CTF Final 8): "run the cup now, in the browser window."
 
 ## Art, animation & polish
 
