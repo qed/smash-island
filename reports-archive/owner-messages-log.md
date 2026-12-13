@@ -1317,6 +1317,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-13 (CTF mains): "i use leafy for ctf, ruby if im on defense"
 2026-12-13 (CTF Final 8): "run the cup now, in the browser window."
 2026-12-13 (CTF Final 8): "start the commentary"
+2026-12-13 (CTF Final 8 commentary): "this is very boring commentary AGAIN"
 
 ## Art, animation & polish
 
