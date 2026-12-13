@@ -1323,6 +1323,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-13 (CTF Final 8 commentary): "no bold? no fun? no relations?"
 2026-12-13 (CTF Final 8 commentary): "no, like relations to the match, though those are fun too"
 2026-12-13 (CTF team idea): "how would leafy, liy, woody, puffball, and test tube do as a team. first 4 are offense" / "in that case, then we run a one-entrance stunpad maze with gelatin instead of test tube."
+2026-12-13 (CTF maze team / TB CPU): "test the maze team now. also, i know why the cpus play tb badly. they never use tinker"
 
 ## Art, animation & polish
 
