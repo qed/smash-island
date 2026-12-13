@@ -452,6 +452,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (Flag Cup final, series 1-1 before game 3): "start"
 2026-12-12 (Flag Cup final game 3, about my live commentary): "still boring comments, but keep em short and sweet"
 2026-12-12 (Flag Cup final game 3, about my live commentary): "<allcaps:\"allowed\">"
+2026-12-12 (Flag Cup final, end of game 3): "next game!"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
