@@ -459,6 +459,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (Flag Cup final game 5, 5-4 to Lightning +4 in the last minute): "BOMBY WON!!"
 2026-12-12/13 (after the Flag Cup final): "does each team have plans? also, run stuff in 3 tabs for the 64 team cups, and do the group stages on plays camera"
 2026-12-13 (box: what to do with the background 64-team knockout run once the 3 tab cups start): "Pause it (Recommended)"
+2026-12-13 (after I found background tabs pause, so only the front cup plays): "how about you sim out-of-tab games. like, watch"
 ## World Cup results
 
 - **2026-09-28 09:52 UTC** *(part)*: until the world cup, ofc.
