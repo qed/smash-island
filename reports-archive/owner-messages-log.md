@@ -1313,6 +1313,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (box: which CPU for the 64-team cups, wait for the fixed CPU or run now on today's): "both"
 2026-12-12 (SF1 game 2, Cloudy and Needle frozen with a flag in the wind on The Old Oak and the Meadow): "sigh... the cpus NEED to be better at ctf"
 2026-12-13 (CTF 64-team cups): "why did the cups stop? start new jobs"
+2026-12-13 (CTF 64-team cups): "also, i dont use my mains for ctf. actually, dont run it headless, but only run it while im in the tab, so use a detector to automatically pause and unpause things"
 
 ## Art, animation & polish
 
