@@ -1319,6 +1319,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-13 (CTF Final 8): "start the commentary"
 2026-12-13 (CTF Final 8 commentary): "this is very boring commentary AGAIN"
 2026-12-13 (CTF Final 8 commentary): "commentary is delayed by what? a minutea?" / "commentary should be live. make it so"
+2026-12-13 (CTF Final 8 commentary): "oh, and remember to pitch in stuff a real commentator would"
 
 ## Art, animation & polish
 
