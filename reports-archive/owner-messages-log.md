@@ -1411,6 +1411,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after I passed on 'a real room, not a tiny one' for the Nightmare Island gorge): "ehhh, their defense emphasises going into the buildings, where we can build tight spaces"
 2026-12-14: "oh, and there should be fall damage for ctf"
 2026-12-14 (answer to my box: Dream Island rule = over 1 screen, scaling, cap 15% / harsher / rule + carrier drop): "1, but 1.5 screens tall, and damage over 8% drops a flag"
+2026-12-14 (CTF map remake): "also, are there other canon map ideas?"
 
 ## Art, animation & polish
 
