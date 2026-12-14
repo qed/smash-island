@@ -1417,6 +1417,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (correcting my reading of Yoyle Mountain's 'gravity rules' as Moon Caves height gravity + metal yoyleite power-ups): "no, for yoyle mountain, yoyleite is something you can hit in the tunnels that will chnage the gravity inside the mountain. so plan ahead for gravity. like, sans fight gravity(gravity pulls you to the side)"
 2026-12-14 (Yoyle Mountain map): "oh, and use canon artwork. and we use the mountains from tpot 13 or 12(cant remember), one cold, one hot."
 2026-12-14 (Yoyle Mountain yoyleite gravity crystals): "and it depends on which way you hit it."
+2026-12-14 (about the canon map ideas research): "what has been researched so far? remember to include the reasons"
 
 ## Art, animation & polish
 
