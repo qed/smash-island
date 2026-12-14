@@ -1378,6 +1378,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after I said only Leafy, Liy and Woody are dashers with CTF dash tech): "but the thing is, there are def other dashers, like lifering or baloon"
 2026-12-14 (during the v2 cups, after the dash-tech talk): "should fighters play different in ctf??"
 2026-12-14 (after I said moves should stay the same in CTF, only the CPU brain should differ): "the thing is, the kind of people who like ctf are different from the kind of people who like normal gameplay."
+2026-12-14 (answer to my CTF-only tuning plan): "I think that we should change some moves of some kits(not always) if they are not fit for ctf. if that passes a jury panel that gives the result that it makes the game funner in general, then we keep going, or else we stop."
 
 ## Art, animation & polish
 
