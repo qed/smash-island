@@ -17250,9 +17250,37 @@ ctfBuildDef('shell', 'Shell game', ['corridor'], (c, fl)=>1, (c, fl)=>{
   const set = ctfDecoSet(fl.x, fl.y) || ['crate'], kind = set[Math.floor(c.R()*set.length)]; let n = c.put('corridor', 'deco', kind, fl.x + (c.R()*30 - 15), fl.y - 20, [0, 30, -30]) ? 1 : 0;
   for(const off of [-420, -240, 240, 420, 600].sort(()=>c.R() - 0.5).slice(0, 3 + (c.sk >= 2 ? 1 : 0))) if(c.put('corridor', 'deco', kind, fl.x + off, fl.y - 20, [0, 40, -40])) n++;
   return n; });
-ctfBuildDef('choke', 'One choke point', ['trapper', 'trapper', 'trapper'], (c, fl)=>c.seg(fl, 300, 2800, 40).length ? 1.5 : 0, (c, fl)=>{
-  const a = c.seg(fl, 300, 2800, 40).sort((p, q)=>p.w - q.w); const q = a[0], nd = q.nd, mx = (nd.x0 + nd.x1)/2; let n = 0;
-  const row = ['stun', 'stun', 'spikes', 'stun', 'spikes']; for(let k = 0; k < row.length; k++){ const x = nd.x1 - nd.x0 > 400 ? nd.x0 + 90 + k*110 : mx + (k - 2)*60; if(x < nd.x0 + 30 || x > nd.x1 - 30) break; if(c.put('trapper', 'trap', row[k], x, nd.y - 20)) n++; }
+// (ported from g-flagcam 2026-12-14, the owner's choke of 2026-12-11; the flag's room is what lies within CTF_CHOKE_ROOM of it)
+const CTF_CHOKE_ROOM = 700;
+ctfBuildDef('choke', 'One choke point', ['waller', 'trapper', 'trapper'], (c, fl)=>c.route(fl) ? 1.5 : 0, (c, fl)=>{
+  // THE OWNER'S CHOKE (2026-12-11: "block off all entrances to the flag room safe for a 1 block gap that has stun pads"). The flag's room: what lies within CTF_CHOKE_ROOM of it. The other side's
+  // way to the flag (c.route) comes into it by one move: that is the gap, left open, with stun pads just inside it. Then the next way in with the gap left out is asked for (ctfNavPath, the moves
+  // already shut left out) and a wall goes on the floor it comes in on, between where it comes in and the flag; and again, until there is no other way in or four walls stand. A floor the gap's own
+  // way crosses to reach the flag gets no wall (that would shut the gap too). Before, this took the narrowest floor on the way in (on Castle a step of a slope, 52 px) and lined it with pads that
+  // did not fit on it: 0 pieces, and the plan logged the setup all the same.
+  const r = c.route(fl); if(!r || !r.list.length) return 0;
+  const nav = c.nav, N = nav.nodes, near = nd=>Math.hypot(Math.min(Math.max(fl.x, nd.x0), nd.x1) - fl.x, nd.y - fl.y) <= CTF_CHOKE_ROOM;
+  let gi = r.list.length - 1; for(let i = 0; i < r.list.length; i++){ const q = r.list[i]; if(q.e && near(N[q.e.to]) && !near(q.nd)){ gi = i; break; } }   // (the move that comes into the flag's room)
+  const g = r.list[gi].e, gx = g.xb != null ? g.xb : g.xa, gd = Math.sign(fl.x - gx) || 1, used = new Set(r.list.slice(gi).map(q=>q.e.to));
+  let n = 0;
+  // (the pads: on the first floor of the gap's way that they fit on (on Castle the way in is often a slope, steps of 52 px) and that is within CTF_CHOKE_ROOM of the flag: just past where the way comes
+  //  onto it, or else the part of it nearest the flag (a way that drops onto one long floor comes onto it far from the flag))
+  for(let i = gi; i < r.list.length && !n; i++){ const e2 = r.list[i].e, v2 = N[e2.to]; if(v2.x1 - v2.x0 < 150) continue;
+    const ex2 = e2.xb != null ? e2.xb : e2.xa, pd = Math.sign(fl.x - ex2) || gd;
+    for(const base of [ex2 + pd*70, fl.x - pd*110]){ const b0 = Math.min(Math.max(base, v2.x0 + 55), v2.x1 - 55); for(let k = 0; k < 2; k++){ const x = Math.min(Math.max(b0 + pd*k*110, v2.x0 + 55), v2.x1 - 55); if(c.put('trapper', 'trap', 'stun', x, v2.y - 20, [0, 30, -30, 60, -60])) n++; } if(n) break; } }
+  const sn = ctfNavSpawnNode(nav, c.M, 1 - c.t), ban = {}, shut = e=>{ for(const q of N[e.from].edges) if(q.to === e.to) ban[q.from + '>' + q.to + ':' + Math.round(q.xa)] = 1e9; };
+  shut(g);
+  if(sn && r.gn) for(let k = 0, walls = 0; k < 8 && walls < 4; k++){
+    let p = null; try{ p = ctfNavPath(nav, sn.id, r.gn.id, { doorOK:()=>true, now:0, ban, team:1 - c.t }); }catch(err){ p = null; }
+    if(!p || !p.edges.length) break;   // no other way in: the room is shut but for the gap
+    const es = p.edges; let i = es.length - 1; for(let j = 0; j < es.length; j++){ if(near(N[es[j].to]) && !near(N[es[j].from])){ i = j; break; } }
+    shut(es[i]);
+    let e = null; for(let j = i; j < es.length; j++){ const v2 = N[es[j].to]; if(used.has(v2.id)) break; if(v2.x1 - v2.x0 >= 110){ e = es[j]; break; } }   // (the first floor of this way in a wall stands on, before it joins the gap's own way)
+    if(!e) continue;
+    const v = N[e.to], ex = e.xb != null ? e.xb : e.xa, dir = Math.sign(fl.x - ex) || 1;
+    const x = Math.min(Math.max(fl.x >= v.x0 && fl.x <= v.x1 ? (ex + fl.x)/2 : ex + dir*80, v.x0 + 40), v.x1 - 40);
+    if(c.put('waller', 'wall', 'wall', x, v.y - 130, [0, 60, -60, 120, -120])){ n++; walls++; }
+  }
   return n; });
 ctfBuildDef('fakegaunt', 'Fake gauntlet', ['trapper', 'trapper'], (c, fl)=>1, (c, fl)=>{
   // a floor that leads nowhere: a place on this side with one way in and none through, far from every flag of the side
