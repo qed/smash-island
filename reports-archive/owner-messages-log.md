@@ -1425,6 +1425,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (factory map = Yoyleland Works + The Society): "oh, and remove yoyleand works. figure out what to replace it with."
 2026-12-14 (box: should a Maze Run score be capped at 200%?): "Cap at 200% (Recommended)"
 2026-12-14 (box: which of the builder's own mode rules to change): ticked "Siege wipe scores" (wiping all defenders in Siege gives the attackers a point) and "No stun-pad %" (Maze Run stun pads only stun, add no %); kept: Siege Last Stand lives per half with best-of ignored, One Flag overtime (next capture wins), Maze knocked-off runner restarts at the start line keeping the damage
+2026-12-14 (after declining my 'adapt from when?' box; likely about the new CTF sub-modes build): "also, in what folder is it?"
 
 ## Art, animation & polish
 
