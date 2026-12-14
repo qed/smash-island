@@ -1334,6 +1334,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (watching the maze-team CTF test): "ph, and tapey bots dont use record"
 2026-12-14 (right after "tapey bots dont use record"): "same thing for recycle"
 2026-12-14 (answer to the list of down-specials the CPU never presses): "all of them. WHY DOES THE CPU NOT USE CHEESY DOWN SPECIAL ITS LIKE CHARGE SHOT"
+2026-12-14 (watching Firey Jr. +4 not attack five-on-two in the maze-team CTF test): "make cpus attack when enemies are jailed. wait i just realized that firey jrs team is all limit fighters."
 
 ## Art, animation & polish
 
