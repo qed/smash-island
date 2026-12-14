@@ -586,6 +586,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (answer to my box: Woody Randoms cannot be a 9th team, cups are 4/8/16): "make them RANDOM(not a set team), and make them replace the least interesting team"
 2026-12-14 (during the v2 headless cups): "what are rules, and are they team-specific or generalized"
 2026-12-14 (after I explained the v2 rules are partly shared patterns): "make the rules team-specific after this run"
+2026-12-14 (v2 headless cups running, cup 1 in progress): "how is my team doing in cup 6"
 
 ## Teams maps, stages & levels
 
