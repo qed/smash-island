@@ -1412,6 +1412,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14: "oh, and there should be fall damage for ctf"
 2026-12-14 (answer to my box: Dream Island rule = over 1 screen, scaling, cap 15% / harsher / rule + carrier drop): "1, but 1.5 screens tall, and damage over 8% drops a flag"
 2026-12-14 (CTF map remake): "also, are there other canon map ideas?"
+2026-12-14 (after my canon map ideas list: Goiky, Dream Island, the LOL, Yoyle Mountain): "yoyle mountain should replace castle yoyleberry, with gravity rules, evil leafy(make her cooler), and yoyleite powerups. make it have good tunnels and stuff. find stuff for ii. we already have Dream Island(the map in teams). also, if you want me to add maps, from now on you have to tell me what will make me want to have thse maps instead of the current ones."
 
 ## Art, animation & polish
 
