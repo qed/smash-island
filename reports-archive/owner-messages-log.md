@@ -578,6 +578,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after my note that adapt lets the strategist drop a plan): "then just plan and make rules really hard, no adapt"
 2026-12-14 (after I said each team gets 16-24 kit rules): "do about 2-3 per rule"
 2026-12-14 (answer to my box on "2-3 per rule"; option a = 2-3 rules per trigger kind): "no cap, and a."
+2026-12-14 (about the 64 new fixed-plan teams): "start the (headless)cups when the teams are ready, but give commentary"
 
 ## Teams maps, stages & levels
 
