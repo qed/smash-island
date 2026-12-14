@@ -1331,6 +1331,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (watching the maze-team CTF test): "and cpus need to use self-buffs as runners, because speed buffs"
 2026-12-14 (watching the maze-team CTF test): "ph, and tapey bots dont use record"
 2026-12-14 (right after "tapey bots dont use record"): "same thing for recycle"
+2026-12-14 (answer to the list of down-specials the CPU never presses): "all of them. WHY DOES THE CPU NOT USE CHEESY DOWN SPECIAL ITS LIKE CHARGE SHOT"
 
 ## Art, animation & polish
 
