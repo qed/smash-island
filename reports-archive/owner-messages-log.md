@@ -558,6 +558,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-17 (Candle Inner-Flame fix; offered wind-up tell / smaller reach / shield-dodge beats it / longer cooldown)**: Wind-up tell (Recommended), Smaller reach
 - **2026-11-25**: also, you know how marshmallow was in our early world cups, but was regarded as kinda "bad"? welll, i underestimated her(only stock i lost was a voluntary one). 5-0. Shes my secondary
 - **2026-11-25 (right after the Marshmallow 5-0 message)**: nvm, there is a full counter(ruler)
+2026-12-14 (CTF Final 8 / maze test, tabs running again): "theyre going!"
 
 ## Teams maps, stages & levels
 
