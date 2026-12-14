@@ -604,6 +604,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (on Pencil pushing into a Ruby pair): "cuz remember pencil's down special?"
 2026-12-14 (after I said Puffball Cloud Walk handed Woody Randoms their first loss): "wait, woody randoms have not yet lost a single match? Xo"
 2026-12-14 (Leafy Berry Lock 1-0 up in the cup 6 semi): "how is my team doing in cup 6"
+2026-12-14 (correcting me: I had sent their 'defense emphasises going into the buildings' message to the map job as a Nightmare Island rule; it was about Leafy Berry Lock in the cup, after I said Sky's open air was the biggest test for the berries): "no! i meant for the cup"
 
 ## Teams maps, stages & levels
 
