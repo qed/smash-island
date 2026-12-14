@@ -1445,6 +1445,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (with a screenshot of a grey, shadowy leaf shape with glowing red eyes and a zigzag mouth): "why does evil leafy look like that?"
 2026-12-14 (while I was pulling frames from the official TPOT 14 video for Yoyle Mountain): "do the smae for all maps. and the actual map(the gameplay and platforming) is still generic"
 2026-12-14 (on the Purgatory Mansion reference episodes I listed, 'Let 'Er R.I.P.' and 'All Play and No Work'): "not just let er rip, but also kick the bucket"
+2026-12-14 (asked again, same screenshot of the grey leaf shape with glowing red eyes and a zigzag mouth): "why does evil leafy look like that???"
 
 ## Art, animation & polish
 
