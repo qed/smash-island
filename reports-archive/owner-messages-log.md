@@ -582,6 +582,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (64 new teams, before they were built): "what are your best bets for each cup"
 2026-12-14 (after seeing the 64 new teams and my best bets): "i think that cherries+blueberry+gelatin on de, and leafy and puffball on offense"
 2026-12-14 (I had put the Leafy/Puffball + Cherries/Blueberry/Gelatin team in cup 1): "not cup 1, cup 6"
+2026-12-14 (64 new CTF teams, before the headless cups): "oh, and put woody randoms in each of the cups"
 
 ## Teams maps, stages & levels
 
