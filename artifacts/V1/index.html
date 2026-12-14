@@ -10814,6 +10814,31 @@ function ctfEliminate(f){
   return true;
 }
 
+// CTF FALL DAMAGE (the owner, 2026-12-14: "oh, and there should be fall damage for ctf"; "1, but 1.5 screens tall, and damage over 8% drops a flag"). Every CTF mode, play phase only:
+// the Dream Island rule (DIK: 3% rising to the 15% cap over one more screen), starting at drops taller than 1.5 screens. A screen here is a fixed 720 px of view at the CTF zoom
+// (720/CTF_ZOOM = 800 world px), so a fall costs the same on every window and for every player online. A carrier who takes MORE than 8% from one fall drops the flag.
+// Bottomless pits are unchanged (still a KO). A cannon's flight, a zipline ride or a teleport is not a fall.
+const CTF_FALL_MIN = 1.5, CTF_FALL_DROP = 8, CTF_FALL_SCREEN = 720/CTF_ZOOM;
+function ctfFallDmg(drop){
+  const S = CTF_FALL_SCREEN, lo = CTF_FALL_MIN*S; if(!(drop > lo)) return 0;
+  return Math.round(Math.min(DIK.fallCap, DIK.fallBase + (DIK.fallCap - DIK.fallBase)*(drop - lo)/(DIK.fallSpan*S))*10)/10;
+}
+function ctfLand(f, wasAir, vy){
+  const L = CTF.live;
+  const jumped = f._ctfLastY != null && Math.abs(f.y - f._ctfLastY) > 160; f._ctfLastY = f.y;   // (moved further than any fall in one step: a portal or a teleport)
+  if(!L || L.phase !== 'play' || f.dead || f._tp || f._tpHang > 0 || f._jail != null || f._zip || f._can || f._canLand > 0 || jumped){ f._ctfTop = f.onground ? null : f.y; return; }
+  if(!f.onground){ f._ctfTop = (wasAir && f._ctfTop != null) ? Math.min(f._ctfTop, f.y) : f.y; return; }
+  const top = f._ctfTop; f._ctfTop = null;
+  if(!wasAir || top == null) return;
+  const dmg = ctfFallDmg(f.y - top), feet = f.y + f.r; if(!(dmg > 0)) return;
+  f.pct += dmg;
+  for(let k = 0; k < 12; k++) particles.push({ x:f.x + (k - 5.5)*5, y:feet - 2, vx:(k - 5.5)*0.5, vy:-0.8 - (k % 3)*0.5, life:22, color:'#cfd3dc', r:3 + (k % 3) });
+  particles.push({ x:f.x, y:f.y - f.r - 8, vx:0, vy:-1.6, life:55, color:'t|#ff8a3a|' + (Math.round(dmg*10)/10) + '%', r:12 });
+  shake(f.you ? 10 : 5);
+  if(dmg > CTF_FALL_DROP && f._cf >= 0){ ctfDropFlag(f, 'fall'); ctfSfx('drop'); }
+}
+// the CPUs' cost of a drop along the route graph (ctfNavPath): a tall drop costs what its damage is worth; a carrier keeps clear of one that would cost it the flag
+function ctfFallPen(dh, carrier){ const d = ctfFallDmg(dh); if(!(d > 0)) return 0; return d*20 + (carrier && d > CTF_FALL_DROP ? 3000 : 0); }
 // ---- the end ----------------------------------------------------------------------------------------------------
 function ctfCheckWin(){
   const L = CTF.live; if(!L || L.over || L.explore || CTUT.active) return;   // (the practice never ends by itself: its last step does)
@@ -16513,7 +16538,8 @@ function ctfNavPath(nav, from, to, opt){
       if(e.prof && opt.prof && e.prof !== opt.prof) continue;   // planned on the other kind of fighter's numbers
       if(e.kind === 'wall' && opt.wallOK){ wj = true; if(!opt.wallOK(e)) continue; }   // (a wall jump: only a fighter who has it, and whose numbers do this one)
       if(opt.team != null && ctfNavNoT(e, opt.team)) continue;   // (a drop through a ledge where a pad lies that throws this side back up: the other side's spikes, or a spring)
-      if(e.need && !(opt.bo && opt.bo[e.to])) pen += 600;   // a super jump only where nothing else gets there: it is the shakiest move there is
+      if(e.need && !(opt.bo && opt.bo[e.to])) pen += 600;
+      { const dh = N[e.to].y - N[e.from].y; if(dh > CTF_FALL_MIN*CTF_FALL_SCREEN) pen += ctfFallPen(dh, opt.prof === 'c'); }   // (CTF FALL DAMAGE: a very tall drop is weighed; a carrier avoids one that would drop the flag)   // a super jump only where nothing else gets there: it is the shakiest move there is
       if(e.doors.length){ let bad = 0; for(const d of e.doors) if(!opt.doorOK(d, e)) bad++; if(bad){ if(!opt.closed) continue; pen = 250*bad; } }
       if(opt.skip){ const x = e.to; let v; if(W.ks[x] === gen) v = W.kv[x]; else { v = opt.skip(N[x]) ? 1 : 0; W.ks[x] = gen; W.kv[x] = v; } if(v) continue; }   // (the jail zone test: once a place a search)
       if(N[e.to].pit === true && e.kind !== 'portal') continue;   // (into a hole's floor: ctfNavPitIn)
@@ -78858,6 +78884,7 @@ function step(){
     if(WND) whLand(f, _wasAir, _impactVY);   // WINDY HEIGHTS TEAMS: a long drop hurts (the hay cart is soft)
     if(FP) fpLand(f, _wasAir, _impactVY);   // FROZEN POND TEAMS: a long drop hurts (not on snow), a hard landing cracks thin ice
     if(TL) tcLand(f, _wasAir, _impactVY);   // THE TLC TEAMS: a long drop hurts
+    if(SETTINGS.mode === 'ctf' && CTF.live) ctfLand(f, _wasAir, _impactVY);   // CAPTURE THE FLAG: a drop taller than 1.5 screens hurts; over 8% drops a carried flag
     if(SI) siLand(f, _wasAir, _impactVY);   // SHIFTING ISLES TEAMS: a long drop hurts
     if(DRM) diLand(f, _wasAir, _impactVY);   // DREAM ISLAND TEAMS: a long drop hurts, and a hard landing can break a plank
     if(f._landSquash>0) f._landSquash--;   // land-squash timer decays over the steps after touchdown (it was in drawFighter, so a faster screen squashed for less time)
