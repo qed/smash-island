@@ -584,6 +584,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (I had put the Leafy/Puffball + Cherries/Blueberry/Gelatin team in cup 1): "not cup 1, cup 6"
 2026-12-14 (64 new CTF teams, before the headless cups): "oh, and put woody randoms in each of the cups"
 2026-12-14 (answer to my box: Woody Randoms cannot be a 9th team, cups are 4/8/16): "make them RANDOM(not a set team), and make them replace the least interesting team"
+2026-12-14 (during the v2 headless cups): "what are rules, and are they team-specific or generalized"
 
 ## Teams maps, stages & levels
 
