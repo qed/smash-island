@@ -1372,6 +1372,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after resuming the CTF CPU job): "any finds in any jobs?"
 2026-12-14 (Puffball CPU Float Boost: I recommended letting her fly without a clear view of her route): "yeah let her fly up"
 2026-12-14 (after I said tests wait for power and cups could go 4 at once plugged in): "you can use anything now. not using my computer"
+2026-12-14 (v2 cups, Leafy Four-Runner lost 1-2 to a freeze line): "also, for leafy four-runner, they arent doign hypers, are they? are they dashing? cuz dashing and jumping lets you skip defenses and defenders, unless you are caught in a true combo. they should be \"eyes on the prize\" if there is a stash found"
 
 ## Art, animation & polish
 
