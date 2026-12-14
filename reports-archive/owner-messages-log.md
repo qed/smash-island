@@ -1380,6 +1380,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after I said moves should stay the same in CTF, only the CPU brain should differ): "the thing is, the kind of people who like ctf are different from the kind of people who like normal gameplay."
 2026-12-14 (answer to my CTF-only tuning plan): "I think that we should change some moves of some kits(not always) if they are not fit for ctf. if that passes a jury panel that gives the result that it makes the game funner in general, then we keep going, or else we stop."
 2026-12-14 (after the CTF-only kit changes + jury plan): "cuz the point is to make ctf more independant, so propose some ways of making that happen. WAIT WHAT IF CTF WAS AN INDEPENDANT THING, RATHER THAN A GAME MODE."
+2026-12-14 (answer to my CTF-independence steps 1-4 box): "1-3 makes sense, no, i wasnt proposing 4. i was proposing that kits could be changed significantly. ooh! propose me some sub-modes for ctf."
 
 ## Art, animation & polish
 
