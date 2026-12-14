@@ -1405,6 +1405,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (right after the Nightmare Island map idea): [image only, no text: a show thumbnail of three characters running toward the viewer in front of a red-lit walled compound with guard towers and a glowing gateway; saved as reports/ctf-maps/nightmare-island-ref.webp]
 2026-12-14 (with a rough line sketch, saved as reports/ctf-maps/gorge-sketch.png; about the Nightmare Island picture): "that's bfdie 10, which is where this comes from. watch frames. if you fall into the bottomless gorge, you lose a stock. and the gorge could have part of it look a bit like this(just a rough sketch)"
 2026-12-14 (right after, before I had answered about the sketch): "and that is not what i want. i do not want a tiny room"
+2026-12-14 (answer to my box asking what the gorge sketch shows): "so on the right is the gorge(i only drew the left side), and on the left is a ledge to get into a room. i just wanted to show that the ledges will be rugged, and that there are spots IN the gorge."
 
 ## Art, animation & polish
 
