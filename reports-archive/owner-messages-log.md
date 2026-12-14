@@ -560,6 +560,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-25 (right after the Marshmallow 5-0 message)**: nvm, there is a full counter(ruler)
 2026-12-14 (CTF Final 8 / maze test, tabs running again): "theyre going!"
 2026-12-14 (during the maze-team CTF test): "why is the tab being laggy, and your commentary too?"
+2026-12-14 (maze-team CTF test, Leafy +4 vs Naily +4 went off camera): "how did the maze team do vs naily?"
 
 ## Teams maps, stages & levels
 
