@@ -1432,6 +1432,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (box: shake cap kind -- settings slider / lower the cap (e.g. 12 -> 6) / no stacking): "Lower the cap"
 2026-12-14 (playing Maze Run in the sub-modes build): "also, maze run never has anyone make it to the flag. they always just get stuck at the border"
 2026-12-14 (CTF map remake in progress): "show me the new maps"
+2026-12-14 (right after asking to see the new maps): "bug: by spamming smash, i access the generic versions of them"
 
 ## Art, animation & polish
 
