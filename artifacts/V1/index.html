@@ -1806,6 +1806,15 @@
           <label>Map</label>
           <div class="seg" id="segCtfMap"></div>
         </div>
+        <div class="setgrp" id="ctfModeRow" style="display:none">
+          <label>CTF mode</label>
+          <div class="seg" id="segCtfMode"></div>
+          <div id="ctfModeLine" style="font-size:13px;opacity:0.85;margin-top:4px"></div>
+        </div>
+        <div class="setgrp" id="ctfOptRow" style="display:none">
+          <label>Options</label>
+          <div class="seg" id="segCtfOpt"></div>
+        </div>
       </div>
 
       <div class="selrow2">
@@ -9171,6 +9180,7 @@ function ctfMapPickGet(){
 function ctfMapPickSet(v){ SETTINGS.ctfMapPick = v; try{ localStorage.setItem(CTF_MAP_PICK_KEY, v); }catch(e){} }
 function ctfMapChoices(){ return [['random', 'Random']].concat(ctfMapIds().map(id=>[id, CTF_MAPS[id].name + (CTF_MAPS[id].beta ? ' (beta)' : '')])); }
 function ctfBuildMapButtons(){
+  try{ ctfBuildModeButtons(); }catch(e){ console.error('ctfBuildModeButtons', e); }   // (the CTF mode and options rows)
   const row = document.getElementById('ctfMapRow'), seg = document.getElementById('segCtfMap'); if(!row || !seg) return;
   row.style.display = SETTINGS.mode === 'ctf' ? 'flex' : 'none'; if(SETTINGS.mode !== 'ctf') return;
   seg.innerHTML = ''; const cur = ctfMapPickGet();
@@ -9200,7 +9210,7 @@ function ctfPickMap(){
 // setupWorld() for this mode: pick a map at random and lay it out. Pure given the map: the world holds no live state.
 function ctfBuildWorld(keep){   // keep: the same map again (the bid swapped the sides)
   const id = keep ? CTF.mapId : ctfPickMap();
-  if(!keep){ CTF.swap = false; CTF.bidRes = null; CTF.bidPre = null; CTF.band = ctfBandOf(SETTINGS.count); }
+  if(!keep){ CTF.swap = false; CTF.bidRes = null; CTF.bidPre = null; CTF.band = ctfBandOf(SETTINGS.count); CTF.modeRun = null; CTF.modeFinal = false; }
   const M = ctfMapGet(id, CTF.swap, CTF.band);
   CTF.lastMap = id; CTF.mapId = id; CTF.map = M;
   if(!keep && ctfAsym() && !CTF.noShipped && !CTF.noFetch && typeof fetch === 'function' && !(CTF_MAPS[id] && CTF_MAPS[id].noGraph) && !(typeof isNetClient === 'function' && isNetClient())){   // (a side bid may swap the halves: that graph fetched now, so the wait is short)
@@ -9342,6 +9352,7 @@ function ctfDrawBidResult(L){
   g.restore();
 }
 function ctfBegin(){
+  ctfModePreBegin();   // CTF MODES: this match's rules (its rounds or halves: CTF.modeRun)
   if(ctfAsym() && !CTF.bidRes){ const pre = ctfBidNew(); if(pre.lock[0] && pre.lock[1]){ ctfBidApplyRes(ctfBidResolve(pre)); return; } CTF.bidPre = pre; }   // (a match with no human: no bidding to wait for)
   const M = CTF.map;
   const L = CTF.live = { map:M, id:CTF.mapId, phase:'hide', t:0, playT:0, flags:[], keys:[], doors:[], boosts:[], jails:[], score:[0,0],
@@ -9379,6 +9390,7 @@ function ctfBegin(){
       if(R.xo >= 0 && fighters[R.xo]){ const o = fighters[R.xo]; const xf = { id:L.flags.length, team:o.team, owner:o.idx, st:0, car:o.idx, x:o.x, y:o.y, hx:o.x, hy:o.y, cover:false, lockIdx:-1, lockT:0, vy:0, fall:false, extra:true }; L.flags.push(xf); L.xFlag = xf; }
     }
   }
+  if(L.phase !== 'bid') ctfModeBegin(L);   // CTF MODES: the mode's flags, points and sides (nothing in Normal with no options)
   ctfRebuildDyn(L);
   CTF.cpuHide = {};
   L.explore = ctfExploreOn() && !(typeof inNetSession === 'function' && inNetSession()) && !CTF.spec && !CTF.cupFix && !CTUT.active;   // (never in the practice, never in a Flag Cup fixture)
@@ -9388,7 +9400,431 @@ function ctfBegin(){
   CTF.skipNav = sk0;
   if(L.phase !== 'bid'){ try{ ctfStratBegin(L); }catch(e){ console.error('ctfStratBegin', e); } }   // a Flag Cup fixture: the teams' strategists settle their plans
   if(L.explore){ for(const f of fighters) if(!ctfIsHuman(f)) f.controller = 'still'; ctfEndHide(L); }   // the others stand where they are; play starts at once
+  if(L.mo) ctfModeAfterBegin(L);
   try{ ctfIntroCard(); }catch(e){}
+}
+// ---------------------------------------------------------------------------------------------------------------
+//  CTF MODES AND OPTIONS (the owner, 2026-12-14: "one flag, siege and maze run. some others could be options, like last stand"; "keep normal ctf as a mode. and add other options";
+//  "for maze run, there should be defenders, and lowest total PERCENT wins."; "no jails for maze run, or kos."; "out of time means 200%"; "have things that arent options, like
+//  having 3 lives in last stand"). The spec: smash-bal/reports/ctf-submodes.md. Picked in the CTF setup rows (no screen before a match); online, the host's pick is everyone's.
+//  Normal with every option off is the match as it always was: L.mo is null and nothing below is called.
+//    One Flag: one neutral flag in the middle; carry it to your own home to score; first to 1/3/5 or the most when the 4/6/10 minute clock runs out (level: the next capture wins).
+//    Siege: two halves; the defenders build (x2/x3 points, 90 s) round flags at fixed places, the attackers have 2/4/6 minutes; more captures wins, level: the sooner first capture.
+//    Maze Run: two halves; the builders build round one flag (x3 points, 2 minutes) and defend it; the runners go one at a time from the start line until they touch it; a run scores
+//      the damage % taken; no jail and no KO (a runner who falls is put back at the start with the damage kept); 60/90/120 s a run, out of time is 200%; the lower total wins.
+//  Options: Last Stand (lives 1/2/3/5, best of 3/5/7 rounds), Hidden Flags (props only / and no radar / and seen only close), Relay (3/5/8 s, short or long hand-off),
+//  Big Build (x2/x3 points, 60/90/120 s build), No Jail (a KO that would jail waits 3/5/10 s and goes home). An option that does not fit a mode is greyed out there.
+// ---------------------------------------------------------------------------------------------------------------
+const CTF_MODE_KEY = 'bfsi:ctfmodes';
+const CTF_MODE_DEFS = {
+  normal:{ name:'Normal', line:'Hide your flags, find theirs, carry them all home.', sets:[] },
+  oneflag:{ name:'One Flag', line:'One flag in the middle: carry it to your own home to score.', sets:[['caps', 'First to', [1, 3, 5], 3, ''], ['mins', 'Clock', [4, 6, 10], 6, ' min']] },
+  siege:{ name:'Siege', line:'One side builds and defends its flags, the other attacks. Then swap.', sets:[['mins', 'Attack', [2, 4, 6], 4, ' min'], ['mult', 'Defence points', [2, 3], 2, 'x']] },
+  maze:{ name:'Maze Run', line:'Run their maze one at a time. Your damage is your score: the lowest total wins.', sets:[['secs', 'Per run', [60, 90, 120], 90, ' s']] }
+};
+const CTF_OPT_DEFS = {
+  last:{ name:'Last Stand', sets:[['lives', 'Lives', [1, 2, 3, 5], 3, ''], ['bo', 'Best of', [3, 5, 7], 5, '']], no:['maze'] },
+  hidden:{ name:'Hidden Flags', sets:[['lvl', 'Hidden', ['props', 'radar', 'far'], 'radar', '']], no:['oneflag', 'maze'] },
+  relay:{ name:'Relay', sets:[['secs', 'Hand on after', [3, 5, 8], 5, ' s'], ['reach', 'Reach', ['short', 'long'], 'short', '']], no:['maze'] },
+  big:{ name:'Big Build', sets:[['mult', 'Points', [2, 3], 3, 'x'], ['secs', 'Build', [60, 90, 120], 90, ' s']], no:['siege', 'maze'] },
+  nojail:{ name:'No Jail', sets:[['secs', 'Respawn', [3, 5, 10], 5, ' s']], no:['maze'] }
+};
+const CTF_HIDDEN_NAMES = { props:'in props', radar:'in props, no radar', far:'in props, no radar, seen only close' };
+const CTF_MAZE_STUN_DMG = 4;   // Maze Run: a stun pad adds this much too (the spec: "stuns, spikes and defenders' hits all add to it"; elsewhere a stun pad does no damage)
+const CTF_RELAY_REACH = { short:170, long:400 };
+function ctfModeClean(o){
+  o = (o && typeof o === 'object') ? o : {};
+  const out = { mode:CTF_MODE_DEFS[o.mode] ? o.mode : 'normal', set:{}, opt:{} };
+  for(const m in CTF_MODE_DEFS){ const s = (o.set && o.set[m]) || {}; out.set[m] = {}; for(const [k, , vals, d] of CTF_MODE_DEFS[m].sets) out.set[m][k] = vals.indexOf(s[k]) >= 0 ? s[k] : d; }
+  for(const id in CTF_OPT_DEFS){ const s = (o.opt && o.opt[id]) || {}, q = out.opt[id] = { on:!!s.on }; for(const [k, , vals, d] of CTF_OPT_DEFS[id].sets) q[k] = vals.indexOf(s[k]) >= 0 ? s[k] : d; }
+  return out;
+}
+function ctfModeSaved(){ if(!SETTINGS.ctfModes){ let o = null; try{ o = JSON.parse(localStorage.getItem(CTF_MODE_KEY) || 'null'); }catch(e){} SETTINGS.ctfModes = ctfModeClean(o); } return SETTINGS.ctfModes; }
+function ctfModeSave(o){ SETTINGS.ctfModes = ctfModeClean(o); try{ localStorage.setItem(CTF_MODE_KEY, JSON.stringify(SETTINGS.ctfModes)); }catch(e){} }
+function ctfOptFits(id, mode){ return CTF_OPT_DEFS[id].no.indexOf(mode) < 0; }
+// the rules this match is played by (null: Normal, no options). Never in a Flag Cup fixture, the practice or Explore alone; online, only the host's pick (CTF.netModes, from the start message)
+function ctfModeCfg(){
+  if(CTF.cupFix || CTUT.active || (ctfExploreOn() && !CTF.spec)) return null;
+  let s;
+  if(typeof inNetSession === 'function' && inNetSession()){ if(!CTF.netModes) return null; s = CTF.netModes; } else s = ctfModeSaved();
+  const opt = {}; let any = s.mode !== 'normal';
+  for(const id in s.opt) if(s.opt[id].on && ctfOptFits(id, s.mode)){ opt[id] = Object.assign({}, s.opt[id]); any = true; }
+  return any ? { mode:s.mode, set:Object.assign({}, s.set[s.mode] || {}), opt } : null;
+}
+function ctfOpt(id){ const L = CTF.live, mo = L && L.mo; return mo ? (mo.opt[id] || null) : null; }
+function ctfModeFar(){ const o = ctfOpt('hidden'); return !!o && o.lvl === 'far'; }
+function ctfModeNoRadar(){ const o = ctfOpt('hidden'); return !!o && o.lvl !== 'props'; }
+function ctfModeSumText(){ const b = ctfModeSummaryBits(); return b.length ? ' · ' + b.join(' · ') : ''; }
+function ctfModeSummaryBits(S0){ const S = S0 ? ctfModeClean(S0) : ctfModeSaved(), out = []; if(S.mode !== 'normal') out.push(CTF_MODE_DEFS[S.mode].name); for(const id in S.opt) if(S.opt[id].on && ctfOptFits(id, S.mode)) out.push(CTF_OPT_DEFS[id].name); return out; }
+// ---- the setup rows: the mode, its settings (each button steps through its values), the options and theirs; one short line says what the mode is ----
+function ctfBuildModeButtons(){
+  const row = document.getElementById('ctfModeRow'), seg = document.getElementById('segCtfMode'), orow = document.getElementById('ctfOptRow'), oseg = document.getElementById('segCtfOpt'), line = document.getElementById('ctfModeLine');
+  if(!row || !seg || !orow || !oseg) return;
+  const on = SETTINGS.mode === 'ctf'; row.style.display = on ? 'flex' : 'none'; orow.style.display = on ? 'flex' : 'none'; if(line) line.style.display = on ? '' : 'none'; if(!on) return;
+  const S = ctfModeSaved(), redo = ()=>{ ctfModeSave(S); ctfBuildModeButtons(); try{ updateSummary(); }catch(e){} };
+  seg.innerHTML = '';
+  for(const id in CTF_MODE_DEFS){ const d = CTF_MODE_DEFS[id], b = document.createElement('button'); b.dataset.v = id; b.textContent = d.name; b.title = d.line; if(S.mode === id) b.classList.add('on'); b.onclick = ()=>{ S.mode = id; redo(); }; seg.appendChild(b); }
+  for(const [k, label, vals, , unit] of CTF_MODE_DEFS[S.mode].sets){ const v = S.set[S.mode], b = document.createElement('button'); b.textContent = label + ': ' + v[k] + unit; b.title = 'Click to change'; b.onclick = ()=>{ v[k] = vals[(vals.indexOf(v[k]) + 1) % vals.length]; redo(); }; seg.appendChild(b); }
+  if(line) line.textContent = CTF_MODE_DEFS[S.mode].line + (S.mode === 'maze' ? ' Out of time scores 200%.' : '');
+  oseg.innerHTML = '';
+  for(const id in CTF_OPT_DEFS){
+    const d = CTF_OPT_DEFS[id], o = S.opt[id], fits = ctfOptFits(id, S.mode), b = document.createElement('button');
+    b.textContent = d.name; if(o.on && fits) b.classList.add('on');
+    if(!fits){ b.disabled = true; b.style.opacity = '0.4'; b.title = 'Not in ' + CTF_MODE_DEFS[S.mode].name; } else b.onclick = ()=>{ o.on = !o.on; redo(); };
+    oseg.appendChild(b);
+    if(o.on && fits) for(const [k, label, vals, , unit] of d.sets){
+      if(id === 'last' && k === 'bo' && S.mode === 'siege') continue;   // (Siege's halves are its rounds)
+      const c = document.createElement('button'); c.textContent = label + ': ' + (id === 'hidden' ? CTF_HIDDEN_NAMES[o[k]] : o[k] + unit); c.title = 'Click to change';
+      c.onclick = ()=>{ o[k] = vals[(vals.indexOf(o[k]) + 1) % vals.length]; redo(); }; oseg.appendChild(c);
+    }
+  }
+}
+// ---- the match: its rounds or halves live in CTF.modeRun (new with each match: ctfBuildWorld); each round or half is a fresh ctfBegin ----
+function ctfModePreBegin(){
+  if(!CTF.modeRun){ CTF.modeFinal = false; CTF.modeRun = { cfg:ctfModeCfg(), seg:1, wins:[0, 0], caps:[0, 0], first:[null, null], totals:[0, 0], halves:[] }; }
+  const c = CTF.modeRun.cfg;
+  if(c && c.mode !== 'normal' && ctfAsym() && !CTF.bidRes){ const s = CTF.swap ? 1 : 0; CTF.bidRes = { sw:s, lo:-1, pay:0, win:-1, xo:-1, sd:[s, 1 - s] }; }   // (no side bid in the new modes: the halves stay as built)
+}
+function ctfModeSpotsOf(L, t, nav){   // the prepared places of side t a fixed flag may stand at (with Hidden Flags, the props), the other side able to get there when the graph is in
+  const M = L.map, hid = L.mo && L.mo.opt.hidden;
+  let c = M.spots.filter(s=>s.team === t && !ctfOnBreakable(s.x, s.y) && !ctfSpringGuards(s.x, s.y) && ctfHideValid(t, s.x, s.y));
+  if(nav && nav.ready){ const r = c.filter(s=>{ const n = ctfNavNodeAt(nav, s.x, s.y, 10); return n && nav.reach[1 - t] && nav.reach[1 - t][n.id]; }); if(r.length) c = r; }
+  if(hid){ const cv = c.filter(s=>s.cover); if(cv.length) c = cv; }
+  if(!c.length) c = M.spots.filter(s=>s.team === t);
+  return c;
+}
+function ctfModeFixedSpots(L, t, n, nav){   // n places spread from near the middle to far back (the same every match on a map: "fixed spots")
+  const mid = L.map.WW/2, c = ctfModeSpotsOf(L, t, nav).slice().sort((a, b)=>Math.abs(a.x - mid) - Math.abs(b.x - mid) || a.y - b.y), out = [];
+  for(let k = 0; k < n && c.length; k++) out.push(c[Math.min(c.length - 1, Math.floor((k + 0.5)*c.length/n))]);
+  return out;
+}
+function ctfModeMidSpot(L, nav){   // One Flag: the middle, on a floor both sides can reach (the graph, once it is in; before that, the floor under the middle)
+  const M = L.map, mid = M.WW/2, hs = M.homes.map(h=>h.spawns[0]).filter(Boolean), yRef = hs.length ? hs.reduce((a, s)=>a + s.y, 0)/hs.length : M.WH/2;
+  if(nav && nav.ready){
+    let best = null, bd = 1e9;
+    for(const n of nav.nodes){ if(n.x1 - n.x0 < 60 || !(nav.reach[0] && nav.reach[0][n.id] && nav.reach[1] && nav.reach[1][n.id])) continue;
+      const x = clamp(mid, n.x0 + 24, n.x1 - 24); if(ctfSpringGuards(x, n.y) || ctfOnBreakable(x, n.y)) continue;
+      const d = Math.abs(x - mid) + 0.5*Math.abs(n.y - yRef); if(d < bd){ bd = d; best = { x, y:n.y }; } }
+    if(best) return best;
+  }
+  const sy = ctfSurfaceBelow(mid, yRef - 300, 3000); return { x:mid, y:sy == null ? yRef : sy };
+}
+function ctfModeBegin(L){
+  const R = CTF.modeRun; L.mo = (R && R.cfg) || null; if(!L.mo) return;
+  const mo = L.mo, nav = CTF.navs && CTF.navs[ctfNavId()];
+  L.ms = { seg:R.seg, def:-1, firstCap:null, ot:false, navOk:false, runs:[], runner:null, runT:0 };
+  const out = fl=>{ fl.st = 4; fl.out = true; fl.car = -1; };
+  for(const f of fighters){ f._mOut = null; f._relayT = 0; f._lives = mo.opt.last ? mo.opt.last.lives : 0; }
+  if(mo.mode === 'oneflag'){
+    for(const fl of L.flags) out(fl);
+    const p = ctfModeMidSpot(L, nav), nf = { id:L.flags.length, team:3, owner:-1, st:1, car:-1, x:p.x, y:p.y, hx:p.x, hy:p.y, cover:false, lockIdx:-1, lockT:0, vy:0, fall:false, neutral:true };
+    L.flags.push(nf); L.oneFlag = nf; L.seen[0][nf.id] = true; L.seen[1][nf.id] = true;
+  }
+  if(mo.mode === 'siege' || mo.mode === 'maze'){
+    const d = L.ms.def = (R.seg % 2 === 1) ? 0 : 1, defs = fighters.filter(f=>f.team === d), spots = ctfModeFixedSpots(L, d, mo.mode === 'maze' ? 1 : defs.length, nav);
+    for(const f of fighters) if(f.team !== d) out(L.flags[f.idx]);
+    defs.forEach((f, k)=>{ const fl = L.flags[f.idx], s = spots[k]; if(!s){ out(fl); return; } ctfPlaceFlag(fl, s.x, s.y); fl.fixed = true; if(mo.mode === 'maze') fl.maze = true; });
+    L.mazeFlag = mo.mode === 'maze' ? (L.flags.find(fl=>fl.maze) || null) : null;
+    for(const f of fighters) L.pts[f.idx] = f.team === d ? CTF_EDIT_PTS*(mo.mode === 'maze' ? 3 : mo.set.mult) : 0;   // (the attackers have nothing to build round)
+  }
+  if(mo.opt.big) for(const f of fighters) L.pts[f.idx] = CTF_EDIT_PTS*mo.opt.big.mult;
+}
+// after the CPUs have their roles: the mode's own roles; One Flag (without Big Build) has no hiding: play starts at once
+function ctfModeAfterBegin(L){
+  if(!L.mo) return;
+  ctfModeRoles(L);
+  if(L.mo.mode === 'oneflag' && !L.mo.opt.big && L.phase === 'hide') ctfStartPlay(L);
+}
+function ctfModeRoleFor(f){
+  const L = CTF.live, mo = L && L.mo; if(!mo || !L.ms) return null;
+  if(mo.mode === 'siege') return f.team === L.ms.def ? 'def' : 'att';   // attackers attack, defenders defend: nobody swaps
+  if(mo.mode === 'maze') return f.team === L.ms.def ? 'def' : 'run';
+  if(mo.opt.last && f._lives === 1 && fighters.some(g=>g.team === f.team && g !== f && !g._mOut && g._lives > 1)) return 'def';   // Last Stand: a CPU on its last life plays safe at home while a teammate with more goes
+  return null;
+}
+function ctfModeRoles(L){
+  for(const f of fighters){ const ai = f._ai; if(!ai || ctfIsHuman(f)) continue; const want = ctfModeRoleFor(f);
+    if(want && ai.role !== want && f._cf < 0 && !(ai.goal && ai.goal.kind === 'jail')){ ai.role = want; ai.goal = null; ai.path = null; ai.edge = null; } }
+}
+function ctfModeHideSteps(L){
+  const mo = L && L.mo; if(!mo) return CTF_HIDE_STEPS;
+  if(mo.mode === 'siege') return 5400; if(mo.mode === 'maze') return 7200;   // Siege: a 90 s build; Maze Run: 2 minutes
+  if(mo.opt.big) return mo.opt.big.secs*60;
+  return CTF_HIDE_STEPS;
+}
+function ctfModeReady(L, ready){   // Siege and Maze Run: the hiding (the build) ends early only once the defending side is done too
+  const mo = L.mo; if(!ready || !mo || !(mo.mode === 'siege' || mo.mode === 'maze')) return ready;
+  return fighters.filter(f=>f.team === L.ms.def).every(f=>L.done[f.idx]);
+}
+function ctfModeNavFix(L){   // the graph is in: the middle flag onto a floor both sides reach; a fixed flag the attackers cannot reach to another fixed place
+  const mo = L.mo, nav = CTF.nav;
+  if(mo.mode === 'oneflag' && L.oneFlag && L.oneFlag.st === 1){ const p = ctfModeMidSpot(L, nav), fl = L.oneFlag; fl.x = fl.hx = p.x; fl.y = fl.hy = p.y; }
+  for(const fl of L.flags){ if(!fl.fixed || fl.st !== 1 || ctfAiReachable(fl.team, fl.x, fl.y)) continue;
+    const c = ctfModeSpotsOf(L, fl.team, nav).filter(s=>!L.flags.some(q=>q !== fl && q.fixed && Math.hypot(q.x - s.x, q.y - s.y) < 60)).sort((a, b)=>Math.hypot(a.x - fl.x, a.y - fl.y) - Math.hypot(b.x - fl.x, b.y - fl.y));
+    if(c.length) ctfPlaceFlag(fl, c[0].x, c[0].y); }
+}
+function ctfModeHideStep(L){ if(!L.ms.navOk && CTF.nav && CTF.nav.ready){ L.ms.navOk = true; try{ ctfModeNavFix(L); }catch(e){ console.error('ctfModeNavFix', e); } } }
+// a CPU whose flag is not in play (Siege's attackers, the builders but one in Maze Run, everyone in One Flag): helps its side build, then is done
+function ctfModeAiHideOut(f, ai, L, nav, inp, now){
+  ai.doneT = (ai.doneT || 0) + 1;
+  if(ai.doneT === 2 && L.plans && !CTF.oldBuild){ try{ ctfPlanReady(L, f); }catch(e){ console.error('ctfPlanReady', e); } }
+  if(ai.doneT >= 12 && (!L.plans || CTF.oldBuild || L.plans[f.team].built) && !ctfPrebuildWait(L)) inp.special = true;
+  else if(ai.doneT >= 12 && nav && nav.ready) return ctfAiHideIdle(f, ai, L, nav, inp, now);
+  return inp;
+}
+// ---- out of play for a while (No Jail's wait, a runner waiting their turn) or for the round (Last Stand): `dead` keeps them out of every step, hit and drawing ----
+function ctfModePark(f, why, until){
+  const L = CTF.live;
+  if(f._cf >= 0) ctfDropFlag(f, 'out');
+  if(f._jail != null && L){ for(const j of L.jails){ const i = j.pris.indexOf(f.idx); if(i >= 0) j.pris.splice(i, 1); } f._jail = null; f._jailT = 0; }
+  f._mOut = { why, until:until == null ? null : until };
+  f.dead = true; f._kowT = 0; f.vx = 0; f.vy = 0; f.hitstun = 0; f.x = -4000; f.y = -4000;
+  if(f._ai){ f._ai.goal = null; f._ai.path = null; f._ai.edge = null; }
+}
+function ctfModeUnpark(f, x, y){
+  f._mOut = null; f.dead = false; f._kowT = 0; f.x = x; f.y = y - f.r - 2; f.vx = 0; f.vy = 0; f.hitstun = 0; f.onground = false; f.invuln = Math.max(f.invuln || 0, 90);
+  if(ctfHasIv(CTF.map)) f._room = ctfInteriorAt(CTF.map, f.x, f.y);
+  if(f._ai){ f._ai.goal = null; f._ai.path = null; f._ai.edge = null; }
+}
+function ctfModeUnparkHome(L, f){ const h = L.map.homes[f.team], sp = h.spawns[(L.respawnN[f.team]++) % h.spawns.length]; ctfModeUnpark(f, sp.x, sp.y - 38); }
+// ---- a KO (ctfEliminate): what the mode does with it. null: as always. Else { k, pct }: k 'home' (never the jail), 'park' (No Jail: wait, then home), 'out' (Last Stand: no lives left),
+// 'start' (Maze Run's runner: back to the start line, the damage kept) ----
+function ctfModeKO(L, f, jailed){
+  const mo = L.mo; if(!mo || L.phase !== 'play' || !L.ms) return null;
+  if(mo.mode === 'maze') return { k:(L.ms.runner === f.idx ? 'start' : 'home'), pct:f.pct };
+  if(mo.opt.last && f._lives > 0){ f._lives--; if(f._lives <= 0) return { k:'out', pct:f.pct }; }
+  if(mo.opt.nojail && jailed) return { k:'park', pct:f.pct };
+  return null;
+}
+function ctfModeKOAfter(L, f, mk){
+  if(mk.k === 'start'){ const s = L.ms.start || { x:f.x, y:f.y + f.r }; f.x = s.x; f.y = s.y - f.r - 2; f.pct = mk.pct; f.invuln = Math.max(f.invuln || 0, 60); if(ctfHasIv(L.map)) f._room = ctfInteriorAt(L.map, f.x, f.y); }
+  else if(mk.k === 'park') ctfModePark(f, 'wait', L.t + L.mo.opt.nojail.secs*60);
+  else if(mk.k === 'out'){ ctfModePark(f, 'out'); ctfCallout(f.name + ' is out of lives!', 1 - f.team); }
+}
+// ---- the play phase starts: Maze Run's first runner; everyone's roles again (a graph made with the builds hands out roles afresh: ctfFixFinish) ----
+function ctfModePlayStart(L){
+  ctfModeRoles(L);
+  if(L.mo.mode !== 'maze') return;
+  const ms = L.ms, run = 1 - ms.def;
+  ms.order = fighters.filter(f=>f.team === run).map(f=>f.idx); ms.k = -1; ms.runs = [];
+  ms.start = ctfModeMazeStart(L, run);
+  L.mazeFlag = L.flags.find(fl=>fl.maze && fl.st === 1) || L.flags.find(fl=>fl.team === ms.def && fl.st === 1) || null;
+  if(L.mazeFlag) L.mazeFlag.maze = true;
+  for(const f of fighters) if(f.team === run) ctfModePark(f, 'wait');
+  ctfModeNextRunner(L);
+}
+function ctfModeMazeStart(L, t){   // the start line: the floor of side t nearest the middle line that its fighters reach
+  const nav = CTF.nav, M = L.map, mid = M.WW/2;
+  if(nav && nav.ready){
+    const ns = ctfPlanSideNodes(nav, M, t, 150, 2200, 80).filter(n=>nav.reach[t] && nav.reach[t][n.id]);
+    if(ns.length){ ns.sort((a, b)=>Math.abs((a.x0 + a.x1)/2 - mid) - Math.abs((b.x0 + b.x1)/2 - mid)); const n = ns[0], x = clamp(t === 0 ? mid - 200 : mid + 200, n.x0 + 24, n.x1 - 24); return { x, y:n.y }; }
+  }
+  const sp = M.homes[t].spawns[0]; return { x:sp.x, y:sp.y };
+}
+function ctfModeNextRunner(L){
+  const ms = L.ms; ms.k++;
+  if(ms.k >= ms.order.length){ ctfModeMazeHalf(L); return; }
+  const f = fighters[ms.order[ms.k]]; ms.runner = f.idx; ms.runT = 0;
+  ctfModeUnpark(f, ms.start.x, ms.start.y); f.pct = 0; f.invuln = 60;
+  ctfCallout(f.name + ' runs the maze (' + (ms.k + 1) + ' of ' + ms.order.length + ')', f.team);
+  if(f.you) banner('RUN!', 900);
+}
+function ctfModeRunDone(L, f, pct, to){
+  const ms = L.ms; ms.runs.push({ idx:f.idx, name:f.name, team:f.team, pct, to:!!to });
+  CTF.modeRun.totals[f.team] += pct;
+  ctfCallout(to ? f.name + ' ran out of time: 200%' : f.name + ' touched the flag with ' + pct + '%', f.team);
+  ms.runner = null; ctfModePark(f, 'done'); ctfModeNextRunner(L);
+}
+function ctfModeMazeStep(L){
+  const ms = L.ms; if(ms.runner == null) return;
+  const f = fighters[ms.runner], fl = L.mazeFlag; if(!f) return;
+  ms.runT++;
+  if(fl && !f.dead && Math.abs(f.x - fl.x) < CTF_FLAG_R + f.r*0.5 + 6 && f.y > fl.y - 100 && f.y < fl.y + 30){ ctfModeRunDone(L, f, Math.round(f.pct), false); return; }
+  if(ms.runT >= L.mo.set.secs*60) ctfModeRunDone(L, f, 200, true);   // (the owner: "out of time means 200%")
+}
+function ctfModeMazeHalf(L){
+  const R = CTF.modeRun, ms = L.ms, run = 1 - ms.def, N = CTF_SIDE_NAMES, sum = ms.runs.reduce((a, r)=>a + r.pct, 0);
+  R.halves.push({ run, sum, runs:ms.runs.slice() });
+  if(R.seg < 2){ ctfModeNextSeg(L, N[run] + ' took ' + sum + '% in all. Now ' + N[run] + ' builds'); return; }
+  const T = R.totals, w = T[0] < T[1] ? 0 : T[1] < T[0] ? 1 : -1;
+  L.mres = 'Maze Run: ' + N[0] + ' took ' + T[0] + '% in all, ' + N[1] + ' took ' + T[1] + '%' + (w >= 0 ? ', and the lower total wins.' : ': level.') + ' Runs: ' + R.halves.map(h=>h.runs.map(r=>r.name + ' ' + r.pct + '%' + (r.to ? ' (out of time)' : '')).join(', ')).join('; ') + '.';
+  CTF.modeFinal = true; ctfEnd(w, 'maze');
+}
+// ---- Relay: a carrier hands the flag to the nearest teammate in reach when the time is up, or drops it ----
+function ctfModeRelay(L){
+  const o = L.mo.opt.relay, lim = o.secs*60, reach = CTF_RELAY_REACH[o.reach] || 170;
+  for(const f of fighters){
+    if(!(f._cf >= 0) || f.dead){ f._relayT = 0; continue; }
+    const fl = L.flags[f._cf]; if(!fl || fl.team === f.team){ f._relayT = 0; continue; }
+    if(++f._relayT < lim) continue;
+    let best = null, bd = reach;
+    for(const g of fighters){ if(g === f || g.team !== f.team || g.dead || g._jail != null || g._cf >= 0) continue; const d = Math.hypot(g.x - f.x, g.y - f.y); if(d < bd){ bd = d; best = g; } }
+    f._relayT = 0;
+    if(best){ fl.car = best.idx; best._cf = fl.id; f._cf = -1; best._relayT = 0; ctfCallout(f.name + ' handed the flag to ' + best.name + '!', f.team); ctfSfx('pick'); if(best._ai) best._ai.goal = null; if(f._ai) f._ai.goal = null; }
+    else { ctfDropFlag(f, 'relay'); fl.lockIdx = f.idx; fl.lockT = 180; ctfCallout(f.name + ' held the flag too long!', 1 - f.team); }
+  }
+}
+// ---- the play step ----
+function ctfModePlayStep(L){
+  const mo = L.mo, ms = L.ms;
+  if(!ms.navOk && CTF.nav && CTF.nav.ready){ ms.navOk = true; try{ ctfModeNavFix(L); }catch(e){ console.error('ctfModeNavFix', e); } }
+  for(const f of fighters){ const o = f._mOut; if(o && o.until != null && L.t >= o.until) ctfModeUnparkHome(L, f); }
+  if(mo.opt.relay) ctfModeRelay(L);
+  if(L.playT % 60 === 0) ctfModeRoles(L);
+  if(mo.mode === 'oneflag'){
+    const fl = L.oneFlag; if(fl){ L.seen[0][fl.id] = true; L.seen[1][fl.id] = true; }
+    if(!ms.ot && L.playT >= mo.set.mins*3600){
+      if(L.score[0] !== L.score[1]){ ctfEnd(L.score[0] > L.score[1] ? 0 : 1, 'time'); return; }
+      ms.ot = true; banner('NEXT CAPTURE WINS', 1500); ctfCallout('Level when the clock ran out: the next capture wins!', 0);
+    }
+  }
+  if(mo.mode === 'siege' && L.playT >= mo.set.mins*3600){ ctfModeSiegeHalf(L, 'time'); return; }
+  if(mo.mode === 'maze') ctfModeMazeStep(L);
+}
+// a capture: the first one's time (Siege's tie-break); the middle flag goes back to the middle
+function ctfModeCaptured(L, fl, c){
+  if(L.ms.firstCap == null) L.ms.firstCap = L.playT;
+  if(fl.neutral){ fl.st = 1; fl.car = -1; fl.x = fl.hx; fl.y = fl.hy; fl.fall = false; fl.vy = 0; fl.lockT = 0; fl.elev = null; fl.pad = null; for(let i = 0; i < 8; i++) puff(fl.x, fl.y - 20, '#fff', 4); }
+}
+function ctfModeAtHome(L, c){   // One Flag: a carrier in its own home (by a spawn, or on its pad) scores
+  const h = L.map.homes[c.team], feet = c.y + c.r;
+  for(const sp of h.spawns) if(Math.abs(c.x - sp.x) < 260 && Math.abs(feet - sp.y) < 220) return true;
+  const p = h.pad; return !!(p && c.x > p.x - 60 && c.x < p.x + p.w + 60 && Math.abs(feet - p.y) < 220);
+}
+// ---- the ends: ctfCheckWin asks first (true: nothing more to check this step) ----
+function ctfModeCheck(L){
+  if(L.modeNext) return true;
+  const mo = L.mo; if(!mo) return false;
+  if(mo.mode === 'maze') return true;   // (its own end: the last run of the second half)
+  if(L.phase !== 'play') return false;
+  if(mo.opt.last) for(const t of [0, 1]){
+    if(mo.mode === 'siege' && t === L.ms.def) continue;   // (the defenders all out: the attackers still have to carry the flags home)
+    const m = fighters.filter(f=>f.team === t); if(m.length && m.every(f=>f._mOut && f._mOut.why === 'out')){ ctfEnd(1 - t, 'out'); return true; }
+  }
+  if(mo.mode === 'oneflag' && L.ms.ot && L.score[0] !== L.score[1]){ ctfEnd(L.score[0] > L.score[1] ? 0 : 1, 'flags'); return true; }
+  return false;
+}
+// ctfEnd asks this first: true when it was only the end of a round or a half (the next one is queued)
+function ctfModeEndHook(L, w, why){
+  const mo = L.mo, R = CTF.modeRun; if(!R || CTF.modeFinal) return false;
+  const N = CTF_SIDE_NAMES;
+  if(mo.mode === 'siege'){ ctfModeSiegeHalf(L, why); return true; }
+  if(mo.mode === 'maze') return false;
+  if(mo.opt.last && w >= 0){
+    R.wins[w]++;
+    const need = Math.ceil(mo.opt.last.bo/2);
+    if(R.wins[w] < need){ ctfModeNextSeg(L, N[w] + ' win round ' + R.seg + (why === 'out' ? ' (the others are all out)' : '') + '. Rounds ' + R.wins[0] + '-' + R.wins[1]); return true; }
+    L.mres = N[w] + ' won the Last Stand, ' + R.wins[w] + ' rounds to ' + R.wins[1 - w] + ' (best of ' + mo.opt.last.bo + ').';
+  }
+  if(mo.mode === 'oneflag' && w >= 0){ const s = N[w] + ' scored ' + L.score[w] + ' to ' + L.score[1 - w] + ' with the middle flag' + (why === 'time' ? ' when the clock ran out' : '') + '.'; L.mres = L.mres ? L.mres + ' Last round: ' + s : s; }
+  return false;
+}
+function ctfModeSiegeHalf(L, why){
+  const R = CTF.modeRun, ms = L.ms, att = 1 - ms.def, n = L.score[att], N = CTF_SIDE_NAMES;
+  R.caps[att] += n; if(ms.firstCap != null) R.first[att] = ms.firstCap; R.halves.push({ att, caps:n, first:ms.firstCap, why });
+  if(R.seg < 2){ ctfModeNextSeg(L, N[att] + ' captured ' + n + '. Now ' + N[att] + ' defends'); return; }
+  const c = R.caps; let w = c[0] > c[1] ? 0 : c[1] > c[0] ? 1 : -1, how = '';
+  if(w < 0){ const a = R.first[0], b = R.first[1]; if(a != null && (b == null || a < b)) w = 0; else if(b != null && (a == null || b < a)) w = 1; if(w >= 0) how = ': level, and ' + N[w] + "'s first capture came sooner"; }
+  L.mres = 'Siege: ' + N[0] + ' captured ' + c[0] + ', ' + N[1] + ' captured ' + c[1] + how + '.';
+  CTF.modeFinal = true; ctfEnd(w, 'siege');
+}
+function ctfModeNextSeg(L, txt){
+  const R = CTF.modeRun; R.seg++; L.modeNext = { t:240, txt }; banner(txt, 3800);
+  for(const f of fighters) f.invuln = Math.max(f.invuln || 0, 260);
+}
+function ctfModeRestart(){   // the next round or half: everyone home and fresh, a new ctfBegin (the map stays)
+  const L = CTF.live; if(L) L.modeNext = null;
+  for(const f of fighters){
+    f._cf = -1; f._ck = -1; f._jail = null; f._jailT = 0; f._mOut = null; f.dead = false; f._kowT = 0; f.pct = 0; f.hitstun = 0; f.vx = 0; f.vy = 0; f.invuln = 120;
+    f._hasteT = 0; f._ctfFree = 0; f._trapT = 0; f._spec = null; f._cam = null; f._shield = 0;
+    try{ dropInFlightMoves(f); }catch(e){}
+  }
+  CTF._keepPlans = null;
+  ctfBegin();
+}
+// ---- the CPUs: ctfAiChoose asks A first (a One Flag carrier, Maze Run, a Relay carrier short of time), and B after the jail rescues ----
+function ctfModeChooseA(f, ai, L, nav, now, set){
+  const mo = L.mo, t = f.team, M = L.map;
+  if(mo.mode === 'oneflag' && f._cf >= 0 && L.flags[f._cf] && L.flags[f._cf].neutral){
+    if(mo.opt.relay && ctfModeRelayMate(f, ai, L, set)) return true;
+    const sp = M.homes[t].spawns[0]; set({ kind:'home', x:sp.x, y:sp.y }); return true;
+  }
+  if(mo.opt.relay && f._cf >= 0 && L.flags[f._cf] && L.flags[f._cf].team !== t && ctfModeRelayMate(f, ai, L, set)) return true;
+  if(mo.mode === 'maze'){
+    const fl = L.mazeFlag;
+    if(t !== L.ms.def){ if(fl) set({ kind:'flag', id:fl.id, x:fl.x, y:fl.y, mine:'take', maze:true }); else set({ kind:'wait', x:f.x, y:f.y }); return true; }   // the runner: to the flag (carefully: it only fights what is right on it, ctfAiInputRaw)
+    const r = L.ms.runner != null ? fighters[L.ms.runner] : null, mid = M.WW/2, z = ctfAiSkip(f);
+    const defs = fighters.filter(g=>g.team === t && !g.dead).sort((a, b)=>a.idx - b.idx), k = Math.max(0, defs.indexOf(f));
+    if(r && !r.dead && (t === 0 ? r.x < mid + 300 : r.x > mid - 300) && (k % 2 === 0 || Math.hypot(r.x - f.x, r.y - f.y) < 1200)){   // half the defenders hunt the runner, the rest hold the maze unless it comes near
+      const n = ctfPlanFoeNode(nav, r); if(n && !z(n)){ set({ kind:'guard', x:clamp(r.x, n.x0 + 12, n.x1 - 12), y:n.y, who:r.idx, chase:true }); return true; } }
+    if(fl){
+      if(!ai.mPost || now > ai.mPostT){ const ns = nav.nodes.filter(n=>n.x1 - n.x0 > 60 && !z(n) && Math.abs((n.x0 + n.x1)/2 - fl.x) < 900 && Math.abs(n.y - fl.y) < 500); ai.mPost = ns.length ? ns[(k*7 + Math.floor(now/1200)) % ns.length] : null; ai.mPostT = now + 900; }
+      if(ai.mPost){ const n = ai.mPost; set({ kind:'guard', x:(n.x0 + n.x1)/2, y:n.y, post:true }); return true; }
+    }
+    set({ kind:'wait', x:f.x, y:f.y }); return true;
+  }
+  return false;
+}
+function ctfModeRelayMate(f, ai, L, set){   // Relay, a carrier short of time: to the nearest teammate (they come to it too: ctfModeChooseB)
+  const o = L.mo.opt.relay, lim = o.secs*60, reach = CTF_RELAY_REACH[o.reach] || 170; if((f._relayT || 0) < lim - 100) return false;
+  let best = null, bd = 1600; for(const g of fighters){ if(g === f || g.team !== f.team || g.dead || g._jail != null || g._cf >= 0) continue; const d = Math.hypot(g.x - f.x, g.y - f.y); if(d < bd){ bd = d; best = g; } }
+  if(!best || bd < reach*0.7) return false;
+  set({ kind:'escort', x:best.x, y:best.y + best.r, who:best.idx }); return true;
+}
+function ctfModeChooseB(f, ai, L, nav, now, set){
+  const mo = L.mo, t = f.team, M = L.map, mid = M.WW/2, z = ctfAiSkip(f);
+  if(mo.opt.relay && f._cf < 0 && ai.role !== 'def'){   // Relay: the attackers stay with a carrier, to take the flag on
+    const c = fighters.find(g=>g.team === t && g !== f && g._cf >= 0 && !g.dead && L.flags[g._cf] && L.flags[g._cf].team !== t);
+    if(c && Math.hypot(c.x - f.x, c.y - f.y) < 3000){ set({ kind:'escort', x:c.x, y:c.y + c.r, who:c.idx }); return true; }
+  }
+  if(mo.mode !== 'oneflag' || !L.oneFlag) return false;
+  const fl = L.oneFlag, home = t === 0 ? -1 : 1;
+  if(fl.st === 2){
+    const c = fighters[fl.car]; if(!c) return false;
+    if(c.team === t){   // ours: the attackers escort it home, the defenders hold the way home on our side
+      if(ai.role !== 'def'){ set({ kind:'escort', x:c.x, y:c.y + c.r, who:c.idx }); return true; }
+    } else {   // theirs: the attackers chase it, the defenders cut it off ahead (toward its home)
+      if(ai.role === 'def'){
+        const ahead = c.x - home*900, ns = nav.nodes.filter(n=>n.x1 - n.x0 > 60 && !z(n) && Math.abs((n.x0 + n.x1)/2 - ahead) < 600 && Math.abs(n.y - c.y) < 700);
+        if(ns.length){ ns.sort((a, b)=>Math.abs((a.x0 + a.x1)/2 - ahead) - Math.abs((b.x0 + b.x1)/2 - ahead)); const n = ns[0]; set({ kind:'guard', x:(n.x0 + n.x1)/2, y:n.y, cut:true }); return true; }
+      }
+      const n = ctfPlanFoeNode(nav, c); if(n && !z(n)){ set({ kind:'guard', x:clamp(c.x, n.x0 + 12, n.x1 - 12), y:n.y, who:c.idx, chase:true }); return true; }
+    }
+  } else {   // lying in the middle or dropped: two go for it (more if it lies on our side), whoever is close too; the rest hold our side of the middle
+    const mates = fighters.filter(g=>g.team === t && g !== f && !g.dead && g._jail == null);
+    const claimed = mates.filter(g=>g._ai && g._ai.goal && g._ai.goal.kind === 'flag' && g._ai.goal.id === fl.id).length;
+    const onMine = fl.st === 3 && (t === 0 ? fl.x < mid : fl.x > mid), d = Math.hypot(fl.x - f.x, fl.y - f.y);
+    if(!(ai.dead && ai.dead['f' + fl.id] > now) && (claimed < (ai.role === 'def' ? 0 : 2) || (onMine && claimed < 3) || d < 450)){ set({ kind:'flag', id:fl.id, x:fl.x, y:fl.y, mine:'take' }); return true; }
+  }
+  if(!ai.mPost || now > ai.mPostT){ const ns = ctfPlanSideNodes(nav, M, t, ai.role === 'def' ? 700 : 200, ai.role === 'def' ? 2600 : 1300, 80).filter(n=>!z(n)); ai.mPost = ns.length ? ns[(f.idx*7 + Math.floor(now/1500)) % ns.length] : null; ai.mPostT = now + 1500; }
+  if(ai.mPost){ const n = ai.mPost; set({ kind:'guard', x:(n.x0 + n.x1)/2, y:n.y, post:true }); return true; }
+  return false;
+}
+// ---- the HUD: one line under the score (sent to online guests as text: L.mdText) ----
+function ctfModeClock(st){ const s = Math.max(0, Math.ceil(st/60)); return Math.floor(s/60) + ':' + String(s % 60).padStart(2, '0'); }
+function ctfModeHudText(L){
+  if(!L) return '';
+  if(!L.mo || (typeof isNetClient === 'function' && isNetClient())) return L.mdText || '';   // (an online guest shows the host's line)
+  const mo = L.mo, ms = L.ms, R = CTF.modeRun || { seg:1, wins:[0, 0], totals:[0, 0], caps:[0, 0] }, N = CTF_SIDE_NAMES, P = [];
+  const build = L.phase === 'hide' || L.phase === 'fix', bclock = 'build ' + ctfModeClock(ctfModeHideSteps(L) - L.t);
+  if(mo.mode !== 'normal') P.push(CTF_MODE_DEFS[mo.mode].name);
+  if(mo.mode === 'oneflag') P.push(build ? bclock : ms.ot ? 'next capture wins' : ctfModeClock(mo.set.mins*3600 - L.playT));
+  if(mo.mode === 'siege'){ const att = 1 - ms.def; P.push('half ' + R.seg + ': ' + N[ms.def] + ' defends'); P.push(build ? bclock : ctfModeClock(mo.set.mins*3600 - L.playT)); P.push('captures ' + (R.caps[0] + (att === 0 ? L.score[0] : 0)) + '-' + (R.caps[1] + (att === 1 ? L.score[1] : 0))); }
+  if(mo.mode === 'maze'){ P.push('half ' + R.seg + ': ' + N[ms.def] + ' defends'); if(build) P.push(bclock); else { const r = ms.runner != null ? fighters[ms.runner] : null; if(r) P.push(r.name + ' ' + Math.round(r.pct) + '%  ' + ctfModeClock(mo.set.secs*60 - ms.runT)); } P.push(N[0] + ' ' + R.totals[0] + '%, ' + N[1] + ' ' + R.totals[1] + '%'); }
+  if(mo.opt.last && mo.mode !== 'siege') P.push('Last Stand round ' + R.seg + ' (' + R.wins[0] + '-' + R.wins[1] + ')');
+  if(mo.opt.relay) P.push('Relay');
+  if(mo.opt.nojail) P.push('No Jail');
+  return P.join('   ');
+}
+function ctfModeDrawHud(L, cx, y){
+  let txt = ctfModeHudText(L); const me = fighters.find(q=>q.you);
+  if(me && L.mo){ if(L.mo.opt.last && L.mo.mode !== 'maze') txt += '   lives ' + Math.max(0, me._lives | 0); if(me._mOut && me._mOut.until != null) txt += '   back in ' + Math.max(0, Math.ceil((me._mOut.until - L.t)/60)); else if(me._mOut && me._mOut.why === 'out') txt += '   you are out'; }
+  if(L.modeNext) txt = L.modeNext.txt;
+  if(!txt) return;
+  ctx.font = "700 15px 'Baloo 2', system-ui"; ctx.textAlign = 'center';
+  const m = ctx.measureText(txt), w = Math.min(W - 40, ((m && m.width) || txt.length*8) + 26);
+  ctx.fillStyle = 'rgba(28,24,38,0.84)'; ctx.fillRect(cx - w/2, y + 72, w, 26); ctx.strokeStyle = '#f4efe2'; ctx.lineWidth = 2; ctx.strokeRect(cx - w/2, y + 72, w, 26);
+  ctx.fillStyle = '#f4efe2'; ctx.fillText(txt, cx, y + 90); ctx.textAlign = 'left';
 }
 // Explore alone (a toggle beside the map choice, remembered): the map for yourself to learn, nobody moving and nothing to win.
 const CTF_EXPLORE_KEY = 'bfsi:ctfexplore';
@@ -9527,6 +9963,7 @@ function ctfHideValid(team, x, y){
   for(const j of M.jails) if(x > j.zone.x - 20 && x < j.zone.x + j.zone.w + 20 && y > j.zone.y && y < j.zone.y + j.zone.h + 40) return false;
   const pad = M.homes[team].pad;
   if(pad && x > pad.x - 30 && x < pad.x + pad.w + 30 && Math.abs(y - pad.y) < 150) return false;
+  if(ctfOpt('hidden') && !ctfCoverAt(team, x, y)) return false;   // HIDDEN FLAGS (option): only inside a prop
   return true;
 }
 function ctfPlaceFlag(fl, x, y){
@@ -9540,7 +9977,7 @@ function ctfPlaceFlag(fl, x, y){
 const CTF_CAM_SPEED = 26;
 function ctfFreshKey(f){ const L = CTF.live; return L && L.xKey && L.xKey[f.team] ? 2 : true; }
 // A side's flags to capture: the other side's, all of them (the side that won the bid hides one fewer, so its foe has one more to find: the owner, "making the winner capture one more").
-function ctfNeed(L, t){ let n = 0; for(const fl of L.flags) if(fl.team !== t) n++; return n; }
+function ctfNeed(L, t){ if(L.mo){ if(L.mo.mode === 'oneflag') return L.mo.set.caps; if(L.mo.mode === 'maze') return 0; } let n = 0; for(const fl of L.flags) if(fl.team !== t && !fl.out) n++; return n; }
 // The flag a fighter is putting down: its own first, and then, for the one who hides the extra flag, that one.
 function ctfMyFlag(L, f){ const own = L.flags[f.idx], x = L.xFlag; return (own && own.st === 1 && x && x.owner === f.idx && x.st !== 1) ? x : own; }
 // A fighter who has just been walking a slope and is a hair above its next step down stays on it (a step down is 24 px at most, a fall of several frames at a run).
@@ -9567,7 +10004,7 @@ function ctfCamSnap(f){
   return out;
 }
 function ctfHidePlace(f){
-  const L = CTF.live, fl = ctfMyFlag(L, f); if(!fl || L.done[f.idx]) return false;
+  const L = CTF.live, fl = ctfMyFlag(L, f); if(!fl || L.done[f.idx] || fl.out || fl.fixed) return false;   // (CTF MODES: a flag out of play, or at a fixed place, is not moved)
   if(f._cam){   // free camera: the flag goes where the cursor is, or nowhere
     const s = ctfCamSnap(f);
     if(!s.ok){ puff(s.x, s.y, '#888', 6); f._ctfNo = L.t; return false; }   // (_ctfNo: when a place was refused, for the practice)
@@ -9599,7 +10036,7 @@ function ctfEndHide(L){
       // put down where its carrier stood even inside a spring pad's area (Factory 8-player seed 3: x 18780), where nobody could ever pick it up. The nearest such spot, or any spot as before.)
       const sy = ctfSurfaceBelow(f.x, f.y + f.r - 10, 500);
       if(sy !== null && ctfHideValid(f.team, f.x, sy) && ctfAiReachable(f.team, f.x, sy)) ctfPlaceFlag(fl, f.x, sy);
-      else { let best = null, bd = 1e9, any = null, ad = 1e9; for(const s of CTF.map.spots) if(s.team === f.team){ const d = Math.hypot(s.x - f.x, s.y - f.y); if(d < ad){ ad = d; any = s; } if(d < bd && ctfAiReachable(f.team, s.x, s.y)){ bd = d; best = s; } }
+      else { let best = null, bd = 1e9, any = null, ad = 1e9; for(const s of CTF.map.spots) if(s.team === f.team && (!ctfOpt('hidden') || s.cover)){ const d = Math.hypot(s.x - f.x, s.y - f.y); if(d < ad){ ad = d; any = s; } if(d < bd && ctfAiReachable(f.team, s.x, s.y)){ bd = d; best = s; } }
         best = best || any; ctfPlaceFlag(fl, best.x, best.y); }
     }
   }
@@ -9617,11 +10054,13 @@ function ctfStartPlay(L){
   for(const f of fighters){ f.invuln = Math.max(f.invuln, 30); f._ctfA = false; f._ctfS = false; f._ctfSeq = f._atkSeq; f._pk = ctfFreshKey(f); }   // everyone starts with one personal key (two for the side that lost the bid)
   banner('GO!', 900);
   ctfSfx('go');
+  if(L.mo) ctfModePlayStart(L);
 }
 
 // ---- the step ---------------------------------------------------------------------------------------------------
 function ctfStep(){
   const L = CTF.live; if(!L || L.over) return;
+  if(L.modeNext){ if(--L.modeNext.t <= 0) ctfModeRestart(); return; }   // CTF MODES: between rounds or halves
   L.t++;
   if(L.phase === 'bid'){ ctfBidStep(L); return; }
   if(L.bidShow > 0) L.bidShow--;
@@ -9637,13 +10076,15 @@ function ctfStep(){
   ctfEditStep(L);
   if(L.phase === 'fix'){ ctfFixStep(L); return; }
   if(L.phase === 'hide'){
+    if(L.mo) ctfModeHideStep(L);
     try{ ctfAiHideTick(L); }catch(e){ if(!CTF.errOnce){ CTF.errOnce = 1; console.error('ctfAiHideTick', e); } }
     const humans = fighters.filter(ctfIsHuman);
-    const ready = humans.length ? humans.every(h=>L.done[h.idx]) : fighters.every(f=>L.done[f.idx]);
-    if(ready || (L.t >= CTF_HIDE_STEPS && !CTUT.active)) ctfEndHide(L);   // (the practice's hiding lasts as long as its steps)
+    const ready = ctfModeReady(L, humans.length ? humans.every(h=>L.done[h.idx]) : fighters.every(f=>L.done[f.idx]));
+    if(ready || (L.t >= ctfModeHideSteps(L) && !CTUT.active)) ctfEndHide(L);   // (the practice's hiding lasts as long as its steps)
     return;
   }
   L.playT++;
+  if(L.mo){ ctfModePlayStep(L); if(L.over || L.modeNext) return; }   // CTF MODES: clocks, Relay, No Jail's wait, Maze Run's runs
   if(CTF.cupFix && CTF.cupFix.cap > 0 && L.playT >= CTF.cupFix.cap && !L.over){ ctfCupCapEnd(L); return; }   // a Flag Cup fixture past its cap
   ctfStepJails(L);
   for(const f of fighters) f._ctfPct = f.pct;
@@ -9659,7 +10100,7 @@ function ctfStep(){
   if(L.playT % 8 === 0) ctfReveal(L);
   if(L.playT % 6 === 0 && CTF.nav) ctfAiSee(L);
   if(L.radar > 0) L.radar--;
-  { const q = L.playT - L.lastCapT - CTF_PING_FIRST; if(q >= 0 && q % CTF_PING_EVERY === 0 && !L.explore) ctfRadarPing(L); }   // a stalemate: the radar pings
+  { const q = L.playT - L.lastCapT - CTF_PING_FIRST; if(q >= 0 && q % CTF_PING_EVERY === 0 && !L.explore && !ctfModeNoRadar()) ctfRadarPing(L); }   // a stalemate: the radar pings
 }
 // The radar: every flag still out shows on the map for 5 s (the practice sets one off to show it).
 function ctfRadarPing(L){
@@ -10150,7 +10591,7 @@ function ctfStepBoosts(L){
 }
 function ctfStepFlags(L){
   for(const fl of L.flags){
-    if(fl.st === 4 || fl.st === 0) continue;
+    if(fl.st === 4 || fl.st === 0 || fl.maze) continue;   // (Maze Run's flag is only touched: ctfModeMazeStep)
     if(fl.lockT > 0) fl.lockT--;
     if(fl.st === 2){
       const c = fighters[fl.car];
@@ -10158,7 +10599,7 @@ function ctfStepFlags(L){
       if(c._jail != null){ ctfDropFlag(c, 'lost'); continue; }
       fl.x = c.x; fl.y = c.y; if(fl.revealT > 0) fl.revealT--;
       const mid = CTF.map.WW/2;   // across the middle line, onto its own side, is a capture
-      if(fl.team !== c.team && (c.team === 0 ? c.x < mid - 40 : c.x > mid + 40)) ctfCapture(L, fl, c);
+      if(fl.team !== c.team && (fl.neutral ? ctfModeAtHome(L, c) : (c.team === 0 ? c.x < mid - 40 : c.x > mid + 40))) ctfCapture(L, fl, c);   // (One Flag's: carried into its own home)
       continue;
     }
     if(!fl.fall && fl.elev == null && fl.pad == null && ctfFlagStranded(L, fl)){ fl.fall = true; fl.vy = 0; }   // its floor gave way under it (hidden or dropped): it falls
@@ -10209,7 +10650,7 @@ function ctfCallout(txt, team){
   const L = CTF.live; if(!L || L.phase !== 'play') return;
   const C = L.calls || (L.calls = []); C.push({ txt, team, t:180 }); if(C.length > 3) C.shift();
 }
-function ctfSideOf(fl){ return CTF_SIDE_NAMES[fl.team] || 'Their'; }
+function ctfSideOf(fl){ return fl.neutral ? 'the middle' : (CTF_SIDE_NAMES[fl.team] || 'Their'); }
 function ctfReturnFlag(fl){ ctfCallout(ctfSideOf(fl) + "'s flag went back to its hiding place!", fl.team); fl.st = 1; fl.car = -1; fl.x = fl.hx; fl.y = fl.hy; fl.fall = false; fl.vy = 0;
   { const L = CTF.live, e = L && fl.hride != null ? L.elevs[fl.hride] : null; fl.elev = e && !e.mov ? fl.hride : null; fl.pad = e && e.mov ? fl.hride : null; }   // (back on the moving part its hiding place is on, or on nothing that moves)
   for(let i=0;i<8;i++) puff(fl.x, fl.y - 20, '#fff', 4); }
@@ -10231,6 +10672,7 @@ function ctfCapture(L, fl, c){
   if(PCAM.on) pcCtfFlag('capture', c, fl);   // PLAYS CAMERA (the Flag Cup): the best play there is
   for(let i=0;i<24;i++) puff(c.x, c.y - 20, TEAM_COLORS[c.team % TEAM_COLORS.length], 7);
   shake(7); ctfSfx('capture');
+  if(L.mo) ctfModeCaptured(L, fl, c);
 }
 // What each side has seen: an enemy flag is known to the whole team the moment one of them sees it. A flag out in the open is seen
 // from far off with a clear line; one behind cover only from close by. Nothing else tells a side where a flag is.
@@ -10238,7 +10680,7 @@ function ctfReveal(L){
   for(const t of [0,1]){
     for(const fl of L.flags){
       if(fl.team === t || fl.st === 4 || fl.st === 2 || L.seen[t][fl.id]) continue;
-      const reach = fl.cover ? CTF_REVEAL_COVER : CTF_REVEAL_OPEN, r2 = reach*reach;
+      const reach = (fl.cover || ctfModeFar()) ? CTF_REVEAL_COVER : CTF_REVEAL_OPEN, r2 = reach*reach;   // (Hidden Flags at its most: every flag only from close by)
       for(const f of fighters){
         if(f.team !== t || f._jail != null) continue;
         const dx = f.x - fl.x, dy = f.y - fl.y;
@@ -10258,10 +10700,10 @@ function ctfReveal(L){
   }
 }
 // A prisoner may be a spectator: the camera follows the teammate they choose (attack cycles), and the flag key pings the last flag they saw.
-function ctfSpecTargets(f){ return fighters.filter(g=>g.team === f.team && g.idx !== f.idx && g._jail == null); }
+function ctfSpecTargets(f){ return fighters.filter(g=>g.team === f.team && g.idx !== f.idx && g._jail == null && !g.dead); }
 function ctfSpecCycle(f){ const ts = ctfSpecTargets(f); if(!ts.length){ f._spec = null; return; } const i = ts.findIndex(g=>g.idx === f._spec); f._spec = ts[(i + 1) % ts.length].idx; }
 function ctfCamFighter(you){ if(ctfPeeking(you)){ const pt = ctfPeekTarget(CTF.map, you.team); if(pt) return { x:pt.x, y:pt.y, color:you.color, idx:you.idx, _free:true, _peek:true }; }   // (looking through an eyepiece: the other side's home)
-  if(you._cam && CTF.live && CTF.live.phase === 'hide') return { x:you._cam.x, y:you._cam.y, color:you.color, idx:you.idx, _free:true }; if(you._jail == null) return you; const ts = ctfSpecTargets(you); let g = ts.find(q=>q.idx === you._spec); if(!g && ts.length){ g = ts[0]; you._spec = g.idx; } return g || you; }
+  if(you._cam && CTF.live && CTF.live.phase === 'hide') return { x:you._cam.x, y:you._cam.y, color:you.color, idx:you.idx, _free:true }; if(you._jail == null && !you._mOut) return you; const ts = ctfSpecTargets(you); let g = ts.find(q=>q.idx === you._spec); if(!g && ts.length){ g = ts[0]; you._spec = g.idx; } return g || you; }
 function ctfPing(f){ const L = CTF.live; let id = f._lastFlagSeen; if(!(id >= 0) || !L.seen[f.team][id] || L.flags[id].st === 4) id = L.flags.findIndex(q=>q.team !== f.team && L.seen[f.team][q.id] && q.st !== 4 && q.st !== 2); if(id >= 0){ L.ping[f.team] = { id, t:420 }; ctfSfx('pick'); ctfPingAnswer(L, f.team, id); } }
 // CPU TEAMMATES ANSWER A PING (the owner, 2026-12-09: "cpus dont respond well to pings"). A ping lit the flag up and nothing more: no CPU ever read it, so it was gone for only
 // by whoever the usual choosing happened to send (a defender never: they leave a seen flag alone). Now the nearest one or two CPUs of the side that are free to go (not carrying,
@@ -10304,6 +10746,7 @@ function ctfPlaceCarried(f){ const L = CTF.live, fl = L.flags[f._cf]; if(!fl) re
   if(sy === null || !ctfHideValid(f.team, f.x, sy) || !ctfAiReachable(f.team, f.x, sy) || ctfOnBreakable(f.x, sy)){ puff(f.x, f.y, '#888', 6); return false; }
   ctfPlaceFlag(fl, f.x, sy); f._cf = -1; L.seen[1 - f.team][fl.id] = false; delete L.foundAt[1 - f.team][fl.id]; ctfSfx('place'); return true; }
 function ctfStepDamageJail(L){
+  if(L.mo && L.mo.mode === 'maze') return;   // Maze Run: no jail
   const thr = ctfJailThreshold(L.n), mid = L.map.WW/2;
   for(const f of fighters){
     if(f._jail != null || f._ctfFree > 0 || f.pct < thr) continue;
@@ -10354,6 +10797,7 @@ function ctfEliminate(f){
   const side = px < L.map.WW/2 ? 0 : 1;
   let jailed = L.phase !== 'hide' && side !== f.team && !(f._ctfFree > 0);
   if(jailed && f._shield > 0){ f._shield = 0; jailed = false; for(let i=0;i<12;i++) puff(px, py, '#6ae0a0', 5); }
+  const _mk = L.mo ? ctfModeKO(L, f, jailed) : null; if(_mk) jailed = false;   // (CTF MODES: Maze Run, Last Stand's lives, No Jail)
   if(jailed){
     const j = L.jails.find(q=>q.owner === side);
     const sl = j.slots[j.pris.length % j.slots.length];
@@ -10366,13 +10810,15 @@ function ctfEliminate(f){
   f.vx = 0; f.vy = 0; f.pct = 0; f.hitstun = 0; f.burn = 0; f.bleed = 0; f._cookieT = 0; f._nail = null; f._stall = null; f._rec = null; f._helpless = false; f._sm = null; f._windup = null; f.cloud = 0; f.frozen = 0; f._floatT = 0;
   f._zip = null; f._fuse = null; f._can = null; f._canLand = 0; if(ctfHasIv(L.map)){ f._room = ctfInteriorAt(L.map, f.x, f.y); if(f.you) ctfCamCut(); }   // (home or a cell inside an interior: in it at once)
   dropInFlightMoves(f);
+  if(_mk) ctfModeKOAfter(L, f, _mk);
   return true;
 }
 
 // ---- the end ----------------------------------------------------------------------------------------------------
 function ctfCheckWin(){
   const L = CTF.live; if(!L || L.over || L.explore || CTUT.active) return;   // (the practice never ends by itself: its last step does)
-  for(const t of [0,1]) if(L.score[t] >= ctfNeed(L, t)){ ctfEnd(t, 'flags'); return; }
+  if(ctfModeCheck(L)) return;   // CTF MODES: rounds, halves, Last Stand, One Flag's overtime
+  for(const t of [0,1]) if(ctfNeed(L, t) > 0 && L.score[t] >= ctfNeed(L, t)){ ctfEnd(t, 'flags'); return; }
   // A WHOLE SIDE IN JAIL AT ONCE is a penalty, not the end (the owner, 2026-10-16: "most matches end in jail"; they picked "Penalty, not the end"):
   // the jailed side gives back the last flag it captured (it goes home to its hiding place), or, with none to give, the other side scores one;
   // then, after a short countdown, the whole side is let out and sent home with the long grace. Matches end on flags only.
@@ -10388,17 +10834,18 @@ function ctfWipePenalty(L, t){
   let cap = -1; for(let i = L.capLog.length - 1; i >= 0; i--) if(L.capLog[i].team === t && !L.capLog[i].back){ cap = i; break; }
   if(cap >= 0 && L.score[t] > 0){
     const c = L.capLog[cap], fl = L.flags[c.flag]; c.back = true; L.score[t]--;
-    if(fl){ ctfReturnFlag(fl); fl.cover = ctfCoverAt(fl.team, fl.x, fl.y); }
-  } else { L.score[1 - t]++; L.lastCapT = L.playT; }
+    if(fl && !fl.neutral){ ctfReturnFlag(fl); fl.cover = ctfCoverAt(fl.team, fl.x, fl.y); }   // (One Flag's middle flag stays where it is)
+  } else if(!(L.mo && L.mo.mode === 'siege' && t === L.ms.def)){ L.score[1 - t]++; L.lastCapT = L.playT; }   // (Siege: a jailed defence gives the attackers no capture)
   L.wipeLog = L.wipeLog || []; L.wipeLog.push({ team:t, t:L.playT, back:cap >= 0 });
   L.flash = { team:1 - t, t:50 }; shake(5); ctfSfx('jail');
-  for(const u of [0, 1]) if(L.score[u] >= ctfNeed(L, u)){ ctfEnd(u, 'flags'); return; }
+  for(const u of [0, 1]) if(ctfNeed(L, u) > 0 && L.score[u] >= ctfNeed(L, u)){ ctfEnd(u, 'flags'); return; }
 }
 function ctfWipeRelease(L, t){
   for(const j of L.jails) for(const idx of j.pris.slice()){ const p = fighters[idx]; if(p && p.team === t) ctfReleaseOnTimer(L, j, p); }
 }
 function ctfEnd(winTeam, why){
   const L = CTF.live; if(!L || L.over) return;
+  if(L.mo && ctfModeEndHook(L, winTeam, why)) return;   // CTF MODES: only a round or a half ended
   L.over = true; L.winner = winTeam; L.why = why || 'flags'; running = false;
   if(CTF.cupFix){ ctfCupDone(L, winTeam, why || 'flags'); return; }   // a Flag Cup fixture: the table, then the hub
   const winners = fighters.filter(f=>f.team === winTeam);
@@ -10678,7 +11125,7 @@ function ctfEditStep(L){
         const stunN = e.kind === 'stun' ? ctfStunSteps(L, e) : 0;
         f._trapT = e.kind === 'stun' ? stunN + 6 : 40;   // (the next pad of a row takes hold the moment the stun is over)
         if(e.kind === 'spikes'){ f.pct += CTF_SPIKE_DMG; f.flash = Math.max(f.flash || 0, 8); f.vy = -11; f.vx = (f.x < e.x + e.w/2 ? -1 : 1)*4; f.onground = false; for(let i = 0; i < 6; i++) puff(f.x, f.y + f.r, '#e8e8f0', 4); }
-        else { f.hitstun = Math.max(f.hitstun || 0, stunN); f.vx = 0; for(let i = 0; i < 6; i++) puff(f.x, f.y, '#ffe04a', 4); }
+        else { f.hitstun = Math.max(f.hitstun || 0, stunN); f.vx = 0; if(L.mo && L.mo.mode === 'maze') f.pct += CTF_MAZE_STUN_DMG; for(let i = 0; i < 6; i++) puff(f.x, f.y, '#ffe04a', 4); }
         ctfSfx('trap');
       }
       if(e.kind === 'trapdoor'){
@@ -11229,6 +11676,7 @@ function ctfNetOut(){
   o.of = L.offer ? [L.offer.from, L.offer.to, CTF_PIECES.offer.indexOf(L.offer.kind), Object.keys(L.offer.votes).map(Number)] : 0;
   o.bo = [L.bonus[0] | 0, L.bonus[1] | 0]; o.rd = L.radar | 0;
   o.ol = L.offerLast ? [L.offerLast.ok ? 1 : 0, L.offerLast.t | 0, L.offerLast.from] : 0;
+  o.md = L.mo ? ctfModeHudText(L) : 0;   // (CTF MODES: the mode's line, as the host sees it)
   o.fx = L.flash ? [L.flash.team, L.flash.t | 0, L.flash.soft ? 1 : 0] : 0;
   o.ff = (L.freeFx || []).map(q=>[R(q.x), R(q.y), q.t | 0, q.team]);
   const key = L.edits.map(e=>e.id + (e.open ? 'o' : '')).join(',') + '|' + Object.keys(L.gone).join(',');
@@ -11293,6 +11741,7 @@ function ctfNetIn(c){
   if(c.bo) L.bonus = [c.bo[0], c.bo[1]]; L.radar = c.rd | 0;
   L.offerLast = c.ol ? { ok:!!c.ol[0], t:c.ol[1], from:c.ol[2] } : null;
   L.flash = c.fx ? { team:c.fx[0], t:c.fx[1], soft:!!c.fx[2] } : null;
+  L.mdText = c.md || '';
   L.freeFx = (c.ff || []).map(q=>({ x:q[0], y:q[1], t:q[2], team:q[3] }));
   if(c.e){
     L.edits = c.e.map(r=>({ id:r[0], team:r[1], owner:r[2], tool:r[3], kind:r[4], x:r[5], y:r[6], w:r[7], h:r[8], fy:r[9], cx:r[10], open:!!r[11], cost:r[12], hp:r[3] === 'deco' ? 1 : 0, elev:r[13] < 0 ? null : r[13], off:r[14], offx:r[15] == null ? null : r[15] }));
@@ -11404,6 +11853,7 @@ function ctfRevealMap(L){   // the whole map, with every flag where it was hidde
   ctfOverview(g, cv.width, cv.height, M);
   const s = cv.width/M.WW;
   for(const fl of L.flags){
+    if(fl.out) continue;
     const x = fl.hx*s, y = (fl.hy - 10)*s;
     ctfFlagIcon(g, x, y, ctfColor(fl.team), 44, 0, null);
     if(fl.st === 4){ g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(x, y - 18, 20, 0, 7); g.stroke(); }
@@ -11414,6 +11864,7 @@ function ctfRevealMap(L){   // the whole map, with every flag where it was hidde
 function ctfResultText(youWon, winTeam){
   const L = CTF.live; if(!L) return;
   try{ ctfRevealMap(L); }catch(e){}
+  if(L.mres){ const t0 = document.getElementById('resultTitle'), s0 = document.getElementById('resultSub'); if(t0 && !youWon) t0.textContent = winTeam >= 0 ? 'Team ' + (winTeam + 1) + ' wins' : 'Draw'; if(s0) s0.innerHTML = esc(L.mres) + ' (' + esc(stage.name) + ')'; return; }   // CTF MODES: the mode's own result
   const secs = Math.round(L.playT/60), m = Math.floor(secs/60), s = secs % 60;
   const title = document.getElementById('resultTitle'), sub = document.getElementById('resultSub');
   if(title) title.textContent = youWon ? '🏆 YOU WIN!' : 'Team ' + (winTeam + 1) + ' wins';
@@ -12671,7 +13122,7 @@ function drawCtfHud(){
   // the middle: while hiding, an hourglass and a draining bar; in the match, a pair of crossed flags
   ctx.fillStyle = 'rgba(28,24,38,0.78)'; ctx.strokeStyle = '#f4efe2'; ctx.lineWidth = 3; ctx.fillRect(cx - 62, y, 124, 40); ctx.strokeRect(cx - 62, y, 124, 40);
   if(L.phase === 'hide' || L.phase === 'fix'){
-    const k = CTUT.active ? 1 : 1 - clamp(L.t/CTF_HIDE_STEPS, 0, 1);   // (the practice's hiding has no time limit: ctfStep)
+    const k = CTUT.active ? 1 : 1 - clamp(L.t/ctfModeHideSteps(L), 0, 1);   // (the practice's hiding has no time limit: ctfStep)
     ctx.fillStyle = '#f4efe2'; ctx.beginPath(); ctx.moveTo(cx - 52, y + 8); ctx.lineTo(cx - 30, y + 8); ctx.lineTo(cx - 41, y + 20); ctx.lineTo(cx - 30, y + 32); ctx.lineTo(cx - 52, y + 32); ctx.lineTo(cx - 41, y + 20); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#3a3448'; ctx.fillRect(cx - 20, y + 14, 74, 12);
     ctx.fillStyle = k < 0.2 ? '#e0503a' : '#f2c033'; ctx.fillRect(cx - 20, y + 14, 74*k, 12);
@@ -12684,6 +13135,7 @@ function drawCtfHud(){
   } else {
     ctfFlagIcon(ctx, cx - 18, y + 33, ctfColor(0), 26, hazardT*0.1, null); ctfFlagIcon(ctx, cx + 18, y + 33, ctfColor(1), 26, hazardT*0.1 + 2, null);
   }
+  if(L.mo || L.mdText || L.modeNext) ctfModeDrawHud(L, cx, y);   // CTF MODES: the mode's line
   // the bargain in speed, each side's own bolt beside the middle box: an arrow up for the side that gave points up (faster), down for one that took them (slower)
   for(const t of [0, 1]){ const b = ctfPtsDiff(t); if(!b) continue; ctfSpeedIcon(ctx, cx + (t ? 92 : -92), y + 20, 12, b < 0 ? 1 : -1); ctx.fillStyle = ctfColor(t); ctx.beginPath(); ctx.arc(cx + (t ? 92 : -92), y + 38, 3.5, 0, 7); ctx.fill(); }
   { const me = fighters.find(q=>q.you); if(me && L.phase === 'hide') ctfDrawEditHud(L, me); }
@@ -12696,7 +13148,7 @@ function drawCtfHud(){
   if(L.calls && L.calls.length){   // the flag callouts (ctfCallout), in the loading banner's dress, under the score: the newest on top
     ctx.font = "700 17px 'Baloo 2', system-ui"; ctx.textAlign = 'center';
     for(let i = L.calls.length - 1, k = 0; i >= 0; i--, k++){
-      const c = L.calls[i], m = ctx.measureText(c.txt), w = Math.min(W - 40, ((m && m.width) || c.txt.length*9) + 34), by = 140 + k*36;
+      const c = L.calls[i], m = ctx.measureText(c.txt), w = Math.min(W - 40, ((m && m.width) || c.txt.length*9) + 34), by = 140 + k*36 + (L.mo || L.mdText ? 34 : 0);
       ctx.globalAlpha = Math.min(1, c.t/30); ctx.fillStyle = 'rgba(28,24,38,0.88)'; ctx.fillRect(W/2 - w/2, by, w, 30);
       ctx.strokeStyle = ctfColor(c.team); ctx.lineWidth = 3; ctx.strokeRect(W/2 - w/2, by, w, 30); ctx.fillStyle = ctfColor(c.team); ctx.fillText(c.txt, W/2, by + 21);
     }
@@ -16799,9 +17251,9 @@ function ctfAiInputRaw(f){
   if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
   if(ai.fight > 0){ ai.fight--; return null; }
   const carrying = f._cf >= 0;
-  if(!carrying && !CTF.noPlan){ const vo = ctfAiVolley(f, ai, L); if(vo) return vo; }   // (a kit that throws, throws at what its shot will reach: aiProjInfo)
+  if(!carrying && !CTF.noPlan && ai.role !== 'run'){ const vo = ctfAiVolley(f, ai, L); if(vo) return vo; }   // (a kit that throws, throws at what its shot will reach: aiProjInfo)
   const holding = (ai.goal && ai.goal.kind === 'jail' && ai.goal.role === 'hold') || !!ai.pingNow || !!(ai.goal && ai.goal.ping);   // (holding a jail door, or answering a ping: only a foe in its way, ctfPingAnswer)
-  let foe = ctfAiFoe(f, carrying ? 90 : (holding ? 130 : (ai.role === 'def' ? 520 : 300)));
+  let foe = ctfAiFoe(f, carrying ? 90 : (holding ? 130 : (ai.role === 'run' ? 80 : ai.role === 'def' ? 520 : 300)));   // (a Maze Run runner fights only what is right on it)
   if(!foe && ai.role === 'def' && !carrying){ const sf = ctfAiFoe(f, 1000); if(sf && (sf.hitstun > 0 || sf._trapT > 0)) foe = sf; }   // a stunned intruder is worth a run
   { const pin = ctfPlanInput(f, ai, L, foe); if(pin) return pin; }   // (a jab to chip, a swing to smash a prop)
   if(foe && (carrying || (ai.role === 'def' ? foe.x < L.map.WW/2 === (f.team === 0) : true)) && ctfLOS(f.x, f.y - 6, foe.x, foe.y - 6)){
@@ -16876,6 +17328,7 @@ function ctfAiChoose(f, ai, L, nav, now){
     if(o && o.kind === goal.kind && o.id === goal.id && o.pi === goal.pi && o.jail === goal.jail && Math.hypot(o.x - goal.x, o.y - goal.y) < 24){ ai.goal = goal; return; }   // the same errand: keep the path
     ai.goal = goal; ai.path = null; ai.edge = null; ai.phase = '';
   };
+  if(L.mo && ctfModeChooseA(f, ai, L, nav, now, set)) return;   // CTF MODES: One Flag's carrier, Maze Run, Relay
   // 1. a flag in hand goes home
   // (a capture is crossing the middle line onto my own side: the nearest place there)
   if(f._cf >= 0){
@@ -16927,6 +17380,7 @@ function ctfAiChoose(f, ai, L, nav, now){
     const out = j.face === 1 ? 1 : -1, fx = role === 'hold' ? j.door.x + (out === 1 ? j.door.w + 50 : -50) : j.door.x + (out === 1 ? j.door.w + 420 : -420);
     return set({ kind:'jail', jail:jid, role, x:fx, y:j.door.y + j.door.h });
   }
+  if(L.mo && ctfModeChooseB(f, ai, L, nav, now, set)) return;   // CTF MODES: One Flag, Relay's escorts
   // 3b. the plan's own jobs (a rescuer waiting for a jailbreak, a key runner, a scout...)
   if(ctfPlanChoose(f, ai, L, nav, now, set)) return;
   // 4. my side's flag lying about: put it back (defenders first, whoever is close)
@@ -17052,6 +17506,7 @@ function ctfAiHide(f, ai, L, nav, inp, now){
   const fl = ctfMyFlag(L, f);
   if(ai.hf !== fl.id){ ai.hf = fl.id; ai.hide = null; ai.doneT = 0; ai.hideTry = 0; }   // (the next flag: a new place)
   if(L.done[f.idx]) return ctfAiHideIdle(f, ai, L, nav, inp, now);   // ready: but a human may take minutes yet, so never stand frozen
+  if(fl.out) return ctfModeAiHideOut(f, ai, L, nav, inp, now);   // (CTF MODES: no flag of its own to hide)
   if(fl.st !== 1 && now % 30 === f.idx % 30){ if(ai.hx != null && Math.abs(f.x - ai.hx) + Math.abs(f.y - ai.hy) < 40) ai.hn = (ai.hn || 0) + 1; else ai.hn = 0; ai.hx = f.x; ai.hy = f.y; if(ai.hn >= 4){ ai.hn = 0; ctfAiStat('unstickHide'); ai.hide = null; ai.hideTry = (ai.hideTry || 0) + 1; ctfAiResetMove(ai); ai.fight = 0; } }
   if(fl.st === 1){   // put down: done a moment later
     ai.doneT = (ai.doneT || 0) + 1; if(ai.doneT === 2 && fl === L.flags[f.idx]){ try{ ctfAiBuild(f, L); }catch(e){ console.error('ctfAiBuild', e); } } if(ai.doneT >= 12 && (!L.plans || CTF.oldBuild || L.plans[f.team].built) && !ctfPrebuildWait(L)) inp.special = true; else if(ai.doneT >= 12 && fl === L.flags[f.idx] && nav && nav.ready) return ctfAiHideIdle(f, ai, L, nav, inp, now); return inp;   // (done once the side has built, if it builds as one)
@@ -17059,7 +17514,7 @@ function ctfAiHide(f, ai, L, nav, inp, now){
   if(!ai.hide){
     const M = L.map, pts = ctfNavSweep(nav, f.team);
     const taken = L.ai.hideTaken, cand = [];
-    for(const s of M.spots) if(s.team === f.team && !taken['s' + s.x + ',' + s.y] && !ctfOnBreakable(s.x, s.y)) cand.push(s);   // (never on a crumbling ledge: ctfOnBreakable)
+    for(const s of M.spots) if(s.team === f.team && !taken['s' + s.x + ',' + s.y] && !ctfOnBreakable(s.x, s.y) && (!ctfOpt('hidden') || s.cover)) cand.push(s);   // (never on a crumbling ledge: ctfOnBreakable)
     if(L.plans && !CTF.oldBuild){ const c2 = ctfPlanHideCands(f, cand, nav, M); cand.length = 0; for(const q of c2) cand.push(q); }   // (the plan's: the side's flags grouped round one defended area, a few behind a door or in water or on ice)
     // a few take an ordinary place instead of a prepared one
     const kitFl = typeof ctfKitHasFlag === 'function' && ctfKitHasFlag(f);   // (a kit named the place: no ordinary place, no mill gamble)
@@ -17570,7 +18025,7 @@ function ctfPlanDeal(L, pl, nav){
   const DEFR = ['def', 'guard', 'jailguard'], ATTR = ['att', 'scout', 'raider', 'runner', 'keyrunner', 'rescuer'];
   cur.forEach((f, k)=>{
     if(!f._ai) return; const a = pl.assign[f.idx];
-    const want = DEFR.indexOf(a) >= 0 || CTF_DEFENCE.indexOf(a) >= 0 ? 'def' : (ATTR.indexOf(a) >= 0 || CTF_OFFENCE.indexOf(a) >= 0 ? 'att' : (ctfPlanForcedRole(pl, f.idx) || (pl.kitState && pl.kitState.kitMode) || (k < nDef ? 'def' : 'att')));
+    const want = ctfModeRoleFor(f) || (DEFR.indexOf(a) >= 0 || CTF_DEFENCE.indexOf(a) >= 0 ? 'def' : (ATTR.indexOf(a) >= 0 || CTF_OFFENCE.indexOf(a) >= 0 ? 'att' : (ctfPlanForcedRole(pl, f.idx) || (pl.kitState && pl.kitState.kitMode) || (k < nDef ? 'def' : 'att'))));   // (CTF MODES: Siege and Maze Run keep their sides' roles)
     if(f._ai.role !== want && f._cf < 0 && !(f._ai.goal && f._ai.goal.kind === 'jail')){ f._ai.role = want; f._ai.path = null; f._ai.edge = null; f._ai.goal = null; }
   });
   const defs = live.filter(f=>f._ai && f._ai.role === 'def'), atts = live.filter(f=>f._ai && f._ai.role === 'att');
@@ -17613,7 +18068,7 @@ function ctfPlanDeal(L, pl, nav){
   pl.tags = tags;
   // ---- fresh swaps in: a defender close to the jail threshold changes places with an attacker who is fresh ----
   { const hurt = defs.filter(f=>f._cf < 0 && f.pct > 0.7*(f.koCap || 200)).sort((a, b)=>b.pct - a.pct)[0], fresh = atts.filter(f=>f._cf < 0 && f.pct < 0.35*(f.koCap || 200) && !(f._ai.goal && f._ai.goal.kind === 'jail')).sort((a, b)=>a.pct - b.pct)[0];
-    if(hurt && fresh && ctfPlanOk(pl, 'fresh') && (!pl.swapT || L.playT - pl.swapT > 900)){ pl.swapT = L.playT; hurt._ai.role = 'att'; fresh._ai.role = 'def'; hurt._ai.goal = null; fresh._ai.goal = null; hurt._ai.path = null; fresh._ai.path = null; } }
+    if(hurt && fresh && !(L.mo && (L.mo.mode === 'siege' || L.mo.mode === 'maze')) && ctfPlanOk(pl, 'fresh') && (!pl.swapT || L.playT - pl.swapT > 900)){ pl.swapT = L.playT; hurt._ai.role = 'att'; fresh._ai.role = 'def'; hurt._ai.goal = null; fresh._ai.goal = null; hurt._ai.path = null; fresh._ai.path = null; } }
   // ---- the defence tactics among the defenders ----
   const own = L.flags.filter(fl=>fl.team === t && fl.st === 1);
   const carrierFoe = fighters.find(g=>g.team !== t && g._cf >= 0 && !g.dead && L.flags[g._cf] && L.flags[g._cf].team === t);
@@ -21109,8 +21564,8 @@ function updateSummary(){
   if(adv){ adv.textContent = advSummaryText(); adv.title = adv.textContent; }
   const el=document.getElementById('matchSummary'); if(!el) return;
   const ai=SETTINGS.count-1;
-  if(SETTINGS.mode==='ctf' && ctfSpectateOn()){ el.textContent=`Capture the Flag · ${SETTINGS.count/2} v ${SETTINGS.count/2} · you watch: all CPUs`; }
-  else if(SETTINGS.mode==='ctf'){ el.textContent=`Capture the Flag · ${SETTINGS.count/2} v ${SETTINGS.count/2} · ${ai} AI · Space hides your flag, C when done`; }
+  if(SETTINGS.mode==='ctf' && ctfSpectateOn()){ el.textContent=`Capture the Flag · ${SETTINGS.count/2} v ${SETTINGS.count/2} · you watch: all CPUs` + ctfModeSumText(); }
+  else if(SETTINGS.mode==='ctf'){ el.textContent=`Capture the Flag · ${SETTINGS.count/2} v ${SETTINGS.count/2} · ${ai} AI · Space hides your flag, C when done` + ctfModeSumText(); }
   else if(SETTINGS.mode==='teams'){ el.textContent=`${SETTINGS.teamKey} teams · ${SETTINGS.stocks} stocks · ${ai} AI`; }   // (the map size is on More options' own line)
   else if(SETTINGS.mode==='boss' && SETTINGS.bossPick==='one' && oneUnlocked() && !inNetSession()){ el.textContent=`One · ${SETTINGS.count} fighter${SETTINGS.count>1?'s':''} vs One (2000 HP) · ${SETTINGS.stocks} stocks`; }
   else if(cobsWanted()){ el.textContent=`Steve Cobs · ${SETTINGS.count} fighter${SETTINGS.count>1?'s':''} vs Steve Cobs (${COBS_BOSS.hp} HP) · ${SETTINGS.stocks} stocks`; }
@@ -172303,7 +172758,7 @@ function lobbySummaryText(s){
   const mode = s.mode==='teams' ? (s.teamKey||'')+' Teams' : s.mode==='boss' ? 'Boss Rush' : s.mode==='ctf' ? 'Capture the Flag ' + Math.floor(s.count/2) + 'v' + Math.floor(s.count/2) : 'Free-for-all';
   const items=['no items','few items','normal items','lots of items'][s.itemRate] || 'normal items';
   const ai=['Easy','Normal','Hard','Expert'][s.ai] || 'Normal';
-  return [(st?st.name:'Stadium'), mode, s.count+' contestants', s.stocks+' stocks', ai+' CPU', items, size+' map'].concat(s.mode==='ctf' && s.ctfAdv ? ['advanced rules'] : []).join(' · ');
+  return [(st?st.name:'Stadium'), mode, s.count+' contestants', s.stocks+' stocks', ai+' CPU', items, size+' map'].concat(s.mode==='ctf' && s.ctfAdv ? ['advanced rules'] : []).concat(s.mode==='ctf' && s.ctfModes ? ctfModeSummaryBits(s.ctfModes) : []).join(' · ');
 }
 // A snapshot has landed (NET.onMessage). Only the newest is ever drawn, so the one-shot parts of an older one the
 // client never got to -- the world geometry, particle births, a banner -- are carried into the newer one.
@@ -173762,7 +174217,7 @@ window.NET = {
   lobby: null,
   lobbySettings(){
     return { mode:SETTINGS.mode, count:SETTINGS.count, stocks:SETTINGS.stocks, teamKey:SETTINGS.teamKey, mapSize:SETTINGS.mapSize,
-             stage: stage && stage.id, itemRate:SETTINGS.itemRate, ai:AI_LEVEL, smashBalls:SETTINGS.smashBalls===false ? 0 : 1, ctfAdv:SETTINGS.mode==='ctf' ? ctfAdvOn() : false };
+             stage: stage && stage.id, itemRate:SETTINGS.itemRate, ai:AI_LEVEL, smashBalls:SETTINGS.smashBalls===false ? 0 : 1, ctfAdv:SETTINGS.mode==='ctf' ? ctfAdvOn() : false, ctfModes:SETTINGS.mode==='ctf' ? ctfModeSaved() : null };
   },
   pushLobby(){ if(this.role!=="host") return; const m={t:"state", lobby:this.lobbySettings()}, sd=this.sidesNow(); if(sd) m.sides=sd; this.send(m); },   // (and who is on which side: sidesNow)
   pickFighter(name){
@@ -173938,6 +174393,7 @@ window.NET = {
     SETTINGS.mode = ['ffa','teams','boss','ctf'].includes(s.mode) ? s.mode : 'ffa';
     if(SETTINGS.mode==='ctf') CTF.netMap = (typeof s.ctfMap==='string' && CTF_MAPS[s.ctfMap]) ? s.ctfMap : null;
     CTF.netAdv = SETTINGS.mode==='ctf' ? !!s.ctfAdv : null;   // (an older host sends none: off)
+    CTF.netModes = SETTINGS.mode==='ctf' && s.ctfModes ? ctfModeClean(s.ctfModes) : null;   // CTF MODES: the host's mode and options (an older host sends none: Normal)
     SETTINGS.count = int(s.count, 1, MAX_MOON, SETTINGS.count||2);   // (MOON CAVES: 30 there; buildFighters clamps by the stage, maxTeams)
     EVENT_RUN = evNetFromStart(s.ev);   // ONLINE EVENT CONTEST (EV_NET): the event match this start names, checked; null for every other room match
     SETTINGS.stocks = int(s.stocks, 1, EVENT_RUN ? Math.max(5, EVENT_RUN.m.stocks | 0) : 5, 3);   // (8-Ball's contest: its 6)
