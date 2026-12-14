@@ -17290,7 +17290,7 @@ ctfBuildDef('fakegaunt', 'Fake gauntlet', ['trapper', 'trapper'], (c, fl)=>1, (c
   for(let k = 0; k < 4; k++){ const x = nd.x0 + 90 + k*105; if(x > nd.x1 - 40) break; if(c.put('trapper', 'trap', k % 3 === 2 ? 'spikes' : 'stun', x, nd.y - 20)) n++; }
   return n; });
 ctfBuildDef('wallshort', 'Wall the shortcut', ['waller'], (c, fl)=>c.segW(fl, 700, 3200, 40).length ? 1.3 : 0, (c, fl)=>{
-  const a = c.segW(fl, 700, 3200, 40).sort((p, q)=>p.w - q.w); if(!a.length) return 0; const nd = a[0].nd, mx = (nd.x0 + nd.x1)/2; let n = 0;
+  const a = c.segW(fl, 700, 3200, 40).sort((p, q)=>p.w - q.w).filter(q=>ctfPlanWayWithout(c, fl, q.nd)); if(!a.length) return 0; const nd = a[0].nd, mx = (nd.x0 + nd.x1)/2; let n = 0;   // (only a shortcut: a floor with another way round it)
   if(c.put('waller', 'wall', 'wall', mx, nd.y - 130, [0, 60, -60, 120, -120])) n++; if(c.put('waller', 'wall', 'block', mx, nd.y - 300, [0, 60, -60])) n++; return n; });
 ctfBuildDef('airlock', 'Airlock', ['waller', 'trapper'], (c, fl)=>c.segW(fl, 300, 2400, 700).length ? 1 : 0, (c, fl)=>{
   const s = c.longest(c.segW(fl, 300, 2400, 700)); if(!s) return 0; const nd = s.nd, x = (nd.x0 + nd.x1)/2 - 165; let n = 0;
@@ -17317,7 +17317,25 @@ ctfBuildDef('stunchain', 'Stun chain', ['trapper'], (c, fl)=>c.seg(fl, 300, 2600
 ctfBuildDef('overhang', 'Overhang', ['corridor'], (c, fl)=>c.seg(fl, 300, 2400, 500).length ? 0.7 : 0, (c, fl)=>{
   const nd = c.longest(c.seg(fl, 300, 2400, 500)).nd, x = (nd.x0 + nd.x1)/2; const e = c.put('corridor', 'plat', 'plat', x, nd.y - 330, [0, 60, -60, 120]);
   if(e){ c.plan.overhangs.push({ x:e.x + e.w/2, y:e.y, below:nd.y }); return 1; } return 0; });
+// A SIDE'S OWN WALLS NEVER SHUT ITS FLAG IN (2026-12-14: on Mines a fortress's sealed box closed its flag's floor on both sides, the check after the hiding then took 6,000 steps to find the
+// walls and take them away, the start held all that time). The sealed box goes up only where its two walls leave a way in between them (a move of the graph that lands on the flag's floor
+// between the walls, from a place the other side gets to: a drop from above); a wall off the end of the floor leaves that end open. The shortcut wall goes up only where the other side
+// still has a way to the flag with that floor left out (ctfNavPath). Both are judged on the map's graph, before the pieces: other pieces can still close a way (the check after the hiding).
+function ctfPlanBoxOpen(c, fl, xl, xr){
+  const nav = c.nav, gn = ctfNavNodeAt(nav, fl.x, fl.y, 14); if(!gn) return false;
+  if(!(xl > gn.x0 + 20) || !(xr < gn.x1 - 20)) return true;
+  const R = nav.reach && nav.reach[1 - c.t];
+  for(const n of nav.nodes){ if(R && !R[n.id]) continue; for(const e of n.edges){ if(e.to !== gn.id || e.blocked) continue; const lx = e.xb != null ? e.xb : e.xa; if(lx > xl + 40 && lx < xr - 40) return true; } }
+  return false;
+}
+function ctfPlanWayWithout(c, fl, nd){
+  const nav = c.nav, gn = ctfNavNodeAt(nav, fl.x, fl.y, 14), sn = ctfNavSpawnNode(nav, c.M, 1 - c.t); if(!gn || !sn) return true; if(gn.id === nd.id || sn.id === nd.id) return false;
+  const ban = {}; for(const n of nav.nodes) for(const e of n.edges) if(e.to === nd.id || e.from === nd.id) ban[e.from + '>' + e.to + ':' + Math.round(e.xa)] = 1e9;
+  let p = null; try{ p = ctfNavPath(nav, sn.id, gn.id, { doorOK:()=>true, now:0, ban, team:1 - c.t }); }catch(err){ p = null; }
+  return !!p;
+}
 ctfBuildDef('sealedbox', 'Sealed box', ['waller', 'trapper'], (c, fl)=>[-170, 170].every(dx=>c.wallOK('wall', fl.x + dx, fl.y - 130, [0, 60, -60])) ? 0.6 : 0, (c, fl)=>{
+  if(!ctfPlanBoxOpen(c, fl, fl.x - 170, fl.x + 170)) return 0;   // (no way in between its walls: it would shut the flag in)
   let n = 0; for(const dx of [-170, 170]) if(c.put('waller', 'wall', 'wall', fl.x + dx, fl.y - 130, [0, 60, -60])) n++;
   if(c.put('trapper', 'trap', 'trapdoor', fl.x, fl.y - 360, [0, 30, -30, 60, -60])) n++; return n; });
 ctfBuildDef('catapult', 'Own catapult', ['runner'], (c, fl)=>0.5, (c, fl)=>{
