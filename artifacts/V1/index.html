@@ -10955,7 +10955,11 @@ function ctfBreakSuspect(L){
   return false;
 }
 // A CPU that has built does not end the hiding until the graph with its pieces in it is made (the check at the end then takes a moment): at most 40 s more.
-function ctfPrebuildWait(L){ return !!(L.pre && L.pre.seq === L.editSeq && !L.pre.nav.ready && L.t - L.editT < 2400); }
+// THE START WAITS LESS (the owner's cup, 2026-12-14: with the builders working again, play started at step 10517 on Mines instead of about 2765). The CPUs said they were done only
+// once the graph of the new pieces was made while hiding (3 ms a step: 1,900 steps after the last pieces); now they wait at most 300 steps for it, and the check takes the
+// half-made graph over and makes the rest at its own pace (ctfFixBegin, ctfFixMs: twice as fast)
+const CTF_PREBUILD_WAIT = 300;
+function ctfPrebuildWait(L){ return !!(L.pre && L.pre.seq === L.editSeq && !L.pre.nav.ready && L.t - L.editT < CTF_PREBUILD_WAIT); }
 function ctfEditPrebuild(L){   // while they are still hiding: once the edits have been left alone for a couple of seconds, start the graph with them in it
   if(CTF.skipNav || !CTF.nav || !CTF.nav.ready) return;
   const st = L.edits.filter(e=>ctfEditChecked(e) && e.elev == null).length; if(!st){ L.pre = null; return; }
@@ -10988,6 +10992,15 @@ function ctfFixKey(F, k){ return F.set.slice(0, k).map(e=>e.id).join(','); }
 // seals; ONLY that piece goes (the owner, 2026-10-16: it took away a whole room that was passable, "made open-air"), and the rest is looked at again. The pieces that seal nothing stay.
 // A piece taken away puffs where it stood as before (no new words on the screen).
 const CTF_FIX_TRY = 8;
+// (2026-12-14) When no single piece of the ones between the trouble and the open way puts it right, they all go together: one graph more, not the halving search, which made a graph for
+// every step of it (Mines, a fortress's walls round its flag: 5,900 steps for two pieces, the match standing still). The halving search, where there is nothing to try, gives up the same
+// way after CTF_FIX_SEARCH_T steps of the check: what is left of the range it was halving goes.
+const CTF_FIX_SEARCH_T = 900;
+function ctfFixDropMany(L, F, list){
+  for(const e of list){ const i = F.set.indexOf(e); if(i >= 0){ F.set.splice(i, 1); F.culprits++; } }
+  F.mode = ''; F.lo = 0; F.hi = null; F.keep = F.set.length;
+  if(!F.set.length){ F.final = 0; ctfFixFinish(L); }
+}
 function ctfEditNavLess(L, rest, gone, full){   // the graph without one piece: patched from the one with all of them, re-probed only round where that piece stood
   const g = { x:gone.x, y:gone.y, w:gone.w, h:gone.h }, rects = rest.filter(ctfEditStructural).map(q=>({ x:q.x, y:q.y, w:q.w, h:q.h }));
   if(!ctfEditStructural(gone)) return ctfNavNew(ctfEditMap(L, rest.length, rest), full, [], rects);   // (a pad on a ledge: every move of the graph with it stays; the drops off its ledge are looked at again, ctfNavSpikePatch)
@@ -11034,7 +11047,8 @@ function ctfFixTry(L, F){
   if(F.ci >= F.cands.length){
     F.mode = '';
     if(F.best){ ctfFixDrop(L, F, F.best.e, F.best.nav); return; }
-    F.lo = 0; F.hi = F.set.length; F.keep = Math.floor(F.hi/2);   // no single piece helps: the old search
+    if(F.cands.length){ ctfFixDropMany(L, F, F.cands.slice()); return; }   // no single piece helps: all of them (CTF_FIX_SEARCH_T)
+    F.lo = 0; F.hi = F.set.length; F.keep = Math.floor(F.hi/2);   // nothing to try: the old search
     return;
   }
   const e = F.cands[F.ci], rest = F.set.filter(q=>q !== e), key = rest.map(q=>q.id).join(',');
@@ -11066,6 +11080,7 @@ function ctfFixStep(L){
   if(bad.length) F.hi = F.keep; else F.lo = F.keep;
   if(F.hi === null){ if(!ctfFixBReady(L, nav, null)) return; F.final = F.set.length; ctfFixFinish(L); return; }   // everything that is left is fine (the second pass made ready for every flag: the end puts right any it fails)
   if(F.hi - F.lo <= 1){ ctfFixDrop(L, F, F.set[F.lo], null); return; }   // the piece at lo seals: out it goes alone, and the whole of the rest is looked at again
+  if(L.t - (L.fixT0 || L.t) > CTF_FIX_SEARCH_T){ ctfFixDropMany(L, F, F.set.slice(F.lo, F.hi)); return; }   // (searching too long: the whole range it is in goes)
   F.keep = Math.floor((F.lo + F.hi)/2);
 }
 function ctfFixFinish(L){
