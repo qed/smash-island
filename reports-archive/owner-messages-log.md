@@ -581,6 +581,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (about the 64 new fixed-plan teams): "start the (headless)cups when the teams are ready, but give commentary"
 2026-12-14 (64 new teams, before they were built): "what are your best bets for each cup"
 2026-12-14 (after seeing the 64 new teams and my best bets): "i think that cherries+blueberry+gelatin on de, and leafy and puffball on offense"
+2026-12-14 (I had put the Leafy/Puffball + Cherries/Blueberry/Gelatin team in cup 1): "not cup 1, cup 6"
 
 ## Teams maps, stages & levels
 
