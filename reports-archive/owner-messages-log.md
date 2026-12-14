@@ -1418,6 +1418,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (Yoyle Mountain map): "oh, and use canon artwork. and we use the mountains from tpot 13 or 12(cant remember), one cold, one hot."
 2026-12-14 (Yoyle Mountain yoyleite gravity crystals): "and it depends on which way you hit it."
 2026-12-14 (about the canon map ideas research): "what has been researched so far? remember to include the reasons"
+2026-12-14 (CTF map remake): "ctf should have 6-8 maps, to be comparable to the fighting part of thegame"
 
 ## Art, animation & polish
 
