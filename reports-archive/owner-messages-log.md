@@ -1326,6 +1326,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-13 (CTF team idea): "how would leafy, liy, woody, puffball, and test tube do as a team. first 4 are offense" / "in that case, then we run a one-entrance stunpad maze with gelatin instead of test tube."
 2026-12-13 (CTF maze team / TB CPU): "test the maze team now. also, i know why the cpus play tb badly. they never use tinker"
 2026-12-13 (CTF props): "add the ability to hide in proprs as a falg ccarrier"
+2026-12-14 (watching the maze-team CTF test): "the dashes are useful even on defense, because they are like mr game and watch's up-b"
 
 ## Art, animation & polish
 
