@@ -567,6 +567,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (maze-team CTF test, Leafy +4 vs Pie +4 starting, about Tapey): "i mean, tapey cant do anything if she is getting freezespammed?"
 2026-12-14 (reply to the Gelatin freeze rules: 40% threshold, 1.2 s re-freeze gap): "but the thing is, it is a maze. there will be spikes"
 2026-12-14 (on learning the maze team built zero pieces, Leafy +4 4-1 Pie +4): "WHY ARENT THEY BUILDING ANYTHING???? also, there are build options, so make those"
+2026-12-14 (about the CTF build bug, every trap setup placing 0): "have you figured out why its broken?"
 
 ## Teams maps, stages & levels
 
