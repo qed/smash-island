@@ -579,6 +579,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after I said each team gets 16-24 kit rules): "do about 2-3 per rule"
 2026-12-14 (answer to my box on "2-3 per rule"; option a = 2-3 rules per trigger kind): "no cap, and a."
 2026-12-14 (about the 64 new fixed-plan teams): "start the (headless)cups when the teams are ready, but give commentary"
+2026-12-14 (64 new teams, before they were built): "what are your best bets for each cup"
 
 ## Teams maps, stages & levels
 
