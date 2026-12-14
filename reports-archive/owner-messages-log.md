@@ -1439,6 +1439,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after looking at the map job's work copy on localhost:5199): "nightmare island is not canon accurate or interesting."
 2026-12-14 (right after 'nightmare island is not canon accurate or interesting'): "neither is nocturnial caves" then a stray "c"
 2026-12-14 (after I said the map job can't get episode stills without downloading): "and use show art for yoylite. also, you are allowed to download video and thumbnails."
+2026-12-14 (box: start a dedicated job for Yoyle Mountain's gravity crystals now?): "Start it now (Recommended)"
+2026-12-14 (box: may I install yt-dlp and ffmpeg to take frames from the official episode videos?): "Install both (Recommended)"
 
 ## Art, animation & polish
 
