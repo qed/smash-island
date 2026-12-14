@@ -564,6 +564,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (maze-team CTF test, Pie vs Firey Jr. on camera): "im back, keep commentating"
 2026-12-14 (maze-team CTF test, Pie +4 4-1 Firey Jr. +4, 7:30): "grassy is going. so is naily"
 2026-12-14 (maze-team CTF test, Pie +4 4-3 Firey Jr. +4, 8:00): "this is hyperlaggy"
+2026-12-14 (maze-team CTF test, Leafy +4 vs Pie +4 starting, about Tapey): "i mean, tapey cant do anything if she is getting freezespammed?"
 
 ## Teams maps, stages & levels
 
