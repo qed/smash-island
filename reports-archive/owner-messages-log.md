@@ -1402,6 +1402,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (while the CPU helper was on carrier/dash fixes): "are we gonna start the ctf build? cuz it is just numbers that we are changing, and x positions and y positions. also, maps are still generic. i cant tell the difference between coral deep and giant oaks. and make them more canonical."
 2026-12-14 (correcting my map brief, which kept the layouts and changed only the art): "no, we need to remake the maps and colors. I mean that i cant tell their MAPS apart."
 2026-12-14 (CTF map remake): "and if a map doesnt exist in canon, make a canon map. ooh! a map could be Nightmare Island, an asymetric hotel and casio vs bottomless gorge and wasteland, with a third-area sewer."
+2026-12-14 (right after the Nightmare Island map idea): [image only, no text: a show thumbnail of three characters running toward the viewer in front of a red-lit walled compound with guard towers and a glowing gateway; saved as reports/ctf-maps/nightmare-island-ref.webp]
 
 ## Art, animation & polish
 
