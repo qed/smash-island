@@ -1399,6 +1399,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (CPU helper running, sub-modes queued): "how is the ctf build going?"
 2026-12-14 (which of the 8 half-attack/half-dash moves get CTF dash tech): "none of them; all of those have something that make them have an advantage. stun, good trajectory, armour, extra damage, rooting, etc."
 2026-12-14 (after I said the runners need hypers/eyes on the prize to stop getting jailed): "and also how to dash over traps"
+2026-12-14 (while the CPU helper was on carrier/dash fixes): "are we gonna start the ctf build? cuz it is just numbers that we are changing, and x positions and y positions. also, maps are still generic. i cant tell the difference between coral deep and giant oaks. and make them more canonical."
 
 ## Art, animation & polish
 
