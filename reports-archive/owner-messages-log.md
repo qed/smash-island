@@ -596,6 +596,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (v2 cup 6, before Leafy Berry Lock v Goo Slow Hold finished): "how is my team doing in cup 6"
 2026-12-14 (v2 cup 6 decider Leafy Berry Lock v Goo): "how is my team doing in cup 6"
 2026-12-14 (v2 cup 6 decider still playing): "how is my team doing in cup 6"
+2026-12-14 (Leafy Berry Lock beat Goo 1-0 to reach the cup 6 semis): "that is crazy. absurd defense for the win! a reminder that cherries has a command grab, a trap, and a knockdown, and blueberry has 2 traps and a counter, while gelatin pprovides all the effects we need"
 
 ## Teams maps, stages & levels
 
