@@ -590,6 +590,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (v2 headless cups, after I said a match takes ~14 min): "can you run it on 4x speed?"
 2026-12-14 (v2 headless cups, switching to 6 lanes): "how is my team doing in cup 6"
 2026-12-14 (v2 cup 1: Woody Randoms 1 beat Bow Jailbreak Squad 5-1): "wow. woody randoms are somehow cooking. they- they suck"
+2026-12-14 (after I explained Woody Randoms 1 = Firey Jr., Rocky, Bow, Money, Baseball + the auto strategist): "ohhh yeah woody randoms as that are really strong"
 
 ## Teams maps, stages & levels
 
