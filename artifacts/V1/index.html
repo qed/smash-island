@@ -10544,6 +10544,7 @@ function ctfFlagStranded(L, fl){
 // A hidden flag that fell is hidden where it came down, if its side may hide one there and the other side can get to it; else (or if it fell out of the world) at the nearest prepared place of its
 // side that is such a place and is not on something that gives way.
 function ctfFlagResettle(L, fl, lost){
+  if(fl.neutral){ ctfPlaceFlag(fl, fl.hx, fl.hy); return; }   // (One Flag's middle flag: back to the middle; it has no side's places)
   const t = fl.team, ok = (x, y)=>ctfHideValid(t, x, y) && ctfAiReachable(t, x, y);
   if(!lost && ok(fl.x, fl.y)){ ctfPlaceFlag(fl, fl.x, fl.y); return; }
   let best = null, bd = 1e9, any = null, ad = 1e9;
@@ -10667,7 +10668,7 @@ function ctfCallout(txt, team){
   const C = L.calls || (L.calls = []); C.push({ txt, team, t:180 }); if(C.length > 3) C.shift();
 }
 function ctfSideOf(fl){ return fl.neutral ? 'the middle' : (CTF_SIDE_NAMES[fl.team] || 'Their'); }
-function ctfReturnFlag(fl){ ctfCallout(ctfSideOf(fl) + "'s flag went back to its hiding place!", fl.team); fl.st = 1; fl.car = -1; fl.x = fl.hx; fl.y = fl.hy; fl.fall = false; fl.vy = 0;
+function ctfReturnFlag(fl){ ctfCallout(fl.neutral ? 'The middle flag went back to the middle!' : ctfSideOf(fl) + "'s flag went back to its hiding place!", fl.neutral ? 0 : fl.team); fl.st = 1; fl.car = -1; fl.x = fl.hx; fl.y = fl.hy; fl.fall = false; fl.vy = 0;
   { const L = CTF.live, e = L && fl.hride != null ? L.elevs[fl.hride] : null; fl.elev = e && !e.mov ? fl.hride : null; fl.pad = e && e.mov ? fl.hride : null; }   // (back on the moving part its hiding place is on, or on nothing that moves)
   for(let i=0;i<8;i++) puff(fl.x, fl.y - 20, '#fff', 4); }
 function ctfDropFlag(f, why, by){
@@ -11230,10 +11231,11 @@ function ctfEditPadLedge(e){ return e.tool === 'trap' && (e.kind === 'spikes' ||
 function ctfEditChecked(e){ return ctfEditStructural(e) || ctfEditPadLedge(e); }   // the pieces the check at the end of the hiding looks at
 function ctfFixNeeded(L){ return !CTF.skipNav && (L.edits.some(e=>ctfEditChecked(e) && e.elev == null) || ctfBreakSuspect(L)); }   // walls, platforms, or spike pads or springs on a ledge were built, or a flag may hang on something that gives way
 // What cannot be reached in this graph: a flag (from the other side's home), a key (from both), the jail's door (from the prisoners' side).
-function ctfEditProblems(L, nav){
+function ctfEditProblems(L, nav){ try{ return ctfEditProblems0(L, nav); }catch(e){ if(!CTF.errEdit){ CTF.errEdit = 1; console.error('ctfEditProblems', e); } return []; } }   // (the same guard)
+function ctfEditProblems0(L, nav){
   ctfNavFreeExt(nav, L);
   const bad = [], at = (x, y)=>ctfNavNodeAt(nav, x, y, 10);
-  for(const fl of L.flags){ if(fl.st !== 1 || fl.elev != null || fl.pad != null) continue; const n = at(fl.x, fl.y);   // (a flag on a mover, a lift or a paddle, is reached by riding it: the check does not know that, and does not judge it)
+  for(const fl of L.flags){ if(fl.st !== 1 || fl.neutral || fl.elev != null || fl.pad != null) continue; const n = at(fl.x, fl.y);   // (a flag on a mover, a lift or a paddle, is reached by riding it: the check does not know that, and does not judge it)
  if(!n || !nav.reach[1 - fl.team][n.id] || !ctfFlagOut(nav, fl, n)) bad.push('flag' + fl.id); }
   for(const k of L.keys){ const n = at(k.hx, k.hy); if(!n || !nav.reach[0][n.id] || !nav.reach[1][n.id]) bad.push('key' + k.i); }
   for(const j of L.jails){ const d = j.door, n = at(d.x + (j.face === 1 ? d.w + 50 : -50), d.y + d.h); if(!n || !nav.reach[1 - j.owner][n.id]) bad.push('jail' + j.owner); }
@@ -11294,7 +11296,7 @@ function ctfNavFreeExt(nav, L){
     while(q.length){ const id = q.pop(); for(const e of nav.nodes[id].edges){ if(e.fx || e.doors.some(d=>d[0] === 'J') || ctfNavPitIn(nav, e) || ctfNavNoT(e, t) || seen[e.to]) continue; seen[e.to] = 1; q.push(e.to); } }
     return seen; });
   const goals = [];
-  for(const fl of L.flags) if(fl.st === 1 && fl.elev == null && fl.pad == null) goals.push({ x:fl.x, y:fl.y, t:[1 - fl.team, fl.team] });   // (its own side too: the way from home to it, ctfHomeStuck)
+  for(const fl of L.flags) if(fl.st === 1 && !fl.neutral && fl.elev == null && fl.pad == null) goals.push({ x:fl.x, y:fl.y, t:[1 - fl.team, fl.team] });   // (its own side too: the way from home to it, ctfHomeStuck)
   for(const k of L.keys) goals.push({ x:k.hx, y:k.hy, t:[0, 1] });
   for(const j of L.jails){ const d = j.door; goals.push({ x:d.x + (j.face === 1 ? d.w + 50 : -50), y:d.y + d.h, t:[1 - j.owner] }); }
   const tried = new Set();
@@ -11317,6 +11319,7 @@ function ctfNavFreeExt(nav, L){
   }
 }
 function ctfFlagOut(nav, fl, n){   // the flag at place n, reached only with a free fighter's moves (ctfNavFreeExt): does a carrier get it from there across the middle line to the taker's half?
+  if(fl.neutral) return true;   // (One Flag's middle flag belongs to neither side: no taker side to check it for; ctfModeNavFix puts it where both reach)
   const t = 1 - fl.team; if(!nav.reachC || nav.reachC[t][n.id]) return true;
   const mid = nav.M.WW/2, seen = new Uint8Array(nav.nodes.length), q = [n.id]; seen[n.id] = 1;
   while(q.length){ const m = nav.nodes[q.pop()]; if(t === 0 ? m.x0 < mid - 1 : m.x1 > mid + 1) return true;
@@ -11404,11 +11407,12 @@ function ctfNavBroken(nav){
 }
 // The flags (ids: only these; null: all) that the second pass says cannot be reached: one resting on something that gives way, or one that only a way over such things reaches. (One not reached even
 // with everything standing is ctfEditProblems' to say.) Needs the graph without them where ctfFixBReady made it.
-function ctfBreakProblems(L, nav, ids){
+function ctfBreakProblems(L, nav, ids){ try{ return ctfBreakProblems0(L, nav, ids); }catch(e){ if(!CTF.errBreak){ CTF.errBreak = 1; console.error('ctfBreakProblems', e); } return []; } }   // (a guard: a route check that throws never stops a match)
+function ctfBreakProblems0(L, nav, ids){
   ctfNavFreeExt(nav, L); if(nav.navB && nav.navB.ready) ctfNavFreeExt(nav.navB, L);
   const bad = [], rA = ctfNavReachA(nav), nB = nav.navB && nav.navB.ready ? nav.navB : null;
   for(const fl of L.flags){
-    if(fl.st !== 1 || fl.elev != null || fl.pad != null || (ids && !ids.has(fl.id))) continue;
+    if(fl.st !== 1 || fl.neutral || fl.elev != null || fl.pad != null || (ids && !ids.has(fl.id))) continue;   // (One Flag's middle flag belongs to neither side: no taker side to check it for; ctfModeNavFix puts it where both reach)
     const t = 1 - fl.team, n = ctfNavNodeAt(nav, fl.x, fl.y, 10); if(!n || !nav.reach[t][n.id]) continue;
     if(ctfOnBreakable(fl.x, fl.y)){ bad.push('flag' + fl.id); continue; }
     if(rA[t][n.id]) continue;
@@ -11419,7 +11423,7 @@ function ctfBreakProblems(L, nav, ids){
 function ctfFixBReady(L, nav, ids){   // the graph without what gives way, made a slice a step, when a flag needs it: true once nothing is waiting for it
   if(!ctfMapBreaks(nav.M)) return true;
   const rA = ctfNavReachA(nav);
-  const need = L.flags.some(fl=>{ if(fl.st !== 1 || fl.elev != null || fl.pad != null || (ids && !ids.has(fl.id))) return false; const t = 1 - fl.team, n = ctfNavNodeAt(nav, fl.x, fl.y, 10); return !!(n && nav.reach[t][n.id] && !rA[t][n.id] && !ctfOnBreakable(fl.x, fl.y)); });
+  const need = L.flags.some(fl=>{ if(fl.st !== 1 || fl.neutral || fl.elev != null || fl.pad != null || (ids && !ids.has(fl.id))) return false; const t = 1 - fl.team, n = ctfNavNodeAt(nav, fl.x, fl.y, 10); return !!(n && nav.reach[t][n.id] && !rA[t][n.id] && !ctfOnBreakable(fl.x, fl.y)); });
   if(!need) return true;
   const nb = ctfNavBroken(nav); if(nb.ready) return true;
   ctfNavTick(nb, 80, ctfFixMs()); return false;
@@ -11431,18 +11435,19 @@ function ctfFixBInit(L, F){
   if(!base.ready){ ctfNavTick(base, 80, ctfFixMs()); return false; }
   if(!ctfFixBReady(L, base, null)) return false;
   const bad = ctfBreakProblems(L, base, null);
-  F.bOK = new Set(L.flags.filter(fl=>{ const n = ctfNavNodeAt(base, fl.x, fl.y, 10); return !!(n && base.reach[1 - fl.team][n.id]) && bad.indexOf('flag' + fl.id) < 0; }).map(fl=>fl.id));
+  F.bOK = new Set(L.flags.filter(fl=>{ if(fl.neutral) return false; const n = ctfNavNodeAt(base, fl.x, fl.y, 10); return !!(n && base.reach[1 - fl.team][n.id]) && bad.indexOf('flag' + fl.id) < 0; }).map(fl=>fl.id));
   return true;
 }
 // (a problem the map has with NO piece built is not a piece's fault: F.base, from ctfFixStep)
 function ctfFixProblems(L, F, nav){ const bad = ctfEditProblems(L, nav).filter(b=>!F.base || F.base.indexOf(b) < 0); for(const b of ctfBreakProblems(L, nav, F.bOK)) if(bad.indexOf(b) < 0) bad.push(b); return bad; }
 // With nothing built, does any flag lie on something that gives way, or (read off the map's graph) need a way over such things? Then the check runs all the same.
-function ctfBreakSuspect(L){
+function ctfBreakSuspect(L){ try{ return ctfBreakSuspect0(L); }catch(e){ if(!CTF.errSus){ CTF.errSus = 1; console.error('ctfBreakSuspect', e); } return false; } }   // (the same guard)
+function ctfBreakSuspect0(L){
   const nav = CTF.nav, rd = !!(nav && nav.ready && ctfMapBreaks(nav.M));
   for(const fl of L.flags){
     if(fl.st !== 1 || fl.elev != null || fl.pad != null) continue;
     if(ctfOnBreakable(fl.x, fl.y)) return true;
-    if(rd){ const t = 1 - fl.team, n = ctfNavNodeAt(nav, fl.x, fl.y, 10); if(n && nav.reach[t][n.id] && !ctfNavReachA(nav)[t][n.id]) return true; }
+    if(rd && !fl.neutral){ const t = 1 - fl.team, n = ctfNavNodeAt(nav, fl.x, fl.y, 10); if(n && nav.reach[t][n.id] && !ctfNavReachA(nav)[t][n.id]) return true; }
   }
   return false;
 }
@@ -11504,7 +11509,7 @@ function ctfEditNavLess(L, rest, gone, full){   // the graph without one piece: 
 function ctfFixCands(L, F, nav, bad){
   const pts = [];
   for(const b of bad){
-    if(b.indexOf('flag') === 0){ const fl = L.flags.find(q=>'flag' + q.id === b); if(fl) pts.push({ x:fl.x, y:fl.y, sides:[1 - fl.team] }); }
+    if(b.indexOf('flag') === 0){ const fl = L.flags.find(q=>'flag' + q.id === b); if(fl && !fl.neutral) pts.push({ x:fl.x, y:fl.y, sides:[1 - fl.team] }); }
     else if(b.indexOf('key') === 0){ const k = L.keys.find(q=>'key' + q.i === b); if(k) pts.push({ x:k.hx, y:k.hy, sides:[0, 1] }); }
     else if(b.indexOf('jail') === 0){ const j = L.jails.find(q=>'jail' + q.owner === b); if(j) pts.push({ x:j.door.x + j.door.w/2, y:j.door.y + j.door.h, sides:[1 - j.owner] }); }
     else if(b.indexOf('home') === 0){ for(const s of ctfHomeStuck(L, nav, +b.slice(4))) pts.push({ x:s.x, y:s.y - 60, sides:[], rc:s.seen }); }   // (a spawn shut in: the piece between where it can still get to and where it cannot)
@@ -11586,7 +11591,7 @@ function ctfFixFinish(L){
   if(nav.ready){
     const rA = ctfNavReachA(nav), nB = nav.navB && nav.navB.ready ? nav.navB : null;
     const okB = (t, x, y, n)=>{ if(ctfOnBreakable(x, y)) return false; if(rA[t][n.id]) return true; const m = nB && ctfNavNodeAt(nB, x, y, 10); return !!(m && nB.reach[t][m.id]); };
-    for(const fl of L.flags) if(fl.st === 1 && fl.elev == null){ const t = 1 - fl.team, n = ctfNavNodeAt(nav, fl.x, fl.y, 10); if(n && nav.reach[t][n.id] && (fl.pad != null || okB(t, fl.x, fl.y, n))) continue;
+    for(const fl of L.flags) if(fl.st === 1 && !fl.neutral && fl.elev == null){ const t = 1 - fl.team, n = ctfNavNodeAt(nav, fl.x, fl.y, 10); if(n && nav.reach[t][n.id] && (fl.pad != null || okB(t, fl.x, fl.y, n))) continue;
       let best = null, bd = 1e9, road = null, rd = 1e9;
       for(const s of CTF.map.spots) if(s.team === fl.team){ const m = ctfNavNodeAt(nav, s.x, s.y, 10); if(m && nav.reach[t][m.id]){ const d = Math.hypot(s.x - fl.x, s.y - fl.y); if(d < rd){ rd = d; road = s; } if(d < bd && okB(t, s.x, s.y, m)){ bd = d; best = s; } } }
       if(best || road) ctfPlaceFlag(fl, (best || road).x, (best || road).y); }
