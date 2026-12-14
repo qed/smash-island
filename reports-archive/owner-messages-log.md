@@ -573,6 +573,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (for the maze-team rerun after the build fix): "also, setup the teams with all setups made. EVEERY calibration for all teams"
 2026-12-14 (during the maze-team test final, Leafy +4 vs Firey Jr. +4 at 0:15): "stop everything"
 2026-12-14 (CTF teams): "also, make 64 new \"optimal\" teams, with everything set, but with fixed, then adapt"
+2026-12-14 (correcting my reading of "with fixed, then adapt" as two runs): "no, like the setting fixed plan, then adapt"
 
 ## Teams maps, stages & levels
 
