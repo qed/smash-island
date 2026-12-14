@@ -1433,6 +1433,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (playing Maze Run in the sub-modes build): "also, maze run never has anyone make it to the flag. they always just get stuck at the border"
 2026-12-14 (CTF map remake in progress): "show me the new maps"
 2026-12-14 (right after asking to see the new maps): "bug: by spamming smash, i access the generic versions of them"
+2026-12-14 (answer to my box: what turns generic when spamming smash): "a. i spammed smash on leafy, and got teh generic 3 projectile spread."
 
 ## Art, animation & polish
 
