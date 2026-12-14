@@ -1449,6 +1449,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (while I was downloading one episode per map for references): "and find frames in all episodes for the maps."
 2026-12-14 (on reference episodes for The Society map): "uhhhh, for the society, we can also take from literally all of s4"
 2026-12-14 (right after 'for the society, we can also take from literally all of s4'): "except s4 e7 and onwards"
+2026-12-14 (box: which canon cave replaces the Mines map?): "Noctiluca Cavern (real)"
+2026-12-14 (box: which Inanimate Insanity place should be the 8th CTF map? options Paradise island S3 / glacier S2E1 / Cacti Desert S1E10): "also, more water! yay!"
 
 ## Art, animation & polish
 
