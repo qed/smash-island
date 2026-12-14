@@ -1345,6 +1345,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (watching Firey Jr. +4 not attack five-on-two in the maze-team CTF test): "make cpus attack when enemies are jailed. wait i just realized that firey jrs team is all limit fighters."
 2026-12-14 (after the CTF no-build bug was traced to building after the hide phase): "fix it and rerun the maze team with the maze. and also make them have build plans in case coordination is a problem. is super expert made yet?"
 2026-12-14 (on the CTF build waiting for every flag to be hidden): "cuz they shouldnt have to way for each and every flag!"
+2026-12-14 (watching CPU Puffball get jailed while carrying in CTF): "dude puffball you have an overpowered up b and you arent using it"
 
 ## Art, animation & polish
 
