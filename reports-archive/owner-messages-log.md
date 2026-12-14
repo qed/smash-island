@@ -576,6 +576,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (correcting my reading of "with fixed, then adapt" as two runs): "no, like the setting fixed plan, then adapt"
 2026-12-14 (about the 64 new adapt-mode teams): "and tell me the best bets"
 2026-12-14 (after my note that adapt lets the strategist drop a plan): "then just plan and make rules really hard, no adapt"
+2026-12-14 (after I said each team gets 16-24 kit rules): "do about 2-3 per rule"
 
 ## Teams maps, stages & levels
 
