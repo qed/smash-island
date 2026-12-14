@@ -569,6 +569,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (on learning the maze team built zero pieces, Leafy +4 4-1 Pie +4): "WHY ARENT THEY BUILDING ANYTHING???? also, there are build options, so make those"
 2026-12-14 (about the CTF build bug, every trap setup placing 0): "have you figured out why its broken?"
 2026-12-14 (maze-team CTF test, Leafy +4 vs Firey Jr. +4): "the thing is, i dont just want to beat them, i want to crush them 8-0"
+2026-12-14 (maze-team CTF test, after learning an 8-0 needs 8 enemy flags): "btw, for the 8-0 crush, id do dashers, pb, lightning, clover, gelatin, and anything you think would be best"
 
 ## Teams maps, stages & levels
 
