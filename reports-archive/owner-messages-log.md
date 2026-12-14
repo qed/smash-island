@@ -1436,6 +1436,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (answer to my box: what turns generic when spamming smash): "a. i spammed smash on leafy, and got teh generic 3 projectile spread."
 2026-12-14 (Maze Run): "also, maze run should be about making your way in not finding the flag. the flags should be visible"
 2026-12-14 (image only: an in-game error screen over a CTF match, from the fbf4 build opened as a file): "ERROR: TypeError: Cannot read properties of undefined (reading '29') | at ctfBreakProblems (file:///C:/Users/carad/Aardvark/smash-island-work/.worktrees/fbf4/artifacts/V1/index.htm[l]..."
+2026-12-14 (after looking at the map job's work copy on localhost:5199): "nightmare island is not canon accurate or interesting."
 
 ## Art, animation & polish
 
