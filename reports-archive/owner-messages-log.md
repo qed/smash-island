@@ -1420,6 +1420,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (about the canon map ideas research): "what has been researched so far? remember to include the reasons"
 2026-12-14 (CTF map remake): "ctf should have 6-8 maps, to be comparable to the fighting part of thegame"
 2026-12-14 (picking from the canon map ideas list): "purgatory mansion is a yes. merge yellow-brushed plains and desert, keeping the desert theme. but have sinkholes that lead to an underground area(maybe a river). inanimate island and the society is too close to Neon City, so make it canon-based, then add it. if we can, let's add one final map, which is from ii."
+2026-12-14 (confirming my reading of The Society + the desert sinkholes): "yeah, the society replaces neon city. and the buildings should be canon. also, the sinkholes should not deal much damage, as ppl will be falling into water"
 
 ## Art, animation & polish
 
