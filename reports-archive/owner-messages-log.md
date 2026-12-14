@@ -595,6 +595,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (v2 cups, cup 6 playing): "how is my team doing in cup 6"
 2026-12-14 (v2 cup 6, before Leafy Berry Lock v Goo Slow Hold finished): "how is my team doing in cup 6"
 2026-12-14 (v2 cup 6 decider Leafy Berry Lock v Goo): "how is my team doing in cup 6"
+2026-12-14 (v2 cup 6 decider still playing): "how is my team doing in cup 6"
 
 ## Teams maps, stages & levels
 
