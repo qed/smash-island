@@ -1427,6 +1427,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (box: which of the builder's own mode rules to change): ticked "Siege wipe scores" (wiping all defenders in Siege gives the attackers a point) and "No stun-pad %" (Maze Run stun pads only stun, add no %); kept: Siege Last Stand lives per half with best-of ignored, One Flag overtime (next capture wins), Maze knocked-off runner restarts at the start line keeping the damage
 2026-12-14 (after declining my 'adapt from when?' box; likely about the new CTF sub-modes build): "also, in what folder is it?"
 2026-12-14 (factory map: The Society + what replaces Yoyleland Works; and playing the new sub-modes build): "option 1, the society with idiotic island. cpus have issues on maze run. not being able to place flags.."
+2026-12-14 (correcting my reading of the Maze Run CPU bug): "no, they arent placing defenses. not being able to place flags breaks tehir logic"
 
 ## Art, animation & polish
 
