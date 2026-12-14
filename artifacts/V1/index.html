@@ -15459,6 +15459,19 @@ function ctfNavNodeAt(nav, x, top, slack){
   }
   return bd <= 12 || (slack && bd <= 40) ? best : null;
 }
+// THE OTHER SIDE'S WAY IN STARTS AT ITS SPAWN (the owner, 2026-12-14: "WHY ARENT THEY BUILDING ANYTHING????"). The builders, the flag places and the kit's spot kinds all asked for the
+// spawn's floor with ctfNavNodeAt(spawn x, spawn y, 14 px), but a spawn's point is not always on a floor of the graph (on Mines it is above it, both sides): no start, so no way in to any flag,
+// and every setup that is laid along the way in (the choke, the stun land, the stun chain, the fork, the spring bounce-back, the airlock, the zigzag, the shortcut wall: the whole Trap Alley)
+// placed nothing. Now: the floor the spawn stands over (ctfSurfaceBelow), and else the nearest floor of the graph at or below it (within 600 px).
+function ctfNavSpawnNode(nav, M, side){
+  const sp = M && M.homes[side] && M.homes[side].spawns[0]; if(!nav || !sp) return null;
+  const memo = nav._spawnN || (nav._spawnN = {}); if(memo[side] !== undefined) return memo[side];
+  let n = ctfNavNodeAt(nav, sp.x, sp.y, 14);
+  if(!n){ const sy = ctfSurfaceBelow(sp.x, sp.y - 20, 900); if(sy !== null) n = ctfNavNodeAt(nav, sp.x, sy, 14); }
+  if(!n){ let bd = 600; for(const q of nav.nodes){ if(q.pit === true) continue; const dy = q.y - sp.y; if(dy < -40) continue; const dx = sp.x < q.x0 ? q.x0 - sp.x : sp.x > q.x1 ? sp.x - q.x1 : 0, d = Math.hypot(dx, dy); if(d < bd){ bd = d; n = q; } } }
+  if(nav.ready) memo[side] = n || null;   // (kept once the graph is whole)
+  return n || null;
+}
 function ctfNavNodeOf(nav, f){
   if(!f.onground) return null;
   let n = ctfNavNodeAt(nav, f.x, f.y + f.r, 9); if(!n) return null;
@@ -17173,7 +17186,7 @@ function ctfPlanCtx(L, plan){
     const key = fl.x + ',' + fl.y + (ban ? 'b' : ''); if(c.cache[key] !== undefined) return c.cache[key];
     let out = null;
     try{
-      const gn = ctfNavNodeAt(nav, fl.x, fl.y, 14), sp = M.homes[1 - t].spawns[0], sn = ctfNavNodeAt(nav, sp.x, sp.y, 14);
+      const gn = ctfNavNodeAt(nav, fl.x, fl.y, 14), sn = ctfNavSpawnNode(nav, M, 1 - t);
       if(gn && sn){
         const r = ctfNavPath(nav, sn.id, gn.id, { doorOK:()=>true, now:0, ban:ban || undefined, team:1 - t });
         if(r && r.edges.length){ let acc = 0; const arr = []; for(let k = r.edges.length - 1; k >= 0; k--){ const e = r.edges[k], nd = nav.nodes[e.from]; acc += e.cost*6; arr.push({ nd, d:acc, e, w:nd.x1 - nd.x0 }); } out = { list:arr.reverse(), gn, key:r.edges.map(e=>e.from + '>' + e.to + ':' + Math.round(e.xa)) }; }
@@ -17355,7 +17368,7 @@ function ctfPlanHidePref(pl, f, info, cand){
 function ctfPlanSpotInfo(nav, M, t){
   const out = {}, zs = M.zones || [];
   // behind a door: not reached from the other side's home with every door shut
-  const seen = new Uint8Array(nav.nodes.length), q = [], sp = M.homes[1 - t].spawns[0], s0 = ctfNavNodeAt(nav, sp.x, sp.y, 14); if(s0){ seen[s0.id] = 1; q.push(s0.id); }
+  const seen = new Uint8Array(nav.nodes.length), q = [], s0 = ctfNavSpawnNode(nav, M, 1 - t); if(s0){ seen[s0.id] = 1; q.push(s0.id); }
   while(q.length){ const id = q.pop(); for(const e of nav.nodes[id].edges){ if(e.doors && e.doors.length) continue; if(e.need) continue; if(!seen[e.to]){ seen[e.to] = 1; q.push(e.to); } } }
   for(const s of M.spots){ if(s.team !== t) continue; const o = {}, n = ctfNavNodeAt(nav, s.x, s.y, 14);
     if(n && !seen[n.id] && nav.reach[1 - t] && nav.reach[1 - t][n.id]) o.door = true;
@@ -18368,7 +18381,7 @@ function ctfKitSpotKinds(M, nav, t){
   const mid = M.WW/2, half = M.WW/2, z = ctfPlanThirdZones(M)[0], mo = nav && nav.ready ? ctfNavMoverOnly(nav) : null, out = new Map();
   // behind a choke: not reached from the other side's home once every narrow place (under 260 px) is shut
   let narrowSeen = null;
-  if(nav && nav.ready){ narrowSeen = new Uint8Array(nav.nodes.length); const sp = M.homes[1 - t].spawns[0], s0 = ctfNavNodeAt(nav, sp.x, sp.y, 14), q = []; if(s0){ narrowSeen[s0.id] = 1; q.push(s0.id); }
+  if(nav && nav.ready){ narrowSeen = new Uint8Array(nav.nodes.length); const s0 = ctfNavSpawnNode(nav, M, 1 - t), q = []; if(s0){ narrowSeen[s0.id] = 1; q.push(s0.id); }
     while(q.length){ const id = q.pop(); for(const e of nav.nodes[id].edges){ const to = nav.nodes[e.to]; if(to.x1 - to.x0 < 260 || e.need || (e.doors && e.doors.length)) continue; if(!narrowSeen[e.to]){ narrowSeen[e.to] = 1; q.push(e.to); } } } }
   const near = (list, x, y, r)=>(list || []).some(e=>Math.abs((e.x != null ? e.x : 0) + (e.w || 0)/2 - x) < r && Math.abs((e.y0 != null ? (e.y0 + e.y1)/2 : e.y) - y) < r);
   for(const s of M.spots){ if(s.team !== t) continue;
