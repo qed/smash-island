@@ -571,6 +571,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (maze-team CTF test, Leafy +4 vs Firey Jr. +4): "the thing is, i dont just want to beat them, i want to crush them 8-0"
 2026-12-14 (maze-team CTF test, after learning an 8-0 needs 8 enemy flags): "btw, for the 8-0 crush, id do dashers, pb, lightning, clover, gelatin, and anything you think would be best"
 2026-12-14 (for the maze-team rerun after the build fix): "also, setup the teams with all setups made. EVEERY calibration for all teams"
+2026-12-14 (during the maze-team test final, Leafy +4 vs Firey Jr. +4 at 0:15): "stop everything"
 
 ## Teams maps, stages & levels
 
