@@ -588,6 +588,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after I explained the v2 rules are partly shared patterns): "make the rules team-specific after this run"
 2026-12-14 (v2 headless cups running, cup 1 in progress): "how is my team doing in cup 6"
 2026-12-14 (v2 headless cups, after I said a match takes ~14 min): "can you run it on 4x speed?"
+2026-12-14 (v2 headless cups, switching to 6 lanes): "how is my team doing in cup 6"
 
 ## Teams maps, stages & levels
 
