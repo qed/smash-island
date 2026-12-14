@@ -1329,6 +1329,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-13 (CTF props): "add the ability to hide in proprs as a falg ccarrier"
 2026-12-14 (watching the maze-team CTF test): "the dashes are useful even on defense, because they are like mr game and watch's up-b"
 2026-12-14 (watching the maze-team CTF test): "and cpus need to use self-buffs as runners, because speed buffs"
+2026-12-14 (watching the maze-team CTF test): "ph, and tapey bots dont use record"
 
 ## Art, animation & polish
 
