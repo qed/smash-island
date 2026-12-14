@@ -1382,6 +1382,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after the CTF-only kit changes + jury plan): "cuz the point is to make ctf more independant, so propose some ways of making that happen. WAIT WHAT IF CTF WAS AN INDEPENDANT THING, RATHER THAN A GAME MODE."
 2026-12-14 (answer to my CTF-independence steps 1-4 box): "1-3 makes sense, no, i wasnt proposing 4. i was proposing that kits could be changed significantly. ooh! propose me some sub-modes for ctf."
 2026-12-14 (picking from my 8 CTF sub-mode ideas): "one flag, siege and maze run. some others could be options, like last stand"
+2026-12-14 (on my Maze Run draft: no defenders, lowest total time wins): "for maze run, there should be defenders, and lowest total PERCENT wins."
 
 ## Art, animation & polish
 
