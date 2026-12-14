@@ -9489,6 +9489,7 @@ function ctfModeSpotsOf(L, t, nav){   // the prepared places of side t a fixed f
   let c = M.spots.filter(s=>s.team === t && !ctfOnBreakable(s.x, s.y) && !ctfSpringGuards(s.x, s.y) && ctfHideValid(t, s.x, s.y));
   if(nav && nav.ready){ const r = c.filter(s=>{ const n = ctfNavNodeAt(nav, s.x, s.y, 10); return n && nav.reach[1 - t] && nav.reach[1 - t][n.id]; }); if(r.length) c = r; }
   if(hid){ const cv = c.filter(s=>s.cover); if(cv.length) c = cv; }
+  if(L.mo && L.mo.mode === 'maze'){ const op = c.filter(s=>!s.cover); if(op.length) c = op; }   // (Maze Run: the finish stands in the open, never in a prop)
   if(!c.length) c = M.spots.filter(s=>s.team === t);
   return c;
 }
@@ -9563,6 +9564,29 @@ function ctfModeNavFix(L){   // the graph is in: the middle flag onto a floor bo
     if(c.length) ctfPlaceFlag(fl, c[0].x, c[0].y); }
 }
 function ctfModeHideStep(L){ if(!L.ms.navOk && CTF.nav && CTF.nav.ready){ L.ms.navOk = true; try{ ctfModeNavFix(L); }catch(e){ console.error('ctfModeNavFix', e); } } }
+// MAZE RUN, the CPU builders (the owner, 2026-12-14: "they arent placing defenses. not being able to place flags breaks tehir logic"): the setups are built round a FLAG, and
+// a Maze Run side has one flag (the finish), so they built a little round the finish and stopped. After those, the rest of the points go ALONG THE RUNNERS' WAY: the route
+// from the start line to the finish, a setup at a point every ~700 px of it (the whole length, not only the end). Setups that slow, hurt or turn a runner; none that hides a
+// flag or calls a guard (no jail, no KO here; stun pads only stun).
+const CTF_MAZE_BUILDS = ['zigzag', 'choke', 'wallshort', 'spikeplats', 'stunland', 'curtains', 'fork', 'stunchain', 'overhang', 'moat', 'rings', 'springback'];
+function ctfModeMazeBuild(L, plan, c, budget, spent){
+  const nav = CTF.nav, ms = L.ms, fl = L.mazeFlag; if(!nav || !ms || plan.t !== ms.def || !fl) return;
+  const run = 1 - ms.def, r0 = fighters.find(g=>g.team === run); if(!r0) return;
+  const st = ctfModeMazeStart(L, run), a = ctfNavNodeAt(nav, st.x, st.y, 14), b = ctfNavNodeAt(nav, fl.x, fl.y, 14); if(!a || !b) return;
+  const r = ctfNavPath(nav, a.id, b.id, { prof:'f', team:run, x0:st.x, doorOK:ctfAiDoorOK(L, r0), skip:ctfAiSkip(r0), wallOK:ctfAiWallOK(r0, nav), mid:L.map.WW/2, now:L.t, closed:true });
+  if(!r) return;
+  const anchors = []; let px = st.x, py = st.y, d = 0, next = 500;
+  for(const e of r.edges){ const x = e.xb != null ? e.xb : e.xa, y = nav.nodes[e.to].y; const seg = Math.hypot(x - px, y - py);
+    while(d + seg >= next){ const k = (next - d)/Math.max(1, seg); anchors.push({ x:px + (x - px)*k, y:py + (y - py)*k, team:plan.t, id:-3 - anchors.length }); next += 700; }
+    d += seg; px = x; py = y; }
+  const ok = anchors.filter(q=>Math.hypot(q.x - fl.x, q.y - fl.y) > 400);   // (the finish itself had its setups already)
+  plan.mazeLog = [];
+  for(let pass = 0; pass < 2; pass++) for(const q of ok){
+    if(spent() >= budget) return;
+    const cand = CTF_MAZE_BUILDS.map(id=>{ let f = 0; try{ f = CTF_BUILDS[id] ? (CTF_BUILDS[id].fit(c, q) || 0) : 0; }catch(err){ f = 0; } return { id, f:f*(0.55 + c.R()) }; }).filter(o=>o.f > 0).sort((p, o)=>o.f - p.f);
+    for(const o of cand.slice(0, 3)){ let n = 0; try{ n = CTF_BUILDS[o.id].run(c, q) || 0; }catch(err){ n = 0; } if(n){ plan.mazeLog.push(o.id + ':' + n); plan.log.push({ id:o.id + '~', n, flag:q.id }); break; } }
+  }
+}
 // a CPU whose flag is not in play (Siege's attackers, the builders but one in Maze Run, everyone in One Flag): helps its side build, then is done
 function ctfModeAiHideOut(f, ai, L, nav, inp, now){
   ai.doneT = (ai.doneT || 0) + 1;
@@ -9616,7 +9640,11 @@ function ctfModeMazeStart(L, t){   // the start line: the floor of side t neares
   const nav = CTF.nav, M = L.map, mid = M.WW/2;
   if(nav && nav.ready){
     const ns = ctfPlanSideNodes(nav, M, t, 150, 2200, 80).filter(n=>nav.reach[t] && nav.reach[t][n.id]);
-    if(ns.length){ ns.sort((a, b)=>Math.abs((a.x0 + a.x1)/2 - mid) - Math.abs((b.x0 + b.x1)/2 - mid)); const n = ns[0], x = clamp(t === 0 ? mid - 200 : mid + 200, n.x0 + 24, n.x1 - 24); return { x, y:n.y }; }
+    if(ns.length){ ns.sort((a, b)=>Math.abs((a.x0 + a.x1)/2 - mid) - Math.abs((b.x0 + b.x1)/2 - mid));
+      const fl = L.mazeFlag || L.flags.find(q=>q.maze && q.st === 1), r0 = fighters.find(g=>g.team === t), gn = fl ? ctfNavNodeAt(nav, fl.x, fl.y, 14) : null;
+      let n = ns[0];
+      if(gn && r0){ for(const q of ns.slice(0, 16)){ const x = clamp(t === 0 ? mid - 200 : mid + 200, q.x0 + 24, q.x1 - 24); let r = null; try{ r = ctfNavPath(nav, q.id, gn.id, { prof:'f', team:t, x0:x, doorOK:ctfAiDoorOK(L, r0), skip:ctfAiSkip(r0), wallOK:ctfAiWallOK(r0, nav), mid, now:L.t, closed:true }); }catch(e){ r = null; } if(r){ n = q; break; } } }   // (the nearest to the middle that has a way to the finish)
+      const x = clamp(t === 0 ? mid - 200 : mid + 200, n.x0 + 24, n.x1 - 24); return { x, y:n.y }; }
   }
   const sp = M.homes[t].spawns[0]; return { x:sp.x, y:sp.y };
 }
@@ -9636,7 +9664,8 @@ function ctfModeRunDone(L, f, pct, to){
   ms.runner = null; ctfModePark(f, 'done'); ctfModeNextRunner(L);
 }
 function ctfModeMazeStep(L){
-  const ms = L.ms; if(ms.runner == null) return;
+  const ms = L.ms, mf = L.mazeFlag; if(mf){ L.seen[0][mf.id] = true; L.seen[1][mf.id] = true; mf.cover = false; }   // (the owner: "the flags should be visible": the finish is always shown)
+  if(ms.runner == null) return;
   const f = fighters[ms.runner], fl = L.mazeFlag; if(!f) return;
   ms.runT++;
   if(fl && !f.dead && Math.abs(f.x - fl.x) < CTF_FLAG_R + f.r*0.5 + 6 && f.y > fl.y - 100 && f.y < fl.y + 30){ ctfModeRunDone(L, f, Math.round(f.pct), false); return; }
@@ -9841,6 +9870,13 @@ function ctfModeDrawHud(L, cx, y){
   const m = ctx.measureText(txt), w = Math.min(W - 40, ((m && m.width) || txt.length*8) + 26);
   ctx.fillStyle = 'rgba(28,24,38,0.84)'; ctx.fillRect(cx - w/2, y + 72, w, 26); ctx.strokeStyle = '#f4efe2'; ctx.lineWidth = 2; ctx.strokeRect(cx - w/2, y + 72, w, 26);
   ctx.fillStyle = '#f4efe2'; ctx.fillText(txt, cx, y + 90); ctx.textAlign = 'left';
+  const ms = L.ms, fl = L.mazeFlag, rn = ms && ms.runner != null ? fighters[ms.runner] : null;
+  if(L.mo && L.mo.mode === 'maze' && L.phase === 'play' && fl && rn && !rn.dead && !L.modeNext){   // Maze Run: an arrow from the runner to the finish, and how far
+    const a = Math.atan2(fl.y - rn.y, fl.x - rn.x), ax = cx + w/2 + 24, ay = y + 85, dm = Math.round(Math.hypot(fl.x - rn.x, fl.y - rn.y)/100);
+    ctx.save(); ctx.translate(ax, ay); ctx.fillStyle = 'rgba(28,24,38,0.84)'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle = '#f4efe2'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.rotate(a); ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, -7); ctx.lineTo(-3, 0); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.font = "700 13px 'Baloo 2', system-ui"; ctx.fillStyle = '#f4efe2'; ctx.textAlign = 'left'; ctx.fillText('flag ' + dm + ' m', ax + 20, ay + 5);
+  }
 }
 // Explore alone (a toggle beside the map choice, remembered): the map for yourself to learn, nobody moving and nothing to win.
 const CTF_EXPLORE_KEY = 'bfsi:ctfexplore';
@@ -17937,7 +17973,8 @@ function ctfPlanBuildTeam(L, plan, wave){
   const c = ctfPlanCtx(L, plan), sk = ctfAiSkill(), W = plan.bWave = plan.bWave || { ids:{}, tried:{}, served:{}, done:0, total:null };
   const fresh = c.flags.filter(fl=>!W.served[fl.id]); if(!last && !fresh.length) return;
   for(const fl of fresh) W.served[fl.id] = true;
-  const fls = last ? c.flags : fresh; if(!fls.length) return;
+  if(!c.flags.length && L.mo && L.mo.mode === 'oneflag' && L.oneFlag && last) c.flags = [{ x:L.oneFlag.x, y:L.oneFlag.y, team:plan.t, id:-2 }];   // (CTF MODES: One Flag's sides have no flag of their own: they build round the middle flag's way)
+  const fls = last ? (c.flags.length ? c.flags : fresh) : fresh; if(!fls.length) return;
   // the plan's picks: a menu's ticks first (a ticked setup is run), then the best fits by luck
   const nSet = [2, 4, 6][sk] + (plan.cpus.length >= 6 ? 2 : 0), ticked = Object.keys(CTF_BUILDS).filter(id=>ctfPlanOn(plan, id));
   const scored = [];
@@ -17945,9 +17982,9 @@ function ctfPlanBuildTeam(L, plan, wave){
   for(const id of Object.keys(CTF_BUILDS)){ if(id === 'twin') continue; const d = CTF_BUILDS[id]; let fit = 0, bf = null;
     for(const fl of fls){ let q = 0; try{ q = d.fit(c, fl) || 0; }catch(err){ q = 0; } if(q > fit || (q > 0 && q === fit && c.R() < 0.5)){ fit = q; bf = fl; } }
     if(!bf) bf = c.pick(fls); bestFlag[id] = bf;
-    if(ctfPlanOn(plan, id)) fit = Math.max(fit, 1) + 2; if(!ctfPlanOk(plan, id)) fit = 0; fit *= ctfPlanBuildBias(id, plan, L); if(fit > 0) scored.push({ id, fit: fit*(0.55 + c.R()) }); }
+    if(ctfPlanOn(plan, id)) fit = Math.max(fit, 1) + 2; if(!ctfPlanOk(plan, id)) fit = 0; if(L.mo && L.mo.mode === 'maze' && CTF_MAZE_BUILDS.indexOf(id) < 0) fit = 0; fit *= ctfPlanBuildBias(id, plan, L); if(fit > 0) scored.push({ id, fit: fit*(0.55 + c.R()) }); }
   scored.sort((a, b)=>b.fit - a.fit);
-  const allFl = L.flags.filter(fl=>fl.team === plan.t), share = (last && allFl.every(fl=>fl.st === 1)) ? 1 : Math.min(1, Object.keys(W.served).length/Math.max(1, allFl.length));   // (a wave: the flags down so far, of all the side's flags)
+  const allFl = L.flags.filter(fl=>fl.team === plan.t && !fl.out), share = (last && allFl.every(fl=>fl.st === 1)) ? 1 : Math.min(1, Object.keys(W.served).length/Math.max(1, allFl.length));   // (a wave: the flags down so far, of all the side's flags)
   const want = Math.ceil(Math.max(nSet, ticked.length)*share - 1e-9);   // (setups built: one that finds no place for any piece is let go of and the next best one is built instead)
   if(W.total == null) W.total = c.pts();
   const total = W.total, budget = total*(c.bud ? 1.01 : [0.55, 0.85, 0.97][sk])*share;   // (a kit's pieces are all spent, where the setups have a place for them)
@@ -17960,11 +17997,13 @@ function ctfPlanBuildTeam(L, plan, wave){
     if(!n){ W.tried[id + '@' + fl.id] = true; (plan.dropped = plan.dropped || []).push(id); continue; }   // (no place for it: let go of, the next one is built)
     W.ids[id] = true; W.done++;
     plan.log.push({ id, n, flag:fl.id });
+    if(L.mo && L.mo.mode === 'maze') continue;   // (CTF MODES: no twin bases in Maze Run: its points go along the runners' way, ctfModeMazeBuild)
     if(id !== 'camp' && n && plan.cpus.length >= 2 && c.flags.length > 1 && c.R() < 0.18 && !plan.allow){   // twin bases: the same setup again at a place that holds no flag (attackers cannot tell which is which)
       const dec = c.nav.nodes.filter(nd=>{ const cx = (nd.x0 + nd.x1)/2; return nd.x1 - nd.x0 > 300 && (c.t === 0 ? cx < c.mid - 900 : cx > c.mid + 900) && !c.skip(nd) && c.flags.every(f=>Math.hypot(cx - f.x, nd.y - f.y) > 1200); });
       if(dec.length){ const nd = c.pick(dec), fake = { x:(nd.x0 + nd.x1)/2, y:nd.y, team:c.t, id:-1 }; try{ const n2 = d.run(c, fake) || 0; if(n2) plan.log.push({ id:id + '*', n:n2, flag:-1 }); }catch(err){} }
     }
   }
+  if(last && L.mo && L.mo.mode === 'maze'){ try{ ctfModeMazeBuild(L, plan, c, budget, spent); }catch(err){ console.error('ctfModeMazeBuild', err); } }   // CTF MODES: Maze Run's maze, the whole way
 }
 // the menu's and the situation's lean on a setup (1 = none)
 function ctfPlanBuildBias(id, plan, L){
