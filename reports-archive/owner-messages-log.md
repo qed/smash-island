@@ -1447,6 +1447,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (on the Purgatory Mansion reference episodes I listed, 'Let 'Er R.I.P.' and 'All Play and No Work'): "not just let er rip, but also kick the bucket"
 2026-12-14 (asked again, same screenshot of the grey leaf shape with glowing red eyes and a zigzag mouth): "why does evil leafy look like that???"
 2026-12-14 (while I was downloading one episode per map for references): "and find frames in all episodes for the maps."
+2026-12-14 (on reference episodes for The Society map): "uhhhh, for the society, we can also take from literally all of s4"
 
 ## Art, animation & polish
 
