@@ -606,6 +606,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (Leafy Berry Lock 1-0 up in the cup 6 semi): "how is my team doing in cup 6"
 2026-12-14 (correcting me: I had sent their 'defense emphasises going into the buildings' message to the map job as a Nightmare Island rule; it was about Leafy Berry Lock in the cup, after I said Sky's open air was the biggest test for the berries): "no! i meant for the cup"
 2026-12-14 (cup 6 semi 1-1, game 3 next): "how is my team doing in cup 6"
+2026-12-14 (v2 cups, Woody Randoms (auto strategist) winning most games against the fixed-plan teams): "change the plans to fixed then adapt to make it more fair"
 
 ## Teams maps, stages & levels
 
