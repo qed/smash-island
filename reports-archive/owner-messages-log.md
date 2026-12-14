@@ -1429,6 +1429,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (factory map: The Society + what replaces Yoyleland Works; and playing the new sub-modes build): "option 1, the society with idiotic island. cpus have issues on maze run. not being able to place flags.."
 2026-12-14 (correcting my reading of the Maze Run CPU bug): "no, they arent placing defenses. not being able to place flags breaks tehir logic"
 2026-12-14 (while playing the CTF sub-modes build): "we need to add a shake cap"
+2026-12-14 (box: shake cap kind -- settings slider / lower the cap (e.g. 12 -> 6) / no stacking): "Lower the cap"
 
 ## Art, animation & polish
 
