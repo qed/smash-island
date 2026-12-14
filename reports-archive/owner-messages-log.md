@@ -1441,6 +1441,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after I said the map job can't get episode stills without downloading): "and use show art for yoylite. also, you are allowed to download video and thumbnails."
 2026-12-14 (box: start a dedicated job for Yoyle Mountain's gravity crystals now?): "Start it now (Recommended)"
 2026-12-14 (box: may I install yt-dlp and ffmpeg to take frames from the official episode videos?): "Install both (Recommended)"
+2026-12-14 (Nightmare Island gorge, answering my 'what should a fall cost outside Last Stand'): "and for the gorge, it should be if you are on your teams side, you take 10 seconds to respawn, if you are on the enemys side, off to jail"
+2026-12-14 (with a screenshot of a grey, shadowy leaf shape with glowing red eyes and a zigzag mouth): "why does evil leafy look like that?"
 
 ## Art, animation & polish
 
