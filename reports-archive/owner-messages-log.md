@@ -1415,6 +1415,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (after my canon map ideas list: Goiky, Dream Island, the LOL, Yoyle Mountain): "yoyle mountain should replace castle yoyleberry, with gravity rules, evil leafy(make her cooler), and yoyleite powerups. make it have good tunnels and stuff. find stuff for ii. we already have Dream Island(the map in teams). also, if you want me to add maps, from now on you have to tell me what will make me want to have thse maps instead of the current ones."
 2026-12-14 (correcting my reading of Yoyle Mountain's 'gravity rules' as Moon Caves height gravity + metal yoyleite power-ups): "no, for yoyle mountain, yoyleite is something you can hit in the tunnels that will chnage the gravity inside the mountain. so plan ahead for gravity. like, sans fight gravity(gravity pulls you to the side)"
 2026-12-14 (Yoyle Mountain map): "oh, and use canon artwork. and we use the mountains from tpot 13 or 12(cant remember), one cold, one hot."
+2026-12-14 (Yoyle Mountain yoyleite gravity crystals): "and it depends on which way you hit it."
 
 ## Art, animation & polish
 
