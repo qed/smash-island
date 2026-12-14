@@ -599,6 +599,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (Leafy Berry Lock beat Goo 1-0 to reach the cup 6 semis): "that is crazy. absurd defense for the win! a reminder that cherries has a command grab, a trap, and a knockdown, and blueberry has 2 traps and a counter, while gelatin pprovides all the effects we need"
 2026-12-14 (Marshmallow Spike Maze through on a 0-0 tiebreak; my berry-defence summary): "WOW THAT IS CRAAAAZY. you also forgot that gelatin has bleed, ice, slow, and burn"
 2026-12-14 (after I said Gelatin may be the strongest CTF defender): "the thing is, if you just have 2 rubys, you can spam gem bolt to hold a passage, or rotate smashes."
+2026-12-14 (on two Rubys holding a passage; my note that the cup runner rejects duplicate fighters): "I think that we should change that. we could have \"ruby armies\", where the only way to make it in is to slowly push with pencil"
 
 ## Teams maps, stages & levels
 
