@@ -1388,6 +1388,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (Maze Run: my draft 90-s run limit, out of time = 200%): "and yeah, out of time means 200%"
 2026-12-14 (on the CTF options list): "oh, and have things that arent options, like having 3 lives in last stand or stuff like that"
 2026-12-14 (CPU helper running, sub-modes queued): "how is the ctf build going?"
+2026-12-14 (which of the 8 half-attack/half-dash moves get CTF dash tech): "none of them; all of those have something that make them have an advantage. stun, good trajectory, armour, extra damage, rooting, etc."
 
 ## Art, animation & polish
 
