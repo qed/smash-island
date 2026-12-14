@@ -16686,6 +16686,61 @@ function ctfAiPlan(f, ai, goalX, goalY, now){
   if(opt.cs) for(const q of r.edges) ctfNavStatAsk(nav, q, f, sig, false);   // (the path's moves checked in the background, in order, before the CPU gets to them)
   return true;
 }
+// PUFFBALL'S FLOAT BOOST AS A WAY TO GO (the owner, 2026-12-14: "dude puffball you have an overpowered up b and you arent using it", then "yeah let her fly up"). Her up
+// special (UPSPECIALS.fly: a launch, then 70 steps of free flight, 35 with a flag) was only ever a recovery for the CPU, and in flight it rose or sank toward f.aiTarget, a
+// foe, not where it was going. Now, Normal and up:
+//   escape  a foe within 260 px while she carries a flag, or while her damage is 70% or more of the jail line (in a fight, either half): up and away toward home
+//   way     on its way anywhere: the next part of her way that is 150 px or more higher (or her errand itself, when that is high above) and within her boost's reach:
+//           she flies up to it. She needs no sight of it from where she stands (a version that did never fired), only a way to fly there:
+//           straight; or round the near end of that floor and onto it; or straight up beside it and across (a floor is solid from below: a probe had her bump the
+//           underside of one every 5 s, 13 times)
+// The reach is the boost's own: launch -10, lift 0.9 a step for 70 steps (35 with a flag) is about 850 px up (400 with a flag); CTF_PUFF_REACH keeps a margin.
+// Never into a ceiling: 120 px clear straight over her head, and every leg of the flight clear (ctfLOS). A flight that falls short leaves that spot for a minute.
+// In flight it steers to each point of the flight in turn (f._flyGoal, read by the flight in step(): up or down toward it; across with the arrows).
+const CTF_PUFF_REACH = { up:700, carry:340, across:650 };   // (Float Boost's reach, with a margin: see above)
+function ctfAiPuffWay(f, x, y, nd){   // the points of a flight to (x, y) (y: where she floats, over the floor), or null
+  const clear = (ax, ay, bx, by)=>ctfLOS(ax, ay, bx, by), x0 = f.x, y0 = f.y - 30;
+  if(clear(x0, y0, x, y)) return [{ x, y }];
+  if(nd){ const ex = Math.abs(f.x - nd.x0) < Math.abs(f.x - nd.x1) ? nd.x0 - 34 : nd.x1 + 34, ey = y - 40; if(Math.abs(ex - f.x) <= CTF_PUFF_REACH.across && clear(x0, y0, ex, ey) && clear(ex, ey, x, y)) return [{ x:ex, y:ey }, { x, y }]; }
+  if(clear(x0, y0, x0, y - 40) && clear(x0, y - 40, x, y)) return [{ x:x0, y:y - 40 }, { x, y }];
+  return null;
+}
+function ctfAiPuffFly(f, ai, L, nav, inp, now){
+  if(!f.kit || f.kit.special !== 'fly' || f.oc || brainLevel(f) < 1) return false;
+  const P = ai.pf;
+  if(P){
+    const end = P.wp[P.wp.length - 1];
+    if((f.onground && now > P.t0 + 8) || (!(f.flying > 0) && now > P.t0 + 20) || f.hitstun > 0 || now > P.t0 + 160){
+      if(f.y > end.y + 120 && !(f.hitstun > 0)){ (ai.pfBad = ai.pfBad || []).push({ x:end.x, y:end.y, until:now + 3600 }); ctfAiStat('puffFlyShort'); }   // (it fell short: not that spot again for a minute)
+      else ctfAiStat('puffFlyMade');
+      ai.pf = null; f._flyGoal = null; ctfAiResetMove(ai); return false;
+    }
+    let w = P.wp[P.k];
+    if(P.k < P.wp.length - 1 && f.y <= w.y + 25 && Math.abs(f.x - w.x) < 50){ P.k++; w = P.wp[P.k]; }   // (at a corner of the flight: on to the next point)
+    f._flyGoal = { x:w.x, y:w.y, until:hazardT + 2 };
+    if(Math.abs(w.x - f.x) > 20){ if(w.x > f.x) inp.right = true; else inp.left = true; }
+    return true;
+  }
+  if(f.spCd > 0 || f.hitstun > 0 || f._windup || f._sp || f._mv || f.flying > 0 || (!f.onground && f._usedAirSpecial) || (ai.pfT || 0) > now) return false;
+  if(!ctfLOS(f.x, f.y - 30, f.x, f.y - 150)) return false;   // (a ceiling right over her head: the launch would only bump it)
+  const g = ai.goal, carrying = f._cf >= 0 && L.flags[f._cf] && L.flags[f._cf].team !== f.team, foe = ctfAiFoe(f, 260, 180);
+  if(ai.pfBad) ai.pfBad = ai.pfBad.filter(b=>b.until > now);
+  const reach = carrying ? CTF_PUFF_REACH.carry : CTF_PUFF_REACH.up;
+  const bad = (x, y)=>ai.pfBad && ai.pfBad.some(b=>Math.abs(b.x - x) < 100 && Math.abs(b.y - y) < 100);
+  const tryAt = (x, fy, nd)=>(fy <= f.y - 150 && fy >= f.y - reach && Math.abs(x - f.x) <= CTF_PUFF_REACH.across && !bad(x, fy - 60)) ? ctfAiPuffWay(f, x, fy - 60, nd) : null;
+  const why = (foe && (carrying || f.pct >= ctfJailThreshold(L.n)*0.7)) ? 'escape' : 'way';
+  let wp = g ? tryAt(g.x, g.y, null) : null;   // her errand itself, high above
+  if(!wp && ai.path){   // the next part of her way that is higher (the last in reach of the next dozen moves: the most of the way skipped)
+    const p0 = ai.pi || 0;
+    for(let j = Math.min(ai.path.length - 1, p0 + 12); j >= p0 && !wp; j--){ const e = ai.path[j], nd = nav.nodes[e.to]; if(!nd) continue; const x = Math.min(Math.max(e.xb != null ? e.xb : e.xa, nd.x0 + 30), nd.x1 - 30); wp = tryAt(x, nd.y, nd); }   // (where the way comes onto that floor)
+  }
+  if(!wp && why === 'escape'){ const x = f.x + (f.team === 0 ? -1 : 1)*400, y = f.y - Math.min(260, reach - 60); if(!bad(x, y)) wp = ctfAiPuffWay(f, x, y, null); }   // (no high way near: up and toward home)
+  if(!wp) return false;   // (nothing higher in reach, or no way to fly there: walking does as well)
+  inp.left = inp.right = inp.down = inp.jump = inp.attack = false; inp.up = true; inp.special = true;
+  ai.pf = { wp, k:0, t0:now, why }; ai.pfT = now + 300; ai.path = null; ai.edge = null;
+  ctfAiStat('puffFly'); ctfAiStat('puffFly_' + why); if(wp.length > 1) ctfAiStat('puffFlyRound');
+  return true;
+}
 function ctfAiFoe(f, range, vert){
   let best = null, bd = range*range;
   for(const g of fighters){
@@ -16739,6 +16794,7 @@ function ctfAiInputRaw(f){
   if(L.phase === 'hide') return ctfAiHide(f, ai, L, nav, inp, now);
   if(L.phase === 'fix') return inp;
   ctfAiWatch(f, ai, now);
+  if(ctfAiPuffFly(f, ai, L, nav, inp, now)) return inp;   // (Puffball's Float Boost to get away or up: ctfAiPuffFly)
   // ordinary fighting whenever a foe is close, as it always was
   if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
   if(ai.fight > 0){ ai.fight--; return null; }
@@ -78196,11 +78252,12 @@ function step(){
     if(f.flying>0 && inp.down && (f.you || f.controller==='remote')){ f.flying=0; f.vy=Math.max(f.vy,1); puff(f.x,f.y+f.r,'#e6a6e0',3); }
     const gv = gravFor(f);   // gravity this frame: thin air lightens it (Thermal Rise, a float area), and the float timer runs down
     if(f.flying>0){                       // Puffball flight: hover, up gives lift, gravity floats
+      const aimT = (!f.you && f._flyGoal && f._flyGoal.until >= hazardT) ? f._flyGoal : f.aiTarget;   // (a CTF CPU flies to where it is going: ctfAiPuffFly)
       const wantUp = f.you ? simHeld('jump')
                            : f.controller==='remote' ? simNetBit(f.idx, 1, 'jump')   // (a guest's Puffball was flown by the CPU's rule: up did nothing and she sank)
-                           : (f.aiTarget && f.aiTarget.y < f.y-20);   // AI climbs only if target is above
+                           : (aimT && aimT.y < f.y-20);   // AI climbs only if target is above
       if(wantUp) f.vy-=0.9;
-      else if(!f.you && f.controller!=='remote' && f.aiTarget && f.aiTarget.y > f.y+20) f.vy+=0.7; // AI dives toward lower targets
+      else if(!f.you && f.controller!=='remote' && aimT && aimT.y > f.y+20) f.vy+=0.7; // AI dives toward lower targets
       f.vy += f.vy > 0 ? gv*0.15*fst.fall : gv*0.15; f.vy*=0.94;   // (FIGHTER STATS: fall pulls on the way down)
     } else if(f._tp || f._tpHang > 0){
       if(f._tpHang > 0) f._tpHang--;   // Bow's Teleport: no gravity while she fades, nor for a beat after she appears (TP.hang)
