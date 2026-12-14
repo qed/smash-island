@@ -14632,7 +14632,7 @@ function ctfStratTick(L){
 function ctfStratHideTick(L){
   if(!CTF.skillOf){ ctfPlanHideTick(L); return; }
   if(!L.plans) return;
-  for(const pl of L.plans) ctfSkillScope(pl.t, ()=>{ if(!pl.built && L.t >= 2100 && pl.cpus.length && pl.cpus.every(i=>pl.ready[i] || L.done[i] || L.flags[i].st === 1)) ctfPlanBuildTeam(L, pl); else if(!pl.built && L.t >= 2500) ctfPlanBuildTeam(L, pl); });
+  for(const pl of L.plans) ctfSkillScope(pl.t, ()=>{ if(!pl.built && L.t >= 2100 && pl.cpus.length && pl.cpus.every(i=>pl.ready[i] || L.done[i] || L.flags[i].st === 1)) ctfPlanBuildTeam(L, pl); else if(!pl.built && L.t >= 2500) ctfPlanBuildTeam(L, pl); else ctfPlanWaveTick(L, pl); });
 }
 // A whole map on one canvas (a screenshot, a check): g, the box w x h, the map.
 function ctfOverview(g, w, h, M, rx0, ry0, rx1, ry1){
@@ -17161,7 +17161,7 @@ function ctfPlanCtx(L, plan){
   const skip = cpuF.length ? ctfAiSkip(cpuF[0]) : (()=>false);
   c.skip = skip;
   // put one piece, from the points of the one whose job it is (the role), then of the others
-  const bud = ctfKitBudgetState(plan);   // (a kit's budget: each fighter buys exactly these pieces)
+  const bud = plan.bBud !== undefined ? plan.bBud : (plan.bBud = ctfKitBudgetState(plan));   // (a kit's budget: each fighter buys exactly these pieces; kept over the build's waves)
   c.bud = bud;
   c.put = (role, tool, kind, x, y, offs)=>{
     const cost = CTF_COSTS[tool], type = ctfKitPieceType(tool, kind);
@@ -17294,13 +17294,23 @@ ctfBuildDef('slide', 'Ice, belt or slope approach', ['trapper'], (c, fl)=>(c.M.z
 ctfBuildDef('twin', 'Twin bases', ['corridor', 'trapper'], (c, fl)=>c.flags.length > 1 ? 0.6 : 0, (c, fl)=>0);   // (made by the plan itself: the same setup at a decoy)
 
 // ---- the architect: once every CPU of a side has put its flag down, the side builds as one ---------------------------------------------------------------------------
-function ctfPlanBuildTeam(L, plan){
+// BUILT AS THE FLAGS GO DOWN (the owner, 2026-12-14: "cuz they shouldnt have to way for each and every flag!"; "make them have build plans in case coordination is a problem"). Before, the
+// side built once, when every CPU of it had its flag down. Now each flag that lands is built round at once (a wave: ctfPlanBuildTeam(L, plan, false), from ctfPlanReady and the hiding's
+// tick, for a human's flag too): the plan picks its setups for the flags down so far, as many as their share of the side's flags allows (of the setups and of the points), the best
+// first, so the ticked ones go up at the first flags. The moment every flag is down (or the hiding's time for it, as before) is now only the last sweep: what is left of the plan's
+// setups and points, at any flag. A setup is built once (plan.bWave.ids); one that found no place at a flag is not tried there again. A kit's bought pieces are counted over the waves
+// (plan.bBud).
+function ctfPlanBuildTeam(L, plan, wave){
   if(plan.built) return;
-  plan.built = true;
+  const last = wave !== false;   // (false: a wave, for the flags just down; else the last sweep)
   const nav = CTF.nav; if(!nav || !nav.ready || !plan.cpus.length) return;
+  if(last) plan.built = true;
   L.bld = L.bld || { gaunt:[{}, {}], camps:[[], []], decoRooms:[{}, {}] };
   ctfPlanJobBuildRoles(plan);   // (a builder the human picked for a setup takes that setup's role)
-  const c = ctfPlanCtx(L, plan), sk = ctfAiSkill(), fls = c.flags; if(!fls.length) return;
+  const c = ctfPlanCtx(L, plan), sk = ctfAiSkill(), W = plan.bWave = plan.bWave || { ids:{}, tried:{}, served:{}, done:0, total:null };
+  const fresh = c.flags.filter(fl=>!W.served[fl.id]); if(!last && !fresh.length) return;
+  for(const fl of fresh) W.served[fl.id] = true;
+  const fls = last ? c.flags : fresh; if(!fls.length) return;
   // the plan's picks: a menu's ticks first (a ticked setup is run), then the best fits by luck
   const nSet = [2, 4, 6][sk] + (plan.cpus.length >= 6 ? 2 : 0), ticked = Object.keys(CTF_BUILDS).filter(id=>ctfPlanOn(plan, id));
   const scored = [];
@@ -17310,16 +17320,21 @@ function ctfPlanBuildTeam(L, plan){
     if(!bf) bf = c.pick(fls); bestFlag[id] = bf;
     if(ctfPlanOn(plan, id)) fit = Math.max(fit, 1) + 2; if(!ctfPlanOk(plan, id)) fit = 0; fit *= ctfPlanBuildBias(id, plan, L); if(fit > 0) scored.push({ id, fit: fit*(0.55 + c.R()) }); }
   scored.sort((a, b)=>b.fit - a.fit);
-  const picks = scored.slice(0, Math.max(nSet, ticked.length)).map(s=>s.id);
-  const total = c.pts(); const budget = total*(c.bud ? 1.01 : [0.55, 0.85, 0.97][sk]);   // (a kit's pieces are all spent, where the setups have a place for them)
+  const share = last ? 1 : Math.min(1, Object.keys(W.served).length/Math.max(1, L.flags.filter(fl=>fl.team === plan.t).length));   // (a wave: the flags down so far, of all the side's flags)
+  const want = Math.ceil(Math.max(nSet, ticked.length)*share - 1e-9);   // (setups built: one that finds no place for any piece is let go of and the next best one is built instead)
+  if(W.total == null) W.total = c.pts();
+  const total = W.total, budget = total*(c.bud ? 1.01 : [0.55, 0.85, 0.97][sk])*share;   // (a kit's pieces are all spent, where the setups have a place for them)
   const spent = ()=>total - c.pts();
-  for(const id of picks){
-    if(spent() >= budget) break;
-    const d = CTF_BUILDS[id], fl = bestFlag[id];
+  for(const s of scored){
+    if(W.done >= want || spent() >= budget) break;
+    const id = s.id, d = CTF_BUILDS[id], fl = bestFlag[id];
+    if(W.ids[id] || W.tried[id + '@' + fl.id]) continue;   // (built already, in an earlier wave; or no place for it at this flag)
     let n = 0; try{ n = d.run(c, fl) || 0; }catch(err){ console.error('ctf plan', id, err); }
+    if(!n){ W.tried[id + '@' + fl.id] = true; (plan.dropped = plan.dropped || []).push(id); continue; }   // (no place for it: let go of, the next one is built)
+    W.ids[id] = true; W.done++;
     plan.log.push({ id, n, flag:fl.id });
     if(id !== 'camp' && n && plan.cpus.length >= 2 && c.flags.length > 1 && c.R() < 0.18 && !plan.allow){   // twin bases: the same setup again at a place that holds no flag (attackers cannot tell which is which)
-      const dec = c.nav.nodes.filter(nd=>{ const cx = (nd.x0 + nd.x1)/2; return nd.x1 - nd.x0 > 300 && (c.t === 0 ? cx < c.mid - 900 : cx > c.mid + 900) && !c.skip(nd) && fls.every(f=>Math.hypot(cx - f.x, nd.y - f.y) > 1200); });
+      const dec = c.nav.nodes.filter(nd=>{ const cx = (nd.x0 + nd.x1)/2; return nd.x1 - nd.x0 > 300 && (c.t === 0 ? cx < c.mid - 900 : cx > c.mid + 900) && !c.skip(nd) && c.flags.every(f=>Math.hypot(cx - f.x, nd.y - f.y) > 1200); });
       if(dec.length){ const nd = c.pick(dec), fake = { x:(nd.x0 + nd.x1)/2, y:nd.y, team:c.t, id:-1 }; try{ const n2 = d.run(c, fake) || 0; if(n2) plan.log.push({ id:id + '*', n:n2, flag:-1 }); }catch(err){} }
     }
   }
@@ -17338,12 +17353,15 @@ function ctfPlanReady(L, f){
   const pl = L.plans && L.plans[f.team]; if(!pl) return;
   pl.ready[f.idx] = true;
   if(!pl.built && pl.cpus.every(i=>pl.ready[i] || L.done[i])) ctfPlanBuildTeam(L, pl);
+  else if(!pl.built) ctfPlanBuildTeam(L, pl, false);   // (its flag is down: built round now, not when the last one lands)
 }
 function ctfPlanHideTick(L){
   if(!L.plans) return;
   try{ ctfKitHideTick(L); }catch(err){ if(!CTF.errKit){ CTF.errKit = 1; console.error('ctfKitHideTick', err); } }   // (a kit's offers)
-  for(const pl of L.plans){ if(!pl.built && L.t >= 2100 && pl.cpus.length && pl.cpus.every(i=>pl.ready[i] || L.done[i] || L.flags[i].st === 1)) ctfPlanBuildTeam(L, pl); else if(!pl.built && L.t >= 2500) ctfPlanBuildTeam(L, pl); }
+  for(const pl of L.plans){ if(!pl.built && L.t >= 2100 && pl.cpus.length && pl.cpus.every(i=>pl.ready[i] || L.done[i] || L.flags[i].st === 1)) ctfPlanBuildTeam(L, pl); else if(!pl.built && L.t >= 2500) ctfPlanBuildTeam(L, pl); else ctfPlanWaveTick(L, pl); }
 }
+// a wave for any flag of the side down and not built round yet (a human's flag too), twice a second
+function ctfPlanWaveTick(L, pl){ if(pl.built || !pl.cpus.length || L.t % 30 !== 7) return; const W = pl.bWave; if(L.flags.some(fl=>fl.team === pl.t && fl.st === 1 && !(W && W.served[fl.id]))) ctfPlanBuildTeam(L, pl, false); }
 // where a CPU's flag may go, given the plan: the side's flags GROUPED round one defended area (the owner, 2026-10-16: "spreading out your flags doesnt work. it means that you are spreading out your defenses": the first flag goes where it likes, the
 // next ones within a few rooms of the flags already down, so the guard camp, the choke, the rings and the defenders cover them all), and a few behind a locked door, in water, or on ice or a belt (builds 16, 18, 36)
 function ctfPlanHideCands(f, cand, nav, M){
