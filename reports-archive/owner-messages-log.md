@@ -1422,6 +1422,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (picking from the canon map ideas list): "purgatory mansion is a yes. merge yellow-brushed plains and desert, keeping the desert theme. but have sinkholes that lead to an underground area(maybe a river). inanimate island and the society is too close to Neon City, so make it canon-based, then add it. if we can, let's add one final map, which is from ii."
 2026-12-14 (confirming my reading of The Society + the desert sinkholes): "yeah, the society replaces neon city. and the buildings should be canon. also, the sinkholes should not deal much damage, as ppl will be falling into water"
 2026-12-14 (factory map = Yoyleland Works + The Society): "oh, and remove yoyleand works. figure out what to replace it with."
+2026-12-14 (box: should a Maze Run score be capped at 200%?): "Cap at 200% (Recommended)"
+2026-12-14 (box: which of the builder's own mode rules to change): ticked "Siege wipe scores" (wiping all defenders in Siege gives the attackers a point) and "No stun-pad %" (Maze Run stun pads only stun, add no %); kept: Siege Last Stand lives per half with best-of ignored, One Flag overtime (next capture wins), Maze knocked-off runner restarts at the start line keeping the damage
 
 ## Art, animation & polish
 
