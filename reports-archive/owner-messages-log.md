@@ -1528,6 +1528,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (while a helper diagnoses why Tennis Ball is weak): "the cpu goes really fast on the parts"
 2026-12-15 (about the v4 map pitch props): "the mech fish isnt canon accurate, nor is the fish monster"
 2026-12-15 (TB buff box after TB lost 15/15): buffs: "More parts, faster clicks,Undo half the Dec 4 cut"; extras: "CPU reads parts slower" (not Net Cord, not the hop, not the longer stun); TPOT 5 mech fish clip (~13:00-14:30, ~4-8 MB): "Yes, download and keep"
+2026-12-15 (after the Tennis Ball buff report): "wtf a special that dealt the damage of a jab"; (box: which special?) "that was before. just a remark"
 
 ## Art, animation & polish
 
