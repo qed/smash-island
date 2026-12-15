@@ -2378,6 +2378,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-10: "also, this isnt the typical speed" (the cup rerun in the browser)
 2026-12-12 (64-team CTF cups being built): "how many teams have been made?"
 2026-12-12 (Flag Cup final game 4): "time?"
+2026-12-15: "go to eraser"
 
 ## Working rules, budget & agents
 
