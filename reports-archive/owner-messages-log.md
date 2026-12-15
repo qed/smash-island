@@ -1497,6 +1497,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after the old-smash diagnosis and fix plan): "push the smash fix as soon as its ready"
 2026-12-15 (about Teardrop's new down+C charge shot): "also, if you try to shield while charging the laser, you will keep your charge but then stop using the move"
 2026-12-15: "baloonys finisher sometimes doesnt work offstage. also, on a win, we should have a cool, by character animation like in smash"
+2026-12-15 (box: per-character victory animations vs the feature freeze -- options: do it all fighters / mains first / later): "This is not a big feature. and a."
 
 ## Art, animation & polish
 
