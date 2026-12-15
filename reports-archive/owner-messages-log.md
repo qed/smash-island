@@ -748,6 +748,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (deco audit boxes): deco rebuild: "get rid of moon caves v4, cuz it sometimes overrides the real moon caves.,Moon Caves,All six CTF maps"; CTF fixes: "Flag callouts + edge arrow,CPU defenders chase carriers,CPU jailbreaks" (not the faster opening)
 2026-12-15 (after I told the map builder 'every underground room needs a real show source, or it gets cut' and 'a smaller accurate set beats a large iffy one'): "DUDE I DONT MEAN \"CUT STUFF IF ITS NOT FROM CANON\""
 2026-12-15 (after I told the builder 'nothing gets cut, every room stays, sizes stay'): "I also didnt stay everything stays in"
+2026-12-15 (boxes after the v5 Yoyle Mountain pitch): Yoyle size: "Wider at med/large"; next: "Redo Canal + Desert"; sharper Yoyle City frame download: "Yes, download it"
 
 ## Moves, smashes & Final Smashes
 
