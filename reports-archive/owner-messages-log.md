@@ -1493,6 +1493,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (box: where old smashes were seen) "Live game"; (box: Egg Toss vs the old 'down attacks shouldn't be projectiles' rule, and Yoyle Mountain floor 87-90% of Castle on medium/large) "egg toss is really short range, so barely a projectile. it's like how min min is a zoner despite having no projectiles. it's just how the kit(or move in this case) plays.,Grow Yoyle Mountain"
 2026-12-15: "oh, and use art from teh real fourse for tv's final smash"
 2026-12-15 (after I read 'real fourse' as Four and asked whether to shorten Egg Toss from ~300 px to a short lob): "no, the real FOURSE- the four horse. and yeah shorten it."
+2026-12-15 (right after, mid-turn, after the 8 kit swaps + Teardrop were reported built on g-update6): "push em"
 
 ## Art, animation & polish
 
