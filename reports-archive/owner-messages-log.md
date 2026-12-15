@@ -2041,6 +2041,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-10 (boxes): Update 14: "Close it, start Update 15 (Recommended)" (art items merged into a few short lines); focus: "Finish the tilt fix, then gameplay" (frame-by-frame batches + deco round 2 pause; next jobs gameplay)
 - 2026-12-10 (boxes): push every finished CTF part + batch 5 + Update 15: "Push all of it (Recommended)"; next job: "Yes, fix jailbreak routes (Recommended)"
 - 2026-12-10: "push the limb fix"
+2026-12-15 (after I pushed the update and said the local Eraser week switch was not included): "push the eraser thing"
 
 ## Status questions & check-ins
 
