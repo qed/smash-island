@@ -1516,6 +1516,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (while the map pitch v4 is being written): "can we make super expert now"
 2026-12-15: "also, uhhh should we buff recoveries? cuz ice cube can just very easily ledgeguard everything right now, and so can apple. lets research on smash before making a decision"
 2026-12-15 (about the 2026-11-25 rule "you should not be able to jump again after being hit offstage, nor use your recovery", which may be why ledgeguarding is so strong): "I thinkt that we should remove that \"rule\""
+2026-12-15 (after I listed targeted Ice Cube/Apple move changes among the options): "also, I said that maybe we should BUFF recoveries, not nerf ledgeguarding or trapping"
 
 ## Art, animation & polish
 
