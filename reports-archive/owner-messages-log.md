@@ -1509,6 +1509,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (box: which sinkholes did you mean -- Shifting Isles / Coral Deep / a rule for the Southern Desert) "nevermind"
 2026-12-15 (box: download ~100 MB of 720p episode clips for sharper map art?) "No, use what we have"
 2026-12-15 (right after answering 'No, use what we have' to the 720p clip download box; option b was 'Yes, but keep the videos'): "NVM!! MISCLICK!! MEANT TO DO B"
+2026-12-15 (why keep the downloaded 720p clips): "cuz we will want to keep these for teh future"
 
 ## Art, animation & polish
 
