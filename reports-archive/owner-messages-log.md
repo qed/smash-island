@@ -1483,6 +1483,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (about Yoyle Mountain, after asking for same-or-bigger size and canon block art): "and we want the art to be at really good levels, and the map itself should be close to canon. it should be a bit more smooth"
 2026-12-15 (after the kit-swap picks): "also, we need bubble and pb to have more moves that hit"
 2026-12-15 (after the Yoyle Mountain notes: same-or-bigger size, canon block art, really good art, close to canon, smoother): "do the same for the other maps"
+2026-12-15 (box answers on the new-move options): Tree down special = "Kick Him Deeper"; Bubble down special = "Drop in the Lava"; Bubble's Thermal Rise = "Springy Shoes"; Puffball Flight/Float Boost hits question answered instead with: "let's remove \"attack is a projectile\" characters; they were fun while they lasted, but they are unbalanced."
 
 ## Art, animation & polish
 
