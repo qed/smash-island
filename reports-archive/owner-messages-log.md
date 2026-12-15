@@ -1481,6 +1481,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (looking at Yoyle Mountain in the browser pane): "yoyle mountain is good, but we need a map with same or bigger size as the one it replaces"
 2026-12-15 (right after, about Yoyle Mountain): "and let's use canon art for the blocks"
 2026-12-15 (about Yoyle Mountain, after asking for same-or-bigger size and canon block art): "and we want the art to be at really good levels, and the map itself should be close to canon. it should be a bit more smooth"
+2026-12-15 (after the kit-swap picks): "also, we need bubble and pb to have more moves that hit"
 
 ## Art, animation & polish
 
