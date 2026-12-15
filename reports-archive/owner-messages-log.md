@@ -1469,6 +1469,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after reporting the Yoyle Mountain crystals did nothing): "gravity test hall works"
 2026-12-15: "move stuff back to smash-island and delete smash-island-work"
 2026-12-15 (right after, while I was checking the two repos): "should teardrop have a laser gun move?"
+2026-12-15 (box: the old 2.2 GB .git in smash-island from before the November reset, its 15 unique branches already copied into the current repo under old/...): "Delete it (Recommended)"
+2026-12-15 (box: when to move smash-island-work into smash-island, with two jobs working inside it): "When both jobs finish (Recommended)"
 
 ## Art, animation & polish
 
