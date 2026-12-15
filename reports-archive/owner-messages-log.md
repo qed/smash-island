@@ -749,6 +749,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after I told the map builder 'every underground room needs a real show source, or it gets cut' and 'a smaller accurate set beats a large iffy one'): "DUDE I DONT MEAN \"CUT STUFF IF ITS NOT FROM CANON\""
 2026-12-15 (after I told the builder 'nothing gets cut, every room stays, sizes stay'): "I also didnt stay everything stays in"
 2026-12-15 (boxes after the v5 Yoyle Mountain pitch): Yoyle size: "Wider at med/large"; next: "Redo Canal + Desert"; sharper Yoyle City frame download: "Yes, download it"
+2026-12-15 (boxes after the v6 map pitch): next: "Juries, then fix"; Yoyle crystal chamber: "0.75 s and 10 s"
 
 ## Moves, smashes & Final Smashes
 
