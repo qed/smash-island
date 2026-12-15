@@ -1523,6 +1523,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after I recommended keeping air dodge and giving lift only to a few up-airs that suit the character): "keep air dodge, do the middle option for up airs"
 2026-12-15: "issue: tb is not \"open\" while tinkering. he can still smash me."
 2026-12-15 (box: download 26 short sections, ~10 min of 720p, ~30-60 MB, for Final Smash show art?): "Yes, all 26, keep them"
+2026-12-15 (after the 22-frame Tennis Ball parts-menu end lag went into update6): "tennis ball is now really weak..."
 
 ## Art, animation & polish
 
