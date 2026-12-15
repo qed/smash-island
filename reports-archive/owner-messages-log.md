@@ -1499,6 +1499,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15: "baloonys finisher sometimes doesnt work offstage. also, on a win, we should have a cool, by character animation like in smash"
 2026-12-15 (box: per-character victory animations vs the feature freeze -- options: do it all fighters / mains first / later): "This is not a big feature. and a."
 2026-12-15 (about the victory animations, after I said they'd be built from show frames): "not from show frames, but make it cool"
+2026-12-15: "i have figured out why pickle is consistently high: he has an unpunishable up b"
 
 ## Art, animation & polish
 
