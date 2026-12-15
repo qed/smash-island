@@ -1500,6 +1500,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (box: per-character victory animations vs the feature freeze -- options: do it all fighters / mains first / later): "This is not a big feature. and a."
 2026-12-15 (about the victory animations, after I said they'd be built from show frames): "not from show frames, but make it cool"
 2026-12-15: "i have figured out why pickle is consistently high: he has an unpunishable up b"
+2026-12-15 (box: Balloony's Pop and Reinflate offstage -- let it recover / snap to stage / keep the no-pit rule) "Let it recover (Recommended)"; (box: also change -- CPU aims toward stage / no finisher when helpless) "CPU aims toward stage"
 
 ## Art, animation & polish
 
