@@ -1465,6 +1465,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after I said Yoyle Mountain gets 'the game's real Evil Leafy art, made cooler'): "no, not the art being cooler. on evil forest, evil leafy will block and unblock zones with her tendrils. evil leafy will be nowhere else"
 2026-12-15 (asked if he wants the hidden 'Gravity Test Hall' crystal test map made pickable to try the gravity crystals): "yes, make it pickable"
 2026-12-15 (after trying the maps copy on localhost:5199 with the Gravity Test Hall and the WIP Yoyle Mountain): "uhhh, the crystals dont work"
+2026-12-15 (answering which map and what happened when hitting a crystal): "yoyle mountain. nothing happened"
 
 ## Art, animation & polish
 
