@@ -1512,6 +1512,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (why keep the downloaded 720p clips): "cuz we will want to keep these for teh future"
 2026-12-15 (CTF map redo, round-3 decision box) sinkhole flag: "Carrier keeps it"; sinkhole spots: "Random each match"; canal bases: "Opposite banks"; canal water (real swimming vs wading): "a, and implement that in the other things."
 2026-12-15 (three crops from the v3 map proofs: the mill wheel, the green mech fish, the drill truck): "ugly"
+2026-12-15 (screenshot of the v3 Yoyle Mountain surface proof): "small af"
 
 ## Art, animation & polish
 
