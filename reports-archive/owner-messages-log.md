@@ -1459,6 +1459,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (box on Yoyle Mountain gravity crystals: which way should a hit send gravity?): "Away from the hitter (Recommended)"
 2026-12-15 (box on Yoyle Mountain gravity crystals: timings 0.75 s warning / 10 s cooldown right?): "Keep 0.75 s / 10 s"
 2026-12-15 (after I reported random 'Woody Randoms' control teams won 6 of 7 cups; earlier he said 'change the plans to fixed then adapt to make it more fair'): "let's restart the cup, because the randoms had an unfair advantage"
+2026-12-15 (answering what 'the cool version of the canal' means; sent a fan-made labelled map of Goiky: the Goiky Canal strait between the south (Desert, Savannah, Evil Forest, Snowy Forest, Goibel-Shenn, Burj Khalifa, Balance Beam) and the north (Goiky Beach, Pitter Ponds, Evil Thicket, Yoylebush Fields, Yoyle City, Yoyle Mountain); legend marks canon / conjectural / headcanon names; saved as smash-bal/reports/ctf-maps/refs/goiky-map-owner.webp): "the cool version(and goiky+yoyleand alongside it)"
 
 ## Art, animation & polish
 
