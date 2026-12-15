@@ -1454,6 +1454,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-14 (answering my 'Paradise island as the 8th map, or more water across all maps, or both?'): "paradise island, and more water in all the maps"
 2026-12-14 (right after 'paradise island, and more water in all the maps'): "nevermind for the more water in all maps"
 2026-12-14 (on the Mines remake = the real Noctiluca Cavern): "oh remember to add goiky canal to noctilua cavern, using canon details."
+2026-12-14 (box: how should the map join the Goiky Canal to the Noctiluca Cavern? a = canal on top with the canon Canal Canyon/sea-floor caves, one cave leading down into the crystal tunnel): "a, and use the cool version of the canal."
 
 ## Art, animation & polish
 
