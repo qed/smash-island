@@ -1505,6 +1505,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after my report on fixes, victory animations, maps and fairness): "uhhhh, thsi is not what i was lookign for. they dont work, they arent fun, theyre GENERIC. improve them 10, no 20x, or else i will fire you and hire chatgpt"
 2026-12-15 (box: which ones are generic -- victory animations / new moves / new maps) "The new maps"; (box: what 'don't work' means) "Not like the character,Boring to watch/play"
 2026-12-15 (right after, about the generic maps): "and sudo rm rf no-preserve-root you"
+2026-12-15 (after my plan to redo the two maps): "not just that, the sinkholes arent invisible until you step on them, and oh! pass them through 10 critical juries"
 
 ## Art, animation & polish
 
