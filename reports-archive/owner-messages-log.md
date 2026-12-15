@@ -1463,6 +1463,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (answering my offer to run designed-team-vs-itself tests (own plan v strategist) and check what the strategist can see; my numbered reasons were 1 = the strategist counter-picks the plan from the first second knowing the map and opponent, 2 = CPUs play the strategist's plans better than the teams' custom kits): "yes, run them and check what it can see. also, that shouldnt be allowed for 1, or 2. we need to even the playing field."
 2026-12-15 (after I said 'at most 2 of a fighter' is only enforced in cups and saved team kits, not in ordinary CTF matches where people pick on the select screen): "limit 2 of each fighter in normal ctf too"
 2026-12-15 (after I said Yoyle Mountain gets 'the game's real Evil Leafy art, made cooler'): "no, not the art being cooler. on evil forest, evil leafy will block and unblock zones with her tendrils. evil leafy will be nowhere else"
+2026-12-15 (asked if he wants the hidden 'Gravity Test Hall' crystal test map made pickable to try the gravity crystals): "yes, make it pickable"
 
 ## Art, animation & polish
 
