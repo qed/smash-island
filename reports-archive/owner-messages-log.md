@@ -1458,6 +1458,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (box on Yoyle Mountain gravity crystals: controls when gravity turns: screen-based or turn with the body?): "Screen-based (Recommended)"
 2026-12-15 (box on Yoyle Mountain gravity crystals: which way should a hit send gravity?): "Away from the hitter (Recommended)"
 2026-12-15 (box on Yoyle Mountain gravity crystals: timings 0.75 s warning / 10 s cooldown right?): "Keep 0.75 s / 10 s"
+2026-12-15 (after I reported random 'Woody Randoms' control teams won 6 of 7 cups; earlier he said 'change the plans to fixed then adapt to make it more fair'): "let's restart the cup, because the randoms had an unfair advantage"
 
 ## Art, animation & polish
 
