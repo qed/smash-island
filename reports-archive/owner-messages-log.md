@@ -1521,6 +1521,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after the research found the game has no ledge hang and no air dodge): "add ledge hang and air dodge. air dodge is the shield button but in the air. and also, find canon art for basketball's final smash, same for all the others"
 2026-12-15 (box: which other recovery buffs from the Smash research? options easier ledge grabs / buff weakest up-specials / two wall jumps per wall / hitboxes on plain hops): "should we have up airs recover, and remove the airdodge? open question.,Easier ledge grabs,Buff weakest up-specials,Hitboxes on plain hops"
 2026-12-15 (after I recommended keeping air dodge and giving lift only to a few up-airs that suit the character): "keep air dodge, do the middle option for up airs"
+2026-12-15: "issue: tb is not \"open\" while tinkering. he can still smash me."
 
 ## Art, animation & polish
 
