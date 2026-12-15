@@ -1494,6 +1494,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15: "oh, and use art from teh real fourse for tv's final smash"
 2026-12-15 (after I read 'real fourse' as Four and asked whether to shorten Egg Toss from ~300 px to a short lob): "no, the real FOURSE- the four horse. and yeah shorten it."
 2026-12-15 (right after, mid-turn, after the 8 kit swaps + Teardrop were reported built on g-update6): "push em"
+2026-12-15 (after the old-smash diagnosis and fix plan): "push the smash fix as soon as its ready"
 
 ## Art, animation & polish
 
