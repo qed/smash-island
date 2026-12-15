@@ -1697,6 +1697,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (right after the online rubberbanding report): "and inputs are jumping between stocks"
 2026-12-15 (about the rubberbanding and inputs-between-stocks reports): "these may not only apply for the situations mentioned"
 2026-12-15: "checking routes is broken on multiplayer ctf"
+2026-12-15 (after the CTF route-check report and my question how it breaks): "nvm"
 
 ## Bugs & fixes
 
