@@ -1480,6 +1480,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (answering my 8 swap candidates: 1 Puffball Hover->Vocoder Note, 2 Flower floor shockwave->Egg Toss, 3 Pin Super Armour->Mech Zap, 4 Ice Cube Brittle Counter->Beautiful Face, 5 Tree Rooted Armour->Vines, 6 Toothpaste Root Trap (same as her Paste Trap), 7 Bubble Bubble Shield (no canon pick), 8 Saw Defensive Spin borderline): "1,2, for 3, make it mech fire, where she blasts forward(a horizontal recovery) with fire at her tail,4,find something else for 5, for 6, seperate the projectile and trap for toothpaste(it's 2 moves in 1), yes for 7, 8 is fine, it's like how spindash is different from spincharge, except this is way more pronounced"
 2026-12-15 (looking at Yoyle Mountain in the browser pane): "yoyle mountain is good, but we need a map with same or bigger size as the one it replaces"
 2026-12-15 (right after, about Yoyle Mountain): "and let's use canon art for the blocks"
+2026-12-15 (about Yoyle Mountain, after asking for same-or-bigger size and canon block art): "and we want the art to be at really good levels, and the map itself should be close to canon. it should be a bit more smooth"
 
 ## Art, animation & polish
 
