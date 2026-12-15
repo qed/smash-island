@@ -1536,6 +1536,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after I showed the v4 map pitch pictures): "some of the art is a... lot iffy"
 2026-12-15 (box: which parts of the v4 map art are iffy?): "Ground and rock,Buildings and props,Underground rooms" (not the sky and backdrop)
 2026-12-15: "shoud we have a fighter with a 0 to death,. to make something the community can hate around?"
+2026-12-15 (after my yes-with-conditions answer on a hated 0-to-death fighter, offering a helper to find the best existing fighter and route): "lets see"
 
 ## Art, animation & polish
 
