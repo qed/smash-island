@@ -1501,6 +1501,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (about the victory animations, after I said they'd be built from show frames): "not from show frames, but make it cool"
 2026-12-15: "i have figured out why pickle is consistently high: he has an unpunishable up b"
 2026-12-15 (box: Balloony's Pop and Reinflate offstage -- let it recover / snap to stage / keep the no-pit rule) "Let it recover (Recommended)"; (box: also change -- CPU aims toward stage / no finisher when helpless) "CPU aims toward stage"
+2026-12-15 (box: CTF fairness after the fixes, own plan 2-10 vs the strategist -- even it more / restart now / also fix weak kits) "Also fix weak kits"
 
 ## Art, animation & polish
 
