@@ -584,7 +584,7 @@ How a source became a picture (the `method` of its row), as in batch 1, plus:
 
 | Picture | Shown | Made from | Source |
 |---|---|---|---|
-| `bubble-flinch.png` (189x200) | Bubble Shield's first 8 ticks (then the cloud form) | File:Bubble - phew, i almost got punched.png; cut-out (wiki pose) | https://battlefordreamisland.fandom.com/wiki/File:Bubble_-_phew,_i_almost_got_punched.png |
+| `bubble-flinch.png` (189x200) | not used since 2026-12-15 (it was Bubble Shield's first 8 ticks; that down special is now Drop in the Lava) | File:Bubble - phew, i almost got punched.png; cut-out (wiki pose) | https://battlefordreamisland.fandom.com/wiki/File:Bubble_-_phew,_i_almost_got_punched.png |
 | `bubble-gasp.png` (207x189) | hit (after the pop) | File:Bubble gasp.png; cut-out (wiki pose) | https://battlefordreamisland.fandom.com/wiki/File:Bubble_gasp.png |
 | `bubble-stance.png` (278x181) | her attack | File:Bubble 18 Stance 1.png; cut-out (wiki pose), her film given the see-through alpha of her render | https://battlefordreamisland.fandom.com/wiki/File:Bubble_18_Stance_1.png |
 | `bubble-yay.png` (169x200) | the result screen | File:Bubble - yay.png; cut-out (wiki pose), the bubble's edge cut off by its canvas filled from the other side | https://battlefordreamisland.fandom.com/wiki/File:Bubble_-_yay.png |
