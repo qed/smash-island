@@ -1519,6 +1519,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after I listed targeted Ice Cube/Apple move changes among the options): "also, I said that maybe we should BUFF recoveries, not nerf ledgeguarding or trapping"
 2026-12-15 (after I told the research helper to drop every option that weakens Ice Cube or Apple): "also, do not save that apple and ice cube \"rule\". if i dont say its a rule, then its not a rule"
 2026-12-15 (after the research found the game has no ledge hang and no air dodge): "add ledge hang and air dodge. air dodge is the shield button but in the air. and also, find canon art for basketball's final smash, same for all the others"
+2026-12-15 (box: which other recovery buffs from the Smash research? options easier ledge grabs / buff weakest up-specials / two wall jumps per wall / hitboxes on plain hops): "should we have up airs recover, and remove the airdodge? open question.,Easier ledge grabs,Buff weakest up-specials,Hitboxes on plain hops"
 
 ## Art, animation & polish
 
