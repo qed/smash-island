@@ -25851,26 +25851,99 @@ function ldgCpu(f, L){
 // ---- drawing: the hang and the getups, round whatever draws the fighter (drawFighter calls this first) ----
 function ldgArmless(f){ if(LDG_ARMLESS.has(f.name)) return true; const sp = SPRITES[f.name]; return !!(sp && sp.arms === false); }
 function ldgDrawFighter(f){
-  const d = f._ldgD, o = d > 0 ? 1 : -1, k = Math.abs(d), r = f.r, armless = ldgArmless(f), turn0 = FS_TURN;
+  const d = f._ldgD, o = d > 0 ? 1 : -1, k = Math.abs(d), r = f.r, turn0 = FS_TURN;
   // the body turned by a round its own middle (FS_TURN: drawFighter keeps the name tag and the icons upright), moved by (mx, my)
   const body = (a, mx, my) => { ctx.save(); ctx.translate(mx, my); FS_TURN = turn0 + a; LDG_DRAW = true; try { drawFighter(f); } finally { LDG_DRAW = false; FS_TURN = turn0; ctx.restore(); } };
-  if(k === 1){   // hanging: the body leans in on the corner; arms reach up to it (an armless body's edge is on it)
+  if(k === 1){   // hanging: the body's edge on the corner, and the fighter's OWN arms, where its drawing can turn them, up on the ledge (LDG_GRIP)
+    const armless = ldgArmless(f);
     const cx = f.x - o*r*LDG.hangX, cy = f.y - r*LDG.hangY, sp = SPRITES[f.name];
     const push = (sp && sp.imgW) ? Math.max(0, Math.min(r, sp.imgW*r*0.4 - r)) : 0;   // (a body drawn wider than its circle: held out from the face so it does not sink into the rock)
-    const a = -o*(armless ? 0.3 : 0.12), c = Math.cos(a), s = Math.sin(a);
+    const a = -o*0.3, c = Math.cos(a), s = Math.sin(a);
     const at = (lx, ly) => [cx + c*lx - s*ly, cy + s*lx + c*ly];   // a point of the body (from the corner, unturned) turned round the corner
-    const P = at(f.x + o*push - cx, f.y - (armless ? r*0.14 : 0) - cy);   // (armless: up a little, so the body's edge is on the corner)
-    body(a, P[0] - f.x, P[1] - f.y);
-    if(!armless){
-      const w = Math.max(2.5, r*0.13);
-      ctx.save(); ctx.strokeStyle = '#1c1c1c'; ctx.fillStyle = '#1c1c1c'; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      const arm = (sh, hx, hy) => { const e = [(sh[0] + hx)/2 + o*r*0.18, (sh[1] + hy)/2]; ctx.beginPath(); ctx.moveTo(sh[0], sh[1]); ctx.lineTo(e[0], e[1]); ctx.lineTo(hx, hy); ctx.stroke(); ctx.beginPath(); ctx.arc(hx, hy, w*1.1, 0, 7); ctx.fill(); };
-      arm(at(f.x + o*push - o*r*0.6 - cx, f.y + r*0.05 - cy), cx - o*2, cy - w*0.7);
-      arm(at(f.x + o*push - o*r*0.1 - cx, f.y - r*0.35 - cy), cx - o*(r*0.45 + 2), cy - w*0.7);
-      ctx.restore();
-    }
+    const up = armless ? 0 : (LDG_RAISE.get(f.name) || 0);   // (an arm too short for the ledge from there: the body held that much higher, LDG_RAISE)
+    const P = at(f.x + o*push - cx, f.y - r*0.14 - up - cy);   // (up a little, so the body's edge is on the corner)
+    // the grip on the ledge's top, a little in from the corner, in the body's own space (drawFighter's, after its turn). One hand: the near one (the
+    // far arm would have to cross the face to reach it, so it stays as the picture has it)
+    const toBody = (wx, wy) => { const t = turn0 + a, ct = Math.cos(-t), st = Math.sin(-t), dx = wx - P[0], dy = wy - P[1]; return [dx*ct - dy*st, dx*st + dy*ct]; };
+    LDG_GRIP = armless ? null : { name:f.name, n:0, p:toBody(cx - o*r*0.22, cy - 1), short:null };
+    try { body(a, P[0] - f.x, P[1] - f.y); }
+    finally { const G = LDG_GRIP; LDG_GRIP = null;
+      if(G && G.short != null){ const nu = up + G.short; LDG_RAISE.set(f.name, nu > r*0.9 ? 0 : Math.max(0, nu)); } }   // (more than 0.9 r short: a stub, left as painted, the body down again)
   } else if(k === 3) body(o*hazardT*0.45, 0, 0);   // the roll: the body turns over as it goes
   else body(-o*0.2, -o*r*0.1, 0);   // climbing: leaning in over the top
+}
+// HANG GRIP (drawing only). While a hang is drawn, LDG_GRIP holds the grip point in the body's space (FBF_WM's); each drawing system that can
+// turn its own arms turns the near one to it and counts it (n): the frame-by-frame pictures and Bow's (their AIM, as Bow's chair and Fern's bar),
+// a render's rigged painted arms (LIMB_RIG, stretched as the show's rubber arms are), Leafy's puppet. A picture with no arm to turn keeps the
+// body-edge grip alone (n stays 0).
+let LDG_GRIP = null;
+const LDG_RAISE = new Map();   // by name: how far up a hang is drawn so the near hand reaches the ledge at an easy stretch (LDG_EASY); found as it is drawn
+const LDG_EASY = 1.8;
+const LDG_STRETCH = 2.2;   // how far an arm may stretch to the ledge (the show's rubber arms; Bow's chair reach is 1.45)
+const LDG_AIM = new Float64Array(8);   // [near x, y, w, far x, y, w, stretch cap, full reach] (only the near arm aims; [7]: fbfPose turns it all the way even to a grip close to the middle)
+function ldgGripOn(f){ const G = LDG_GRIP, n = f && f.name; return !!(G && n && (n === G.name || (typeof n === 'string' && n.lastIndexOf(G.name + ' (', 0) === 0))); }   // (a pose picture draws as 'Name (pose)')
+function ldgInSpace(c, p){   // a grip (body space) in c's current space, or null
+  const W = FBF_WM, M = (W && typeof c.getTransform === 'function') ? c.getTransform() : null, det = M ? M.a*M.d - M.b*M.c : 0;
+  if(!det) return null;
+  const X = W.a*p[0] + W.c*p[1] + W.e - M.e, Y = W.b*p[0] + W.d*p[1] + W.f - M.f;
+  return [(M.d*X - M.c*Y)/det, (M.a*Y - M.b*X)/det];
+}
+function ldgArmsOf(lb){ let n = 0; for(const l of lb[4]) if(l[0] < 2) n++; return n; }
+// how far (world px) the arm fbfAimAssign gives the grip falls short of it at an easy stretch (k: world px a picture px); below 0, slack
+function ldgShort(lb, A, k){
+  const cx = lb[2], side = A[0] > cx; let arm = null;
+  for(const l of lb[4]){ if(l[0] >= 2 || (l[1] > cx) !== side) continue; if(!arm || l[0] === 0) arm = l; }
+  if(!arm) return null;
+  const len = Math.hypot(arm[5] - arm[1], arm[6] - arm[2]) || 1;
+  return (Math.hypot(A[0] - arm[1], A[1] - arm[2]) - len*LDG_EASY)*k;
+}
+// fbfDrawPic: the grip in the picture's pixels (c is at the body's middle; the picture is laid at -dw/2, -dh/2, w x h pixels)
+function ldgFbfAim(f, c, lb, dw, dh, w, h){
+  if(!ldgGripOn(f) || !lb || !lb[4]) return null;
+  const n = ldgArmsOf(lb); if(!n) return null;
+  const g = ldgInSpace(c, LDG_GRIP.p); if(!g) return null;
+  const A = LDG_AIM;
+  A[0] = (g[0] + dw/2)*w/dw; A[1] = (g[1] + dh/2)*h/dh; A[2] = 1; A[3] = 0; A[4] = 0; A[5] = 0; A[6] = LDG_STRETCH; A[7] = 1;
+  LDG_GRIP.n = 1; LDG_GRIP.short = ldgShort(lb, A, dw/w);
+  return A;
+}
+// bowsPaint: the same for Bow's pictures (laid after scale(sx, sy), translate(-dw/2, -dh), scale(s): bowsToPic's frame)
+function ldgBowAim(c, sx, sy, dw, dh, s, lb){
+  if(!LDG_GRIP || !lb || !lb[4]) return null;
+  const n = ldgArmsOf(lb); if(!n) return null;
+  const g = ldgInSpace(c, LDG_GRIP.p); if(!g) return null;
+  const A = LDG_AIM;
+  A[0] = (g[0]/sx + dw/2)/s; A[1] = (g[1]/sy + dh)/s; A[2] = 1; A[3] = 0; A[4] = 0; A[5] = 0; A[6] = LDG_STRETCH; A[7] = 1;
+  LDG_GRIP.n = 1; LDG_GRIP.short = ldgShort(lb, A, s*Math.abs(sx));
+  return A;
+}
+// limbMoves: a render's rigged painted arm on the ledge's side turned (and stretched) to the grip (the render is laid at -dw/2, -dh/2 in the current space).
+function ldgRigMoves(f, rig, sp){
+  if(!ldgGripOn(f) || !rig || !rig.arms || !rig.arms.length || sp.fbf) return null;
+  const im = spriteImage(sp); if(!im || !im.naturalWidth) return null;
+  const R = f.r, ar = im.naturalWidth/im.naturalHeight;   // (the box drawSpriteBody lays the render in)
+  let dh = sp.skin ? cosSkinDh(sp, R, ar) : Math.min((sp.imgH || 2.8)*R, ((sp.imgW || 2.3)*R)/ar), dw = dh*ar;
+  if(sp.skin && POSE_SKIN){ dw *= POSE_SKIN[0]; dh *= POSE_SKIN[1]; }
+  const kx = dw/rig.W, ky = dh/rig.H;
+  const g = ldgInSpace(ctx, LDG_GRIP.p); if(!g) return null;
+  let A = null;   // the arm on the ledge's side (its root nearest the grip across)
+  for(const L of rig.arms){ const x = -dw/2 + L.pivot[0]*kx, y = -dh/2 + L.pivot[1]*ky; if(!A || Math.abs(x - g[0]) < Math.abs(A.x - g[0])) A = { L, x, y }; }
+  const L = A.L, rest = Math.atan2(L.tip[1] - L.pivot[1], L.tip[0] - L.pivot[0]);
+  const len = Math.hypot((L.tip[0] - L.pivot[0])*kx, (L.tip[1] - L.pivot[1])*ky) || 1, need = Math.hypot(g[0] - A.x, g[1] - A.y);
+  LDG_GRIP.short = need - len*LDG_EASY;
+  if(need > len*LDG_STRETCH*1.05) return null;   // (a stub too short to reach, even stretched: it stays as painted, and the body's edge holds on)
+  LDG_GRIP.n = 1;
+  return [{ limb:L, a:wrapA(Math.atan2(g[1] - A.y, g[0] - A.x) - rest), st:Math.max(1, need/len), d:rest }];
+}
+// leafpPose: her puppet's front hand on the grip (P.A 5: leafpGeom reaches it by her own IK, her rubber arms' stretch), her legs hanging. The grip in
+// her leaf's frame: leafpBody stands her at her feet (R + 12 below the middle), mirrored to her facing; in the air her leaf's middle is 1.5 R up.
+function ldgLeafpPose(P, f){
+  const v = P.v, I = LEAFP_IX, R = f.r || 24, mir = visualFace(f) < 0 ? -1 : 1, g = LDG_GRIP.p, H = P.hg || (P.hg = new Float64Array(2));
+  H[0] = mir*g[0]; H[1] = g[1] - (R + 12) + 1.5*R;
+  v[I.aB] = 1.75; v[I.eB] = -0.1;   // (her back arm hangs)
+  v[I.lF] = 1.62; v[I.kF] = 0.12; v[I.lB] = 1.78; v[I.kB] = -0.06;
+  P.A = 5; P.gnd = 0;
+  LDG_GRIP.n = 1;
 }
 
 // A double jump gains roughly this much height. Any vertical gap between successive platform
@@ -79446,6 +79519,7 @@ function animPoses(kind, fwd){
 const wrapA = (a)=>{ while(a > Math.PI) a -= 2*Math.PI; while(a < -Math.PI) a += 2*Math.PI; return a; };
 // The limbs that move this frame and by how much, or null when nothing but the body moves.
 function limbMoves(f, rig, sp){
+  if(LDG_GRIP){ const lg = ldgRigMoves(f, rig, sp); if(lg) return lg; }   // HANG GRIP: the painted near arm up to the ledge
   if(arBody(f)) return arLimbMoves(rig, sp);   // ANIMATION REDRAWS: the pilot five's timelines swing their own limbs
   if(!(f._atkAnim > 0 || stupK(f) >= 0) || !f._atkKind) return null;   // (a startup: the limbs held in the wind-up -- STARTUP, atkU)
   const fwd = sp && sp.flip ? -1 : 1, mva = f._atkMove ? MVA[f._atkMove] : null;
@@ -79479,7 +79553,7 @@ function drawRigged(im, dw, dh, rig, moves, c){
   c.drawImage(im, ox, oy, dw, dh); c.restore();
   for(let i = 0; i < n; i++){
     const m = moves[i], px = ox + m.limb.pivot[0]*sx, py = oy + m.limb.pivot[1]*sy;
-    c.save(); c.translate(px, py); c.rotate(m.a); c.translate(-px, -py);
+    c.save(); c.translate(px, py); c.rotate(m.a); if(m.st > 1){ c.rotate(m.d); c.scale(m.st, 1); c.rotate(-m.d); } c.translate(-px, -py);   // (st: stretched along its own line about its root, the HANG GRIP's reach)
     c.beginPath(); rigPath(c, m.limb.poly, ox, oy, sx, sy); c.clip(); c.drawImage(im, ox, oy, dw, dh); c.restore();
   }
 }
@@ -162486,6 +162560,7 @@ function bowpPose(f, P, Q){
   const ht = typeof hazardT !== 'undefined' ? hazardT : 0, t = ht + (f.idx | 0)*37, vx = f.vx || 0, vy = f.vy || 0, avx = vx < 0 ? -vx : vx, gnd = f.onground !== false;
   const v = P.v, I = BOWP_IX, mir = visualFace(f) < 0 ? -1 : 1;
   P.gnd = gnd ? 1 : 0; P.ph = t*0.25;
+  if(ldgGripOn(f)){ P.st = 'hang'; bowpIdle(P, (f.idx | 0)*37 + 30); P.A = 0; P.gnd = 0; return 0; }   // HANG GRIP: held still on the ledge (bowsKey: her picture)
   if(f.frozen > 0){ P.st = 'frozen'; bowpIdle(P, (f.idx | 0)*37 + 30); P.A = 0; P.E = 3; P.M = 2; v[I.mo] = 0.5; return 0; }   // frozen: one pose, held (as the show holds)
   // FLUNG: a tumble, end over end, turning as she goes, dizzy, screaming, everything flailing, the speed lines behind her
   if(f.hitstun > 0 && vx*vx + vy*vy > 100){
@@ -162764,7 +162839,7 @@ function fbfPose(F, key, bang, mA, gnd, t, lb, AIM){
     let da = 0;
     const q = AIM ? FBF_AS[j] : -1;
     if(q >= 0){   // the arm that holds or fetches the chair: turned (and, the show's rubber arms, stretched) to it
-      const ax = AIM[q*3] - lb[2], ay = AIM[q*3 + 1] - lb[3], ad = Math.sqrt(ax*ax + ay*ay), af = ad < 38 ? 0 : (ad > 55 ? 1 : (ad - 38)/17);   // (not a chair still behind her middle)
+      const ax = AIM[q*3] - lb[2], ay = AIM[q*3 + 1] - lb[3], ad = Math.sqrt(ax*ax + ay*ay), af = AIM[7] ? 1 : (ad < 38 ? 0 : (ad > 55 ? 1 : (ad - 38)/17));   // (not a chair still behind her middle)
       const wa = (AIM[q*3 + 2] > 1 ? 1 : AIM[q*3 + 2])*af*af*(3 - 2*af), gx = AIM[q*3] - l[1], gy = AIM[q*3 + 1] - l[2], tx = l[5] - l[1], ty = l[6] - l[2];
       const tl = Math.sqrt(tx*tx + ty*ty) || 1, gl = Math.sqrt(gx*gx + gy*gy), at = Math.atan2(ty, tx);
       p1 += wa*fbfWrap(Math.atan2(gy, gx) - (at + p1)); p2 *= 1 - wa;
@@ -162905,7 +162980,7 @@ function fbfDrawPic(c, f, sp, im, dw, dh, col){
   if(!ok){ const dl = fbfDonorLb(F, B.k), dsp = dl && F.pt[dl[5]], dim = dsp && spriteImage(dsp); if(dim && dim.naturalWidth) dn = { lb:dl, sp:dsp, im:dim }; }
   const lbU = dn ? dn.lb : lb;
   const lift = (!col && ok) ? fbfLiftOf(f, B) : null;   // (a bar lifted in both hands: FBF_LIFT)
-  if(!col && (ok || dn)){ fbfPlanSet(f, F, B.k, t); fbfSwingSet(f, F, B.k); FBF_SW.slide = 1; fbfPose(F, B.k, false, P && P[2] ? -1 : 1, f.onground !== false, t, lbU, lift ? fbfLiftAim(lift, lb, f, c, dw, dh, w, h) : null); FBF_LP.on = 0; FBF_SW.on = 0; FBF_SW.slide = 0; }
+  if(!col && (ok || dn)){ fbfPlanSet(f, F, B.k, t); fbfSwingSet(f, F, B.k); FBF_SW.slide = 1; fbfPose(F, B.k, false, P && P[2] ? -1 : 1, f.onground !== false, t, lbU, lift ? fbfLiftAim(lift, lb, f, c, dw, dh, w, h) : (LDG_GRIP ? ldgFbfAim(f, c, lbU, dw, dh, w, h) : null)); FBF_LP.on = 0; FBF_SW.on = 0; FBF_SW.slide = 0; }
   const src = ok ? pt : sp, sim = ok ? pim : im;
   c.save(); c.translate(-dw/2, -dh/2); c.scale(dw/w, dh/h); if(dn && dn.lb[6]) c.translate(0, -dn.lb[6]);
   FBF_HANDREC = (!col && ok && (CP_ARMED[B.n] || lift || FBF_HANDKEEP[B.n])) ? (f.idx | 0) : -1;   // (the front hand: FBF_HAND)
@@ -163421,6 +163496,7 @@ function bowsKey(f, P, t, dt){
   const st = P.st, ht = (typeof hazardT !== 'undefined' ? hazardT : 0) + (dt | 0), idx = f ? (f.idx | 0) : 0;   // (dt: a look a few frames ahead, the limb plan's)
   switch(st){
     case 'frozen': return 'worry';
+    case 'hang': return 'cheer';   // (HANG GRIP: her picture with long arms out; the near one is turned up to the ledge)
     case 'flung': return ((t >> 3) & 1) ? 'yelp' : 'holler';
     case 'hurt': return BOWS_PLAN['@hurt'][P.seg] || 'rest';
     case 'fs': return Math.sin(t*0.5) > 0 ? 'pose17' : 'thumbs';
@@ -163610,7 +163686,7 @@ function bowsPaint(c, P, K, R, key, t, col){
           bowsToPic(G, gx, gy, knot, v[I.bx]*K, v[I.by]*K, hip, sx, v[I.ky], dw, dh, ps, aim, 0);
         }
       }
-      fbfPose(FBF.Bow, k2, bang, mx, P.gnd, tt, lb, aim);
+      fbfPose(FBF.Bow, k2, bang, mx, P.gnd, tt, lb, (LDG_GRIP && ldgBowAim(c, sx, v[I.ky], dw, dh, ps, lb)) || aim);   // (HANG GRIP: her near arm up to the ledge)
     }
     c.scale(sx, v[I.ky]);
     c.translate(-dw/2, -dh); c.scale(ps, ps);
@@ -163839,6 +163915,9 @@ function leafpGeom(P, R, G){
     leafpIK(A, 2, sfx, sfy, -0.3*hw*fl + wx, 0.74*hh + wy, La, La, fl); leafpIK(A, 8, sbx, sby, 0.42*hw*fl - wy, 0.62*hh + wx, La, La, -fl);
   } else if(P.A === 4){   // behind her back
     leafpIK(A, 2, sfx, sfy, -0.2*hw*fl, 0.72*hh, La, La, -fl); leafpIK(A, 8, sbx, sby, -0.86*hw*fl, 0.62*hh, La, La, fl);
+  } else if(P.A === 5 && P.hg){   // hanging from a ledge: the front hand on its top (ldgLeafpPose: P.hg, the grip), the back arm at its keyed angles
+    leafpIK(A, 2, sfx, sfy, P.hg[0], P.hg[1], La, La, -fl);
+    const a2 = v[I.aB], b2 = a2 + v[I.eB]; A[8] = sbx + Math.cos(a2)*La*ex; A[9] = sby + Math.sin(a2)*La; A[10] = A[8] + Math.cos(b2)*La*ex; A[11] = A[9] + Math.sin(b2)*La;
   } else {
     const a1 = v[I.aF], b1 = a1 + v[I.eF], a2 = v[I.aB], b2 = a2 + v[I.eB];
     A[2] = sfx + Math.cos(a1)*La*ex; A[3] = sfy + Math.sin(a1)*La; A[4] = A[2] + Math.cos(b1)*La*ex; A[5] = A[3] + Math.sin(b1)*La;
@@ -164435,6 +164514,7 @@ function leafpPose(f, P, Q){
   const ht = typeof hazardT !== 'undefined' ? hazardT : 0, t = ht + (f.idx | 0)*37, vx = f.vx || 0, vy = f.vy || 0, avx = vx < 0 ? -vx : vx, gnd = f.onground !== false;
   const v = P.v, I = LEAFP_IX, mir = visualFace(f) < 0 ? -1 : 1;
   P.gnd = gnd ? 1 : 0; P.ph = t*0.25;
+  if(ldgGripOn(f)){ ldgLeafpPose(P, f); return 0; }   // HANG GRIP: her near hand on the ledge
   if(f.frozen > 0){ leafpIdle(P, (f.idx | 0)*37 + 30); P.E = 3; P.M = 2; v[I.mo] = 0.5; return 0; }   // frozen: one pose, held (as the show holds)
   // FLUNG: a tumble, end over end, turning as she goes, dizzy, screaming, arms and legs flailing, little leaves knocked off her, the speed lines
   if(f.hitstun > 0 && vx*vx + vy*vy > 100){
