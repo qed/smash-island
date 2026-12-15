@@ -1490,6 +1490,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (box answers on the shot-X redesign): Puffball (options: Flight spits a puff / spit puff + old airs back / no shot) = "b, and lets diversify her profile. do some research in those frames and the wiki"; Ruby (C is Gem Bolt / C fires the beam) = "special should be that she summons her siblings. take that as you wish."; Fanny = "C is Air Blast"; Ruler = "No other changes"
 2026-12-15 (about diversifying Puffball's kit): "maybe we can take from her villain arc in tpot for puffball."
 2026-12-15 (while the Puffball/Ruby/Fanny/Ruler build started): "smashes can sometimes become old versions. also, flight should instead become something from tpot 4, where puffball steals lightnings band and sabotages death pact again"
+2026-12-15 (box: where old smashes were seen) "Live game"; (box: Egg Toss vs the old 'down attacks shouldn't be projectiles' rule, and Yoyle Mountain floor 87-90% of Castle on medium/large) "egg toss is really short range, so barely a projectile. it's like how min min is a zoner despite having no projectiles. it's just how the kit(or move in this case) plays.,Grow Yoyle Mountain"
 
 ## Art, animation & polish
 
