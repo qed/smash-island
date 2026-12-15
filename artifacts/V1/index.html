@@ -1944,7 +1944,7 @@
       <div class="tut-card"><div class="tut-key" data-ks="attack">X</div><div class="tut-lbl">Attack</div></div>
       <div class="tut-card"><div class="tut-key" data-ks="special">C</div><div class="tut-lbl">Special</div></div>
       <div class="tut-card"><div class="tut-key" data-ks="smash">V</div><div class="tut-lbl">Smash</div></div>
-      <div class="tut-card"><div class="tut-key" data-ks="shield">Z</div><div class="tut-lbl">Shield (hold)</div></div>
+      <div class="tut-card"><div class="tut-key" data-ks="shield">Z</div><div class="tut-lbl">Shield (hold) · in the air: dodge</div></div>
     </div>
     <div class="tut-note">Gamepad: A jump · X attack · Y special · B smash · LB shield</div>
     <div class="tut-note">Sparring Figures (in Training): a CPU that learns your habits and counters them, so you can fix them.</div>
@@ -20037,6 +20037,8 @@ function openLocker(){ go(LOCKER_LAST); }
 // Plain, player-facing words; menus may have text (a match may not).
 const CHANGELOG = [
   { date: '2026-12-10', version: 'Update 15', items: [
+    "Ledge hang with getup options: you now hang from a ledge with a short safe moment, then climb up, roll in (Z), jump (up), attack (X) or let go (down).",
+    "Air dodge (shield in the air): press Z in the air to dodge, with an arrow for a quick burst that way. One until you land, grab a ledge or are hit.",
     "The Flag Cup has the Plays Camera.",
     "You can bet Win Tokens on watched matches and on the cup winner.",
     "Everything random also picks each team's plan.",
@@ -25574,7 +25576,7 @@ function cliffWalls(f, gy){
     if(f.x + f.r <= q.x0 || f.x - f.r >= q.x1) continue;
     const toL = (f.x + f.r) - q.x0, toR = q.x1 - (f.x - f.r), side = toL < toR ? -1 : 1, over = side < 0 ? toL : toR;
     const into = f.vx*side < -0.2;
-    if(into && feet - gy <= LEDGE_CATCH && !(f.hitstun > 0) && f.vy > -6 && f._heldBy == null){
+    if(into && feet - gy <= LEDGE_CATCH && !(f.hitstun > 0) && f.vy > -6 && f._heldBy == null && !ldgReal(f)){   // (a fighter HANGS from the ledge now: ldgScan; this stand-up is only a guest's prediction body's)
       f.y = gy - f.r; f.x = side < 0 ? q.x0 + 2 : q.x1 - 2; f.vy = 0; f.onground = true; f.jumps = 2; f._usedAirSpecial = false;
       return;
     }
@@ -25598,6 +25600,266 @@ function recK(f){
   return (!groundAt(f.x) || feet > groundY() + 2 || overDrop(f)) ? r : 1;
 }
 function recV(f){ const r = recK(f); return r === 1 ? 1 : Math.sqrt(r); }
+// ============================================================
+//  LEDGE HANG AND AIR DODGE (the owner, 2026-12-15: "add ledge hang and air dodge. air dodge is the shield button but in the air.")
+// ============================================================
+// Recoveries were too easy to trap: the old ledge catch stood a fighter up on the stage at once, in the same spot, with no safe frames. Both
+// systems below follow Smash Ultimate. All numbers are frames at 60 fps.
+// LEDGE HANG. On a stage with real edges (FLOOR_SEGS), a fighter in the air near a ledge's corner HANGS from it (ldgScan, after the floor in
+// step()): the body below the top, the hands (or, armless, the body's edge) on the corner. Not in a stun (Ultimate's rule, and the old catch's),
+// not holding Down, not in a move, not in the first LDG.airMin frames off the ground (walking off a ledge is a fall), not heading away.
+//   Reach: the feet up to LDG.reachDown (56) px under the top -- the old catch took 30 -- and the body up to LDG.reachX past the face, rising or
+//   falling, moving into the face or not (it snaps on touch).
+//   The grab gives back the air jumps, the up special and the air dodge, and ends helpless and an up special in progress (it snaps).
+//   Safe frames: Ultimate's, 60 x airtime/300 + 44 x (1 - %/120), kept to 23..123, on the FIRST grab of an airtime only. A regrab before landing
+//   or being hit gives none, and the getups' own safe frames shrink: x0.8 after the first regrab, x0.5 after the second, none from the third.
+//   After LDG.regrabMax (6) grabs in one airtime it no longer snaps at all.
+//   Hanging: nothing for LDG.act frames (the grab), then a fresh press picks the getup; after LDG.hangMax (300) it lets go by itself.
+//     toward the stage  climb up (LDG.up)        shield  roll in (LDG.roll)       jump (up)  ledge jump (LDG.jump), the air jumps kept
+//     attack or smash   getup attack (LDG.atk)   Down or away  let go (the air jumps kept, no regrab for LDG.regrabCd)
+//   Each getup has its own safe frames, which replace the grab's. A hit, a grab or a freeze takes the fighter off the ledge.
+//   Trumping (Ultimate): a fighter that grabs a held ledge takes it, and the one hanging is knocked off: a short fall, no safe frames, no keys
+//   for LDG.trumpLag, no regrab for LDG.trumpCd.
+//   A CPU picks its getup itself (ldgCpu): after a short wait by level, a plain mix; Expert reads where its nearest foe stands.
+//   The guest draws it from _ldgD (NET_FIGHTER_FLAGS): +-1 hanging, +-2 climbing, +-3 rolling (the sign is the way out from the stage).
+// AIR DODGE. The shield key pressed in the air (ldgStep -> adgStep), once per airtime: back on landing, on a ledge grab and on being hit.
+//   Neutral (no arrow): in place, drift kept, safe frames ADG.inv0..ADG.invN, ADG.durN frames before anything else.
+//   An arrow held (the jump key is up): a burst that way (ADG.spd, slowing by ADG.dec a frame for ADG.burst frames, about 65 px), safe
+//   frames ADG.inv0..ADG.invD, ADG.durD frames before anything else. Not helpless after it (Ultimate): only no second dodge.
+//   Landing during it costs ADG.landN / ADG.landD frames of landing lag.
+//   Not out of a move, a stun, a hold or a special state; never in the Wind Race (its shield key braces) or with Tennis Ball's menu open (it
+//   takes the keys), nor while Teardrop charges her shot (the shield key keeps the charge: a wind-up, so not here).
+//   A CPU's held shield (brainShield) is never a dodge: a CPU dodges by its own read (adgCpu) -- an attack coming at it off the stage or in a
+//   juggle, more often and better aimed the higher its level.
+const LDG = { reachX:20, reachDown:56, airMin:12, act:16, hangMax:300, regrabCd:20, regrabMax:6, trumpLag:18, trumpCd:30,
+  invMin:23, invMax:123, regrabK:[1, 0.8, 0.5, 0], hangX:0.85, hangY:0.6,
+  up:{ dur:33, inv:30, climb:23 },
+  roll:{ dur:50, inv:22, climb:14, dist:110 },
+  atk:{ dur:55, inv:22, climb:16, hit0:22, hit1:24, dmg:8, kbx:6.5, kby:-5.5, reach:18 },
+  jump:{ inv:11, k:1.05, vx:2.2 } };
+const ADG = { inv0:3, invN:27, invD:19, durN:38, durD:36, burst:12, spd:10, dec:0.88, landN:11, landD:14 };   // (the end lag is shorter than Ultimate's: our falls speed up much faster, and 50 frames of no keys off the stage was a KO)
+const LDG_ARMLESS = new Set(['8-Ball', 'Black Hole', 'Cloudy', 'Foldy', 'Hot Dog', 'Needy', 'Spongy', 'Nickel', 'Nickel (II)', 'Stapy', 'Beach Ball']);
+let LDG_DRAW = false;
+function ldgReal(f){ return !!f && f.idx != null && fighters[f.idx] === f; }
+function ldgReset(f){ f._ldg = null; f._ldgD = 0; f._ldgN = 0; f._ldgJH = false; f._adg = null; f._adgU = false; f._adgAt = null; f._uaL = false; }
+// the keys as bits: 1 left, 2 right, 4 down, 16 jump, 32 attack, 64 smash, 128 shield
+function ldgKeys(inp){ return inp ? (inp.left ? 1 : 0) | (inp.right ? 2 : 0) | (inp.down ? 4 : 0) | (inp.jump ? 16 : 0) | (inp.attack ? 32 : 0) | (inp.smash ? 64 : 0) | (inp.shield ? 128 : 0) : 0; }
+function ldgNone(keepDrift, inp){ return { left:!!(keepDrift && inp.left), right:!!(keepDrift && inp.right), jump:false, up:false, down:false, attack:false, special:false, smash:false, grab:false, fin:false, shield:false }; }
+function ldgInv(f, n){ n = Math.max(0, Math.round(n)); f.invuln = n; if(n > 0) f._graceLeft = 0; }   // (the grace left at 0: graceBlocks stops every hit while it lasts, as a respawn's does)
+// After the floor (step()): a fighter near a ledge's corner grabs it.
+function ldgScan(f, gy){
+  if(f._ldg || f.onground || f.dead || !FLOOR_SEGS || !ldgReal(f)) return;
+  if(f.hitstun > 0 || f.frozen > 0 || f._heldBy != null || f._carriedBy != null || f.swallowed > 0 || f._fsLock || f._fxLock > hazardT || f._sleepT > hazardT) return;
+  if(f._mv || f._windup || f._sm || f._smQ || f._slam || f._nail || f._plunge || f._dashing > 0 || f._tp || f._tpHang > 0 || f.flying > 0 || f._hold || f._gb || f.cloud > 0 || f._bhWT > hazardT || f._spFly > hazardT) return;
+  if((f._airT || 0) < LDG.airMin || hazardT < (f._ldgNo || 0) || (f._ldgN || 0) >= LDG.regrabMax) return;
+  if(isHumanCtrl(f) && f._pushDn) return;   // holding Down: no grab (Ultimate)
+  const feet = f.y + f.r;
+  if(feet <= gy + 2 || feet - gy > LDG.reachDown) return;
+  for(const q of FLOOR_SEGS){
+    for(let s = 0; s < 2; s++){
+      const o = s ? 1 : -1, lx = s ? q.x1 : q.x0;
+      if((lx <= 0 || lx >= WW) && !SIDE_ROOM) continue;   // a span that runs into the world's wall has no ledge there
+      const out = (f.x - lx)*o;
+      if(out < -f.r*0.5 || out > f.r + LDG.reachX) continue;
+      if(f.vx*o > 1.5) continue;   // heading out, away from the stage: chasing, not coming back
+      ldgGrab(f, q, o, lx, gy); return;
+    }
+  }
+}
+function ldgPlace(f){ const L = f._ldg; f.x = L.lx + L.o*f.r*LDG.hangX; f.y = L.gy + f.r*LDG.hangY; f.vx = 0; f.vy = 0; f.onground = false; f.face = -L.o; }
+function ldgGrab(f, q, o, lx, gy){
+  for(const g of fighters) if(g !== f && g._ldg && g._ldg.ph === 0 && g._ldg.o === o && Math.abs(g._ldg.lx - lx) < 2) ldgTrump(g);   // TRUMPING
+  const n = f._ldgN || 0;
+  f._ldgN = n + 1;
+  f._ldg = { ph:0, o:o, lx:lx, gy:gy, x0:q.x0, x1:q.x1, t:0, k2:LDG.regrabK[Math.min(n, 3)], cpuAt:0 };
+  f._ff = false; f._hop = false; f._helpless = false; f._helplessLag = 0;
+  if(f._rec) recEnd(f, false);   // an up special snaps to the ledge
+  f.jumps = Math.max(f.jumps || 0, Math.max(1, (f._ldgJ || 2) - 1)); f._usedAirSpecial = false; f._hitJumpV = 0;
+  f._adg = null; f._adgU = false; f._adgAt = null; f._uaL = false;
+  if(n === 0) ldgInv(f, clamp(60*(f._airT || 0)/300 + 44*(1 - (f.pct || 0)/120), LDG.invMin, LDG.invMax));
+  f._ldgD = o;
+  ldgPlace(f);
+  for(let i = 0; i < 3; i++) puff(lx, gy, '#e9e0cc', 2);
+  try{ tone(300, 0.05, 'square', 0.035); }catch(e){}
+}
+function ldgTrump(g){
+  const L = g._ldg; g._ldg = null; g._ldgD = 0;
+  g.x = L.lx + L.o*(g.r + 6); g.vx = L.o*2.5; g.vy = 1.5; g.invuln = 0; g._graceLeft = 0;
+  g._lag = Math.max(g._lag || 0, LDG.trumpLag); g._ldgNo = hazardT + LDG.trumpCd;
+  for(let i = 0; i < 4; i++) puff(g.x, g.y - g.r, '#ffffff', 3);
+}
+function ldgLetGo(f, own){
+  const L = f._ldg; f._ldg = null; f._ldgD = 0;
+  if(!L || !own) return;
+  if(L.ph === 0){ f.x = L.lx + L.o*(f.r + 2); f.vx = L.o*0.5; f.vy = 1; f.invuln = 0; f._ldgNo = hazardT + LDG.regrabCd; }   // (Ultimate: letting go ends the safe frames)
+}
+// Once a frame, after the shield (step()): the hang's keys, a getup's frames, and the air dodge. Returns the keys left to the fighter.
+function ldgStep(f, inp){
+  const bits = ldgKeys(inp), fresh = bits & ~(f._ldgIn || 0); f._ldgIn = bits;
+  if(f._ldgJH){ if(inp.jump) inp = Object.assign({}, inp, { jump:false, up:false }); else f._ldgJH = false; }   // the jump that left the ledge is not a double jump too
+  const L = f._ldg;
+  if(L){
+    if(f.dead || f.hitstun > 0 || f._heldBy != null || f.frozen > 0 || f._fsLock || f.swallowed > 0){ ldgLetGo(f, false); return inp; }
+    ldgTick(f, L, inp, fresh);
+    return ldgNone(false, inp);
+  }
+  return adgStep(f, inp, fresh);
+}
+function ldgTick(f, L, inp, fresh){
+  L.t++;
+  if(L.ph === 0){
+    if(L.t >= LDG.hangMax){ ldgLetGo(f, true); return; }
+    if(L.t < LDG.act) return;
+    let c = null;
+    if(isHumanCtrl(f)){
+      const fwd = L.o > 0 ? 1 : 2, away = L.o > 0 ? 2 : 1;
+      if(fresh & 16) c = 'jump'; else if(fresh & 96) c = 'atk'; else if(fresh & 128) c = 'roll'; else if(fresh & fwd) c = 'up'; else if(fresh & (4 | away)) c = 'drop';
+    } else c = ldgCpu(f, L);
+    if(c) ldgGo(f, L, c);
+    return;
+  }
+  // a getup in progress: where the body is this frame (ldgPin puts it there after the floor)
+  const P = LDG[L.c], t = L.t, r = f.r, top = L.gy - r, edge = L.lx - L.o*(r + 4);
+  f.face = -L.o;
+  if(t <= P.climb){ const u = t/P.climb, uy = Math.min(1, u/0.6), ux = Math.max(0, (u - 0.6)/0.4);
+    L.px = L.sx + (edge - L.sx)*ux; L.py = L.sy + (top - L.sy)*uy; }
+  else if(L.c === 'roll'){ const u = Math.min(1, (t - P.climb)/((P.dur - P.climb)*0.8)); L.px = edge + (L.ex - edge)*(1 - (1 - u)*(1 - u)); L.py = top; if(L.ex !== edge) f._ldgD = L.o*3; }
+  else { L.px = edge; L.py = top; f._ldgD = 0; }
+  if(L.c === 'atk'){
+    if(t === P.hit0 - 6) armAtk(f, 18, 'kick', null);
+    if(t >= P.hit0 && t <= P.hit1) hitCircle(f, f.x - L.o*(r + P.reach*0.5), f.y + r*0.2, r*0.6 + P.reach, P.dmg, P.dmg, -L.o*P.kbx, P.kby);
+  }
+  if(t >= P.dur) L.done = true;
+}
+function ldgGo(f, L, c){
+  if(c === 'drop'){ ldgLetGo(f, true); return; }
+  if(c === 'jump'){
+    f._ldg = null; f._ldgD = 0;
+    f.y = L.gy - f.r*0.1; f.vy = JUMP*((f.st || STAT_ONE).jump)*LDG.jump.k; f.vx = -L.o*LDG.jump.vx; f.onground = false; f._jp = true; f._ldgJH = true;
+    ldgInv(f, (LDG.jump.inv + 1)*L.k2);
+    puff(f.x, f.y + f.r, '#fff', 4); if(f.you) try{ SFX.jump(); }catch(e){}
+    return;
+  }
+  L.ph = 1; L.c = c; L.t = 0; L.sx = f.x; L.sy = f.y; L.px = f.x; L.py = f.y;
+  const edge = L.lx - L.o*(f.r + 4);
+  L.ex = c === 'roll' ? clamp(edge - L.o*LDG.roll.dist, L.x0 + f.r + 2, L.x1 - f.r - 2) : edge;
+  ldgInv(f, (LDG[c].inv + 1)*L.k2);
+  f._ldgD = L.o*2;
+}
+// After the floor and the walls (step()): the hanging body is held on the corner, a getup's put where it is, and the landing resets.
+function ldgPin(f){
+  const L = f._ldg;
+  if(L){
+    if(L.ph === 0){ ldgPlace(f); return; }
+    if(L.done){ f._ldg = null; f._ldgD = 0; f.x = L.ex; f.y = L.gy - f.r; f.vx = 0; f.vy = 0; f.onground = true; }
+    else { f.x = L.px; f.y = L.py; f.vx = 0; f.vy = 0; f.onground = false; return; }
+  }
+  if(f.onground){
+    f._ldgN = 0; f._adgU = false; f._adgAt = null; f._uaL = false; f._ldgJ = f.jumps;
+    if(f._adg){ f._lag = Math.max(f._lag || 0, f._adg.d ? ADG.landD : ADG.landN); f._adg = null; }   // landing in the dodge: landing lag
+  }
+}
+// A hit (stampHit): the air dodge and the ledge's regrab count come back (Ultimate). Taking it off the ledge is ldgStep's (the stun).
+function ldgOnHit(t, tick){ if(tick) return; t._adgU = false; t._ldgN = 0; t._adg = null; }
+// The guest's prediction holds while the host hangs it or dodges it (netPredOut).
+function ldgNetHeld(f){ return !!(f._ldg || f._adg); }
+function adgCan(f){
+  return !f.onground && !f.dead && !f._ldg && !f._adgU && !(f.hitstun > 0) && !(f.frozen > 0) && f._heldBy == null && !(f._lag > 0) && f.atkCd <= 0
+    && !f._mv && !f._windup && !f._sm && !f._smQ && !f._slam && !f._hold && !f._gb && !f._rec && !f._nail && !f._plunge && !(f._dashing > 0) && !f._tp && !(f._tpHang > 0)
+    && !(f.flying > 0) && !f._tbM && !(f._fxLock > hazardT) && !(f._sleepT > hazardT) && !f._fsLock && !(f.cloud > 0) && !(f._bhWT > hazardT) && !(f._spFly > hazardT) && !(f._spPend > 0) && !(f.swallowed > 0);
+}
+function adgStep(f, inp, fresh){
+  const A = f._adg;
+  if(A){
+    if(f.hitstun > 0 || f.dead || f._heldBy != null || f.frozen > 0 || f.onground){ f._adg = null; return inp; }
+    A.t++;
+    if(A.t === ADG.inv0) ldgInv(f, (A.d ? ADG.invD : ADG.invN) - ADG.inv0 + 2);
+    if(A.d && A.t <= ADG.burst){ const s = ADG.spd*Math.pow(ADG.dec, A.t - 1); f.vx = A.dx*s; f.vy = A.dy*s; f._swLunge = hazardT + 1; f._ff = false; if(A.t % 2) puff(f.x - A.dx*f.r, f.y - A.dy*f.r, '#dff3ff', 2); }   // (_swLunge: this frame's speed is the dodge's, not the drift's cap)
+    if(A.t >= (A.d ? ADG.durD : ADG.durN)){ f._adg = null; return inp; }
+    return ldgNone(!A.d, inp);
+  }
+  let d = null;
+  if(isHumanCtrl(f)){ if((fresh & 128) && adgCan(f)) d = [(inp.right ? 1 : 0) - (inp.left ? 1 : 0), (inp.down ? 1 : 0) - (inp.jump ? 1 : 0)]; }
+  else if(!f.onground && SETTINGS.mode !== 'ctf') d = adgCan(f) ? adgCpu(f) : null;   // (Capture the Flag's CPUs keep their own play)
+  if(!d) return inp;
+  const n = Math.hypot(d[0], d[1]);
+  f._adg = { t:0, d:n > 0 ? 1 : 0, dx:n ? d[0]/n : 0, dy:n ? d[1]/n : 0 }; f._adgU = true; f._adgAt = null;
+  if(!n){ f.vx *= 0.5; f.vy = Math.min(f.vy, 2); }
+  for(let i = 0; i < 4; i++) puff(f.x, f.y, '#dff3ff', 3);
+  try{ noise(0.12, 0.04, 1800, 0, 700); }catch(e){}
+  return ldgNone(!n, inp);
+}
+// A CPU's dodge: a foe's attack coming at it while it is off the stage, or over a foe in a juggle. One read per attack; when it reads one, it
+// dodges after its reaction (sooner the higher its level), and from Hard up it aims the dodge (back toward the stage, or out of the juggle).
+function adgCpu(f){
+  if(f._adgAt != null){ if(hazardT < f._adgAt) return null; const w = f._adgW; f._adgAt = null; return w; }
+  const lvl = brainLevel(f), raw = (f._lvl != null) ? f._lvl : AI_LEVEL;
+  const P = [0.05, 0.2, 0.45, 0.65][lvl] + (raw > 3 ? 0.15 : 0), off = overDrop(f);
+  for(const g of fighters){
+    if(g === f || g.dead || g.team === f.team) continue;
+    const dx = f.x - g.x, dy = f.y - g.y;
+    if(dx*dx + dy*dy > 130*130) continue;
+    const juggle = !off && dy < -20 && f.y + f.r < groundY() - 30;
+    if(!off && !juggle) continue;
+    if(off && !(f.jumps > 0) && f._usedAirSpecial) continue;   // off the stage with nothing left to get back with: a dodge only spends the time
+    const wind = !!g._windup, hit = !!(g._mv || g._sm || (g._atkAnim > 0 && g._atkPhase === 'release'));
+    if(!wind && !hit) continue;
+    const key = g.idx + ':' + (g._atkSeq || 0) + (wind ? 'w' : 'h');
+    if(f._adgK === key) continue;
+    f._adgK = key;
+    if(simRand() >= P) continue;
+    let w = [0, 0];
+    if(lvl >= 2){
+      if(off){ let lx = null, bd = Infinity; for(const q of FLOOR_SEGS) for(const x of [q.x0, q.x1]){ const dd = Math.abs(x - f.x); if(dd < bd){ bd = dd; lx = x; } }
+        w = [lx == null ? 0 : Math.sign(lx - f.x), f.y + f.r > groundY() - 10 ? -1 : 0]; }
+      else w = [Math.sign(dx) || 1, 0];
+    } else if(lvl === 1 && simRand() < 0.3) w = [simRand() < 0.5 ? -1 : 1, 0];
+    const wait = wind ? [9, 6, 3, 2][lvl] : [3, 2, 0, 0][lvl];
+    if(wait <= 0) return w;
+    f._adgAt = hazardT + wait; f._adgW = w;
+    return null;
+  }
+  return null;
+}
+// A CPU on the ledge: a short wait by level, then a getup. Below Expert a plain mix; Expert reads its nearest foe: right at the ledge, the attack or
+// the roll past it; a little way in, the jump; far, the climb. A foe swinging at the ledge while it is still safe: it waits.
+function ldgCpu(f, L){
+  if(!L.cpuAt){ const lvl = brainLevel(f), W = [[30, 60], [16, 40], [8, 26], [4, 20]][lvl]; L.lvl = lvl; L.cpuAt = L.t + Math.round(W[0] + simRand()*(W[1] - W[0])); }
+  if(L.t < L.cpuAt) return null;
+  let foe = null, bd = Infinity;
+  for(const g of fighters){ if(g === f || g.dead || g.team === f.team) continue; const d = Math.hypot(g.x - L.lx, g.y - L.gy); if(d < bd){ bd = d; foe = g; } }
+  const r = simRand();
+  if(L.lvl < 3 || !foe || bd > 300) return r < 0.42 ? 'up' : r < 0.62 ? 'jump' : r < 0.8 ? 'roll' : r < 0.95 ? 'atk' : 'drop';
+  if((foe._windup || foe._sm) && bd < 120 && f.invuln > 12 && L.t < LDG.hangMax - 60) return null;
+  const inX = (L.lx - foe.x)*L.o, onStage = foe.onground && foe.y + foe.r >= L.gy - 4;
+  if(onStage && inX > -10 && inX < 70) return r < 0.4 ? 'atk' : r < 0.72 ? 'roll' : r < 0.92 ? 'jump' : 'drop';
+  if(onStage && inX >= 70 && inX < 170) return r < 0.45 ? 'jump' : r < 0.7 ? 'up' : r < 0.85 ? 'atk' : 'roll';
+  return r < 0.6 ? 'up' : r < 0.82 ? 'roll' : 'jump';
+}
+// ---- drawing: the hang and the getups, round whatever draws the fighter (drawFighter calls this first) ----
+function ldgArmless(f){ if(LDG_ARMLESS.has(f.name)) return true; const sp = SPRITES[f.name]; return !!(sp && sp.arms === false); }
+function ldgDrawFighter(f){
+  const d = f._ldgD, o = d > 0 ? 1 : -1, k = Math.abs(d), r = f.r, armless = ldgArmless(f), turn0 = FS_TURN;
+  // the body turned by a round its own middle (FS_TURN: drawFighter keeps the name tag and the icons upright), moved by (mx, my)
+  const body = (a, mx, my) => { ctx.save(); ctx.translate(mx, my); FS_TURN = turn0 + a; LDG_DRAW = true; try { drawFighter(f); } finally { LDG_DRAW = false; FS_TURN = turn0; ctx.restore(); } };
+  if(k === 1){   // hanging: the body leans in on the corner; arms reach up to it (an armless body's edge is on it)
+    const cx = f.x - o*r*LDG.hangX, cy = f.y - r*LDG.hangY, sp = SPRITES[f.name];
+    const push = (sp && sp.imgW) ? Math.max(0, Math.min(r, sp.imgW*r*0.4 - r)) : 0;   // (a body drawn wider than its circle: held out from the face so it does not sink into the rock)
+    const a = -o*(armless ? 0.3 : 0.12), c = Math.cos(a), s = Math.sin(a);
+    const at = (lx, ly) => [cx + c*lx - s*ly, cy + s*lx + c*ly];   // a point of the body (from the corner, unturned) turned round the corner
+    const P = at(f.x + o*push - cx, f.y - (armless ? r*0.14 : 0) - cy);   // (armless: up a little, so the body's edge is on the corner)
+    body(a, P[0] - f.x, P[1] - f.y);
+    if(!armless){
+      const w = Math.max(2.5, r*0.13);
+      ctx.save(); ctx.strokeStyle = '#1c1c1c'; ctx.fillStyle = '#1c1c1c'; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const arm = (sh, hx, hy) => { const e = [(sh[0] + hx)/2 + o*r*0.18, (sh[1] + hy)/2]; ctx.beginPath(); ctx.moveTo(sh[0], sh[1]); ctx.lineTo(e[0], e[1]); ctx.lineTo(hx, hy); ctx.stroke(); ctx.beginPath(); ctx.arc(hx, hy, w*1.1, 0, 7); ctx.fill(); };
+      arm(at(f.x + o*push - o*r*0.6 - cx, f.y + r*0.05 - cy), cx - o*2, cy - w*0.7);
+      arm(at(f.x + o*push - o*r*0.1 - cx, f.y - r*0.35 - cy), cx - o*(r*0.45 + 2), cy - w*0.7);
+      ctx.restore();
+    }
+  } else if(k === 3) body(o*hazardT*0.45, 0, 0);   // the roll: the body turns over as it goes
+  else body(-o*0.2, -o*r*0.1, 0);   // climbing: leaning in over the top
+}
 
 // A double jump gains roughly this much height. Any vertical gap between successive platform
 // LAYERS wider than this can strand a fighter on the floor of a tall arena, so fillClimbGaps()
@@ -77396,6 +77658,7 @@ function step(){
     endLagStep(f);   // FRAME BUDGET: a move's end lag starts the frame its commitment ends (nothing for a fighter with none pending)
     if(f._lag>0){ f._lag-=aS; f._inClrAt = hazardT; inp={left:false,right:false,jump:false,attack:false,special:false,smash:false}; }   // the recovery of a throw, a whiffed grab, a landing, or a move's end lag (FRAME BUDGET)
     inp = zsStep(f, inp);   // SHIELD (Z): raised, held, dropped, broken (zsStep)
+    inp = ldgStep(f, inp);   // LEDGE HANG (its getups) and AIR DODGE (the shield key in the air): ldgStep
     if(f.invuln>0) f.invuln--;
     if(f._graceLeft>0) f._graceLeft--;   // runs down beside invuln: how much of it is hit-grace
     if(f.flash>0) f.flash--;
@@ -78069,6 +78332,7 @@ function step(){
       const _sp = spongeLanding(f);   // THE SPONGE FLOOR (an event twist): a hard landing on the main floor bounces back up (spongeLanding)
       if(_sp) spongeBounce(f, _sp); else { if(f.vy>0){f.vy=0;} f.onground=true; f.jumps=2; f._usedAirSpecial=false; } }
     if(FLOOR_SEGS && !isBig() && !(HG && hgUnder(f))) cliffWalls(f, gy);   // (THE DIG GAMES: down in the dirt the dirt holds, hgHold)
+    if(FLOOR_SEGS && !isBig() && !(HG && hgUnder(f))) ldgScan(f, gy);   // LEDGE HANG: near a ledge's corner, it grabs it (ldgScan)
     // SOLID blocks: impassable from every side (walls/floors/ceilings). Resolved first,
     // and never droppable-through. One-way tops are handled after this.
     for(const p of plats){
@@ -78161,6 +78425,7 @@ function step(){
     if(TL) tcFighter(f, inp);   // THE TLC TEAMS: the lid lever
     if(YN) ynFighter(f, inp);   // YOYLE NEEDLE TEAMS: the lever, the zipline, the wall pipes
     if(FP) fpFighter(f, inp);   // FROZEN POND TEAMS: the campfire, a hit that shakes an icicle
+    ldgPin(f);   // LEDGE HANG: held on the corner, a getup put where it is; a landing gives back the air dodge (ldgPin)
     if(f.onground){ f._wallUsed = null; f._clingT = 0; f._ff = false; f._airDash = false; f._hyperT = 0; }   // landing refreshes the wall jump and the air dash
     // land-squash: airborne last frame, grounded now, coming down with real speed → brief cartoony squat
     if(_wasAir && f.onground) f._landT = hazardT;
@@ -83982,7 +84247,7 @@ function saKeep(t, from, opts, fsSt){
   if(!tick) t._faT = hazardT;   // the white flash on the body as the armour takes it
   if(t._finT0 != null && finArmOn(t)) t._faS = 2;
   t._saT = hazardT; t._saHs = t.hitstun || 0; t._saFx = t._stunFx || 0;   // (saSettle: the stun they had before it)
-  return { fin:1, sa:1, vx:t.vx, vy:t.vy, og:t.onground, hs:t.hitstun, hop:t._hop, ff:t._ff, j:t.jumps, ua:t._usedAirSpecial, hj:t._hitJumpV, wu:t._windup, sm:t._sm, el:t._eLag, lag:t._lag };
+  return { fin:1, sa:1, vx:t.vx, vy:t.vy, og:t.onground, hs:t.hitstun, hop:t._hop, ff:t._ff, j:t.jumps, ua:t._usedAirSpecial, adU:t._adgU, lN:t._ldgN, hj:t._hitJumpV, wu:t._windup, sm:t._sm, el:t._eLag, lag:t._lag };
 }
 // The stun a hit the armour took added after applyHit returned (stunFx from its effect, or a kit's own line), taken back: once at the top of the step
 // for last step's hits, and for each fighter before its own frame for this step's. A hit the armour did not take clears _saT (applyHit), a grab too.
@@ -100992,7 +101257,7 @@ function zsOutText(r){
 }
 function zsMenuText(r){
   const spr = ' Tap Z while moving on the ground to sprint instead (' + SPRINT.k + 'x your run until you stop, turn, jump, attack or get hit); if Z is still held ' + SPRINT.decide + ' frames after the press, it is a hold and comes up then.';
-  return 'Shield — hold Z: a bubble in your colour blocks every hit and shot (a grab still gets you). It shrinks as it takes damage and refills when you let go; at zero it breaks and you are stunned for 2 s. It comes up ' + ZS_PRESS + ' frames after the press and costs ' + ZS.endLag + ' to drop; jump leaves it at once, and it cannot be raised in the air. Out of it: ' + zsOutText(r) + ' (the bubble drops when the move starts).' + spr;
+  return 'Shield — hold Z: a bubble in your colour blocks every hit and shot (a grab still gets you). It shrinks as it takes damage and refills when you let go; at zero it breaks and you are stunned for 2 s. It comes up ' + ZS_PRESS + ' frames after the press and costs ' + ZS.endLag + ' to drop; jump leaves it at once. In the air, Z is an AIR DODGE instead: hold an arrow for a quick burst that way, or none to dodge in place; you are safe for a moment, then open, and you get one until you land, grab a ledge or are hit. Out of it: ' + zsOutText(r) + ' (the bubble drops when the move starts).' + spr;
 }
 // LIMIT, in the moves list: [C, down + C, V] -- each powered version's name and what it adds, in plain words
 const LIMIT_TEXT = {
@@ -101115,7 +101380,7 @@ function fsShort(line){
 }
 const ZS_PRESS = 4;   // (COUNTED FROM THE PRESS: measured with the keys, standing; see FB_PRESS_ADD)
 function zShort(r){
-  return 'Shield — hold Z · up in ' + ZS_PRESS + 'f · drop ' + ZS.endLag + 'f · tap Z to sprint';
+  return 'Shield — hold Z · up in ' + ZS_PRESS + 'f · drop ' + ZS.endLag + 'f · tap Z to sprint · in the air: air dodge';
 }
 function techShort(r){
   const ms = r.kit && MOVESETS[r.kit.special];
@@ -108882,7 +109147,7 @@ function spongyTough(t, dmg, from, opts, fsSt){
     if(W.s + spongyToCome(from, t, opts) >= SPONGY.sqz.min - 0.05) return null;   // (0.05: what the move list shows as 4% is 4%) a move of several small hits is one move: it holds and launches him as anyone
   }
   if(t.hitstun > (t._selfStun || 0)) return null;
-  return { tough:1, tick:tick, ss:t._selfStun, vx:t.vx, vy:t.vy, og:t.onground, hs:t.hitstun, hop:t._hop, ff:t._ff, j:t.jumps, ua:t._usedAirSpecial, hj:t._hitJumpV, wu:t._windup, sm:t._sm, el:t._eLag, lag:t._lag };
+  return { tough:1, tick:tick, ss:t._selfStun, vx:t.vx, vy:t.vy, og:t.onground, hs:t.hitstun, hop:t._hop, ff:t._ff, j:t.jumps, ua:t._usedAirSpecial, adU:t._adgU, lN:t._ldgN, hj:t._hitJumpV, wu:t._windup, sm:t._sm, el:t._eLag, lag:t._lag };
 }
 function spongyArmLay(sp, im, dw, dh, a0){   // behind the body (drawSpriteBody): the picture in one colour, a few px out each way
   for(const q of [['#1c1c1c', 5, 0.5], ['#ff9a3c', 3.6, 1]]){
@@ -113939,9 +114204,9 @@ function hdNoFlinch(t, dmg, from, opts){
   }
   if(!keep && dmg < HD_TW.weak && MATCH_TWIST && twistOn('stubborn')) keep = true;
   if(!keep) return null;
-  return { vx:t.vx, vy:t.vy, og:t.onground, hs:t.hitstun, hop:t._hop, ff:t._ff, j:t.jumps, ua:t._usedAirSpecial, hj:t._hitJumpV, wu:t._windup, sm:t._sm, el:t._eLag, lag:t._lag };
+  return { vx:t.vx, vy:t.vy, og:t.onground, hs:t.hitstun, hop:t._hop, ff:t._ff, j:t.jumps, ua:t._usedAirSpecial, adU:t._adgU, lN:t._ldgN, hj:t._hitJumpV, wu:t._windup, sm:t._sm, el:t._eLag, lag:t._lag };
 }
-function hdKeepBody(t, k){ t.vx = k.vx; t.vy = k.vy; t.onground = k.og; t.hitstun = k.hs; t._hop = k.hop; t._ff = k.ff; t.jumps = k.j; t._usedAirSpecial = k.ua; t._hitJumpV = k.hj; if(!k.fin) t._hdShrugT = hazardT; else t._stunFx = 0; }   // (k.fin: FINISHER ARMOUR's, which draws its own flash)
+function hdKeepBody(t, k){ t.vx = k.vx; t.vy = k.vy; t.onground = k.og; t.hitstun = k.hs; t._hop = k.hop; t._ff = k.ff; t.jumps = k.j; t._usedAirSpecial = k.ua; t._adgU = k.adU; t._ldgN = k.lN; t._hitJumpV = k.hj; if(!k.fin) t._hdShrugT = hazardT; else t._stunFx = 0; }   // (k.fin: FINISHER ARMOUR's, which draws its own flash)
 function hdKeepMove(t, k){ t._windup = k.wu; t._sm = k.sm; t._eLag = k.el; t._lag = k.lag; }
 // THAT'S WRONG. reads a foe who has JUST MISSED: a move that ended on nothing in the last HD.wrong.miss frames, a move or a grab past its live frames
 // with nothing hit, or the end lag of a move that missed.
@@ -117010,6 +117275,7 @@ function stampHit(t, dmg, from, isTick, stunOvr, mvKey){
   if(!isTick){ const jp = jabHitPress(from); t._jabBy = jp ? from.idx : -1; t._jabPress = jp; }   // THE JAB LOCK (2026-10-28, "Yes, stop the jab lock"): was it a jab of from's, and which press
   t.hitstun = stunOvr ? Math.max(4, Math.round(stunOvr)) + hitStunPlus(from, isTick) : hitStunFrames(dmg, from, isTick);   // (stunOvr: a moveset move's own stun, +6 like every fighter's hit: COMBOS)
   if(from !== t) t._selfStun = 0;   // a foe's hit: the stun is not its own any more (edgeOwnStun)
+  ldgOnHit(t, isTick);   // a hit gives back the air dodge and the ledge's regrabs (ldgOnHit)
   const grace = hitGraceFrames(dmg, from, isTick);
   t.invuln = Math.max(t.invuln, grace);
   if(!isTick){ const k = HIT_CAST || 0, by = from ? from.idx : -1;   // ONE VOLLEY IS ONE MOVE: the cast this hit belongs to, and how many of its hits this target has taken (castThrough)
@@ -117644,6 +117910,7 @@ function drawImpactFx(){
 function dropInFlightMoves(f){
   f._dashLast=null; f._dashing=0; f._dashHits=null; f._dashSummonHits=null; f._dashVY=0; f._dashSpeed=0; f._dashDmg=0; f._dashArmored=false; f._dashBoom=false; f._dashMargin=null; f._pickleDive=false;
   f._spPend=0; f._nsplit=null; f._smQ=null; f.smashHold=0; f._rant=null; f._vine=null; f._plunge=null; zsClear(f, true);
+  ldgReset(f);   // off any ledge, the air dodge back
   f._hasBeen=false;   // Starfruit's One-Hit Wonder comes back with the stock; the render read the stale flag and drew him grey and slumped on the spawn point
   f._tp=null; f._tpT=0; f._tpUsed=false; f._tpHang=0; f._tpLaunch=false; f._tpSetT=0;   // Bow's Teleport
   f._popT = 0; f._popR = 0; f._pop0 = 0; f._popSw = 0; f._popCd = 0;   // BALLOON: he comes back blown up, POP! ready
@@ -165983,6 +166250,7 @@ function nameTagFlush(again){
   } finally { ctx.restore(); }
 }
 function drawFighter(f){
+  if(f._ldgD && !LDG_DRAW){ ldgDrawFighter(f); return; }   // LEDGE HANG: hanging, climbing or rolling up, drawn round the body (ldgDrawFighter)
   if((f._rec && f._rec.hide) || f._recHide) return;   // RECOVERY TYPES: a teleport's vanish (the host's state; a guest's picture carries it as rh: netRecOut)
   ctx.save();
   if(f._grasstree>0){   // Grasstree: Tree's body behind him (render-only). His own sprite if it has loaded, a trunk if not.
@@ -172383,6 +172651,7 @@ const NET_FIGHTER_FLAGS = ['flash','invuln','cloud','frozen','armor','countering
   '_col',   // (EVENT FIGHTERS: A COMPLETE COLLECTION -- the kinds held, one number, 1 when empty: a guest draws the slots from it, on a fighter that has one)
   'fsGlow','fsId','fsT','fsWind','fsDur','fsAx','fsAy','fsBx','fsBy','fsCx','fsCy',   // FINAL SMASH BALLS: the glow, and which Final Smash is on, how far in, and where it began (all a client needs to draw it)
   '_spr',   // (SPRINT: the way a sprinting fighter runs, -1 or 1 -- the lean drawFighter draws)
+  '_ldgD',   // (LEDGE HANG: +-1 hanging, +-2 climbing, +-3 rolling, the sign the way out from the stage -- ldgDrawFighter)
   '_evilM', '_pLv', '_pTk', '_paperBag', '_pSayN',   // (PAPER: the meter 0-100, the level of the move that is out, since when he has been saying the words, the bag, the flips: his page, his chip and his props are drawn from them)
   '_tbQ', '_tbM', '_tbN', '_tbMt', '_tbPk', '_tbPt', '_tbGot', '_tbFxT', '_tbFxK', '_tbHopT', '_tbHopK', '_tbAx', '_tbAy',   // (TENNIS BALL'S PARTS: his parts, the menu, the arrow being taken, what he last made and the hop he is in: the card, the rack and the menu are drawn from them)
   'fsC','fsLk','fsPd'];   // (fsPd: Pencil's van's road in px, 0 when it stays) ...the catch's frames left, and whose catch holds this fighter (+1) (CATCH, THEN CINEMATIC)
@@ -173126,7 +173395,7 @@ function netPredOut(f){
     || (f._sm && f._sm.drive) || f.flying > 0 || f._tp || f._tpHang > 0 || stanceStill(f) || f._tbM || f.rooted > 0 || f._gb || f._hold || f._slam
     || f.frozen > 0 || f._fxLock > hazardT || f.ctrlRev > 0 || f.smashHold > 0 || f._windup || f._plunge || f._floatT > 0 || f.iceUntil > 0
     || f._ynZip || f._heldBy != null || f._grabHold || f._attract || f.dropping > 0 || f._springT > 0 || f._mpadT > hazardT || f._raceSpringT > 0 || f.swallowed || f._rubHang > hazardT || f._fHold > hazardT || f._ffPh || f._bzPh || f._bbPh || f._hiPh || f._bbPu || f._stPh || f._wallKickT > hazardT || f._spFly > hazardT || f._roll || f._bhSingT > hazardT || f._bhWT >= hazardT || f._boltHang > hazardT || f._flutT > hazardT || f._crumbT > hazardT || f._sdPh || RACE.active || ((WND || FP) && f._stgRide) || netRecHeld(f));   // (RECOVERY TYPES, 2026-11-21: netRecHeld)   // (WINDY HEIGHTS TEAMS: a rider on a kite, the gondola, a vane or the Airship is the host's to place: the guest's own replay ran it against a kite 3 frames old and popped it 60 to 150 px)   // (Spongy: his finisher's and Final Smash's flight, Squash and Spring's squash)   // (Black Hole: SINGULARITY's drift, the WORMHOLE)   // (Eraser: RUB OUT's hang, STEAKHOUSE FLIP's wall kick; 8-Ball: STOP SHOT's roll; Cloudy: the bolt's air hold; Pie: Arm Flutter's flaps, her crumbs)
-  const busy = held || keysOff || timed;
+  const busy = held || keysOff || timed || ldgNetHeld(f);   // (LEDGE HANG, AIR DODGE: the host places the body)
   const o = { a, b:busy ? 1 : 0 };
   if(S.lastG > -1e8 && a - S.lastG < 4000 && Number.isInteger(S.clk)){ o.lg = a - S.lastG; o.ld = a - S.clk; }   // GUEST SNAPS: the last change of theirs it played (frames before a) and how far its play clock runs behind a (netPredKeys)
   // GUEST RUBBER-BANDING: only a stun, a hit's freeze or an end lag (timedOnly): everything the free fighter sends, and when its keys come back
