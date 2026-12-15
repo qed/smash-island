@@ -1530,6 +1530,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (TB buff box after TB lost 15/15): buffs: "More parts, faster clicks,Undo half the Dec 4 cut"; extras: "CPU reads parts slower" (not Net Cord, not the hop, not the longer stun); TPOT 5 mech fish clip (~13:00-14:30, ~4-8 MB): "Yes, download and keep"
 2026-12-15 (after the Tennis Ball buff report): "wtf a special that dealt the damage of a jab"; (box: which special?) "that was before. just a remark"
 2026-12-15 (after I showed the v4 map pitch pictures): "some of the art is a... lot iffy"
+2026-12-15 (box: which parts of the v4 map art are iffy?): "Ground and rock,Buildings and props,Underground rooms" (not the sky and backdrop)
 
 ## Art, animation & polish
 
