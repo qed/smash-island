@@ -1694,6 +1694,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-03: "check vercel web analytics"
 - 2026-12-10: "oh, and some stuff in wardrobe coulde be improved"
 2026-12-15: "also, online has minor rubberbanding, when someone else is host. it may be an input swap thing"
+2026-12-15 (right after the online rubberbanding report): "and inputs are jumping between stocks"
 
 ## Bugs & fixes
 
