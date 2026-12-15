@@ -1693,6 +1693,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-02: "make smash balls compatible even without items"
 - 2026-12-03: "check vercel web analytics"
 - 2026-12-10: "oh, and some stuff in wardrobe coulde be improved"
+2026-12-15: "also, online has minor rubberbanding, when someone else is host. it may be an input swap thing"
 
 ## Bugs & fixes
 
