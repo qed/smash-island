@@ -1525,6 +1525,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (box: download 26 short sections, ~10 min of 720p, ~30-60 MB, for Final Smash show art?): "Yes, all 26, keep them"
 2026-12-15 (after the 22-frame Tennis Ball parts-menu end lag went into update6): "tennis ball is now really weak..."
 2026-12-15 (box: Tennis Ball weak with the 22-frame menu lag; shorter lag / lag only when close / remove it?): "he was weak before the fix"
+2026-12-15 (while a helper diagnoses why Tennis Ball is weak): "the cpu goes really fast on the parts"
 
 ## Art, animation & polish
 
