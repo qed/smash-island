@@ -1485,6 +1485,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after the Yoyle Mountain notes: same-or-bigger size, canon block art, really good art, close to canon, smoother): "do the same for the other maps"
 2026-12-15 (box answers on the new-move options): Tree down special = "Kick Him Deeper"; Bubble down special = "Drop in the Lava"; Bubble's Thermal Rise = "Springy Shoes"; Puffball Flight/Float Boost hits question answered instead with: "let's remove \"attack is a projectile\" characters; they were fun while they lasted, but they are unbalanced."
 2026-12-15 (box: what removing the attack-is-a-projectile fighters means for Puffball, Ruby, Fanny, Ruler -- options: melee X + shot goes / melee X + shot moves / remove the fighters): "1 would just get rid of the entirety of the usefulness of their specials, so redesign the shot part of their kit. and get rid of the shot x."
+2026-12-15 (after the fairness interim: own plan 0-12 vs the strategist; the strategist read the opponent's plan every 10 s and counter-picked from second 0; designed plans only allowed ticked ideas): "THATS UNFAIR"
 
 ## Art, animation & polish
 
