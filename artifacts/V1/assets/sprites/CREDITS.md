@@ -594,7 +594,7 @@ How a source became a picture (the `method` of its row), as in batch 1, plus:
 
 | Picture | Shown | Made from | Source |
 |---|---|---|---|
-| `teardrop-angry.png` (145x200) | Silent Counter, while it lasts | File:TPOT2teardropangry.png (her face); `teardrop.png` (the picture itself); face swap: her face (a 149px episode frame) on her own render | https://battlefordreamisland.fandom.com/wiki/File:TPOT2teardropangry.png |
+| `teardrop-angry.png` (145x200) | unused since 2026-12-15 (it was Silent Counter, replaced by her charge shot) | File:TPOT2teardropangry.png (her face); `teardrop.png` (the picture itself); face swap: her face (a 149px episode frame) on her own render | https://battlefordreamisland.fandom.com/wiki/File:TPOT2teardropangry.png |
 | `teardrop-kick-1.png` (153x200) | THE KICK's wind-up | File:TPOT2teardropangry.png (her face); `teardrop.png` (the picture itself); drawn: her own render winding up a kick (no show file of the kick in her TPOT look) | https://battlefordreamisland.fandom.com/wiki/File:TPOT2teardropangry.png |
 | `teardrop-kick-2.png` (168x200) | THE KICK | File:TPOT2teardropangry.png (her face); `teardrop.png` (the picture itself); drawn: her own render kicking (no show file of the kick in her TPOT look) | https://battlefordreamisland.fandom.com/wiki/File:TPOT2teardropangry.png |
 | `teardrop-throw.png` (141x200) | not wired: her low sweep slot (the plan called it "Ranged"), the owner decides | `teardrop.png` (the picture itself); drawn: her own render, both arms up throwing (Td throwing block.png would not cut out clean) | https://static.wikia.nocookie.net/battlefordreamisland/images/0/08/Tpot_renders0043.png |
