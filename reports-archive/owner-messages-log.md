@@ -1518,6 +1518,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (about the 2026-11-25 rule "you should not be able to jump again after being hit offstage, nor use your recovery", which may be why ledgeguarding is so strong): "I thinkt that we should remove that \"rule\""
 2026-12-15 (after I listed targeted Ice Cube/Apple move changes among the options): "also, I said that maybe we should BUFF recoveries, not nerf ledgeguarding or trapping"
 2026-12-15 (after I told the research helper to drop every option that weakens Ice Cube or Apple): "also, do not save that apple and ice cube \"rule\". if i dont say its a rule, then its not a rule"
+2026-12-15 (after the research found the game has no ledge hang and no air dodge): "add ledge hang and air dodge. air dodge is the shield button but in the air. and also, find canon art for basketball's final smash, same for all the others"
 
 ## Art, animation & polish
 
