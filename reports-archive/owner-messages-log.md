@@ -747,6 +747,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-09 (after the deco audit sheets of Moon Caves + CTF maps): "it's still tacky compared to other things. when playing teams maps, i feel like "WOW, this is epic""
 - 2026-12-09 (deco audit boxes): deco rebuild: "get rid of moon caves v4, cuz it sometimes overrides the real moon caves.,Moon Caves,All six CTF maps"; CTF fixes: "Flag callouts + edge arrow,CPU defenders chase carriers,CPU jailbreaks" (not the faster opening)
 2026-12-15 (after I told the map builder 'every underground room needs a real show source, or it gets cut' and 'a smaller accurate set beats a large iffy one'): "DUDE I DONT MEAN \"CUT STUFF IF ITS NOT FROM CANON\""
+2026-12-15 (after I told the builder 'nothing gets cut, every room stays, sizes stay'): "I also didnt stay everything stays in"
 
 ## Moves, smashes & Final Smashes
 
