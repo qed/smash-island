@@ -1472,6 +1472,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (box: the old 2.2 GB .git in smash-island from before the November reset, its 15 unique branches already copied into the current repo under old/...): "Delete it (Recommended)"
 2026-12-15 (box: when to move smash-island-work into smash-island, with two jobs working inside it): "When both jobs finish (Recommended)"
 2026-12-15 (after I asked whether Teardrop's laser gun is canon and whether to replace or add; with a show picture of Teardrop holding a purple smiling ray gun, TPOT-style art): "it is canon. replace, eyah"
+2026-12-15 (right after approving Teardrop's laser gun replacing a move): "also, any kits that should have some moves swapped out?"
 
 ## Art, animation & polish
 
