@@ -1467,6 +1467,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after trying the maps copy on localhost:5199 with the Gravity Test Hall and the WIP Yoyle Mountain): "uhhh, the crystals dont work"
 2026-12-15 (answering which map and what happened when hitting a crystal): "yoyle mountain. nothing happened"
 2026-12-15 (after reporting the Yoyle Mountain crystals did nothing): "gravity test hall works"
+2026-12-15: "move stuff back to smash-island and delete smash-island-work"
+2026-12-15 (right after, while I was checking the two repos): "should teardrop have a laser gun move?"
 
 ## Art, animation & polish
 
