@@ -1474,6 +1474,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after I asked whether Teardrop's laser gun is canon and whether to replace or add; with a show picture of Teardrop holding a purple smiling ray gun, TPOT-style art): "it is canon. replace, eyah"
 2026-12-15 (right after approving Teardrop's laser gun replacing a move): "also, any kits that should have some moves swapped out?"
 2026-12-15 (two show pictures: Teardrop pointing her finger with a glowing tip; Teardrop firing a red laser from her fingertip at the prize wheel to make it land on a slice): "oh i forgot teardrop can do this" / "this"
+2026-12-15 (box: Teardrop's Ranged slot replacing Puddle Slip -- finger laser, purple ray gun, or both): "yeah charge shot ftw! uncharged, finger laser, charged, laser gun."
 
 ## Art, animation & polish
 
