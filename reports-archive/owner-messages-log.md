@@ -751,6 +751,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (boxes after the v5 Yoyle Mountain pitch): Yoyle size: "Wider at med/large"; next: "Redo Canal + Desert"; sharper Yoyle City frame download: "Yes, download it"
 2026-12-15 (boxes after the v6 map pitch): next: "Juries, then fix"; Yoyle crystal chamber: "0.75 s and 10 s"
 2026-12-16 (box after the v7 map pitch): "Juries, then fix"
+2026-12-16 (box after the v8 map pitch, options a Juries then fix / b Fix my notes then juries / c Build it): "I like these, but they can be improved. a"
 
 ## Moves, smashes & Final Smashes
 
@@ -1542,6 +1543,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (after the 0-to-death interim: no fighter has a true 0-to-KO): "uhhhh, i can chain marsh down tilt into smash into up special at 80+%(the smash is to lift me up)"
 2026-12-16 (about the Marshmallow down tilt > smash > up special chain at 80+%): "not 0 to ko, but a kill confirm"
 2026-12-16 (0-to-death fighter pick): "and marsh shouldnt be the 0 to death"
+2026-12-16 (box: 0-to-death, no fighter has one; Ice Cube best candidate): "Ice Cube freeze idea"
+2026-12-16 (box: code-built specials never decay on repeat; options a Fix it for all / b Leave it / c Look closer first): "c, bcs we might need that for the 0 to ko"
 
 ## Art, animation & polish
 
