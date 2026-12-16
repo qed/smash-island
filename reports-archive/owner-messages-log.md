@@ -1702,6 +1702,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15: "checking routes is broken on multiplayer ctf"
 2026-12-15 (after the CTF route-check report and my question how it breaks): "nvm"
 2026-12-15 (box: what does nvm drop?): "Route check is fine"
+2026-12-16 (screenshot of my online-fix limits list: attack-heavy mixed, new ledge grab, not tested, Teams test): "push the online fixes. start necessary jobs for these"
 
 ## Bugs & fixes
 
