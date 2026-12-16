@@ -750,6 +750,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (after I told the builder 'nothing gets cut, every room stays, sizes stay'): "I also didnt stay everything stays in"
 2026-12-15 (boxes after the v5 Yoyle Mountain pitch): Yoyle size: "Wider at med/large"; next: "Redo Canal + Desert"; sharper Yoyle City frame download: "Yes, download it"
 2026-12-15 (boxes after the v6 map pitch): next: "Juries, then fix"; Yoyle crystal chamber: "0.75 s and 10 s"
+2026-12-16 (box after the v7 map pitch): "Juries, then fix"
 
 ## Moves, smashes & Final Smashes
 
