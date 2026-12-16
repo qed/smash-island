@@ -2060,6 +2060,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-10 (boxes): push every finished CTF part + batch 5 + Update 15: "Push all of it (Recommended)"; next job: "Yes, fix jailbreak routes (Recommended)"
 - 2026-12-10: "push the limb fix"
 2026-12-15 (after I pushed the update and said the local Eraser week switch was not included): "push the eraser thing"
+2026-12-16 (box: online fix 2 full test results + Ice Cube; what to push?): "Push both now"
 
 ## Status questions & check-ins
 
