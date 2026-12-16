@@ -1065,6 +1065,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - 2026-12-05 (box: how far back Needle's The Reflex goes; options were all the way back / cancel + prick faster / only faster): "cancels hit, 1.0x, same speed."
 - 2026-12-07 (box: which new move replaces Marshmallow's Spill Sweep, one of the moves tagged useless): "dude, useless does not mean remove. it just means that another move can do it's purpose better, leaving it as a mixup, or situational." -- and Keep Wet Floor Sign, Keep forward throw, Keep up throw
 2026-12-15 (box after Basketball's Robot Flower Final Smash stills, arms drawn as grey lines for the lift): "Arms are fine"
+2026-12-16: "should attacking while grabbing extent the grab? cuz right now, you cant attack then do a throw."
 
 ## Bosses, Boss Rush & secrets
 
