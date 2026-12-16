@@ -1067,6 +1067,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (box after Basketball's Robot Flower Final Smash stills, arms drawn as grey lines for the lift): "Arms are fine"
 2026-12-16: "should attacking while grabbing extent the grab? cuz right now, you cant attack then do a throw."
 2026-12-16 (box: holds capped at 45 frames, a pummel is 14, so the foe wriggles out; what should a pummel do?): "Each pummel adds time (Recommended)" (each pummel adds its own length to the hold, up to 3 pummels)
+2026-12-16: "does this game have landing aerials"
 
 ## Bosses, Boss Rush & secrets
 
