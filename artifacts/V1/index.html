@@ -20152,7 +20152,8 @@ const CHANGELOG = [
     "Online, when someone else hosts: your tilts and aerials start on your screen the moment you press them, so an up-tilt out of a jump no longer floats up and snaps back down.",
     "Online, when someone else hosts: a smash pressed just after a jump now charges on the ground on your screen too, as it does in the match, instead of floating up first.",
     "Online, when someone else hosts: an attack you press near the end of a landing or a move's recovery now comes out on your screen the moment the recovery ends, as it does in the match.",
-    "Capture the Flag online: players who are not hosting now see the real progress and time on the \"Checking routes\" banner, instead of 0%."
+    "Capture the Flag online: players who are not hosting now see the real progress and time on the \"Checking routes\" banner, instead of 0%.",
+    "Online, when someone else hosts: a quick tap during a Final Smash's freeze or slow-motion is no longer lost; it plays as soon as the match moves again."
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -77675,6 +77676,7 @@ function step(){
   kocTick();   // THE LAST KO: a new match starts it clean; the frames since the match was decided
   if(ctfLoadGate()) return;   // CAPTURE THE FLAG: the map's route graph or the shot table still on its way: no step until it is in (ctfLoadGate)
   if(fsTimeGate()) return;   // CATCH, THEN CINEMATIC: the Final Smash intro stops the match; its slow-mo KO skips steps (fsTimeGate)
+  netPlayLatch();   // ONLINE: a guest's tap made while those gates held the match is played now (netPlayLatch), as KEY_LATCH does for local keys
   hazardT++;
   KEY_LATCH_NOW = KEY_LATCH; KEY_LATCH = {};   // (PRESS LATCH: the taps since the last step that ran)
   simInputsGather();   // DETERMINISM: this step's keys, all of them, once (SIM_IN); nothing below reads the keyboard, the gamepad or the network
@@ -173734,8 +173736,20 @@ function netPlayStep(){
     if(c && (S.ack == null || c[0] <= S.ack) && (c[0] - S.lastG >= NET_IN.near || S.clk >= c[0] || ++S.wt > NET_IN.wait)){ S.q.shift(); S.cur = c[1]; S.lastG = c[0]; S.clk = c[0]; S.wt = 0; }
     // REJOIN: nothing heard for NET_RJ.mute: no keys (the seat ran on the last ones sent); for NET_RJ.quiet: the computer plays it (seatQuiet)
     const hush = performance.now() - (S.at || 0);
-    N.inputs[k] = netInputOf(hush > NET_RJ.mute ? 0 : S.cur);
+    const m = hush > NET_RJ.mute ? 0 : S.cur;
+    N.inputs[k] = netInputOf(m);
+    S.gl = (S.gl | 0) | (m & ~(S.pm | 0)); S.pm = m;   // (PRESS LATCH: buttons pressed since the last step that ran; netPlayLatch)
     if(hush > NET_RJ.quiet) N.seatQuiet(+k);
+  }
+}
+// A step that runs (past ctfLoadGate and fsTimeGate): each guest's buttons pressed on the steps the gates held, and let go again before this
+// one, are pressed for this step, so a tap in the Final Smash freeze or slow-mo is not lost. A button still held is in its input already.
+function netPlayLatch(){
+  const N = window.NET; if(!N || N.role !== 'host' || !N.inS) return;
+  for(const k in N.inS){
+    const S = N.inS[k]; if(!S) continue;
+    if(S.gl && N.inputs[k]) N.inputs[k] = netInputOf(netMaskOf(N.inputs[k]) | S.gl);
+    S.gl = 0;
   }
 }
 // The last of a guest's frames the host's match has played, as best the host can tell: its step count moved onto the guest's clock by the
