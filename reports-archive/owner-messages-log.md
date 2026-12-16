@@ -758,6 +758,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (box: what next for the maps after v9): "Juries, then fix"
 2026-12-16 (box: canal highway gap now 2 squares so carriers can cross; old runner-only gap removed): "Keep the change"
 2026-12-16 (box: what next after v10): "Juries, then fix"
+2026-12-16 (box after the v10 jury averages; options Fix those then build / Juries then fix / Build as is): "Juries, then fix"
 
 ## Moves, smashes & Final Smashes
 
