@@ -1540,6 +1540,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15: "shoud we have a fighter with a 0 to death,. to make something the community can hate around?"
 2026-12-15 (after my yes-with-conditions answer on a hated 0-to-death fighter, offering a helper to find the best existing fighter and route): "lets see"
 2026-12-16 (after the 0-to-death interim: no fighter has a true 0-to-KO): "uhhhh, i can chain marsh down tilt into smash into up special at 80+%(the smash is to lift me up)"
+2026-12-16 (about the Marshmallow down tilt > smash > up special chain at 80+%): "not 0 to ko, but a kill confirm"
 
 ## Art, animation & polish
 
