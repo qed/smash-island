@@ -752,6 +752,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-15 (boxes after the v6 map pitch): next: "Juries, then fix"; Yoyle crystal chamber: "0.75 s and 10 s"
 2026-12-16 (box after the v7 map pitch): "Juries, then fix"
 2026-12-16 (box after the v8 map pitch, options a Juries then fix / b Fix my notes then juries / c Build it): "I like these, but they can be improved. a"
+2026-12-16 (after the v8 jury averages): "if these juries werent critical, would this be 10/10"
 
 ## Moves, smashes & Final Smashes
 
