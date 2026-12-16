@@ -753,6 +753,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (box after the v7 map pitch): "Juries, then fix"
 2026-12-16 (box after the v8 map pitch, options a Juries then fix / b Fix my notes then juries / c Build it): "I like these, but they can be improved. a"
 2026-12-16 (after the v8 jury averages): "if these juries werent critical, would this be 10/10"
+2026-12-16 (offer: have the same 10 juries score live Oak and Castle to calibrate): "yes, score oak and castle too"
 
 ## Moves, smashes & Final Smashes
 
