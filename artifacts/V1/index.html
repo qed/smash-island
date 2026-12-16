@@ -20143,7 +20143,8 @@ const CHANGELOG = [
     "Ruby's X is now Rock Smack, a swing of the rock in her hand, and X in the air is Turnabout. Her neutral special is now Sisters!: tap C and three of her sisters pile onto whoever is just ahead; hold it and Diamond stands guard in front of her for 4 s, blocking shots and shoving foes. Gem Bolt and Refraction Beam are gone.",
     "Ruby's Shard Spray shards can now be bent up or down right after throwing, and her Refracting Prism splits them.", "Tennis Ball now needs a moment to put his tools away when he closes his parts menu, so he can be punished for tinkering.", "Tennis Ball starts each stock with 8 parts instead of 4, and parts click in faster.", "Tennis Ball's everyday part shots hit harder again: Twin Serve, Super Bounce, Pinball, Shock Serve, Ace, Curveball, Pogo Rocket, Zig-Zag Rocket, Lightning Rocket and Free Ride get back about half of what they lost on December 4.", "A CPU Tennis Ball now takes a human-like moment to read his parts before picking one.", "New CPU level: Super Expert. It reacts a little faster, punishes slow moves, follows up on hits and learns your habits during the match, without any extra strength. Pick it wherever you choose a CPU level.", "Getting hit off the stage gives you back one jump and your up special again, so you can always try to recover.",
     "Online, when someone else hosts: your fighter snaps back much less when you turn round, jump or tap a button. The host now plays your keys on the same frames your screen does.",
-    "Keys you press while being knocked out no longer go off as you come back in: let go and press again to jump, attack, special or smash."
+    "Keys you press while being knocked out no longer go off as you come back in: let go and press again to jump, attack, special or smash.",
+    "Online, when someone else hosts: your air dodge and your ledge grabs now happen on your screen straight away, instead of trailing a moment behind and jumping into place."
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -173790,7 +173791,11 @@ function netPredOut(f){
     || (f._sm && f._sm.drive) || f.flying > 0 || f._tp || f._tpHang > 0 || stanceStill(f) || f._tbM || f.rooted > 0 || f._gb || f._hold || f._slam
     || f.frozen > 0 || f._fxLock > hazardT || f.ctrlRev > 0 || f.smashHold > 0 || f._windup || f._plunge || f._floatT > 0 || f.iceUntil > 0
     || f._ynZip || f._heldBy != null || f._grabHold || f._attract || f.dropping > 0 || f._springT > 0 || f._mpadT > hazardT || f._raceSpringT > 0 || f.swallowed || f._rubHang > hazardT || f._fHold > hazardT || f._ffPh || f._bzPh || f._bbPh || f._hiPh || f._bbPu || f._stPh || f._wallKickT > hazardT || f._spFly > hazardT || f._roll || f._bhSingT > hazardT || f._bhWT >= hazardT || f._boltHang > hazardT || f._flutT > hazardT || f._crumbT > hazardT || f._sdPh || RACE.active || ((WND || FP) && f._stgRide) || netRecHeld(f));   // (RECOVERY TYPES, 2026-11-21: netRecHeld)   // (WINDY HEIGHTS TEAMS: a rider on a kite, the gondola, a vane or the Airship is the host's to place: the guest's own replay ran it against a kite 3 frames old and popped it 60 to 150 px)   // (Spongy: his finisher's and Final Smash's flight, Squash and Spring's squash)   // (Black Hole: SINGULARITY's drift, the WORMHOLE)   // (Eraser: RUB OUT's hang, STEAKHOUSE FLIP's wall kick; 8-Ball: STOP SHOT's roll; Cloudy: the bolt's air hold; Pie: Arm Flutter's flaps, her crumbs)
-  const busy = held || keysOff || timed || ldgNetHeld(f);   // (LEDGE HANG, AIR DODGE: the host places the body)
+  // AIR DODGE ONLINE (2026-12-16): a dodge in progress is one the guest plays itself (netPredRun: its burst, its frames with no keys, its landing
+  // lag) -- [frames into it, directional, the way x, y]. It used to hold the prediction (drawn where the host had it, a round trip behind: 71 px
+  // off on average through a dodge, the worst of anything in a guest's own play). The dodge blanks its own keys, so keysOff does not hold it.
+  const adC = (f._adg && !f._ldg && !held && !timed && netPredCoastOk(f, ctfHeld, true)) ? [f._adg.t | 0, f._adg.d ? 1 : 0, Math.round(f._adg.dx*1000)/1000, Math.round(f._adg.dy*1000)/1000] : null;
+  const busy = held || timed || (!adC && (keysOff || ldgNetHeld(f)));   // (LEDGE HANG: the host places the body)
   const o = { a, b:busy ? 1 : 0 };
   if(S.lastG > -1e8 && a - S.lastG < 4000 && Number.isInteger(S.clk)){ o.lg = a - S.lastG; o.ld = a - S.clk; }   // GUEST SNAPS: the last change of theirs it played (frames before a) and how far its play clock runs behind a (netPredKeys)
   // GUEST RUBBER-BANDING: only a stun, a hit's freeze or an end lag (timedOnly): everything the free fighter sends, and when its keys come back
@@ -173810,12 +173815,21 @@ function netPredOut(f){
   if(f._jBuf != null && isHumanCtrl(f)) o.jb = hazardT - f._jBuf;   // the jump buffer, frames ago (step(): INPUT BUFFER)
   if(f._hitJumpV && f._hitJumpV !== 1 && f.jumps === 1 && !f.onground) o.hj = r3(f._hitJumpV);   // the one jump left is the one a hit gave back, lower (hitJumpBack)
   o.s = (f._jp ? 1 : 0) | (f._hop ? 2 : 0) | (f._ff ? 4 : 0) | (f._dnPrev ? 8 : 0) | (mtOn(f) ? 16 : 0) | (hopOk ? 32 : 0) | ((f.kit && f.kit.special==='airrel') ? 64 : 0);
+  // AIR DODGE / LEDGE ONLINE: what the guest needs to start a dodge or grab a ledge on its own screen -- the dodge spent this airtime, or not
+  // allowed now (du); the ledge's regrabs this airtime (ln), its regrab wait (lc, frames after a), the jumps it gives back (lj), and anything
+  // else that stops a grab (lq: ldgScan's own rules the prediction does not play)
+  if(f._adgU || (!f.onground && !f._adg && !adgCan(f))) o.du = 1;
+  if(f._ldgN) o.ln = f._ldgN | 0;
+  if(f._ldgNo > hazardT) o.lc = (f._ldgNo - hazardT) | 0;
+  if(f.flying > 0 || f.cloud > 0 || f._dashing > 0 || f._tp || f._tpHang > 0 || f._bhWT > hazardT || f._spFly > hazardT || f._carriedBy != null || f.swallowed > 0
+    || f._sleepT > hazardT || f._fxLock > hazardT || f._windup || f._sm || f._smQ || f._slam || f._nail || f._plunge || f._hold || f._gb || !ldgReal(f) || (HG && hgUnder(f))) o.lq = 1;
   o.k = [r3(mvB*fst.run), r3(mvB*fst.air), r3(capB*fst.run), r3(capB*fst.air), r3(jv), r3(recV(f)), r3(SH_V*fst.jump), r3(FF_V*fst.fall), r3(fst.fall), r3(lowGravOn() ? GRAV*0.7 : GRAV), r3(JUMP*WJ_VY*fst.jump)];   // (the gravity: the stage's, or the low-gravity twist -- lowGravOn)
   if(!netStatDue(NET_STAT.k, NET_STAT.kAt, f.idx, o.k.join(','))) delete o.k;   // (ONLINE LAG: the same eleven numbers went 60 times a second; the guest keeps the last it saw -- applySnapshot)
   if(f._wallSide && typeof f._wallT === 'number' && hazardT - f._wallT <= WALL_WINDOW) o.w = [f._wallSide, hazardT - f._wallT, f._wallId];   // (mtWallJump)
   if(f._wallUsed){ const u = Object.keys(f._wallUsed); if(u.length) o.wu = u; }
   { const lim = f.kit && CLINGERS[f.kit.special]; if(lim) o.cl = [lim, f._clingT || 0]; }   // (mtCling: how long it may cling, and has this airtime)
   if(mvC){ o.b = 1; o.c = 1; o.mv = mvC; }   // (b and c: a guest from before this coasts it as it did)
+  if(adC){ o.b = 1; o.c = 1; o.ad = adC; }
   if(timedOnly){ o.c = 1; o.hs = f._hitStop > 0 ? f._hitStop | 0 : 0; o.h = f.hitstun > 0 ? f.hitstun | 0 : 0; o.n = o.hs + Math.max(o.h, f._lag > 0 ? Math.ceil(f._lag) : 0); }
   return o;
 }
@@ -173839,13 +173853,13 @@ function netPredMvOut(f){
 // GUEST RUBBER-BANDING: may a busy fighter be coasted on by its guest (its speed, gravity, friction, floors)? Not while something places it or
 // holds it up -- carried, held, swallowed, riding, hovering, gliding, hanging, teleporting, dropping through, a Final Smash, a race -- nor while it is
 // out: then the guest draws it where the host has it.
-function netPredCoastOk(f, ctfHeld){
+function netPredCoastOk(f, ctfHeld, adOk){   // (adOk: an air dodge does not stop it -- the guest plays the dodge, AIR DODGE ONLINE)
   return !(ctfHeld || f.dead || FS.freeze > 0 || FS.slow > 0 || f._fsLock || f._gotcha || f._nail || (f._sm && f._sm.drive) || f.flying > 0 || f._tp || f._tpHang > 0
     || f._gb || f._hold || f._slam || f.frozen > 0 || f._plunge || f._floatT > 0 || f._ynZip || f._heldBy != null || f._grabHold || f._attract || f.dropping > 0
     || f._springT > 0 || f._mpadT > hazardT || f._raceSpringT > 0 || f.swallowed || f._rubHang > hazardT || f._fHold > hazardT || f._ffPh || f._bzPh || f._bbPh || f._hiPh || f._bbPu || f._stPh
     || f._teth || f._wallKickT > hazardT || f._spFly > hazardT || f._roll || f._bhSingT > hazardT || f._bhWT >= hazardT || f._boltHang > hazardT || f._flutT > hazardT
     || f._crumbT > hazardT || f._sdPh || f._sdHang > hazardT || f._stk || f._hyperT > 0 || RACE.active || ((WND || FP) && f._stgRide) || hdNetBusy(f) || netRecHeld(f)
-    || ldgNetHeld(f));   // (LEDGE HANG, AIR DODGE: the host places the body. A coast let the hanging fighter fall under its gravity on the guest's screen, 30-60 px below the ledge it hung from)
+    || (adOk ? !!f._ldg : ldgNetHeld(f)));   // (LEDGE HANG, AIR DODGE: the host places the body. A coast let the hanging fighter fall under its gravity on the guest's screen, 30-60 px below the ledge it hung from)
 }
 // On the guest: its own fighter's frames from `a` (the snapshot's state, `pr` its numbers) played forward through frame `to` with its own keys.
 // Null when there is nothing to play. Stops early at a key that starts a move, or Down on the ground. The cliffs are the host's own rule
@@ -173901,6 +173915,11 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
   // the walls: the one touched last (side, the frame, which face: mtWallJump's window and once-per-face rule), the faces kicked off this airtime
   const wjv = k[10], cliffs = !!FLOOR_SEGS && !big, w = Array.isArray(pr.w) && pr.w.length === 3 ? pr.w : null, cl = Array.isArray(pr.cl) ? pr.cl : null, clLim = cl ? +cl[0] || 0 : 0;
   P.sqU = !!pr.q;
+  // AIR DODGE / LEDGE ONLINE: a dodge in progress (Ad: adgStep's own frame count and way), the dodge spent (du); the ledge's counters, and the
+  // hang once the prediction grabs one (the body then stays on the corner: ldgPlace, until the host's picture of the hang comes)
+  let Ad = (cz && Array.isArray(cz.ad) && cz.ad.length >= 4) ? { t:+cz.ad[0] | 0, d:+cz.ad[1] | 0, dx:+cz.ad[2] || 0, dy:+cz.ad[3] || 0 } : null;
+  P.du = !!pr.du || !!Ad; P.hang = false;
+  const lgN = +pr.ln || 0, lgAt = Number.isFinite(+pr.lc) && pr.lc ? pr.a + (+pr.lc) : -1e9, lgQ = !!pr.lq;
   P.sp = +pr.sp || 0; P.zd = +pr.zd || 0; const zm = pr.z ? NET_IN_Z : 0;   // SPRINT (see sprintZ)
   P.jb = Number.isFinite(+pr.jb) && pr.jb !== null && pr.jb !== undefined ? pr.a - pr.jb : null;   // the jump buffer's frame (step(): INPUT BUFFER)
   P.ws = w ? w[0] : 0; P.wt = w ? pr.a - w[1] : -1e9; P.wid = w ? String(w[2]) : ''; P.used = Array.isArray(pr.wu) ? pr.wu.slice(0, 32).map(String) : []; P.clT = cl ? +cl[1] || 0 : 0;
@@ -173914,6 +173933,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
   for(let g = from; g <= to; g++){ mcEnter(P); try {   // (MOON CAVES: in the predicted body's own chart)
     const ci = g - from, stun = ci < czS + czH;
     if(ci < czS) continue;   // (a hit's freeze holds it still first: HIT FREEZE, the frames the host says are left)
+    if(P.hang) continue;   // (LEDGE ONLINE: hanging, still: the getups are the host's)
     if(xs){ const on = onXs(), cl2 = a.rd.t + (g - pr.a); for(const p of xs){ const q = ynMvzAt(p, cl2); if(p === on){ P.x += q[0] - p.x; P.y += q[1] - p.y; } p.x = q[0]; p.y = q[1]; } }
     if(yb && P.g) for(const bt of yb){ if(P.x < bt[0] || P.x > bt[0] + bt[2] || Math.abs(P.y + P.r - bt[1]) > 4) continue; P.x += (bt[3] || 1)*2.2*YNH.beltV; }   // (applyZone's belt: before the move, as ynStep runs before the fighters)
     if(lkp) lkPredBelt(P);   // (lkBelts: before the move)
@@ -173927,6 +173947,18 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
       if(jcOk && (m & 4) && !(mp & 4) && (P.j > 0 || P.g)){ Mv = null; mvt = -1; }   // (the jump cancel: the move is gone and the jump plays this frame)
       else if(Mv.sc && done && (m & 96)){ Mv = null; mvt = -1; coast = true; }   // (a special or a smash cancels it: the host's)
       else { m &= ~4; if(!Mv.air && mvPush(mvt)) m &= ~3; keepFace = Mv.air && !Mv.turn; vh = Mv.vhold && mvPush(mvt); }
+    }
+    // AIR DODGE ONLINE: adgStep on the guest's keys. In a dodge: its frame count, the burst's speed (a directional one, ADG.burst frames, no run
+    // cap: _swLunge), no keys (a neutral one keeps the drift), the keys back on its last frame. A fresh shield in the air with the dodge not
+    // spent (and nothing else going on) starts one, as the host's adgCan allows: a neutral one halves the drift and stops the rise.
+    let adL = false, adNow = false;
+    if(Ad){ Ad.t++; if(Ad.d && Ad.t <= ADG.burst){ const s = ADG.spd*Math.pow(ADG.dec, Ad.t - 1); P.vx = Ad.dx*s; P.vy = Ad.dy*s; P.ff = false; adL = true; }
+      if(Ad.t >= (Ad.d ? ADG.durD : ADG.durN)) Ad = null; else { const km = Ad.d ? 0 : 3; m &= km; mp &= km; adNow = true; } }
+    else if(mvt < 0 && !coast && !forced && !P.g && !P.du && (m & NET_IN_Z) && !(mp & NET_IN_Z)){
+      const dx = ((m & 2) ? 1 : 0) - ((m & 1) ? 1 : 0), dy = ((m & 8) ? 1 : 0) - ((m & 4) ? 1 : 0), dn = Math.hypot(dx, dy);
+      Ad = { t:0, d:dn > 0 ? 1 : 0, dx:dn ? dx/dn : 0, dy:dn ? dy/dn : 0 }; P.du = true;
+      if(!dn){ P.vx *= 0.5; P.vy = Math.min(P.vy, 2); }
+      const km = dn ? 0 : 3; m &= km; mp &= km; adNow = true;
     }
     { const nA = (m & ~mp) & NET_IN_ACT & ~zm; if(!(m & NET_IN_ACT & ~zm)) P.jab = false;
       // GUEST RUBBER-BANDING 2: X alone on the ground with neither Up nor Down is the jab (mvAttack has no row for it), and the host's fighter
@@ -173944,7 +173976,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
     const L = m & 1, R = m & 2, D = m & 8;
     let J = m & 4;
     if(lkD && lkPredDoor(P, lkD, !!J, g, pr.a)) J = 0;   // (8-Ball's contest online, crmInput: standing in a doorway, Up is the door; coasting or forced, m is 0: no Up)
-    if(zm && !coast && !forced){   // SPRINT: the host's sprintZ and sprintTick on the guest's keys. A Z that is not a tap in a run (a shield) is the host's alone.
+    if(zm && !coast && !forced && !adNow){   // SPRINT: the host's sprintZ and sprintTick on the guest's keys. A Z that is not a tap in a run (a shield) is the host's alone.
       const dir = L && !R ? -1 : R && !L ? 1 : 0, zOn = !!(m & zm), zEdge = zOn && !(mp & zm);
       if(!P.g){ P.sp = 0; P.zd = 0; }
       if(P.zd > 0){
@@ -173975,7 +174007,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
     let cap = P.g ? k[2] : k[3];
     if(P.sp) cap *= SPRINT.k;   // SPRINT: 1.4 times the run's cap
     if(!P.g && k[2] > k[3] && vx0 > cap) cap = Math.min(runEaseCap(cap, k[2], P.at + 1), vx0);
-    if(!stun && !vh) P.vx = Math.max(-cap, Math.min(cap, P.vx));   // (a launch in a stun is not held to the run's speed: step() skips the move block)   (GUEST SNAPS: nor a push that holds its speed: vhold)
+    if(!stun && !vh && !adL) P.vx = Math.max(-cap, Math.min(cap, P.vx));   // (a launch in a stun is not held to the run's speed: step() skips the move block)   (GUEST SNAPS: nor a push that holds its speed: vhold)
     if(dsOn && ci < ds[0] - 1) P.vx = P.face*ds[1];   // (the move block's dash: no cap while frames are left)
     // the jump buffer (step(): INPUT BUFFER): a jump pressed in the air with none left is played on the landing, up to 6 frames later
     if(!coast && !forced){ if(J && !P.jp && P.j <= 0 && !P.g) P.jb = g; else if(P.jb != null){ if(!J && P.g && P.j > 0 && g - P.jb <= 6){ J = 4; P.jb = null; } else if(g - P.jb > 6) P.jb = null; } }
@@ -174003,6 +174035,17 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
     if(cliffs){   // the cliff faces and the ledge catch: the host's own cliffWalls, on the prediction's fighter
       P.onground = P.g; P.jumps = P.j; P._wallT = null; cliffWalls(P, gy); P.g = P.onground; P.j = P.jumps;
       if(P._wallT != null){ P.ws = P._wallSide; P.wt = g; P.wid = P._wallId; }
+      // LEDGE ONLINE (2026-12-16): ldgScan on the prediction's body -- a free fighter in the air long enough, not holding Down, its feet just
+      // under a ledge's corner and not heading out, hangs there (ldgPlace). The guest's own fighter used to fall on past the ledge, 70-145 px,
+      // until the host's picture of the hang came and pulled it back up.
+      if(!P.g && !coast && !forced && mvt < 0 && !lgQ && P.at + 1 >= LDG.airMin && g >= lgAt && lgN < LDG.regrabMax && !D){
+        const feet = P.y + P.r;
+        if(feet > gy + 2 && feet - gy <= LDG.reachDown) for(const q of FLOOR_SEGS){ for(let s = 0; s < 2; s++){ const o = s ? 1 : -1, lx = s ? q.x1 : q.x0;
+            if((lx <= 0 || lx >= WW) && !SIDE_ROOM) continue;
+            const out = (P.x - lx)*o; if(out < -P.r*0.5 || out > P.r + LDG.reachX || P.vx*o > 1.5) continue;
+            P.hang = true; P.hx = lx + o*P.r*LDG.hangX; P.hy = gy + P.r*LDG.hangY; P.face = -o; Ad = null; P.ff = false; P.hop = false; break; }
+          if(P.hang) break; }
+      }
     }
     for(const p of plats){
       if(!p.solid) continue;
@@ -174039,7 +174082,9 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
       else if(z.type === 'water'){ P.vx *= 1 - 0.13*s; P.vy *= 1 - 0.05*s; }
     }
     if(clLim && mt && !P.g && P.ws && P.wt === g && (P.ws > 0 ? R : L) && P.vy > 0 && P.clT < clLim){ P.vy = Math.min(P.vy, 0.7); P.clT++; }   // the cling (mtCling)
-    if(P.g){ P.ff = false; P.at = 0; P.used = []; P.clT = 0; P.sqU = false; } else P.at++;
+    if(Ad && P.g){ lagTo = ci + 1 + (Ad.d ? ADG.landD : ADG.landN); endAt = lagTo; Ad = null; }   // (AIR DODGE ONLINE: landing in it, its landing lag: ldgPin)
+    if(P.hang){ P.x = P.hx; P.y = P.hy; P.vx = 0; P.vy = 0; P.g = false; }   // (LEDGE ONLINE: ldgPin holds the hanging body on the corner)
+    if(P.g){ P.ff = false; P.at = 0; P.used = []; P.clT = 0; P.sqU = false; P.du = false; } else P.at++;
   } finally { mcExit(); } }
   if(xs){   // (the fighter still on a shuttle: drawn on the shuttle the guest draws, at the offset the prediction gives it; then the shuttles go back)
     const on = onXs(); if(on){ const k = xs.indexOf(on); P.x += xs0[k][0] - on.x; P.y += xs0[k][1] - on.y; P.rd = 1; }
@@ -174056,6 +174101,7 @@ function netPredFrom(A, to, team, sq){
   const k = Array.isArray(pr.k) && pr.k.length >= 10 ? pr.k : (Array.isArray(A.k) && A.k.length >= 10 ? A.k : null);
   let P = null, mode = 0;
   if(pr.b && pr.c && Array.isArray(pr.mv) && k && Number.isFinite(pr.a) && pr.j != null){ P = netPredRun(A, pr.k ? pr : Object.assign({}, pr, { k }), to, team, sq, { n:0, mv:pr.mv }); mode = 1; }   // (GUEST SNAPS: a move it can play)
+  else if(pr.b && pr.c && Array.isArray(pr.ad) && pr.ad.length >= 4 && k && Number.isFinite(pr.a) && pr.j != null){ P = netPredRun(A, pr.k ? pr : Object.assign({}, pr, { k }), to, team, sq, { n:0, ad:pr.ad }); mode = 1; }   // (AIR DODGE ONLINE: a dodge it plays)
   else if(!pr.b && k && !A._hold){ P = netPredRun(A, pr.k ? pr : Object.assign({}, pr, { k }), to, team, sq); mode = 1; }
   else if(pr.b && pr.c && pr.n > 0 && k && Number.isFinite(pr.a)){ P = netPredRun(A, pr.k ? pr : Object.assign({}, pr, { k }), to, team, sq, { n:pr.n | 0, hs:pr.hs | 0, h:pr.h | 0 }); mode = 3; }   // (a stun or an end lag: coasted, then its keys)
   else if(((pr.b && pr.c) || (!pr.b && A._hold)) && k && Number.isFinite(pr.a)){ P = netPredRun(A, { a:pr.a, k, s:0, j:0, at:0 }, to, team, sq, { n:Infinity, hs:pr.b ? pr.hs | 0 : 0, h:pr.b ? pr.h | 0 : 0, ds:pr.b && Array.isArray(pr.ds) ? pr.ds : null }); mode = 3; }
@@ -174074,7 +174120,7 @@ function netPredict(now, camK){   // camK: real time since the last frame in ste
   if(!me._pa){ me._pa = { x:me._tx, y:me._ty, vx:me.vx, vy:me.vy, g:!!me.onground, face:me.face, r:me.r, pr:me.pr, k:me._prK }; if(YN_VIS) me._pa.rd = ynRideOf(me._pa, NET_VIEW.tt); }   // (k: the last numbers the host sent, for a coast)   // (rd: standing on a Yoyle Needle express shuttle at the snapshot's clock)
   const A = me._pa, to = N.inFrame(now);
   const sq = fighters.filter(g=>g !== me && !g.dead && (isSpongy(g) || g.name === 'Spongy'));   // (SQUISHY TOP: the Spongys the prediction bounces off)
-  if(A._hold === undefined){ const B = S.auth, bp = B && B !== A && B.pr; A._hold = !!(bp && bp.b && bp.c && !bp.mv && !(bp.n > 0) && A.pr && !A.pr.b); }   // (netPredFrom: a free picture after an open-ended busy one)
+  if(A._hold === undefined){ const B = S.auth, bp = B && B !== A && B.pr; A._hold = !!(bp && bp.b && bp.c && !bp.mv && !bp.ad && !(bp.n > 0) && A.pr && !A.pr.b); }   // (netPredFrom: a free picture after an open-ended busy one)
   const P = netPredFrom(A, to, me.team, sq);
   const bx = P ? P.x : me.x, by = P ? P.y : me.y, mode = P ? P.mode : 2;   // 1: its keys played; 3: coasted, busy (GUEST RUBBER-BANDING); 2: where the host has it
   if(S.mode && mode !== S.mode){ S.ox += S.bx - bx; S.oy += S.by - by; S.fastT = S.hitT; }   // prediction on or off: from where it was drawn, quickly
