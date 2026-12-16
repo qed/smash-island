@@ -1547,6 +1547,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (0-to-death fighter pick): "and marsh shouldnt be the 0 to death"
 2026-12-16 (box: 0-to-death, no fighter has one; Ice Cube best candidate): "Ice Cube freeze idea"
 2026-12-16 (box: code-built specials never decay on repeat; options a Fix it for all / b Leave it / c Look closer first): "c, bcs we might need that for the 0 to ko"
+2026-12-16: "is the balance of the game good?"
 
 ## Art, animation & polish
 
