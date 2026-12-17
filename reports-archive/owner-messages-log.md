@@ -772,6 +772,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (v11 notes, Southern Desert): "everything looks too natural in desert. it doesnt pop."
 2026-12-16 (v11 notes, with a close-up of the green figure standing in the dark middle chamber under the canal): "is this meant to be a trap? cuz it should be"
 2026-12-16 (v11 notes, with a close-up of the white van parked on a dark hill): "a bit squished"
+2026-12-16 (v11 notes, about the canal pit's fish monster trap; I had proposed eyes and teeth, a half-open jaw, a glow on the pit floor, and ripples or bubbles during its warning): "the bubbles and the jaw is all needed for the fish"
 
 ## Moves, smashes & Final Smashes
 
