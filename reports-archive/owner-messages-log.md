@@ -1103,6 +1103,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box on Fanny, after the owner said she is really weak): finisher (Updraft Launcher, a weak copy of Firey's jets) should become: "A travelling tornado"
 2026-12-17 (box on Fanny, after the owner said she is really weak): Air Blast (like Ruler's Measure Twice): "maybe rework it. give me ideas."
 2026-12-17 (box on Fanny, after the owner said she is really weak): Helicopter up special: "Full air speed + quick end"
+2026-12-17 (after my Air Blast ideas for Fanny, right after the Goo note): "oh, did i mention that special can easily kill ofstage. also, lets get rid of the \"he only blows air\" thing for fanny for his special"
 
 ## Bosses, Boss Rush & secrets
 
