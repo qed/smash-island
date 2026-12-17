@@ -1098,6 +1098,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (after the landing-aerials answer): "good"
 2026-12-17: "should cake's cake launcher be allowed?"
 2026-12-17 (box: Cake's Cake Tosser; options keep it weaker / not in CTF / replace it / keep as is): "a and b" (= keep it but weaker, AND turn it off in Capture the Flag)
+2026-12-17: "tissues  should get the rest thing back. teh cpu should learn how to use it tho." (the rest thing = Nap, replaced by Used Tissue on 2026-12-09)
 
 ## Bosses, Boss Rush & secrets
 
