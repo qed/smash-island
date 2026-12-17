@@ -770,6 +770,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (v11 notes, with a wide picture of Southern Desert's underground: the dig cave with the skull, then a long wavy pale band running right through layered brown rock): "doesnt look like tunnels"
 2026-12-16 (v11 notes, right after "doesnt look like tunnels" about the desert half's underground): "same thing on the other side"
 2026-12-16 (v11 notes, Southern Desert): "everything looks too natural in desert. it doesnt pop."
+2026-12-16 (v11 notes, with a close-up of the green figure standing in the dark middle chamber under the canal): "is this meant to be a trap? cuz it should be"
 
 ## Moves, smashes & Final Smashes
 
