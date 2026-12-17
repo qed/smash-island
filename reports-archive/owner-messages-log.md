@@ -1799,6 +1799,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-11 (answer to the key-rule box: Castle Yoyleberry key '1' opened only left doors, '1r' only right doors, both drawn red): "Same colour opens all (Recommended)" -- a red key opens every red door on either side; it still teleports home after each door
 2026-12-12: "issue: down throw drops you through a platform"
 2026-12-12 (QF Black Hole +4 v Lightning +4, game 1, ~11:15): "oh, and the ai is broken: clover kept hitting herself on a spike"
+2026-12-17 (CTF build phase): "issue: i walled off a way to force people to get spiked and the checker got rid of it"
 
 ## Updates, pushes & process
 
