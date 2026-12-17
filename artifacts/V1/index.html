@@ -11213,9 +11213,13 @@ function ctfEditStep(L){
         if(!(f.x > e.x - f.r*0.4 && f.x < e.x + e.w + f.r*0.4 && f.y + f.r > e.y - 6 && f.y + f.r < e.y + e.h + 46)) continue;
         if(e.kind === 'spring'){ if(!(f._springT > 0)){ f.vy = -24; f.onground = false; f.jumps = 2; f._springT = 24; puff(f.x, f.y + f.r, '#6fd0f0', 5); ctfSfx('trap'); } continue; }
         if(!enemy || f._trapT > 0) continue;
+        if(e.kind === 'spikes' && f.dropping > 0) continue;   // (a foe dropping through the ledge under a spike pad is not caught again on the way through: see SPIKES ON A ONE-WAY LEDGE)
         const stunN = e.kind === 'stun' ? ctfStunSteps(L, e) : 0;
         f._trapT = e.kind === 'stun' ? stunN + 6 : 40;   // (the next pad of a row takes hold the moment the stun is over)
-        if(e.kind === 'spikes'){ f.pct += CTF_SPIKE_DMG; f.flash = Math.max(f.flash || 0, 8); f.vy = -11; f.vx = (f.x < e.x + e.w/2 ? -1 : 1)*4; f.onground = false; for(let i = 0; i < 6; i++) puff(f.x, f.y + f.r, '#e8e8f0', 4); }
+        if(e.kind === 'spikes'){ f.pct += CTF_SPIKE_DMG; f.flash = Math.max(f.flash || 0, 8);
+          if(f.onground && f._lastInput && f._lastInput.down && onDropLedge(f)){ f.dropping = 10; f.vy = 5; f.onground = false; f.y += f.r*0.6; f._drop = true; }   // (holding Down on a thin ledge: hurt, and through it: SPIKES HURT, THEY DO NOT SHUT)
+          else { f.vy = -11; f.vx = (f.x < e.x + e.w/2 ? -1 : 1)*4; f.onground = false; }
+          for(let i = 0; i < 6; i++) puff(f.x, f.y + f.r, '#e8e8f0', 4); }
         else { f.hitstun = Math.max(f.hitstun || 0, stunN); f.vx = 0; for(let i = 0; i < 6; i++) puff(f.x, f.y, '#ffe04a', 4); }
         ctfSfx('trap');
       }
@@ -11243,14 +11247,20 @@ function ctfEditRects(L, keepN, list){ return ctfEditList(L, keepN, list).filter
 function ctfEditNav(L, keepN, list){ return ctfNavNew(ctfEditMap(L, keepN, list), CTF.navs && CTF.navs[ctfNavId()], ctfEditRects(L, keepN, list)); }
 function ctfEditMap(L, keepN, list){   // the map with the first keepN walls and platforms in it (oldest first), and the pads on ledges among them (spk: what ctfNavSpikePatch reads; bl: the side a pad throws back, 2 both)
   const M = CTF.map, all = ctfEditList(L, keepN, list), st = all.filter(ctfEditStructural);
-  return Object.assign({}, M, { plats:M.plats.concat(st.map(e=>({ x:e.x, y:e.y, w:e.w, h:e.h, solid:e.tool === 'wall', hop:e.tool === 'plat' }))), spk:all.filter(e=>!ctfEditStructural(e)).map(e=>({ x:e.x, w:e.w, y:e.fy, bl:e.kind === 'spring' ? 2 : 1 - e.team })) });
+  return Object.assign({}, M, { plats:M.plats.concat(st.map(e=>({ x:e.x, y:e.y, w:e.w, h:e.h, solid:e.tool === 'wall', hop:e.tool === 'plat' }))), spk:all.filter(e=>!ctfEditStructural(e)).map(e=>({ x:e.x, w:e.w, y:e.fy, bl:e.kind === 'spring' ? 2 : 1 - e.team, spr:e.kind === 'spring' })) });
 }
 // SPIKES ON A ONE-WAY LEDGE (the owner, 2026-10-21: "the ai makes impossible things (spikepad platforms, where i cant drop through!!!!"). A spike pad throws the other side's fighters up (vy -11) whenever
 // their x is within 0.4 of a body of it and their feet within its height, and that height goes on 46 px UNDER the surface it stands on: a fighter who drops through the ledge where a pad lies (Down held,
-// or Down + Jump) is caught in it on the way through and thrown back up onto the ledge, every time (its 40-step grace runs out first). A built spring has the same reach and throws EVERYONE up (vy -24),
-// both sides alike. The game's rules stay; the check knows them: such a pad on a one-way ledge (a map's thin ledge or a built platform) is a piece the check looks at like a wall or a platform
-// (ctfEditChecked), the drops off that ledge where it lies are no drops for the side it throws back (both, for a spring), a drop from the bare part of the ledge beside it still is (ctfNavSpikePatch),
+// or Down + Jump) was caught in it on the way through and thrown back up onto the ledge, every time (its 40-step grace ran out first). A built spring has the same reach and throws EVERYONE up (vy -24),
+// both sides alike. The check knows them: such a pad on a one-way ledge (a map's thin ledge or a built platform) is a piece the check looks at like a wall or a platform
+// (ctfEditChecked), the drops off that ledge where a spring lies are no drops for anyone, a drop from the bare part of the ledge beside it still is (ctfNavSpikePatch),
 // and when nothing else gets to a flag it is the smallest piece and the one taken away (tried with the walls, before the thin platforms: taking it away opens a way).
+// SPIKES HURT, THEY DO NOT SHUT (the owner, 2026-12-17: "i walled off a way to force people to get spiked and the checker got rid of it"): making the other side go through your spikes is a defence,
+// not a sealed flag. Before, a foe could never get down through a ledge covered with them: thrown up, landing with a few steps of the 40-step grace left, and caught again before a held Down
+// (DROP_HOLD) let it through. Now a foe the pads catch standing on a thin ledge with Down held is hurt (the same 8%) and drops through instead of being thrown up, and is not caught again on
+// the way down (f.dropping); without Down it bounces as before, and spikes on solid ground are as they were. A CPU whose way is such a drop holds Down on the ledge (ctfAiFollow). In the graphs
+// the drop is a way for both sides (the check counts it), only dearer for the side the pads hurt (e.spT: ctfNavPath weighs it CTF_SPIKE_PEN, so a CPU takes it when it is the way, and
+// another way when there is one). Springs still throw everyone back up and still shut a drop (e.noT). A CPU still never covers a ledge with pads (CTF_LEDGE_BARE).
 function ctfLedgeUnder(x0, x1, y){   // is there a one-way ledge (a map's thin ledge, a built platform not on a lift) with its top at y under x0..x1?
   const on = p=>!p.solid && !p.rot && !p.barrier && x1 > p.x && x0 < p.x + p.w && Math.abs(p.y - y) <= 2;
   if(CTF.map && CTF.map.plats.some(on)) return true;
@@ -11293,7 +11303,7 @@ function ctfEditProblems0(L, nav){
 // to a flag carries none: a flag on a ledge two rows up, reached only by jumping up through it, was "impossible". So the check gives the places it asks about (the flags, the keys, the jail doors) that their
 // side does not reach the free fighter's moves too: from the places the sides do reach close by, jumps (standing, running, held to a side, a second jump) and walks off an edge on a free fighter's numbers,
 // simulated as every move is (ctfNavSim), into the places round such a goal (e.fx, prof 'f': a carrier never plans one), a few rounds, until nothing more is reached. A flag reached only so must still go
-// home: from it a carrier's moves (no free fighter's, no drop the spikes forbid) get across the middle line to the taker's own half (ctfFlagOut), or it is not reached (a flag across a gap only a free
+// home: from it a carrier's moves (no free fighter's, no drop a spring forbids) get across the middle line to the taker's own half (ctfFlagOut), or it is not reached (a flag across a gap only a free
 // fighter clears is one nobody carries back). Only the graphs of the check get these moves, never the map's own; the one the check ends with is the one the CPUs play on, where a free CPU may take
 // them and a carrier never (ctfNavPath: prof). His other words, "and you must approach from jail": the jail's corridor and its no-go zone were never left out of the routes (the zone only walks the
 // jail's own side out; the other side goes through it, and so did the check's moves; the cell behind its door stays out, as it is in the game); a flag beside the jail that is reached only from below
@@ -16449,22 +16459,26 @@ function ctfGraphFetch(id){
   if(CTF_GRAPH_WAIT[id]) return CTF_GRAPH_WAIT[id];
   return CTF_GRAPH_WAIT[id] = fetch('assets/ctf/' + id.replace('~', '-swap').replace('.', '-') + '-graph.json').then(r=>r.ok ? r.json() : null).then(d=>{ if(d && d.nodes) CTF_GRAPHS[id] = d; return !!CTF_GRAPHS[id]; }, ()=>false).then(ok=>{ delete CTF_GRAPH_WAIT[id]; return ok; });
 }
-// The drops through a one-way ledge where a pad lies that throws a fighter back up (see ctfLedgeUnder): e.noT is the side that cannot take one (0 or 1: the foes of a spike pad's side; 2: both, a spring);
+// The drops through a one-way ledge where a pad lies (see ctfLedgeUnder): e.noT is the side that cannot take one (2: both, a spring); e.spT the side a spike pad hits on the way through (it still gets down: 2026-12-17);
 // from the bare stretches of the ledge beside the pads a drop is added (e.spkW) where the plain ones (three spots along the ledge) lie under pads. A graph patched from another (ctfNavNew's prev) has its
 // copies looked at again: its pads may be others.
 const CTF_SPIKE_REACH = 24*0.4 + 4;   // (the trap's own test: the fighter's x within 0.4 of its body of the pad, and a little more for footing)
 function ctfNavNoT(e, t){ return e.noT === t || e.noT === 2; }   // a move side t cannot take
-function ctfNavSpikeSpans(nav, n){ const out = []; for(const s of (nav.spk || [])) if(Math.abs(s.y - n.y) <= 2 && s.x + s.w > n.x0 - 30 && s.x < n.x1 + 30) out.push({ lo:s.x - CTF_SPIKE_REACH, hi:s.x + s.w + CTF_SPIKE_REACH, bl:s.bl }); return out; }
+function ctfNavSpT(e, t){ return e.spT === t || e.spT === 2; }   // a move through side t's foes' spike pads: side t takes it, hit on the way (dearer: CTF_SPIKE_PEN)
+const CTF_SPIKE_PEN = 150;   // (about the 40 steps of the bounce, and the 8% a CPU would rather not take when another way is there)
+function ctfNavSpikeSpans(nav, n){ const out = []; for(const s of (nav.spk || [])) if(Math.abs(s.y - n.y) <= 2 && s.x + s.w > n.x0 - 30 && s.x < n.x1 + 30) out.push({ lo:s.x - CTF_SPIKE_REACH, hi:s.x + s.w + CTF_SPIKE_REACH, bl:s.bl, spr:!!s.spr }); return out; }
 function ctfNavSpikePatch(nav){
   nav._ver = (nav._ver || 0) + 1;   // (a search kept as finding no way is not used after this: ctfNavPath)
   if(!nav.spk && !nav.dense) return;
   for(const n of nav.nodes){
     if(n.solid) continue;
     const sp = ctfNavSpikeSpans(nav, n);
-    if(!sp.length && !n.edges.some(e=>e.spkW || e.noT != null)) continue;
-    const bl = x=>{ let a = false, b = false; for(const q of sp) if(x > q.lo && x < q.hi){ if(q.bl !== 1) a = true; if(q.bl !== 0) b = true; } return a && b ? 2 : a ? 0 : b ? 1 : null; };   // who cannot drop at x
+    if(!sp.length && !n.edges.some(e=>e.spkW || e.noT != null || e.spT != null)) continue;
+    const who = spr=>x=>{ let a = false, b = false; for(const q of sp) if(q.spr === spr && x > q.lo && x < q.hi){ if(q.bl !== 1) a = true; if(q.bl !== 0) b = true; } return a && b ? 2 : a ? 0 : b ? 1 : null; };
+    const bl = who(true), sk = who(false);   // who cannot drop at x (a spring: everyone); who is hit by spikes dropping at x (and still gets down)
+    const mark = e=>{ const k = bl(e.xa), j = sk(e.xa); if(k == null) delete e.noT; else e.noT = k; if(j == null) delete e.spT; else e.spT = j; };
     n.edges = n.edges.filter(e=>!e.spkW);
-    for(const e of n.edges) if(e.kind === 'thru'){ const k = bl(e.xa); if(k == null) delete e.noT; else e.noT = k; }
+    for(const e of n.edges) if(e.kind === 'thru') mark(e);
     for(const t of [0, 1]){   // the bare stretches of the ledge beside the pads that throw side t back: a drop there for side t
       const mine = sp.filter(q=>q.bl === t || q.bl === 2); if(!mine.length) continue;
       let ivs = [[n.x0 + 3, n.x1 - 3]];
@@ -16475,8 +16489,8 @@ function ctfNavSpikePatch(nav){
           const r = ctfNavSim(nav, n, xa, 0, 0, 0, 0, false, false, true);
           if(!r || r.node === n || got[r.node.id] || !ctfNavSimThru(nav, n, xa)) continue;
           got[r.node.id] = 1;
-          if(n.edges.some(e=>e.kind === 'thru' && e.to === r.node.id && !ctfNavNoT(e, t))) continue;
-          const e = { kind:'thru', from:n.id, to:r.node.id, xa, dir:0, dj:0, T:0, v0:0, xb:r.x, run:0, cost:r.t + 12, doors:[], spkW:true }, k = bl(xa); if(k != null) e.noT = k;   // (a pad of the other side's there too: this drop is side t's alone)
+          if(n.edges.some(e=>e.kind === 'thru' && e.to === r.node.id && !ctfNavNoT(e, t) && !ctfNavSpT(e, t))) continue;
+          const e = { kind:'thru', from:n.id, to:r.node.id, xa, dir:0, dj:0, T:0, v0:0, xb:r.x, run:0, cost:r.t + 12, doors:[], spkW:true }; mark(e);   // (a pad of the other side's there too: marked as that pad says)
           n.edges.push(e);
         }
       }
@@ -16610,7 +16624,8 @@ function ctfNavPath(nav, from, to, opt){
       if(e.need && !(opt.has && opt.has[e.need])) continue;
       if(e.prof && opt.prof && e.prof !== opt.prof) continue;   // planned on the other kind of fighter's numbers
       if(e.kind === 'wall' && opt.wallOK){ wj = true; if(!opt.wallOK(e)) continue; }   // (a wall jump: only a fighter who has it, and whose numbers do this one)
-      if(opt.team != null && ctfNavNoT(e, opt.team)) continue;   // (a drop through a ledge where a pad lies that throws this side back up: the other side's spikes, or a spring)
+      if(opt.team != null && ctfNavNoT(e, opt.team)) continue;   // (a drop through a ledge where a spring lies, that throws everyone back up)
+      if(opt.team != null && ctfNavSpT(e, opt.team)) pen += CTF_SPIKE_PEN;   // (a drop through the other side's spike pads: taken, hit on the way)
       if(e.need && !(opt.bo && opt.bo[e.to])) pen += 600;
       { const dh = N[e.to].y - N[e.from].y; if(dh > CTF_FALL_MIN*CTF_FALL_SCREEN){ const lx = e.xb != null ? e.xb : (N[e.to].x0 + N[e.to].x1)/2; if(!ctfWaterAt(lx, N[e.to].y - 60, N[e.to].y - 2)) pen += ctfFallPen(dh, opt.prof === 'c'); } }   // (CTF FALL DAMAGE: a very tall drop is weighed; a carrier avoids one that would drop the flag)   // a super jump only where nothing else gets there: it is the shakiest move there is
       if(e.doors.length){ let bad = 0; for(const d of e.doors) if(!opt.doorOK(d, e)) bad++; if(bad){ if(!opt.closed) continue; pen = 250*bad; } }
@@ -16881,6 +16896,7 @@ function ctfAiFollow(f, ai, nav, inp, now){
     }
     if(e.kind === 'thru'){
       ctfAiWalk(f, inp, e.xa, 5);
+      if(f.onground && ctfNavSpT(e, f.team)) inp.down = true;   // (a drop through the other side's spike pads: Down held, so the pads that catch it drop it through: SPIKES HURT, THEY DO NOT SHUT)
       if(Math.abs(f.x - e.xa) < 9 && Math.abs(f.vx) < 1.2){ inp.down = true; inp.jump = true; ai.phase = 'air'; ai.jt = 0; }
       return false;
     }
@@ -20969,7 +20985,8 @@ const CHANGELOG = [
     "Capture the Flag options: Last Stand (a few lives each), Hidden Flags, Relay, Big Build and No Jail. An option that doesn't fit the mode is greyed out. Normal Capture the Flag with every option off plays as before.",
     "Capture the Flag: a fall of more than 1.5 screens now hurts, and a fall that deals more than 8% drops the flag. Falling into water costs nothing.",
     "The screen shakes less on big hits.",
-    "Teardrop: THE KICK launches less far (about 13% less), so it KOs later. It still deals 14%."
+    "Teardrop: THE KICK launches less far (about 13% less), so it KOs later. It still deals 14%.",
+    "Capture the Flag: hold Down on spikes on a thin platform and they hurt you and drop you through it instead of bouncing you back up. A wall that leaves spikes as the only way in is no longer taken away by the route check."
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
