@@ -1091,6 +1091,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (box: holds capped at 45 frames, a pummel is 14, so the foe wriggles out; what should a pummel do?): "Each pummel adds time (Recommended)" (each pummel adds its own length to the hold, up to 3 pummels)
 2026-12-16: "does this game have landing aerials"
 2026-12-16 (after the landing-aerials answer): "good"
+2026-12-17: "should cake's cake launcher be allowed?"
 
 ## Bosses, Boss Rush & secrets
 
