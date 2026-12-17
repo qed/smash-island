@@ -1099,6 +1099,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17: "should cake's cake launcher be allowed?"
 2026-12-17 (box: Cake's Cake Tosser; options keep it weaker / not in CTF / replace it / keep as is): "a and b" (= keep it but weaker, AND turn it off in Capture the Flag)
 2026-12-17: "tissues  should get the rest thing back. teh cpu should learn how to use it tho." (the rest thing = Nap, replaced by Used Tissue on 2026-12-09)
+2026-12-17 (box: where should Tissues' Nap go back?): "Back on down special"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1594,6 +1595,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16: "is the kick too powerful(teardrop)"
 2026-12-16 (box: Teardrop's THE KICK; options wait for win rates / slower start / less launch / leave it): "c. it kos firey jr at 60%" (= option c, Less launch: 17.2 -> about 15)
 2026-12-17 (box: the win-rate run stopped overnight at 691 games; restart / report what we have / drop it): "Restart the run (Recommended)"
+2026-12-17 (box: teach the CPU Nap now or after the Dec 20 usage reset?): "put it in now, do the cpu after."
+2026-12-17 (after the win-rate report: Fanny 13%): "fanny being low is real. his finisher is just a weaker version of fireys, his nspecial is just ruler's without the limit, his up special is easily punishable, getting rid of his great air speed."
 
 ## Art, animation & polish
 
