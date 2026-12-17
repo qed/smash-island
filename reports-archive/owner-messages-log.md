@@ -3121,4 +3121,6 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 - **2026-11-24 (about the in-game amiibo, a trainable fighter)**: this will help you train your weaknesses, as they will counter all of them.
 - 2026-12-04: "remove the next live thing for abr"
 2026-12-17 (after Nap was made to work like Rest, push not yet answered): "should we retcon this? cuz i just played smash today, and even being the horrible smash player i am(i made this as a stepping stone into smash), it was still funner than this."
+2026-12-17 (box: "retcon this" means the whole game or just the Rest change): "The whole game"
+2026-12-17 (box: what made Smash more fun today -- pick any): "Hits feel better,Movement feels better,Moves are simpler,Easier to read"
 
