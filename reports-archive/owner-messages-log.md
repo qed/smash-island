@@ -763,6 +763,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (v11 notes, with a picture of the canal's crystal hall: rows of pink, purple and cyan crystal columns): "firstly, this is too tailored to the juries, which missed some of the problems: the crystals are spammed"
 2026-12-16 (v11 notes, with a picture of Yoyle's ice cave: frozen falls ending in ice ledges that sit off to the side of / not lined up with the falls above): "then, these are misalighned"
 2026-12-16 (v11 notes, with the Goiky Canal overview and a close-up of brown planks in a narrow shaft): "next, does this look like there can be different setups on diffferent parts of the map? this applies for desert and plains too.also, these planks are a bit iffy."
+2026-12-16 (v11 notes, with a close-up of the canal's purple crystal shards sticking out of a cave wall, which are standing ledges): "dont look like platforms"
 
 ## Moves, smashes & Final Smashes
 
