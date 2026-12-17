@@ -2073,6 +2073,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (box: online fix 2 full test results + Ice Cube; what to push?): "Push both now"
 2026-12-16 (box: push the pummel change 79939030 now?): "Push now"
 2026-12-16 (box: which new jobs; CTF modes + cup ratings unmerged, Relay handoffs broken, 86% weekly usage): "Merge modes + ratings (Recommended)"
+2026-12-16 (box: push the merged CTF modes + cup ratings bf4fb5be now?): "Push now"
 
 ## Status questions & check-ins
 
