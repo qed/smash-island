@@ -1608,6 +1608,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (after the win-rate report: Fanny 13%): "fanny being low is real. his finisher is just a weaker version of fireys, his nspecial is just ruler's without the limit, his up special is easily punishable, getting rid of his great air speed."
 2026-12-17 (after the win-rate report: Goo last at 11%): "goo being low is just the cpu. his down special sets up dozens of combos taking advantage of his rooting special and ridiculously big up air. on top of this, his smash kills at 80-85 on saw(dont remember the exact number) for a self cost of only 4, and has great range."
 2026-12-17 (box: which special "can easily kill offstage"): "Goo's special"
+2026-12-17 (after the win-rate report: Starfruit 12%, second-last): "for starfruit, its real."
 
 ## Art, animation & polish
 
