@@ -1106,6 +1106,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (after my Air Blast ideas for Fanny, right after the Goo note): "oh, did i mention that special can easily kill ofstage. also, lets get rid of the \"he only blows air\" thing for fanny for his special"
 2026-12-17 (box: Fanny's new neutral special, not just air): "Blade Fling" (one blade spins off as a boomerang that cuts going out and back; until it returns, Blade Whirr is weaker)
 2026-12-17: "we need to rework ocs. their moves arent cool, theyre stock, theyre generic, and they DONT EXEMPLIFY THEIR ARCHETYPE"
+2026-12-17 (box: OC rework approach -- drop the 4 shared roles, give each type a signature mechanic: Zoner charged long shots, Grappler command grabs/throws, Trapper chaining traps, Trickster fakes/clones/swaps): "Yes, signature mechanics (Recommended)"
+2026-12-17 (box: how strict -- all 4 picks fit the type, or 3 fit + 1 wildcard): "3 fit, 1 wildcard"
 
 ## Bosses, Boss Rush & secrets
 
@@ -2571,6 +2573,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12: "compress worktrees"
 2026-12-15 (after my 'cut it if not canon' misread of the iffy-art feedback): "you absolutely fuckiing suck. chatgpt, a little help over here"
 2026-12-16: "start new jobs if needed. what were the findings for the thigns that ended"
+2026-12-17 (box: OC rework timing): "Design list now, build after (Recommended)"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
