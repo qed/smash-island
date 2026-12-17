@@ -1600,6 +1600,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: the win-rate run stopped overnight at 691 games; restart / report what we have / drop it): "Restart the run (Recommended)"
 2026-12-17 (box: teach the CPU Nap now or after the Dec 20 usage reset?): "put it in now, do the cpu after."
 2026-12-17 (after the win-rate report: Fanny 13%): "fanny being low is real. his finisher is just a weaker version of fireys, his nspecial is just ruler's without the limit, his up special is easily punishable, getting rid of his great air speed."
+2026-12-17 (after the win-rate report: Goo last at 11%): "goo being low is just the cpu. his down special sets up dozens of combos taking advantage of his rooting special and ridiculously big up air. on top of this, his smash kills at 80-85 on saw(dont remember the exact number) for a self cost of only 4, and has great range."
 
 ## Art, animation & polish
 
