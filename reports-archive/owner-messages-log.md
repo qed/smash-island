@@ -3126,4 +3126,5 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: "retcon this" means the whole game or just the Rest change): "The whole game"
 2026-12-17 (box: what made Smash more fun today -- pick any): "Hits feel better,Movement feels better,Moves are simpler,Easier to read"
 2026-12-17 (box: plan for the 'plays like Smash' pass -- feel pass in order / simplify first / full rebuild): "ctf is still fun too. and a." (= feel pass in order: hit feel, movement, readability, then simpler moves fighter by fighter with the owner's OK; and CTF is still fun, keep it)
+2026-12-17 (after I wrote "Capture the Flag stays as it is" from "ctf is still fun too"): "i didnt say ctf had to stay the same"
 
