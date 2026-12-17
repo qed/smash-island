@@ -1100,6 +1100,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: Cake's Cake Tosser; options keep it weaker / not in CTF / replace it / keep as is): "a and b" (= keep it but weaker, AND turn it off in Capture the Flag)
 2026-12-17: "tissues  should get the rest thing back. teh cpu should learn how to use it tho." (the rest thing = Nap, replaced by Used Tissue on 2026-12-09)
 2026-12-17 (box: where should Tissues' Nap go back?): "Back on down special"
+2026-12-17 (box on Fanny, after the owner said she is really weak): finisher (Updraft Launcher, a weak copy of Firey's jets) should become: "A travelling tornado"
+2026-12-17 (box on Fanny, after the owner said she is really weak): Air Blast (like Ruler's Measure Twice): "maybe rework it. give me ideas."
+2026-12-17 (box on Fanny, after the owner said she is really weak): Helicopter up special: "Full air speed + quick end"
 
 ## Bosses, Boss Rush & secrets
 
@@ -2113,6 +2116,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (box: push the merged CTF modes + cup ratings bf4fb5be now?): "Push now"
 2026-12-16 (box: push THE KICK launch change 3bc3f87c now?): "Push now"
 2026-12-17 (box: push the spike-route fix d1bd40bc and the Cake Tosser change 680e2908 now?): "a, and push the new maps when done." (= push both now; also a go-ahead to push the new CTF maps once they are finished)
+2026-12-17 (box: push Tissues' Nap e259b399 now?): "Push now"
 
 ## Status questions & check-ins
 
