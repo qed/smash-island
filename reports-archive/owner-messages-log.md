@@ -776,6 +776,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (v11 notes, with a close-up of Yoyle's lava-hall rope bridges between blocky crags, the plank decks and rope rails not meeting the crag tops and posts): "also misaligned"
 2026-12-16 (v11 notes, with a close-up of a narrow dark shaft with two columns of brown dots running down it into blue water): "these arent platforms"
 2026-12-16 (v11 notes, with a close-up of a big pale-blue ice mound in Yoyle's ice cave, white top edge and contour lines inside, icicles above): "is this background or gameplay? make up your mind, people!"
+2026-12-17 (with a close-up of a big plain black circle with a pale ring): "black hole isnt THAT big"
 
 ## Moves, smashes & Final Smashes
 
