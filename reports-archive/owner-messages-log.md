@@ -1108,6 +1108,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17: "we need to rework ocs. their moves arent cool, theyre stock, theyre generic, and they DONT EXEMPLIFY THEIR ARCHETYPE"
 2026-12-17 (box: OC rework approach -- drop the 4 shared roles, give each type a signature mechanic: Zoner charged long shots, Grappler command grabs/throws, Trapper chaining traps, Trickster fakes/clones/swaps): "Yes, signature mechanics (Recommended)"
 2026-12-17 (box: how strict -- all 4 picks fit the type, or 3 fit + 1 wildcard): "3 fit, 1 wildcard"
+2026-12-17 (after my OC rework list with invented signature mechanics per type): "welll, i meant their archetype, meaning their archetype IN THIS GAME."
 
 ## Bosses, Boss Rush & secrets
 
