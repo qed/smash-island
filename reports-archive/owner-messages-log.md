@@ -1561,6 +1561,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (box: Ice Cube freeze idea, 2.1x boost after Cold Snap ends a 3+ normal-move string; put it in?): "Yes, as tested"
 2026-12-16 (box: make specials/jabs/smashes/shots decay on repeat?): "Leave it"
 2026-12-16 (right after picking "Merge modes + ratings" in the new-jobs box): "oh, and win rate"
+2026-12-16: "is the kick too powerful(teardrop)"
 
 ## Art, animation & polish
 
