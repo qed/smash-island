@@ -1111,6 +1111,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (after my OC rework list with invented signature mechanics per type): "welll, i meant their archetype, meaning their archetype IN THIS GAME."
 2026-12-17 (sent while the Starfruit box was open; after the OC rework v2 list, built from this game's own Zoners/Grapplers/Trappers/Tricksters): "looks cool"
 2026-12-17 (after the OC rework v2, built from this game's Zoners/Grapplers/Trappers/Tricksters): "hmmmm... what do the other characters fall into for categories"
+2026-12-17 (after Nap went back on Tissues' down special for "tissues should get the rest thing back"): "also, nap is not like rest."
 
 ## Bosses, Boss Rush & secrets
 
