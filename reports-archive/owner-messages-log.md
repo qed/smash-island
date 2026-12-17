@@ -1109,6 +1109,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: OC rework approach -- drop the 4 shared roles, give each type a signature mechanic: Zoner charged long shots, Grappler command grabs/throws, Trapper chaining traps, Trickster fakes/clones/swaps): "Yes, signature mechanics (Recommended)"
 2026-12-17 (box: how strict -- all 4 picks fit the type, or 3 fit + 1 wildcard): "3 fit, 1 wildcard"
 2026-12-17 (after my OC rework list with invented signature mechanics per type): "welll, i meant their archetype, meaning their archetype IN THIS GAME."
+2026-12-17 (sent while the Starfruit box was open; after the OC rework v2 list, built from this game's own Zoners/Grapplers/Trappers/Tricksters): "looks cool"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1609,6 +1610,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (after the win-rate report: Goo last at 11%): "goo being low is just the cpu. his down special sets up dozens of combos taking advantage of his rooting special and ridiculously big up air. on top of this, his smash kills at 80-85 on saw(dont remember the exact number) for a self cost of only 4, and has great range."
 2026-12-17 (box: which special "can easily kill offstage"): "Goo's special"
 2026-12-17 (after the win-rate report: Starfruit 12%, second-last): "for starfruit, its real."
+2026-12-17 (box: Starfruit changes -- cheaper comeback / Has-Been hits harder / not helpless after Flee / stronger amp): "maybe rework it.."
+2026-12-17 (box: Starfruit rework direction -- pop star / fame meter / garbage self / keep the kit): "let's look at the show"
 
 ## Art, animation & polish
 
