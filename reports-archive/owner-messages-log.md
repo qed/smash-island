@@ -785,6 +785,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: when to rebuild Yoyle's interior for the whole-mountain gravity flip): "After the other fixes (Recommended)"
 2026-12-17 (box: how long should a Yoyle gravity flip last?): "Until the next hit"
 2026-12-17 (box: with gravity flipped, what do thin pass-through ledges do?): "Flip with gravity"
+2026-12-17 (box: which show fish is the canal's monster, n-fish2 the eel or y-fishmonster): "n-fish2 (the eel)"
 
 ## Moves, smashes & Final Smashes
 
@@ -2107,6 +2108,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (box: which new jobs; CTF modes + cup ratings unmerged, Relay handoffs broken, 86% weekly usage): "Merge modes + ratings (Recommended)"
 2026-12-16 (box: push the merged CTF modes + cup ratings bf4fb5be now?): "Push now"
 2026-12-16 (box: push THE KICK launch change 3bc3f87c now?): "Push now"
+2026-12-17 (box: push the spike-route fix d1bd40bc and the Cake Tosser change 680e2908 now?): "a, and push the new maps when done." (= push both now; also a go-ahead to push the new CTF maps once they are finished)
 
 ## Status questions & check-ins
 
