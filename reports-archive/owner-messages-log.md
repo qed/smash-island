@@ -768,6 +768,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (v11 notes, with a close-up of Yoyle's square purple crystal chamber: a dark square room with a geode rim and symmetric purple bars in a grid): "doesnt look like a yoyle mine"
 2026-12-16 (answering my question whether "plains" in "applies for desert and plains too" meant Yoyle Mountain or a live map): "plains meaning desert and plains"
 2026-12-16 (v11 notes, with a wide picture of Southern Desert's underground: the dig cave with the skull, then a long wavy pale band running right through layered brown rock): "doesnt look like tunnels"
+2026-12-16 (v11 notes, right after "doesnt look like tunnels" about the desert half's underground): "same thing on the other side"
 
 ## Moves, smashes & Final Smashes
 
