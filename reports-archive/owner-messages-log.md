@@ -1105,6 +1105,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box on Fanny, after the owner said she is really weak): Helicopter up special: "Full air speed + quick end"
 2026-12-17 (after my Air Blast ideas for Fanny, right after the Goo note): "oh, did i mention that special can easily kill ofstage. also, lets get rid of the \"he only blows air\" thing for fanny for his special"
 2026-12-17 (box: Fanny's new neutral special, not just air): "Blade Fling" (one blade spins off as a boomerang that cuts going out and back; until it returns, Blade Whirr is weaker)
+2026-12-17: "we need to rework ocs. their moves arent cool, theyre stock, theyre generic, and they DONT EXEMPLIFY THEIR ARCHETYPE"
 
 ## Bosses, Boss Rush & secrets
 
