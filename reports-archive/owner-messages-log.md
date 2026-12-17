@@ -1104,6 +1104,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box on Fanny, after the owner said she is really weak): Air Blast (like Ruler's Measure Twice): "maybe rework it. give me ideas."
 2026-12-17 (box on Fanny, after the owner said she is really weak): Helicopter up special: "Full air speed + quick end"
 2026-12-17 (after my Air Blast ideas for Fanny, right after the Goo note): "oh, did i mention that special can easily kill ofstage. also, lets get rid of the \"he only blows air\" thing for fanny for his special"
+2026-12-17 (box: Fanny's new neutral special, not just air): "Blade Fling" (one blade spins off as a boomerang that cuts going out and back; until it returns, Blade Whirr is weaker)
 
 ## Bosses, Boss Rush & secrets
 
@@ -1602,6 +1603,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: teach the CPU Nap now or after the Dec 20 usage reset?): "put it in now, do the cpu after."
 2026-12-17 (after the win-rate report: Fanny 13%): "fanny being low is real. his finisher is just a weaker version of fireys, his nspecial is just ruler's without the limit, his up special is easily punishable, getting rid of his great air speed."
 2026-12-17 (after the win-rate report: Goo last at 11%): "goo being low is just the cpu. his down special sets up dozens of combos taking advantage of his rooting special and ridiculously big up air. on top of this, his smash kills at 80-85 on saw(dont remember the exact number) for a self cost of only 4, and has great range."
+2026-12-17 (box: which special "can easily kill offstage"): "Goo's special"
 
 ## Art, animation & polish
 
