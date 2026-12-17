@@ -2133,6 +2133,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (box: push THE KICK launch change 3bc3f87c now?): "Push now"
 2026-12-17 (box: push the spike-route fix d1bd40bc and the Cake Tosser change 680e2908 now?): "a, and push the new maps when done." (= push both now; also a go-ahead to push the new CTF maps once they are finished)
 2026-12-17 (box: push Tissues' Nap e259b399 now?): "Push now"
+2026-12-17 (box: when): "After the reset, first in line"
+2026-12-17 (box: push Tissues' Rest-style Nap c6d09edc): "Push now"
 
 ## Status questions & check-ins
 
@@ -3123,4 +3125,5 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (after Nap was made to work like Rest, push not yet answered): "should we retcon this? cuz i just played smash today, and even being the horrible smash player i am(i made this as a stepping stone into smash), it was still funner than this."
 2026-12-17 (box: "retcon this" means the whole game or just the Rest change): "The whole game"
 2026-12-17 (box: what made Smash more fun today -- pick any): "Hits feel better,Movement feels better,Moves are simpler,Easier to read"
+2026-12-17 (box: plan for the 'plays like Smash' pass -- feel pass in order / simplify first / full rebuild): "ctf is still fun too. and a." (= feel pass in order: hit feel, movement, readability, then simpler moves fighter by fighter with the owner's OK; and CTF is still fun, keep it)
 
