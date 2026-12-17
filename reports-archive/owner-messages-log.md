@@ -1562,6 +1562,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (box: make specials/jabs/smashes/shots decay on repeat?): "Leave it"
 2026-12-16 (right after picking "Merge modes + ratings" in the new-jobs box): "oh, and win rate"
 2026-12-16: "is the kick too powerful(teardrop)"
+2026-12-16 (box: Teardrop's THE KICK; options wait for win rates / slower start / less launch / leave it): "c. it kos firey jr at 60%" (= option c, Less launch: 17.2 -> about 15)
 
 ## Art, animation & polish
 
