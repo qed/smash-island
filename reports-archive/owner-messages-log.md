@@ -777,6 +777,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (v11 notes, with a close-up of a narrow dark shaft with two columns of brown dots running down it into blue water): "these arent platforms"
 2026-12-16 (v11 notes, with a close-up of a big pale-blue ice mound in Yoyle's ice cave, white top edge and contour lines inside, icicles above): "is this background or gameplay? make up your mind, people!"
 2026-12-17 (with a close-up of a big plain black circle with a pale ring): "black hole isnt THAT big"
+2026-12-17 (box: which black hole is too big?): "the \"sun\" that is black is actually black hole in yoyle mountains, and it is too big."
 
 ## Moves, smashes & Final Smashes
 
@@ -1581,6 +1582,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (right after picking "Merge modes + ratings" in the new-jobs box): "oh, and win rate"
 2026-12-16: "is the kick too powerful(teardrop)"
 2026-12-16 (box: Teardrop's THE KICK; options wait for win rates / slower start / less launch / leave it): "c. it kos firey jr at 60%" (= option c, Less launch: 17.2 -> about 15)
+2026-12-17 (box: the win-rate run stopped overnight at 691 games; restart / report what we have / drop it): "Restart the run (Recommended)"
 
 ## Art, animation & polish
 
