@@ -765,6 +765,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (v11 notes, with the Goiky Canal overview and a close-up of brown planks in a narrow shaft): "next, does this look like there can be different setups on diffferent parts of the map? this applies for desert and plains too.also, these planks are a bit iffy."
 2026-12-16 (v11 notes, with a close-up of the canal's purple crystal shards sticking out of a cave wall, which are standing ledges): "dont look like platforms"
 2026-12-16 (v11 notes, with a close-up of the canal's grey highway road bed bending up into the ramp, with a strut under it): "also iffy"
+2026-12-16 (v11 notes, with a close-up of Yoyle's square purple crystal chamber: a dark square room with a geode rim and symmetric purple bars in a grid): "doesnt look like a yoyle mine"
 
 ## Moves, smashes & Final Smashes
 
