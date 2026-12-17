@@ -774,6 +774,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (v11 notes, with a close-up of the white van parked on a dark hill): "a bit squished"
 2026-12-16 (v11 notes, about the canal pit's fish monster trap; I had proposed eyes and teeth, a half-open jaw, a glow on the pit floor, and ripples or bubbles during its warning): "the bubbles and the jaw is all needed for the fish"
 2026-12-16 (v11 notes, with a close-up of Yoyle's lava-hall rope bridges between blocky crags, the plank decks and rope rails not meeting the crag tops and posts): "also misaligned"
+2026-12-16 (v11 notes, with a close-up of a narrow dark shaft with two columns of brown dots running down it into blue water): "these arent platforms"
 
 ## Moves, smashes & Final Smashes
 
