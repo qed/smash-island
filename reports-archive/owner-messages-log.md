@@ -1113,6 +1113,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (after the OC rework v2, built from this game's Zoners/Grapplers/Trappers/Tricksters): "hmmmm... what do the other characters fall into for categories"
 2026-12-17 (after Nap went back on Tissues' down special for "tissues should get the rest thing back"): "also, nap is not like rest."
 2026-12-17 (box: Tissues' down special -- make Nap work like Rest / Rest-like but the hit on waking / something else): "Make Nap work like Rest"
+2026-12-17 (after I flagged that the Rest-style Nap is mechanically Jigglypuff's Rest): "so lets get rid of nap."
 
 ## Bosses, Boss Rush & secrets
 
