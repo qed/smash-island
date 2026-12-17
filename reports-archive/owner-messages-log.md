@@ -778,6 +778,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16 (v11 notes, with a close-up of a big pale-blue ice mound in Yoyle's ice cave, white top edge and contour lines inside, icicles above): "is this background or gameplay? make up your mind, people!"
 2026-12-17 (with a close-up of a big plain black circle with a pale ring): "black hole isnt THAT big"
 2026-12-17 (box: which black hole is too big?): "the \"sun\" that is black is actually black hole in yoyle mountains, and it is too big."
+2026-12-17 (after I said "say go and I'll send all fifteen map notes to the builder"): "and start the rebuild"
 
 ## Moves, smashes & Final Smashes
 
