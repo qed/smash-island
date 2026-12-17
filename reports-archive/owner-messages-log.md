@@ -782,6 +782,9 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (sent while I was looking into the checker report, after my v12 summary listing what is partly fixed and not fixed): "fix the issues"
 2026-12-17 (about v12): "the fist now looks like something not from the show. wow you didnt fix the yoyleite mine thing either" ("fist" = the canal's fish monster)
 2026-12-17 (Yoyle Mountain map, after the v13 Yoylite mine close-up whose 14 x 14 gravity-flip zone stays fixed): "the gravity flip should cover all the mountains"
+2026-12-17 (box: when to rebuild Yoyle's interior for the whole-mountain gravity flip): "After the other fixes (Recommended)"
+2026-12-17 (box: how long should a Yoyle gravity flip last?): "Until the next hit"
+2026-12-17 (box: with gravity flipped, what do thin pass-through ledges do?): "Flip with gravity"
 
 ## Moves, smashes & Final Smashes
 
