@@ -780,6 +780,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: which black hole is too big?): "the \"sun\" that is black is actually black hole in yoyle mountains, and it is too big."
 2026-12-17 (after I said "say go and I'll send all fifteen map notes to the builder"): "and start the rebuild"
 2026-12-17 (sent while I was looking into the checker report, after my v12 summary listing what is partly fixed and not fixed): "fix the issues"
+2026-12-17 (about v12): "the fist now looks like something not from the show. wow you didnt fix the yoyleite mine thing either" ("fist" = the canal's fish monster)
 
 ## Moves, smashes & Final Smashes
 
