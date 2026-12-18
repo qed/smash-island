@@ -1618,6 +1618,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: Starfruit changes -- cheaper comeback / Has-Been hits harder / not helpless after Flee / stronger amp): "maybe rework it.."
 2026-12-17 (box: Starfruit rework direction -- pop star / fame meter / garbage self / keep the kit): "let's look at the show"
 2026-12-17 (box: how to look at the show for the Starfruit rework -- download clips / owner describes / use our notes): "Download clips (Recommended)" (= OK to download 720p clips of the Inanimate Insanity episodes Starfruit is in, after the Dec 20 reset, kept in episode-clips)
+2026-12-18 (after Nap was removed, push not yet answered): "automatically start cheap filler jobs to give use better and more reliable insight on our roster, with variables changing in both teh dependant control and independant departements."
 
 ## Art, animation & polish
 
