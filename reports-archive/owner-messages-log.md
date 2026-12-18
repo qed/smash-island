@@ -1619,6 +1619,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: Starfruit rework direction -- pop star / fame meter / garbage self / keep the kit): "let's look at the show"
 2026-12-17 (box: how to look at the show for the Starfruit rework -- download clips / owner describes / use our notes): "Download clips (Recommended)" (= OK to download 720p clips of the Inanimate Insanity episodes Starfruit is in, after the Dec 20 reset, kept in episode-clips)
 2026-12-18 (after Nap was removed, push not yet answered): "automatically start cheap filler jobs to give use better and more reliable insight on our roster, with variables changing in both teh dependant control and independant departements."
+2026-12-18 (after the roster test matches started with settings as the variables; push of the Nap removal still not answered): "not just that, but stats. all move speed minus 1, frame data minus/plus 1"
 
 ## Art, animation & polish
 
