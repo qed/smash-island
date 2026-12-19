@@ -1115,6 +1115,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: Tissues' down special -- make Nap work like Rest / Rest-like but the hit on waking / something else): "Make Nap work like Rest"
 2026-12-17 (after I flagged that the Rest-style Nap is mechanically Jigglypuff's Rest): "so lets get rid of nap."
 2026-12-17 (box: Tissues' down special instead of Nap): "Used Tissue back (Recommended)"
+2026-12-19 (asked whether to push the update that removes Nap and brings back Used Tissue): "i guesss... but we have so many boring down specials."
 
 ## Bosses, Boss Rush & secrets
 
