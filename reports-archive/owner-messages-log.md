@@ -1117,6 +1117,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: Tissues' down special instead of Nap): "Used Tissue back (Recommended)"
 2026-12-19 (asked whether to push the update that removes Nap and brings back Used Tissue): "i guesss... but we have so many boring down specials."
 2026-12-19 (after the list of 10 boring down specials with new ideas): "the thing is, smash has so many different things..."
+2026-12-19 (Nap vs Used Tissue; and my question: just the down specials, or does the whole game feel like it has too few different things?): "let's put nap back. yeah the whole game"
 
 ## Bosses, Boss Rush & secrets
 
