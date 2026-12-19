@@ -1120,6 +1120,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-19 (Nap vs Used Tissue; and my question: just the down specials, or does the whole game feel like it has too few different things?): "let's put nap back. yeah the whole game"
 2026-12-19 (right after, about my Smash table, where I listed Sheik's Bouncing Fish as a way to move): "oh, and bouncing fish is also a kill move"
 2026-12-19 (after Bouncing Fish, about moves that do several jobs): "same for feint jump, which is psychological warfare(it can seem like you are cutting your loses and heading back to the stage, but WHAM- get killed), recovery, and damage"
+2026-12-19 (after my test said Marshmallow has no special that KOs, and the 9 multi-job down specials): "ehhhh, marsh has a tech chase with up special and up throw/down tilt. and marshs ledgeguarding is crazy strong, even with airdodge. but here is teh thing: with the specials, it is very simple, yet able to be used in a complicated fashion"
 
 ## Bosses, Boss Rush & secrets
 
