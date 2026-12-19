@@ -1118,6 +1118,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-19 (asked whether to push the update that removes Nap and brings back Used Tissue): "i guesss... but we have so many boring down specials."
 2026-12-19 (after the list of 10 boring down specials with new ideas): "the thing is, smash has so many different things..."
 2026-12-19 (Nap vs Used Tissue; and my question: just the down specials, or does the whole game feel like it has too few different things?): "let's put nap back. yeah the whole game"
+2026-12-19 (right after, about my Smash table, where I listed Sheik's Bouncing Fish as a way to move): "oh, and bouncing fish is also a kill move"
 
 ## Bosses, Boss Rush & secrets
 
