@@ -1124,6 +1124,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-19 (correcting me: I said Marshmallow's Launchpad starts her tech chase): "no, up throw and down tilt start tech chases"
 2026-12-19 (where does Launchpad come into Marshmallow's tech chase: the catch or the finisher?): "it is the finisher"
 2026-12-20 (offered: throws with different results, old-vs-new list first): "do the throws."
+2026-12-20 (boxes on the throws list, moves/throws-old-vs-new-2026-12-20.md): build order "Mains first (Recommended)"; KO throw strength "90% at the ledge" (about 120% from the middle); Marshmallow's forward throw Beat Her With It "Leave it alone"
 
 ## Bosses, Boss Rush & secrets
 
@@ -2159,6 +2160,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: when): "After the reset, first in line"
 2026-12-17 (box: push Tissues' Rest-style Nap c6d09edc): "Push now"
 2026-12-20 (combo bots running on Marshmallow and Pickle; the weekly budget has just reset): "start new productive jobs"
+2026-12-20 (box: push the Spleef floors fix now?): "Push now (Recommended)"
 
 ## Status questions & check-ins
 
