@@ -1127,6 +1127,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-20 (boxes on the throws list, moves/throws-old-vs-new-2026-12-20.md): build order "Mains first (Recommended)"; KO throw strength "90% at the ledge" (about 120% from the middle); Marshmallow's forward throw Beat Her With It "Leave it alone"
 2026-12-20 (boxes on the Fanny rework): Helicopter, attack straight out of the hover? "Yes, attack out of it"; tornado finisher ground only? "Works in the air too" (offered: in the air Fanny drops first and the tornado starts on landing)
 2026-12-20: "how does ice cube's tod work"
+2026-12-20 (answering what "tod" meant in "how does ice cube's tod work"): "touch of death(0 to ko)"
 
 ## Bosses, Boss Rush & secrets
 
