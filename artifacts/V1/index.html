@@ -99668,6 +99668,7 @@ NSM_MV['Needle'] = { kit:'counter', kind:'Thrust', n:'Triple Thrust', d:'three f
     { s:MvC(12,-4, 92,-4, 12), t0:15, t1:18, g:'c', chain:true, dmg:13, kb:[8.0,-6.9], fx:msFx('bleed',90) }],
   mv:[{ t0:0, t1:19, mode:'set', vx:(f, mv) => (mv.landed || mv.t < 3 ? 0 : 3.5) }] };
 SMASH_ID.counter.name = NSM_MV['Needle'].n;
+NSM_AI['Goo'] = [0, 190, 16, 0];   // GOO'S PLAN (2026-12-20): the goo wave, out to about 190 px along the floor (first hit on frame 13 beside him, 20 at the far end: 16)
 NSM_AI['Needle'] = [8, 150, 5, 62];   // (measured as the rows above: scratchpad np.mjs, a still Pen; launch 8.0, -6.9 puts its KO at 128% at 112 px, 134% at 56 px)
 NSM_AI['Money'] = [0, 296, 3, 0];   // MONEY'S JACKPOT SPREAD, TOSSED (2026-11-30): not a move row, but its coins now land 100, 190 and 280 px out and are gone (PAYDAY_TOSS), so the CPU reads where they land from here, as for the remade smashes -- a still Pen on Goiky's floor is hit from touching to 296 px (scratchpad mz.mjs, the frame of the hit 1 to 37); before, it threw them only in its jab's reach
 // ---- NEEDLE'S PIN DROP (the owner, 2026-11-27: a new down special in place of The Reflex held longer, which was a copy of her neutral special) ----
@@ -113824,21 +113825,100 @@ FINAL_SMASHES['Foldy'] = fsaB_row(FINAL_SMASHES['Foldy'], fsaB_foldy);
 
 // ---- THE CPU: her word in brainOut (finisher: finEventWant; recovery: brainRecover, her up special, and the glide held over a drop) ----
 // GOO (option A, 2026-11-30): the trail laid on a foe near him on his floor (sliding at them), never over a drop; his arm thrown at a foe 110 px
-// or more off on the stage when no ledge is in reach (the arm takes the foe and pulls him in). Swallow Whole is pressed on its own read
+// (70 since 2026-12-20) or more off on the stage when no ledge is in reach (the arm takes the foe and pulls him in). Swallow Whole is pressed on its own read
 // (finB8Want: fx8GulpWant), and steered to the edge in the move itself.
+// GOO'S PLAN (2026-12-20; the owner: "goo being low is just the cpu. his down special sets up dozens of combos taking advantage of his rooting special and
+// ridiculously big up air", and the smash for KOs). Only how the CPU plays him; no move is changed. Every row is from the moves themselves, measured:
+//   THE SMEAR   a foe stuck on it cannot hop, so his smash beats standing, walking and jumping there (off it, only standing): smashed there once it would KO (or as it lands, or on an opening).
+//               His swallow (about 90 px) beats all of those and the shield too, so before KO percent the smear is followed by the swallow.
+//   AFTER A HIT what lands before the foe can act (gooFollow): the arm, then a jump and the up air (at any percent); the up throw, then the up tilt
+//               (under 35%) or the up air (to 65%); a low poke or a neutral air, then the swallow (under about 75%); the up tilt, then the swallow
+//               (under 65%). At KO percent the smash after the poke or the spit: not certain, but it beats most answers.
+//   THE SMASH   costs him 4%, so the neutral one is pressed only where it would KO (gooKoPct: about 85% at the ledge, 115% at the middle) and where it lands.
+//   THE LEDGE   on the floor there, a foe coming back within reach is swallowed and spat off again. Never out over the drop: held for 48 frames, he falls
+//               with them past the KO line (both lose the stock), so there the swallow is let go of.
+// All of it through the CPU's own eyes and hands, rolled by level (L.kit), with a later press at the lower levels (L.gap).
+function gooKoPct(f, t){   // the percent his smash KOs t from where t stands, sent the way he faces it (measured on Ruby, Pen and Saw at 80, 200 and 380 px from the edge)
+  const dir = t.x >= f.x ? 1 : -1; let d = 400;
+  if(FLOOR_SEGS) for(const q of FLOOR_SEGS) if(t.x >= q.x0 && t.x <= q.x1){ d = dir > 0 ? q.x1 - t.x : t.x - q.x0; break; }
+  return 78 + 0.1*Math.min(d, 500) + ((t.w || 90) - 100)*0.5;
+}
+function gooSmashOk(f, t){ return (t.pct || 0) >= gooKoPct(f, t) && !(t._zsOn > 0) && groundAt(t.x) && brainNsmLands(f, t); }
+function gooFollow(mv, pct, ko){   // the move that just landed -> what still lands after it (ko: their percent is past his smash's)
+  if(mv === 'up') return 'arm';
+  if(mv === 'uthrow') return pct < 35 ? 'ut' : pct < 65 ? 'air' : null;
+  if(mv === 'utilt' || mv === 'ut') return pct < 65 ? 'special' : null;
+  if(mv === 'special') return ko ? 'smash' : null;   // (the spit)
+  if(mv === 'dt' || mv === 'na') return pct < 75 ? 'special' : ko ? 'smash' : null;
+  return null;
+}
+function gooPlan(f, inp, B, L, t, dx, adx, ady, fight){   // true: it has the keys
+  const now = hazardT, G = B.goo || (B.goo = { dmg:f._dmgDealt || 0, next:0, fol:null }), dir = dx < 0 ? -1 : 1, dealt = f._dmgDealt || 0;
+  const landed = dealt > G.dmg + 0.05; G.dmg = dealt;
+  if(landed){
+    const mv = String(f._atkMove || '').split('.')[1], k = gooFollow(mv, t.pct || 0, (t.pct || 0) >= gooKoPct(f, t));
+    if(k && !(k === 'special' && f.spCd > 20) && simRand() < 0.9*L.kit) G.fol = { k:k, at:now, until:now + (mv === 'special' ? 75 : mv === 'up' ? 48 : mv === 'uthrow' ? 44 : 30), wait:Math.max(0, Math.round(brainR(L.gap)) - 8), free:-1, dir:dir };
+  }
+  const busy = f._mv || f._lag > 0 || f.atkCd > 0 || (f._rec && f._rec.ph === 'reel') || f._hold || f._gb || f._windup || f._sm || f._smQ || f.smashHold > 0 || f.rooted > 0;
+  const gap = Math.abs(t.y - f.y) < 54 ? hurtGap(t, f.x, f.y) : 1e9;   // (t is already led to about where the press lands)
+  const press = (keys) => { B.str = null; if(B.st === 'string') B.st = 'approach'; brainTap(B, keys, 3); G.next = B.next = now + 14; inp.left = inp.right = inp.up = inp.down = inp.jump = inp.attack = inp.smash = inp.special = false; Object.assign(inp, keys); return true; };
+  const S = G.fol;
+  if(S){
+    if(now > S.until || overDrop(f)) G.fol = null;
+    else {
+      inp.attack = inp.special = inp.smash = inp.grab = inp.jump = false; B.str = null; if(B.st === 'string') B.st = 'approach'; B.press = null;   // (its other presses held back while it waits for its hands)
+      if(S.k === 'arm'){   // JUMP, UP AIR: a rhythm, not a reaction -- the jump while the arm is still pulling him in, the up air as he arrives (it landed 36 times in 36 at 20 to 110%
+        // on a foe that only stood). One that steers itself out of the stun is off to the side by then: the long forward air where it reaches them, else the neutral air
+        const n = now - S.at - S.wait; inp.left = dx < -12; inp.right = dx > 12; inp.jump = n >= 0 && n < 8;
+        if(n >= 13 && !f._mv && !(f.atkCd > 0)){ const ms = msOf(f), ak = aiMoveFits(f, t, ms.ua, f.face) ? { attack:true, up:true, mv:true } : f.onground ? null : (f.face === dir && aiMoveFits(f, t, ms.fa, f.face)) ? brainFace({ attack:true, mv:true }, dir) : aiMoveFits(f, t, ms.na, f.face) ? { attack:true, mv:true } : null;
+          if(ak){ G.fol = null; return press(ak); } }
+        return true; }
+      if(busy){ inp.left = S.dir < 0; inp.right = S.dir > 0; return true; }   // (one way held, so the hands are free for the press)
+      if(S.free < 0){ S.free = now; S.dir = dir; if(S.k !== 'air' && S.k !== 'arm') S.until = Math.min(S.until, now + S.wait + 10); }
+      inp.left = S.dir < 0; inp.right = S.dir > 0;
+      if(now < S.free + S.wait) return true;
+      if(S.k === 'special'){ if(f.spCd > 8){ G.fol = null; return false; } if(f.spCd <= 0 && gap < f.r + 74){ G.fol = null; B.specAt = now + brainSpecGap(f, L); return press(brainFace({ special:true }, dir)); } return true; }
+      if(S.k === 'smash'){ if(f.onground && f.smCd <= 0 && gooSmashOk(f, t)){ G.fol = null; f._aiSmDir = 0; f._aiSmDirT = now; press(brainFace({ smash:true }, dir)); B.st = 'smash'; B.until = now + 75; return true; } return true; }
+      if(S.k === 'ut'){ if(now < S.free + S.wait + 3) return true; G.fol = null; return press({ attack:true, up:true, mv:true }); }
+      // (the up throw: the jump as his hands come free, the up air 12 frames on)
+      const n = now - S.free - S.wait;
+      if(n >= 12 && !f.onground){ G.fol = null; return press({ attack:true, up:true, mv:true }); }
+      inp.jump = n < 4; inp.left = dx < -12; inp.right = dx > 12;
+      return true;
+    }
+  }
+  if(!fight || busy || B.press || now < G.next || inp.special || inp.smash || inp.grab || inp.fin) return false;
+  G.next = now + Math.round(brainR(L.think));
+  if(!f.onground) return false;
+  const ready = f.spCd <= 0 && !(f._aiSpGap > 0);
+  // THE LEDGE: a foe off the stage, in his reach as it comes back, swallowed from the floor
+  if(overDrop(t)){ if(ready && groundAt(f.x) && adx > 20 && gap < f.r + 62 && simRand() < L.egHit){ B.specAt = now + brainSpecGap(f, L); return press(brainFace({ special:true }, dir)); } return false; }
+  const tr = gooTrailOf(f), stuck = !!(tr && gooTrailUnder(tr, t));
+  if(f.smCd <= 0 && gooSmashOk(f, t) && (stuck || (!t.onground && ady < 110) || t.hitstun > 10 || t._lag > 0 || t._mv || t._windup || t.smashHold > 0) && simRand() < 0.5*L.kit){ f._aiSmDir = 0; f._aiSmDirT = now; press(brainFace({ smash:true }, dir)); B.st = 'smash'; B.until = now + 75; return true; }
+  if(stuck && ready && adx > 16 && gap < f.r + 66 && simRand() < 0.4*L.kit){ B.specAt = now + brainSpecGap(f, L); return press(brainFace({ special:true }, dir)); }
+  // ...too far for the swallow: the down smash (no cost), which drags them in along the floor
+  if(stuck && f.smCd <= 0 && adx > 80 && !(t._zsOn > 0) && brainDsmLands(f, t) && simRand() < 0.2*L.kit){ press(brainSmash(f, t, dir, -1)); B.st = 'smash'; B.until = now + 75; return true; }
+  // the low poke where it reaches (about 130 px) with the swallow ready behind it
+  if(f.spCd <= 8 && (t.pct || 0) < 75 && f.face === dir && adx > 30 && adx < 125 && t.onground && !(t._zsOn > 0) && aiMoveFits(f, t, msOf(f).dt, dir) && simRand() < 0.3*L.kit) return press(brainMoveKeys(f, t, 'dt'));
+  return false;
+}
 function aiGooOut(f, inp, B, L, t, fight){
   const now = hazardT, foe = t && !t._isBoss && !t.dead ? t : null;
+  if(inp.smash && !inp.special && foe && !(f._smQ || f.smashHold > 0) && !((f._aiSmDir || 0) !== 0 && now - (f._aiSmDirT || 0) <= 150) && !gooSmashOk(f, foe)){   // the 4% smash only where it would KO
+    inp.smash = false; if(B.press && B.press.keys.smash) B.press = null; if(B.st === 'smash') B.st = 'approach'; }
+  if(inp.special && !inp.attack && !inp.up && !inp.down && overDrop(f)){ inp.special = false; if(B.press && B.press.keys.special) B.press = null; }   // never the swallow out over the drop
   const dx = foe ? foe.x - f.x : 0, adx = Math.abs(dx), ady = foe ? Math.abs(foe.y - f.y) : 1e9;
   const trailOk = !!(foe && f.onground && foe.onground && adx < 220 && ady < 50 && !gooTrailOf(f) && !((f._gtrCd || 0) > now));
   if(inp.special && inp.down && !inp.attack && !trailOk){ inp.special = false; inp.down = false; }
+  if(foe && gooPlan(f, inp, B, L, foe, dx, adx, ady, fight)) return;
   if(!fight || !foe) return;
   if(B.press || f._windup || f._mv || inp.special || inp.attack || inp.smash || inp.grab || inp.fin) return;
   const ready = f.spCd <= 0 && !(f._aiSpGap > 0);
-  if(ready && trailOk && simRand() < 0.05*L.kit){   // GOO TRAIL: slide at them and lay it under them
-    brainTap(B, brainFace({ special:true, down:true }, dx < 0 ? -1 : 1), 3); Object.assign(inp, B.press.keys); B.specAt = now + brainSpecGap(f, L); return;
+  if(ready && trailOk && simRand() < 0.05*L.kit){   // GOO TRAIL: slide at them and lay it under them (it has its own clock and leaves the swallow free, so the special's wait is not started: that held the follow-up back)
+    brainTap(B, brainFace({ special:true, down:true }, dx < 0 ? -1 : 1), 3); Object.assign(inp, B.press.keys); return;
   }
   const U = UPSPEC.engulf;   // RAISE YOUR HAND at a foe out of his reach, with no ledge in reach: the arm catches them
-  if(ready && f.onground && U && U.foe && adx > 110 && ady < 60 && !recTetherFind(f, U, 0) && recTetherFoe(f, U, 0) === foe && simRand() < 0.04*L.kit){
+  if(ready && f.onground && U && U.foe && adx > 70 && ady < 60 && !recTetherFind(f, U, 0) && recTetherFoe(f, U, 0) === foe && simRand() < 0.04*L.kit){
     brainTap(B, { special:true, up:true }, 3); Object.assign(inp, B.press.keys); B.specAt = now + brainSpecGap(f, L); return;
   }
 }
