@@ -1644,6 +1644,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-20 (still on Pickle): "hes like shulk, minus the monado arts"
 2026-12-20 (finish the combo bots next?): "yeah, start with marshmallow and pickle"
 2026-12-20 (box: what "special can easily kill offstage" meant for Goo; past the ledge today both fall and both lose a stock): "Spit them off the ledge" (offered: from the ledge, he swallows them and spits them out to their death)
+2026-12-20 (I reported Goo's ledge spit only KOs at 160-175% because the spat foe gets its jumps back; asked whether to change the move): "no the thing is, they get rooted."
 
 ## Art, animation & polish
 
