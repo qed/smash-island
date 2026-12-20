@@ -1630,6 +1630,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-18 (after the roster test matches started with settings as the variables; push of the Nap removal still not answered): "not just that, but stats. all move speed minus 1, frame data minus/plus 1"
 2026-12-18 (roster experiments, after the stats message): "etc."
 2026-12-19 (after the throws finding and the nine lead-ins): "start more runs and tests, to gain better insight of why certain characters are so strong. changing one move, swapping stats, etc."
+2026-12-20 (on the why-are-they-strong tests, kits and finishers): "ehhhh, for pickle, i can use the meteor dash to kill offstage."
 
 ## Art, animation & polish
 
