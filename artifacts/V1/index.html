@@ -113836,12 +113836,23 @@ FINAL_SMASHES['Foldy'] = fsaB_row(FINAL_SMASHES['Foldy'], fsaB_foldy);
 //               (under 65%). At KO percent the smash after the poke or the spit: not certain, but it beats most answers.
 //   THE SMASH   costs him 4%, so the neutral one is pressed only where it would KO (gooKoPct: about 85% at the ledge, 115% at the middle) and where it lands.
 //   THE LEDGE   on the floor there, a foe coming back within reach is swallowed and spat off again. Never out over the drop: held for 48 frames, he falls
-//               with them past the KO line (both lose the stock), so there the swallow is let go of.
+//               with them past the KO line (both lose the stock), so there the swallow is let go of. Only at the spit's KO percent (below): it gives
+//               them their jumps back, and below that they all came back (measured 30-130%).
+//   SPIT THEM OFF (the owner, 2026-12-20: his special kills by spitting them off the ledge). Goo on the floor 35-70 px in from an edge swallows a foe on his
+//               floor and, while he holds them, holds the arrow out, so he turns and the spit goes out over the drop. The swallow gives them their jumps back,
+//               so against a foe that recovers as the CPU does it KOs only from about 160% (Ruby) to 175% (Pen, Saw), measured (gooSpitPct); it is set up
+//               from 8% under that. Closer than 35 px he walked off after the spit; further than 70 the spit lands on the floor.
 // All of it through the CPU's own eyes and hands, rolled by level (L.kit), with a later press at the lower levels (L.gap).
 function gooKoPct(f, t){   // the percent his smash KOs t from where t stands, sent the way he faces it (measured on Ruby, Pen and Saw at 80, 200 and 380 px from the edge)
   const dir = t.x >= f.x ? 1 : -1; let d = 400;
   if(FLOOR_SEGS) for(const q of FLOOR_SEGS) if(t.x >= q.x0 && t.x <= q.x1){ d = dir > 0 ? q.x1 - t.x : t.x - q.x0; break; }
   return 78 + 0.1*Math.min(d, 500) + ((t.w || 90) - 100)*0.5;
+}
+function gooSpitPct(t){ return 160 + Math.max(0, (t.w || 90) - 93)*1.2; }
+function gooSpitEdge(f){   // the floor end he would spit them over: {out, d} when he stands 35-70 px in from it, else null
+  if(!FLOOR_SEGS || !f.onground || isBig()) return null;
+  const e = brainEdgeNear(f.x); if(!e || f.x < e.q.x0 || f.x > e.q.x1) return null;
+  const d = Math.abs(f.x - e.x); return d >= 35 && d <= 70 ? { out:-e.inl, d } : null;
 }
 function gooSmashOk(f, t){ return (t.pct || 0) >= gooKoPct(f, t) && !(t._zsOn > 0) && groundAt(t.x) && brainNsmLands(f, t); }
 function gooFollow(mv, pct, ko){   // the move that just landed -> what still lands after it (ko: their percent is past his smash's)
@@ -113858,6 +113869,12 @@ function gooPlan(f, inp, B, L, t, dx, adx, ady, fight){   // true: it has the ke
   if(landed){
     const mv = String(f._atkMove || '').split('.')[1], k = gooFollow(mv, t.pct || 0, (t.pct || 0) >= gooKoPct(f, t));
     if(k && !(k === 'special' && f.spCd > 20) && simRand() < 0.9*L.kit) G.fol = { k:k, at:now, until:now + (mv === 'special' ? 75 : mv === 'up' ? 48 : mv === 'uthrow' ? 44 : 30), wait:Math.max(0, Math.round(brainR(L.gap)) - 8), free:-1, dir:dir };
+  }
+  // SPIT THEM OFF: holding them, near an edge, at that percent: the arrow out, so the spit goes over the drop (nothing else pressed until it does)
+  if(landed && String(f._atkMove || '').split('.')[1] === 'special' && f._windup && (t.pct || 0) >= gooSpitPct(t) - 8){ const E = gooSpitEdge(f); if(E && simRand() < L.kit) G.spit = { out:E.out, until:now + 50 }; }
+  if(G.spit){
+    if(!f._windup || now > G.spit.until){ G.spit = null; }
+    else { inp.left = G.spit.out < 0; inp.right = G.spit.out > 0; inp.up = inp.down = inp.jump = inp.attack = inp.special = inp.smash = inp.grab = false; B.press = null; return true; }
   }
   const busy = f._mv || f._lag > 0 || f.atkCd > 0 || (f._rec && f._rec.ph === 'reel') || f._hold || f._gb || f._windup || f._sm || f._smQ || f.smashHold > 0 || f.rooted > 0;
   const gap = Math.abs(t.y - f.y) < 54 ? hurtGap(t, f.x, f.y) : 1e9;   // (t is already led to about where the press lands)
@@ -113892,8 +113909,10 @@ function gooPlan(f, inp, B, L, t, dx, adx, ady, fight){   // true: it has the ke
   if(!f.onground) return false;
   const ready = f.spCd <= 0 && !(f._aiSpGap > 0);
   // THE LEDGE: a foe off the stage, in his reach as it comes back, swallowed from the floor
-  if(overDrop(t)){ if(ready && groundAt(f.x) && adx > 20 && gap < f.r + 62 && simRand() < L.egHit){ B.specAt = now + brainSpecGap(f, L); return press(brainFace({ special:true }, dir)); } return false; }
+  if(overDrop(t)){ if(ready && (t.pct || 0) >= gooSpitPct(t) - 8 && groundAt(f.x) && adx > 20 && gap < f.r + 62 && simRand() < L.egHit){ B.specAt = now + brainSpecGap(f, L); return press(brainFace({ special:true }, dir)); } return false; }
   const tr = gooTrailOf(f), stuck = !!(tr && gooTrailUnder(tr, t));
+  // SPIT THEM OFF: a foe on his floor in the swallow's reach, him near the edge, their percent where the spit off it KOs (or nearly)
+  if(ready && (t.pct || 0) >= gooSpitPct(t) - 8 && t.onground && ady < 50 && adx > 16 && gap < f.r + 62 && gooSpitEdge(f) && simRand() < 0.6*L.kit){ B.specAt = now + brainSpecGap(f, L); return press(brainFace({ special:true }, dir)); }
   if(f.smCd <= 0 && gooSmashOk(f, t) && (stuck || (!t.onground && ady < 110) || t.hitstun > 10 || t._lag > 0 || t._mv || t._windup || t.smashHold > 0) && simRand() < 0.5*L.kit){ f._aiSmDir = 0; f._aiSmDirT = now; press(brainFace({ smash:true }, dir)); B.st = 'smash'; B.until = now + 75; return true; }
   if(stuck && ready && adx > 16 && gap < f.r + 66 && simRand() < 0.4*L.kit){ B.specAt = now + brainSpecGap(f, L); return press(brainFace({ special:true }, dir)); }
   // ...too far for the swallow: the down smash (no cost), which drags them in along the floor
