@@ -1865,6 +1865,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-20 (Spleef; a picture was meant, none arrived): "see here? i literally fell all the way, and made it all teh way back up"
 2026-12-20 (Spleef, on "jump as high as you want" from 2026-11-07): "by that i meant no artificial cieling, but platforms dont work on higher levels"
 2026-12-20 (box: how Goo's special kills off stage when "they get rooted"): "its actually a bug. if you jump while in special, they cant jump and are rooted, but you can move."
+2026-12-20 (asked: fix the Goo Engulf jump bug, or keep it as part of his kit?): "fix the goo bug"
 
 ## Updates, pushes & process
 
