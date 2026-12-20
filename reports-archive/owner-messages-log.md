@@ -1129,6 +1129,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-20: "how does ice cube's tod work"
 2026-12-20 (answering what "tod" meant in "how does ice cube's tod work"): "touch of death(0 to ko)"
 2026-12-20 (after the mains' six new throws were put up to try at localhost:5194): "do the rest of the throws. show me it in the browser pane"
+2026-12-20 (I had started the rest of the throws and taken "show me it in the browser pane" as the throws): "no, like show me the tod" (= play Ice Cube's touch of death in the browser pane)
 
 ## Bosses, Boss Rush & secrets
 
