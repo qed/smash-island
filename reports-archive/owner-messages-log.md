@@ -1634,6 +1634,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-20 (after Pickle's meteor dash): "let's see human-like bots find combos that can be tech chases, or stuff like that, or \"misinput, you die at 30%\""
 2026-12-20 (on Pickle, whom the CPU matches rank 4th): "actually, pickle is rather balanced. his moves are endlag heavy, and his stats are poor"
 2026-12-20 (still on Pickle): "hes like shulk, minus the monado arts"
+2026-12-20 (finish the combo bots next?): "yeah, start with marshmallow and pickle"
 
 ## Art, animation & polish
 
@@ -2503,6 +2504,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-16: "how are the juries going"
 2026-12-16 (live Oak/Castle renders for the jury calibration): "have you gotten the pictures?"
 2026-12-16 (again): "how is the ice cube freeze going?"
+2026-12-20 (I went quiet on a long test): "hello???"
 
 ## Working rules, budget & agents
 
