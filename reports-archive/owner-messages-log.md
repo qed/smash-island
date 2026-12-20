@@ -2154,6 +2154,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: push Tissues' Nap e259b399 now?): "Push now"
 2026-12-17 (box: when): "After the reset, first in line"
 2026-12-17 (box: push Tissues' Rest-style Nap c6d09edc): "Push now"
+2026-12-20 (combo bots running on Marshmallow and Pickle; the weekly budget has just reset): "start new productive jobs"
 
 ## Status questions & check-ins
 
