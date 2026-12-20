@@ -1853,6 +1853,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12 (QF Black Hole +4 v Lightning +4, game 1, ~11:15): "oh, and the ai is broken: clover kept hitting herself on a spike"
 2026-12-17 (CTF build phase): "issue: i walled off a way to force people to get spiked and the checker got rid of it"
 2026-12-20: "issue: in spleef, we were supposed to not be able to get back up a layer. that's not true right now"
+2026-12-20 (Spleef; a picture was meant, none arrived): "see here? i literally fell all the way, and made it all teh way back up"
 
 ## Updates, pushes & process
 
