@@ -1123,6 +1123,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-19 (after my test said Marshmallow has no special that KOs, and the 9 multi-job down specials): "ehhhh, marsh has a tech chase with up special and up throw/down tilt. and marshs ledgeguarding is crazy strong, even with airdodge. but here is teh thing: with the specials, it is very simple, yet able to be used in a complicated fashion"
 2026-12-19 (correcting me: I said Marshmallow's Launchpad starts her tech chase): "no, up throw and down tilt start tech chases"
 2026-12-19 (where does Launchpad come into Marshmallow's tech chase: the catch or the finisher?): "it is the finisher"
+2026-12-20 (offered: throws with different results, old-vs-new list first): "do the throws."
 
 ## Bosses, Boss Rush & secrets
 
@@ -1851,6 +1852,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-12: "issue: down throw drops you through a platform"
 2026-12-12 (QF Black Hole +4 v Lightning +4, game 1, ~11:15): "oh, and the ai is broken: clover kept hitting herself on a spike"
 2026-12-17 (CTF build phase): "issue: i walled off a way to force people to get spiked and the checker got rid of it"
+2026-12-20: "issue: in spleef, we were supposed to not be able to get back up a layer. that's not true right now"
 
 ## Updates, pushes & process
 
