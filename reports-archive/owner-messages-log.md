@@ -1633,6 +1633,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-20 (on the why-are-they-strong tests, kits and finishers): "ehhhh, for pickle, i can use the meteor dash to kill offstage."
 2026-12-20 (after Pickle's meteor dash): "let's see human-like bots find combos that can be tech chases, or stuff like that, or \"misinput, you die at 30%\""
 2026-12-20 (on Pickle, whom the CPU matches rank 4th): "actually, pickle is rather balanced. his moves are endlag heavy, and his stats are poor"
+2026-12-20 (still on Pickle): "hes like shulk, minus the monado arts"
 
 ## Art, animation & polish
 
