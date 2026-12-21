@@ -2178,6 +2178,7 @@ and start"
 2026-12-21 (after the rest of the throws were reported built; High pop stun 12->9 question was open): "push the throws"
 2026-12-21 (asked: push the High pop stun fix live?): "push the high pop fix."
 2026-12-21 (Fanny rework built on g-fanny2: Blade Fling, travelling tornado also in the air, Helicopter full air speed + attack out of it): "push the fanny rework"
+2026-12-21 (asked: push the desert now and fix the Canal stalls first, or hold both? Feel pass also waiting): "push the feel pass. and push em"
 
 ## Status questions & check-ins
 
