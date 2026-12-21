@@ -792,6 +792,7 @@ and start"
 2026-12-21 (picture: Leafy standing on an invisible platform in front of the big blurry red glue-station picture on a CTF map): "also, platforms should be visible, and this is blurry. dude, we need to make this better"
 2026-12-21 (right after the invisible-platform / blurry CTF art message): "oh, and the ledge stuff is iffy. do PLAYER commentaries, intent on finding GAMEPLAY difficulties, and unclear things."
 2026-12-21 (picture: small light-brown hexagon nubs on a brown rock wall, the CTF climbing steps): "looks nothing like a platform"
+2026-12-21 (picture: a grey metal ramp with a yellow stripe and railings, crossed by a flat grey horizontal bar, CTF map): "and this.... i cant go through this"
 
 ## Moves, smashes & Final Smashes
 
