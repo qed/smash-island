@@ -2177,6 +2177,7 @@ and start"
 2026-12-21 (asked: push the Goo Engulf fix live?): "push the goo fix."
 2026-12-21 (after the rest of the throws were reported built; High pop stun 12->9 question was open): "push the throws"
 2026-12-21 (asked: push the High pop stun fix live?): "push the high pop fix."
+2026-12-21 (Fanny rework built on g-fanny2: Blade Fling, travelling tornado also in the air, Helicopter full air speed + attack out of it): "push the fanny rework"
 
 ## Status questions & check-ins
 
