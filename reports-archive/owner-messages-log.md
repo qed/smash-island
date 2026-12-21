@@ -1764,6 +1764,7 @@ and start"
 - 2026-12-10 (asked what to improve in the Wardrobe): "the items, and the backgrounds. also, improve how ko effects sync up."
 - 2026-12-11 (Wardrobe report questions): "push the halloween fix and wardrobe. yeah, small pop. sure for 2. for 3, rename the shower the advantage token shower. for firey, special interaction: the hats will be in tatters, and the shimmer egg will be sunny side up. if any other interactions are possible, do them"
 2026-12-21 (picture: tan-capped mushroom platforms with cream spots on a dark blue cave background, CTF map): "this... looks good at big scale, but bad at small scale"
+2026-12-21 (correcting my reading of the mushroom picture as too much small detail): "no.... see the rectangles?"
 
 ## Online, UI & players
 
