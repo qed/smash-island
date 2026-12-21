@@ -2176,6 +2176,7 @@ and start"
 2026-12-20 (box: push the Spleef floors fix now?): "Push now (Recommended)"
 2026-12-21 (asked: push the Goo Engulf fix live?): "push the goo fix."
 2026-12-21 (after the rest of the throws were reported built; High pop stun 12->9 question was open): "push the throws"
+2026-12-21 (asked: push the High pop stun fix live?): "push the high pop fix."
 
 ## Status questions & check-ins
 
