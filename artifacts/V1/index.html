@@ -19388,10 +19388,16 @@ function noiseSwell(dur, peak, gain, freq, whenOff){
 // event sounds — layered & swept so they read as impacts/zaps, not menu beeps
 const SFX = {
   hit(dmg){ if(!SND.on) return; const now=performance.now(); if(now-SND._lastHit<26) return; SND._lastHit=now;
-    const big=(dmg||8)>14, pj = 0.93 + pcRand()*0.14;   // (JURY 1: pj, a little pitch variety: a string of jabs was a machine gun of one note)
+    const k=Math.max(0, Math.min(1, ((dmg||8) - 3)/15)), m=(a, z)=>a + (z - a)*k, pj = 0.93 + pcRand()*0.14;   // (FEEL PASS 1: k, from a 3% poke to an 18% blow: it was one sound up to 14% and one above)
+    // (JURY 1: pj, a little pitch variety: a string of jabs was a machine gun of one note)
     // punchy body: a quick noise burst + a downward pitch thump
-    noise(big?0.11:0.05, big?0.42:0.24, big?1400:2200, 0, big?400:700);
-    tone((big?220:340)*pj, big?0.09:0.05, 'square', 0.14, 0, (big?90:150)*pj); },
+    noise(m(0.05, 0.11), m(0.22, 0.42), m(2200, 1400), 0, m(700, 400));
+    tone(m(340, 220)*pj, m(0.05, 0.09), 'square', 0.14, 0, m(150, 90)*pj); },
+  heavy(P, kill){ // FEEL PASS 1: under a strong hit (juiceHit's `strong`), a sharp crack and a deep thump; a launch that will KO adds a rush of air after the freeze
+    if(!SND.on || PCAM.bg || KOC.on) return; const now = performance.now(); if(now - (SND._lastHeavy || 0) < 60) return; SND._lastHeavy = now;
+    const k = Math.max(0, Math.min(1, (P - 1)/0.6)), pj = 0.95 + pcRand()*0.1;
+    noise(0.035, 0.28 + 0.1*k, 6000, 0, 2400); tone((150 - 25*k)*pj, 0.18 + 0.1*k, 'sine', 0.3 + 0.12*k, 0, 42);
+    if(kill) noise(0.42, 0.2, 2600, 0.16, 260); },
   ko(){ // big boom: sweep-down sub + noise crack + a rising whoosh
     tone(300,0.5,'sawtooth',0.32,0,60); noise(0.45,0.5,900,0,200);
     tone(90,0.55,'sine',0.3,0.02,40); tone(600,0.3,'triangle',0.14,0,1400); },
@@ -78591,7 +78597,7 @@ function step(){
   cpuSeeRecord();   // what every fighter, shot and summon looks like as this frame begins: what a CPU sees, late (CPU_HUMAN)
   if(MCAVE && MCAVE.on) mcThinkPass();   // MOON CAVES (M7): the CPUs think first, sharing their eyes (mcThinkPass)
   for(const f of fighters){
-    if(f.dead){ f._hitStop = 0; f._hsBuf = null; continue; }
+    if(f.dead){ f._hitStop = 0; f._hsV = 0; f._hsBuf = null; continue; }
     if(f._saT != null) saSettle(f);   // SUPER ARMOUR: a hit taken on the armour this step adds no stun
     if(f._fsLock && fsLockHold(f)) continue;   // CATCH, THEN CINEMATIC: caught by a Final Smash, they cannot move or act (fsLockHold)
     const fst = f.st || STAT_ONE;   // FIGHTER STATS
@@ -78704,7 +78710,7 @@ function step(){
     // A HIT ENDS A SMASH BEING CHARGED (2026-11-29, the win-rate drops): with the committed charge (no jump, no drift while it charges) a charge that a hit
     // paused and that then ran on after the stun held its fighter off the stage with no jump, and the smash went off over the drop. A grab ends one already (holdStart).
     if(f.hitstun>0 && (f._smQ || f._smBuf)){ f._smQ = null; f.smashHold = 0; f._smBuf = false; f._brkTell = false; }
-    if(f.hitstun>0){ mdiDI(f, inp); f.hitstun--; f._spPend=0; f._inClrAt = hazardT; inp={left:false,right:false,jump:false,attack:false,special:false,smash:false}; }   // (mdiDI: the way held bends the launch of the hit just taken; everything else is thrown away in stun)
+    if(f.hitstun>0){ mdiDI(f, inp); lnchStep(f); f.hitstun--; f._spPend=0; f._inClrAt = hazardT; inp={left:false,right:false,jump:false,attack:false,special:false,smash:false}; }   // (mdiDI: the way held bends the launch of the hit just taken; everything else is thrown away in stun)
     if(f._gulp){ const G = f._gulp, h = fighters[G.i]; if(!f._windup || (f._falls||0) !== G.falls || !h || h.dead || hazardT > G.end) f._gulp = null; else { inp.jump = false; inp.up = false; inp.left = false; inp.right = false; f.vx = 0; if(f.vy < 0) f.vy = 0; h.x = f.x + f.face*8; h.y = f.y; h.vx = 0; h.vy = 0; } }   // GOO'S ENGULF: digesting, he stays put (no jump, no up special), and whoever is inside stays inside him; a hit on him (the wind-up gone) frees them
     if(f._selfStun > 0) f._selfStun = f.hitstun > 0 ? f._selfStun - 1 : 0;   // its own stun runs down with the hitstun (edgeOwnStun)
     if(f._fsHitT != null && f.onground && hazardT - f._fsHitT > 3) f._fsHitT = null;   // landed after a Final Smash's launch: a later KO is not its (fsKoSlow)
@@ -79214,6 +79220,7 @@ function step(){
       const _still = stanceStill(f);   // HOLD THEM STILL: a counter, reflect or armour stance is up -- the arrows neither walk nor turn (stanceStill)
       f._pushIn = _still ? 0 : (inp.left ? -1 : 0) + (inp.right ? 1 : 0); f._pushDn = !!inp.down; f._pushUp = !!inp.jump;   // (the keys this step, for the push zones: see pushPin)
       const _face0 = f.face;
+      if(!!inp.left !== !!inp.right && !_still && f.onground && !f._mv && !RACE.active && isHumanCtrl(f) && !(f.iceUntil>0) && stbFric(f) === FRICTION) f.vx = runPush(f.vx, inp.right ? 1 : -1, mv) - (inp.right ? mv : -mv);   // RUN_KICK: the quicker start and turn (the plain push is taken off here and put on below)
       if(inp.left && !_still){ f.vx-=mv; f.face=f.ctrlRev>0?1:-1; }
       if(inp.right && !_still){ f.vx+=mv; f.face=f.ctrlRev>0?-1:1; }
       if(f._mv && (f._mv.air || f._mv.key === 'side') && !(f._mv.s.turn)) f.face=_face0;   // an aerial in progress does not turn her round (a back-air is a back-air); a ground move turns with the arrows (mvTick)
@@ -81308,6 +81315,42 @@ function jabHitPress(from){
 // A person's attack, special, smash and jump pressed while held count on the first frame after (hitStopHold); a client is sent the
 // positions as they are, so it sees them hold.
 const HITSTOP_MIN = 2, HITSTOP_MAX = 6;
+// FEEL PASS 1 (2026-12-20; the owner: Smash "was still funner than this"). A fighter's own blow (a swing, a throw, a body: what holds them both) holds
+// HS_OWN more on top, for both alike: nothing up to 6% (the owner's "Keep the tiny one"), 1 at 8%, 2 at 12-15%, 3 from 16%. So 3% holds 2, 8% 4, 15% 7, 18% 9,
+// and a strong hit's HS_STRONG frames go on that (12 at most). Not a shot (it holds only its target, so a longer hold would be a longer combo), not a
+// finisher, not a hit on a boss, and not a move's later hits: those hold as they did.
+const HS_OWN = { from:4, per:4.5, max:3 };
+function hitStopOwn(dmg){ return Math.max(0, Math.min(HS_OWN.max, Math.round((dmg - HS_OWN.from)/HS_OWN.per))); }
+// THE LAUNCH COMES OFF FAST AND SLOWS (FEEL PASS 1). A hard launch went sideways at one speed for the whole stun and then was cut to the drift speed in a
+// single frame. Now it leaves up to LNCH.max (40%) faster and ends that much slower, the same pixels by the end of the stun -- so where it carries them,
+// and the percent it KOs at, stay put. Sideways only (gravity already slows the way up), only a fighter's hit, and only above LNCH.from px a frame: a
+// combo hit's launch is under it and flies exactly as it did. applyHit arms it (lnchArm); the first frame of the stun that runs, after the freeze and
+// the DI, starts it (lnchStep). A tether, a wall, a hold or another hit that sets their speed ends it. Online the host sends what is left (pr.lu).
+const LNCH = { from:9, max:0.4 };
+function lnchCurve(vx, n){ const V = Math.abs(vx), a = Math.min(LNCH.max, 1 - LNCH.from/(V || 1)); if(!(a > 0) || n < 6) return null; const d = 2*a*vx/n; return { b:a*vx - d/2, d }; }   // b: added on the first of the n frames; d: taken off on each one after
+function lnchArm(t, from){ t._lnD = 0; t._lnA = (from && from !== t && fighters[from.idx] === from && !t.dead && t.hitstun > 0) ? 1 : 0; }
+function lnchHeld(t){ return !!(t._teth || t._heldBy != null || t._fxBy != null || t._fsLock || t.frozen > 0); }
+function lnchStep(t){   // step, in stun, before the stun counts down
+  if(t._lnA){ t._lnA = 0; t._lnD = 0;
+    const q = lnchHeld(t) ? null : lnchCurve(t.vx, t.hitstun - 1);
+    if(q){ t.vx += q.b; t._lnD = q.d; t._lnV = t.vx; t._lnN = t.hitstun - 2; }
+    return; }
+  if(!t._lnD) return;
+  const r = t.vx/t._lnV;   // (what else touched their speed since: a drag or a late DI scales the rest of the curve, anything bigger ends it)
+  if(!(t._lnN > 0) || !(r > 0.5 && r < 1.15) || lnchHeld(t)){ t._lnD = 0; return; }
+  t._lnD *= r; t.vx -= t._lnD; t._lnV = t.vx; t._lnN--;
+}
+function lnchNet(f){   // netPredOut: [added on the next stun frame, taken off on each one, frames]
+  if(!(f.hitstun > 0) || lnchHeld(f)) return null;
+  const r = v=>Math.round(v*1000)/1000;
+  if(f._lnA){ const q = lnchCurve(f.vx, f.hitstun - 1); return q ? [r(q.b), r(q.d), f.hitstun - 1] : null; }
+  return f._lnD && f._lnN > 0 ? [0, r(f._lnD), f._lnN] : null;
+}
+// A QUICKER START AND TURN ON THE GROUND (FEEL PASS 1): a person's first push off a standstill counts double until RUN_KICK.until pushes' worth of speed,
+// and pressing the other way halves the speed they still carry first. Top speed, and so every fighter's own run, is the same. A person's only (as the
+// input buffer and the sprint are): the CPUs' jump plans are worked out on the plain push. Not in RUNNING!, on ice or in a ground move.
+const RUN_KICK = { until:3, k:2, turn:0.5 };
+function runPush(vx, d, mv){ let u = vx*d; if(u < 0) u *= RUN_KICK.turn; return (u + (u < RUN_KICK.until*mv ? RUN_KICK.k*mv : mv))*d; }
 const HITSTOP_KEYS = ['attack', 'special', 'smash', 'jump'];
 // MDI (2026-11-08): DIRECTIONAL INFLUENCE and SMASH DI, as in the games this one follows. The owner's design.
 //   DI: the way the victim holds when the hit lands bends the launch, up to DI.maxDeg, with the speed kept: held square to the launch
@@ -81426,12 +81469,12 @@ function hitStopMove(f){ if(HITSTOP_FIN.f === f) return 'x' + HITSTOP_FIN.o.id; 
 // The attacker, once a move. Returns how many frames they are held from the next frame on (0: not held). `t`, what was hit: a hit
 // landed from beyond HITSTOP_REACH is a shot's, and holds only its target. A finisher's (hitStopFin): held if it is their own action,
 // from any distance; not, once they are free of it.
-function hitStopSelf(f, dmg, t){
+function hitStopSelf(f, dmg, t, more){   // (more: HS_OWN's frames, hitStopHit's alone)
   if(!f || !(dmg > 0) || hitStopOff()) return 0;
   if(!ownHit(f, t)) return 0;
   const key = hitStopKey(f), mv = hitStopMove(f);
   if(f._hsOwn === key) return f._hsAt === hazardT ? (f._hitStop||0) : 0;   // this move held them already (a second target in the same frame shares it)
-  const n = f._hsMv === mv ? 1 : hitStopFrames(dmg);   // a later hit of a move that held them already: 1 frame at most
+  const n = f._hsMv === mv ? 1 : hitStopFrames(dmg) + (more || 0);   // a later hit of a move that held them already: 1 frame at most
   f._hsOwn = key; f._hsMv = mv; f._hitStop = Math.max(f._hitStop||0, n); f._hsAt = hazardT;   // (Math.max: a longer hold from a hit they took earlier this same frame stands)
   return f._hitStop;
 }
@@ -81504,18 +81547,21 @@ function hitStopHit(t, from, dmg){
   if(!from || !(dmg > 0) || t.dead || from === t || fighters[from.idx] !== from || hitStopOff()) return;   // (a fighter's hit: a boss's, an assist's and a hazard's hold no one)
   dmg *= jabFeelK(from);   // (JAB NERF 2-4: the hit-freeze too)
   const key = hitStopKey(from), mv = hitStopMove(from);
+  const both = HITSTOP_FIN.f !== from && ownHit(from, t) && (from._hsMv !== mv || (from._hsOwn === key && from._hsAt === hazardT));   // (the attacker is held by this very hit too, or by its first target this frame)
+  const more = both ? hitStopOwn(dmg) : 0;   // FEEL PASS 1: HS_OWN, the same frames for both
   if(!(t._hsBy === from.idx && t._hsKey === key)){
-    const n = (t._hsBy === from.idx && t._hsMv === mv) ? 1 : hitStopFrames(dmg);   // a later hit of a move that held them already: 1 frame at most
+    const n = (t._hsBy === from.idx && t._hsMv === mv) ? 1 : hitStopFrames(dmg) + more;   // a later hit of a move that held them already: 1 frame at most
     if(!(t._hitStop > 0)) t._hsAt = hazardT;   // (held from the next frame; one already held stays held)
     t._hitStop = Math.max(t._hitStop||0, n); t._hsBy = from.idx; t._hsKey = key; t._hsMv = mv;
-    t._hsB = n > 1 ? HS_BONUS : 0;   // (MOVE JUICE: the strong-hit frames this hold has, for the DI window: mdiDI)
+    t._hsB = n > 1 ? HS_BONUS + more : 0;   // (MOVE JUICE: the strong-hit frames this hold has, and HS_OWN's, for the DI window: mdiDI)
+    t._hsV = t._hitStop >= 4 ? t._hitStop : 0;   // (render-only: the struck body shakes while it is held -- drawFighter)
   }
-  hitStopSelf(from, dmg, t);
+  hitStopSelf(from, dmg, t, more);
 }
 // One frame of being held: counted down, and a person's buttons noted for the frame it ends (a remote player's press is latched
 // for one frame only, so it is read here or lost).
 function hitStopHold(f, ctrl){
-  f._hitStop--; f._hsHeld = hazardT;
+  f._hitStop--; f._hsHeld = hazardT; if(f._hsV > 0) f._hsV = f._hitStop;
   let r = null;
   if(ctrl === 'local') r = { attack:simPress('attack'), special:simPress('special'), smash:simPress('smash'), jump:simPress('jump'), left:simHeld('left'), right:simHeld('right'), down:simHeld('down') };   // (this step's record: SIM_IN)
   else if(ctrl === 'remote') r = simNetIn(f.idx, 0);
@@ -97219,6 +97265,7 @@ function legacyFin(inp){
 // press's arrow, exactly as when X comes first -- one rule for every fighter. Down alone is the fast fall it always was; a CPU's keys
 // are never held back, so its fast falls are untouched. (Online the host pairs a guest's keys here too, so host and guest agree, and the
 // guest's own prediction already stops at the X: netPredRun.)
+const FF_EARLY = 6;   // (mtFastFall)
 const SH_V = 8.2, FF_V = 13, WJ_VX = 6.2, WJ_VY = 0.92, WALL_WINDOW = 3, WALL_FACE_SNAP = 12;   // (faces within about 12 px count as one wall)
 const CLINGERS = { van:62, stapler:60 };   // Pencil: the point of her pencil digs into the wall; Stapy (about 1 s: he staples himself to it -- the only event fighter who clings)
 // HIGHER WALL JUMPS: a kit whose wall jump goes higher, `k` times as high (its launch the square root of that: height goes as the square of a
@@ -97251,11 +97298,13 @@ function mtFastFall(f, inp){
   const dn = !!inp.down, edge = dn && !f._dnPrev; f._dnPrev = dn;
   if(!mtOn(f)) return;
   const blocked = f.onground || f.hitstun > 0 || f.frozen > 0 || f._tp || f.flying > 0 || f._floatT > 0 || f.vy < 0;
+  if(edge && isHumanCtrl(f) && f.vy < 0 && !f.onground) f._ffB = hazardT;   // FEEL PASS 1: Down pressed up to FF_EARLY frames before the top, and still held there, is the fast fall (it was thrown away)
   if(blocked){ f._ff = false; return; }
+  const early = dn && !edge && f._ffB != null && hazardT - f._ffB <= FF_EARLY; f._ffB = null;
   const ffv = FF_V*(f.st || STAT_ONE).fall;   // FIGHTER STATS: fall
   if(f._ff){ if(f.vy < ffv) f.vy = ffv; if(hazardT % 2 === 0) puff(f.x, f.y - f.r, '#fff', 1); return; }
   const held = !!(f._ci && f._ci.wait === hazardT);   // (down with an X or a V still held back for C: the press's arrow, not a fast fall)
-  if(edge && !held && !inp.attack && !inp.special && !inp.smash && !inp.grab && !inp.fin && !f._mv && !f._grabHold && !(!isHumanCtrl(f) && (msOf(f) || {}).aiFit && f._aiFF !== hazardT)){   // (a CPU of batch 2 on fast-falls only when asked: it presses ↓ in the air for other reasons)
+  if((edge || early) && !held && !inp.attack && !inp.special && !inp.smash && !inp.grab && !inp.fin && !f._mv && !f._grabHold && !(!isHumanCtrl(f) && (msOf(f) || {}).aiFit && f._aiFF !== hazardT)){   // (a CPU of batch 2 on fast-falls only when asked: it presses ↓ in the air for other reasons)
     f._ff = true; f.vy = Math.max(f.vy, ffv); for(let i = 0; i < 3; i++) puff(f.x + (i - 1) * 8, f.y - f.r, '#fff', 1);
   }
 }
@@ -118760,7 +118809,7 @@ function applyHit(t, dmg, kbx, kby, from, opts){
   if(!t._fsLock && !t.dead) kocLaunch(t);   // THE LAST KO: a launch that will carry a match-ending foe out plays slowed down, from any move
   mdiHit(t, isTick, hitGround);   // MDI: this hit may be DI'd / SDI'd (mdiDI, mdiSDI)
   const jCls = (!isTick && dmg > 0) ? juiceHitClass(t, dmg) : 0;   // MOVE JUICE: how hard this hit is (power, strong, a KO flight), read once
-  if(!isTick){ HS_BONUS = juiceHsBonus(jCls); t._hsB = 0; hitStopHit(t, from, dmg*fsRow); HS_BONUS = 0; }   // HIT FREEZE: the two of them are held still a moment (none while a Final Smash plays: hitStopOff); a strong hit a little longer (HS_STRONG)
+  if(!isTick){ HS_BONUS = juiceHsBonus(jCls); t._hsB = 0; hitStopHit(t, from, dmg*fsRow); HS_BONUS = 0; if(!hdKeep && !fsSt && !t._fsLock) lnchArm(t, from); }   // HIT FREEZE: the two of them are held still a moment (none while a Final Smash plays: hitStopOff); a strong hit a little longer (HS_STRONG)
   if(!isTick && !(opts && opts.shot)) hitJumpBack(from, t);   // A JUMP BACK FOR A HIT: the attacker's own swing, in the air with no jumps left (hitJumpBack)
   // A circle still winding up is lost to any hit that connects first -- the counterplay that turns
   // a ring from an answer to everything into a read (see CIRCLE_WINDUP).
@@ -118789,7 +118838,7 @@ function knock(t,kx,ky){
   // TEST MODE: an "anchored" dummy absorbs knockback entirely so it stays put — lets you measure
   // sustained damage/DPS on a stationary target instead of chasing it around the stage.
   if(TESTMODE.active && TESTMODE.anchored && t.controller!=="local"){ t.vx=0; t.vy=0; return; }
-  t.vx=kx; t.vy=ky; t.onground=false; t._hop=false; t._ff=false; t._hyperT=0;
+  t.vx=kx; t.vy=ky; t.onground=false; t._hop=false; t._ff=false; t._hyperT=0; t._lnA=0; t._lnD=0;   // (_lnA, _lnD: the last launch's curve is over, lnchStep)
   // REAL EDGES: knocked into the air where a fall is a fall, a fighter gets a jump and the up-special back, as in the games this one
   // follows -- so anyone knocked off a ledge has a way back to try, and getting back is up to the player
   if(FLOOR_SEGS){ t.jumps = Math.max(t.jumps||0, 1); t._usedAirSpecial = false; t._hitJumpV = 0; }   // (a full jump: not the one a hit gave back, hitJumpBack)
@@ -142561,6 +142610,7 @@ function juiceHit(t, h){
     }
     if((bits & 1) && !(MCAVE && MCAVE.on)) jpAdd(4, t.x, t.y + R - 1, 0, 0, 16, 34 + 30*P, 0, '#f2ead8');
   }
+  if(strong) SFX.heavy(P, kill);   // (here, not in applyHit: a guest draws the hit and so hears it)
   if(strong || kill){
     const mine = t.you || (from && from.you);
     if(mine || kill) shake(Math.min(26, 10 + 12*(P - 1) + (kill ? 8 : 0)));   // (shake(): 0.4 px a point, 12 px at most; it has its own switch)
@@ -167721,6 +167771,7 @@ function drawFighter(f){
   } else if(f._atkMove === 'bottle.up') bottleWheelBehind(f);   // FERRIS WHEEL: the show's wheel behind Bottle
   else if(f.fsId) fsaB_behind(f);   // FSA lane b: Grassy's Final Smash entrance grows Tree up behind him (the special's own tree, above, is already there)
   ctx.translate(f.x,f.y);
+  if(f._hsV > 0 && !JUICE_LOW) ctx.translate((hazardT % 2 ? 1 : -1)*Math.min(5, 1 + f._hsV*0.45), 0);   // FEEL PASS 1: struck hard, the body shakes side to side through the freeze, less and less (the body only, not the screen)
   if(f._nsv) nsvBodyDeform(f);   // UNIQUE NEUTRAL SMASHES v2: Bonesaw under the floor, Goo splatted flat
   if(FS_TURN) ctx.rotate(FS_TURN);   // (Bow's Final Smash turns her round the foe: fsChairBody)
   if(FINX.length) bhSpagWarp(f);   // a foe Black Hole is swinging round him is drawn long and thin (SPAGHETTIFY)
@@ -174096,6 +174147,7 @@ function worldGeoKey(){
 // The flags drawFighter reads. One at its resting value (0, false, null) is left out and arrives as undefined, which
 // every check on these reads the same way (truthiness and `> 0` tests).
 const NET_FIGHTER_FLAGS = ['flash','invuln','cloud','frozen','armor','countering','flying','smashHold','burn',
+  '_hsV',   // (FEEL PASS 1: the frames left of a hard hit's freeze on whoever took it -- the body shakes)
   '_jHit', '_jKo',   // (MOVE JUICE: the last hit taken and the last KO, each one packed number -- the drawing plays them: juiceWatch)
   '_kovK', '_kowT',   // (VARIED KOs: the last KO's frame*4 + its kind, decided by the step; the frame a star or a screen KO comes back in on, 0 when not waiting)
   '_mvPinT', '_mvPinI',   // (PINNED, the multi-hit tether: the frame an attacker last held a foe pinned under it, and that foe's idx + 1 -- the guest draws the pin: Beach Ball's Double Bounce)
@@ -174921,6 +174973,7 @@ function netPredOut(f){
   const adC = (f._adg && !f._ldg && !held && !timed && netPredCoastOk(f, ctfHeld, true)) ? [f._adg.t | 0, f._adg.d ? 1 : 0, Math.round(f._adg.dx*1000)/1000, Math.round(f._adg.dy*1000)/1000] : null;
   const busy = held || timed || (!adC && (keysOff || ldgNetHeld(f)));   // (LEDGE HANG: the host places the body)
   const o = { a, b:busy ? 1 : 0 };
+  { const lu = lnchNet(f); if(lu) o.lu = lu; }   // FEEL PASS 1: the rest of a launch's curve
   if(f._floatT > 0) o.ft = f._floatT | 0;   // THIN AIR ONLINE: the float's frames left (gravity at 0.35 while they run: gravFor)
   if(S.lastG > -1e8 && a - S.lastG < 4000 && Number.isInteger(S.clk)){ o.lg = a - S.lastG; o.ld = a - S.clk; }   // GUEST SNAPS: the last change of theirs it played (frames before a) and how far its play clock runs behind a (netPredKeys)
   // GUEST RUBBER-BANDING: only a stun, a hit's freeze or an end lag (timedOnly): everything the free fighter sends, and when its keys come back
@@ -174937,6 +174990,7 @@ function netPredOut(f){
   if(isHumanCtrl(f) && (sprintCan(f) || f._spr || f._sprD > 0)){ o.z = 1; if(f._spr) o.sp = f._spr; if(f._sprD > 0) o.zd = f._sprD; }   // SPRINT: Z may start a decision (z), the sprint's way (sp) and how far the decision is (zd)
   // (RECOVERY TYPES: helpless after a far one -- no jump until it lands -- on the guest's screen too)
   o.j = f._helpless ? 0 : f.jumps; o.at = f._airT || 0; if(f._sqUsed) o.q = 1;   // (q: Squishy Top's bounce spent this airtime)
+  if(f._ffB != null && !f.onground && f.vy < 0 && hazardT - f._ffB <= FF_EARLY) o.fb = hazardT - f._ffB;   // (mtFastFall: FF_EARLY)
   if(f._jBuf != null && isHumanCtrl(f)) o.jb = hazardT - f._jBuf;   // the jump buffer, frames ago (step(): INPUT BUFFER)
   if(f._hitJumpV && f._hitJumpV !== 1 && f.jumps === 1 && !f.onground) o.hj = r3(f._hitJumpV);   // the one jump left is the one a hit gave back, lower (hitJumpBack)
   o.s = (f._jp ? 1 : 0) | (f._hop ? 2 : 0) | (f._ff ? 4 : 0) | (f._dnPrev ? 8 : 0) | (mtOn(f) ? 16 : 0) | (hopOk ? 32 : 0) | ((f.kit && f.kit.special==='airrel') ? 64 : 0);
@@ -175085,6 +175139,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
   const mvPush = t=>Mv.rows.some(r=>r[2] != null && t >= r[0] && t <= r[1]);
   let coast = false;   // GUEST RUBBER-BANDING: no keys from here on (a press that starts a move, Down on the ground)
   const czN = cz ? cz.n : 0, czS = cz ? cz.hs | 0 : 0, czH = cz ? cz.h | 0 : 0;
+  const lu = cz && Array.isArray(cz.lu) && cz.lu.length === 3 && cz.lu.every(Number.isFinite) ? cz.lu.slice() : null;   // (the launch's curve, lnchNet)
   const P = { x:a.x, y:a.y, vx:a.vx, vy:a.vy, g:a.g, face:a.face, r:a.r, j:pr.j, at:pr.at, jp:!!(pr.s & 1), hop:!!(pr.s & 2), ff:!!(pr.s & 4), dn:!!(pr.s & 8), hj:+pr.hj || 0 };
   const mt = !!(pr.s & 16), hopOk = !!(pr.s & 32), airrel = !!(pr.s & 64), grav = k[9];
   let plats = platRects(); const gy = groundY(), big = isBig(), edgeW = edgeWalkWall();   // (let: re-read in each replayed frame's chart on Moon Caves)
@@ -175105,6 +175160,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
   const lgN = +pr.ln || 0, lgAt = Number.isFinite(+pr.lc) && pr.lc ? pr.a + (+pr.lc) : -1e9, lgQ = !!pr.lq;
   P.sp = +pr.sp || 0; P.zd = +pr.zd || 0; const zm = pr.z ? NET_IN_Z : 0;   // SPRINT (see sprintZ)
   P.jb = Number.isFinite(+pr.jb) && pr.jb !== null && pr.jb !== undefined ? pr.a - pr.jb : null;   // the jump buffer's frame (step(): INPUT BUFFER)
+  P.fb = Number.isFinite(pr.fb) ? pr.a - pr.fb : null;   // Down pressed just before the top (mtFastFall: FF_EARLY)
   P.ws = w ? w[0] : 0; P.wt = w ? pr.a - w[1] : -1e9; P.wid = w ? String(w[2]) : ''; P.used = Array.isArray(pr.wu) ? pr.wu.slice(0, 32).map(String) : []; P.clT = cl ? +cl[1] || 0 : 0;
   // YOYLE NEEDLE: a rider's shuttles are replayed at the host's clock (frame g is the host's clock rd.t + g - pr.a) and carry whoever stands on them; they go back where the guest draws them after
   let xs = null, xs0 = null; if(a.rd && YN_VIS){ xs = worldPlats.filter(p=>p.yn === 'express' && p.mvz); xs0 = xs.map(p=>[p.x, p.y]); xs.forEach(p=>{ const q = ynMvzAt(p, a.rd.t); p.x = q[0]; p.y = q[1]; }); }
@@ -175184,9 +175240,13 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
         else if(r[4] === 3){ if(P.vy < vy) P.vy = vy; if(vx != null) P.vx = vx; }
         else { if(vx != null) P.vx = vx; if(vy != null){ P.vy = vy; if(vy < 0) P.g = false; } } }
     }
+    if(stun && lu && lu[2]-- > 0){ if(lu[0]){ P.vx += lu[0]; lu[0] = 0; } else P.vx -= lu[1]; }   // (lnchStep, as the host plays it)
     const vx0 = Math.abs(P.vx), mv = P.g ? k[0] : k[1];
+    if(!!L !== !!R && P.g && mvt < 0 && !coastA && !(P.ice > 0) && stbFric(FP_VIS ? P : undefined) === FRICTION){ P.vx = runPush(P.vx, R ? 1 : -1, mv); P.face = R ? 1 : -1; }   // (step(): RUN_KICK)
+    else {
     if(L){ P.vx -= mv; P.face = -1; }
     if(R){ P.vx += mv; P.face = 1; }
+    }
     if(keepFace) P.face = face0;
     if(P.face !== face0){ P.tt = g; P.tf = face0; }   // (step(): _turnT, _turnFrom -- the back-air's window: aerialKeyOf)
     if(!L && !R && P.g && !stun) P.vx *= (P.ice > 0 ? 0.99 : stbFric(FP_VIS ? P : undefined));   // (in a stun step() runs no move block: no friction)
@@ -175216,7 +175276,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
     const gf = P.ft > 0 ? gv*0.35 : gv; if(P.ft > 0) P.ft--;   // (THIN AIR ONLINE: gravFor, which also runs the float's timer out)
     P.vy += P.vy > 0 ? (airrel ? gf*0.55 : gf)*k[8] : gf;
     { const edge = D && !P.dn; P.dn = !!D;
-      if(mt){ if(P.g || P.vy < 0) P.ff = false; else if(P.ff){ if(P.vy < k[7]) P.vy = k[7]; } else if(edge){ P.ff = true; P.vy = Math.max(P.vy, k[7]); } } }
+      if(mt){ if(edge && !P.g && P.vy < 0) P.fb = g; if(P.g || P.vy < 0) P.ff = false; else { const early = D && !edge && P.fb != null && g - P.fb <= FF_EARLY; P.fb = null; if(P.ff){ if(P.vy < k[7]) P.vy = k[7]; } else if(edge || early){ P.ff = true; P.vy = Math.max(P.vy, k[7]); } } } }
     P.x += P.vx; P.y += P.vy;
     if(pullOn()) P.x += pullNudge(P.x);   // THE PULL (an event twist), as step() pulls it
     if(twistOn('gusts') && !P.g){ const gg = gustState(); if(gg && gg.k > 0) P.x += gg.dir*GUST.air*gg.k; }   // GUSTS (an event twist), as step() drifts it (in the air only)
@@ -175297,8 +175357,8 @@ function netPredFrom(A, to, team, sq){
   if(pr.b && pr.c && Array.isArray(pr.mv) && k && Number.isFinite(pr.a) && pr.j != null){ P = netPredRun(A, pr.k ? pr : Object.assign({}, pr, { k }), to, team, sq, { n:0, mv:pr.mv }); mode = 1; }   // (GUEST SNAPS: a move it can play)
   else if(pr.b && pr.c && Array.isArray(pr.ad) && pr.ad.length >= 4 && k && Number.isFinite(pr.a) && pr.j != null){ P = netPredRun(A, pr.k ? pr : Object.assign({}, pr, { k }), to, team, sq, { n:0, ad:pr.ad }); mode = 1; }   // (AIR DODGE ONLINE: a dodge it plays)
   else if(!pr.b && k && !A._hold){ P = netPredRun(A, pr.k ? pr : Object.assign({}, pr, { k }), to, team, sq); mode = 1; }
-  else if(pr.b && pr.c && pr.n > 0 && k && Number.isFinite(pr.a)){ P = netPredRun(A, pr.k ? pr : Object.assign({}, pr, { k }), to, team, sq, { n:pr.n | 0, hs:pr.hs | 0, h:pr.h | 0 }); mode = 3; }   // (a stun or an end lag: coasted, then its keys)
-  else if(((pr.b && pr.c) || (!pr.b && A._hold)) && k && Number.isFinite(pr.a)){ P = netPredRun(A, { a:pr.a, k, s:0, j:0, at:0, ft:pr.ft }, to, team, sq, { n:Infinity, hs:pr.b ? pr.hs | 0 : 0, h:pr.b ? pr.h | 0 : 0, ds:pr.b && Array.isArray(pr.ds) ? pr.ds : null }); mode = 3; }
+  else if(pr.b && pr.c && pr.n > 0 && k && Number.isFinite(pr.a)){ P = netPredRun(A, pr.k ? pr : Object.assign({}, pr, { k }), to, team, sq, { n:pr.n | 0, hs:pr.hs | 0, h:pr.h | 0, lu:pr.lu }); mode = 3; }   // (a stun or an end lag: coasted, then its keys)
+  else if(((pr.b && pr.c) || (!pr.b && A._hold)) && k && Number.isFinite(pr.a)){ P = netPredRun(A, { a:pr.a, k, s:0, j:0, at:0, ft:pr.ft }, to, team, sq, { n:Infinity, hs:pr.b ? pr.hs | 0 : 0, h:pr.b ? pr.h | 0 : 0, lu:pr.b ? pr.lu : null, ds:pr.b && Array.isArray(pr.ds) ? pr.ds : null }); mode = 3; }
   if(P) P.mode = mode;
   return P;
 }
