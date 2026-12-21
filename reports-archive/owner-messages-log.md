@@ -786,6 +786,8 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: how long should a Yoyle gravity flip last?): "Until the next hit"
 2026-12-17 (box: with gravity flipped, what do thin pass-through ledges do?): "Flip with gravity"
 2026-12-17 (box: which show fish is the canal's monster, n-fish2 the eel or y-fishmonster): "n-fish2 (the eel)"
+2026-12-21 (asked: fix the stuck CPU in the desert lake first, then build the Canal, or push the desert now?): "yeah fix em
+and start"
 
 ## Moves, smashes & Final Smashes
 
