@@ -788,6 +788,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: which show fish is the canal's monster, n-fish2 the eel or y-fishmonster): "n-fish2 (the eel)"
 2026-12-21 (asked: fix the stuck CPU in the desert lake first, then build the Canal, or push the desert now?): "yeah fix em
 and start"
+2026-12-21 (asked: fix the Canal stuck CPUs and large-size dead end next? Sent a picture of plain grey rock blocks with thick black outlines from the live Canal): "yeah fix the canal. very... canon"
 
 ## Moves, smashes & Final Smashes
 
