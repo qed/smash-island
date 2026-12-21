@@ -789,6 +789,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-21 (asked: fix the stuck CPU in the desert lake first, then build the Canal, or push the desert now?): "yeah fix em
 and start"
 2026-12-21 (asked: fix the Canal stuck CPUs and large-size dead end next? Sent a picture of plain grey rock blocks with thick black outlines from the live Canal): "yeah fix the canal. very... canon"
+2026-12-21 (picture: Leafy standing on an invisible platform in front of the big blurry red glue-station picture on a CTF map): "also, platforms should be visible, and this is blurry. dude, we need to make this better"
 
 ## Moves, smashes & Final Smashes
 
