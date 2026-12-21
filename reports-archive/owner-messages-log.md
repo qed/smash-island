@@ -2171,6 +2171,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 2026-12-17 (box: push Tissues' Rest-style Nap c6d09edc): "Push now"
 2026-12-20 (combo bots running on Marshmallow and Pickle; the weekly budget has just reset): "start new productive jobs"
 2026-12-20 (box: push the Spleef floors fix now?): "Push now (Recommended)"
+2026-12-21 (asked: push the Goo Engulf fix live?): "push the goo fix."
 
 ## Status questions & check-ins
 
