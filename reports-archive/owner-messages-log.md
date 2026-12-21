@@ -790,6 +790,7 @@ Total: 1221 distinct messages (duplicates from transcript replays and system lin
 and start"
 2026-12-21 (asked: fix the Canal stuck CPUs and large-size dead end next? Sent a picture of plain grey rock blocks with thick black outlines from the live Canal): "yeah fix the canal. very... canon"
 2026-12-21 (picture: Leafy standing on an invisible platform in front of the big blurry red glue-station picture on a CTF map): "also, platforms should be visible, and this is blurry. dude, we need to make this better"
+2026-12-21 (right after the invisible-platform / blurry CTF art message): "oh, and the ledge stuff is iffy. do PLAYER commentaries, intent on finding GAMEPLAY difficulties, and unclear things."
 
 ## Moves, smashes & Final Smashes
 
