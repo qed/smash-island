@@ -1133,6 +1133,7 @@ and start"
 2026-12-20 (after the mains' six new throws were put up to try at localhost:5194): "do the rest of the throws. show me it in the browser pane"
 2026-12-20 (I had started the rest of the throws and taken "show me it in the browser pane" as the throws): "no, like show me the tod" (= play Ice Cube's touch of death in the browser pane)
 2026-12-20 (watching Ice Cube's 0-to-KO play on a loop in the browser pane): "yo thats crazy"
+2026-12-21 (after the throws went live with High pop stun cut 12->9 so no free up tilt at low percent): "but it makes sense to give a free up tilt... smash does that"
 
 ## Bosses, Boss Rush & secrets
 
