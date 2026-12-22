@@ -793,6 +793,7 @@ and start"
 2026-12-21 (right after the invisible-platform / blurry CTF art message): "oh, and the ledge stuff is iffy. do PLAYER commentaries, intent on finding GAMEPLAY difficulties, and unclear things."
 2026-12-21 (picture: small light-brown hexagon nubs on a brown rock wall, the CTF climbing steps): "looks nothing like a platform"
 2026-12-21 (picture: a grey metal ramp with a yellow stripe and railings, crossed by a flat grey horizontal bar, CTF map): "and this.... i cant go through this"
+2026-12-21: "also make the desert ledges easier to grab."
 
 ## Moves, smashes & Final Smashes
 
@@ -1876,6 +1877,7 @@ and start"
 2026-12-20 (Spleef, on "jump as high as you want" from 2026-11-07): "by that i meant no artificial cieling, but platforms dont work on higher levels"
 2026-12-20 (box: how Goo's special kills off stage when "they get rooted"): "its actually a bug. if you jump while in special, they cant jump and are rooted, but you can move."
 2026-12-20 (asked: fix the Goo Engulf jump bug, or keep it as part of his kit?): "fix the goo bug"
+2026-12-21 (same message): "last stand is broken, you cant hide again after the first round"
 
 ## Updates, pushes & process
 
