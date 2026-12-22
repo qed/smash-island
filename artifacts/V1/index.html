@@ -8956,6 +8956,11 @@ function ctfPlanRects(P){
   // steps: neighbours within a step of each other are walked over
   const flo = out.filter(p=>p.top), bx = {}; for(const p of out){ (bx[p.x] = bx[p.x] || []).push(p); (bx[p.x + p.w] = bx[p.x + p.w] || []).push(p); }
   for(const p of flo) for(const x of [p.x, p.x + p.w]) for(const q of bx[x]) if(q !== p && Math.abs(q.y - p.y) <= 28 && (q.x + q.w === p.x || p.x + p.w === q.x)){ p.ramp = true; if(!q.top) q.step = true; }
+  // The Southern Desert's cliff tops (the owner, 2026-12-21: "make the desert ledges easier to grab"; the player playtest: walkers hit block corners 29-32 times a crossing with the
+  // feet 5-48 px under the top): the top strip at a drop gets a LIP, so a fighter at the top of a jump or falling with the feet up to 48 px under its edge is put up on it instead of
+  // sliding down the face (CTF maps have no ledge hang). Only this map: CTF_LIP in the fighters' block collision.
+  if(P.id === 'desert'){ const sol = out.filter(q=>q.solid), at = (x, y)=>sol.some(q=>x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h);   // (an end whose top is open, over open air: no rock in the 48 px over it, none beside it down to 28 px under the top)
+    for(const p of sol) for(const o of [-1, 1]){ const e = o < 0 ? p.x : p.x + p.w; if(!at(e - o*4, p.y - 6) && !at(e - o*4, p.y - 44) && !at(e + o*10, p.y + 8) && !at(e + o*10, p.y + 26)) p.lip = true; } }
   for(const p of out){ delete p.top; delete p.blk; }
   for(const p of P.plats){ if(p.deco) continue; let a = null; const y = Math.round(p.r*C), i0 = Math.round(p.c0*6), i1 = Math.round(p.c1*6), put = e=>{ if(a != null && e - a >= 2) out.push({ x:a === i0 ? Math.round(p.c0*C) : a*D, y, w:(e === i1 ? Math.round(p.c1*C) : e*D) - (a === i0 ? Math.round(p.c0*C) : a*D), h:16, hop:true, pm:p.m, rung:p.rung ? 1 : undefined }); a = null; };
     for(let i = i0; i < i1; i++){ const bad = i < 0 || i >= N || col[i].some(s=>s[0] < y - 4 && s[1] > y - 40); if(bad) put(i); else if(a == null) a = i; } put(i1); }
@@ -13578,6 +13583,7 @@ function ctfLedgeUnder(x0, x1, y){   // is there a one-way ledge (a map's thin l
 // A CPU's spike pad or spring on a one-way ledge (ctfEditPlaceAt) only where every ledge under it keeps a bare stretch CTF_LEDGE_BARE wide to drop through, out of the reach of the pads on it, this one
 // counted (spikes of either side and springs alike: the stricter reading). A CPU never makes the owner's "spikepad platforms, where i cant drop through"; a pad on a ledge where people walk over it stays.
 const CTF_LEDGE_BARE = 80;
+const CTF_LIP = 48;   // how far under a desert cliff top's edge the feet may be and still be put up on it (p.lip, ctfPlanRects)
 function ctfLedgeDropKept(sh){
   const L = CTF.live, y = sh.fy, x0 = sh.x, x1 = sh.x + sh.w;
   const on = p=>!p.solid && !p.rot && !p.barrier && x1 > p.x && x0 < p.x + p.w && Math.abs(p.y - y) <= 2;
@@ -81856,7 +81862,7 @@ function step(){
       const ax = Math.abs(fromLeft) < Math.abs(fromRight) ? fromLeft : fromRight;
       const ay = Math.abs(fromTop)  < Math.abs(fromBottom) ? fromTop  : fromBottom;
       // Capture the Flag: a step of a slope (p.ramp) rises at most 24 px; a fighter on the move steps up onto it instead of stopping at it
-      const _stepUp = (p.ramp === true || p.step === true) && fromTop < 0 && fromTop >= -28 && f.vy > -2;
+      const _stepUp = ((p.ramp === true || p.step === true) && fromTop < 0 && fromTop >= -28 && f.vy > -2) || (p.lip === true && fromTop < 0 && fromTop >= -CTF_LIP && f.vy > -2 && !(f.hitstun > 0));   // (p.lip: a desert cliff top's catch, ctfPlanRects)
       if(Math.abs(ax) < Math.abs(ay) && !_stepUp){
         // wall hit: push out horizontally and stop movement INTO the wall
         f.x += ax;
@@ -177746,7 +177752,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
       if(!(P.x + P.r > p.x && P.x - P.r < p.x + p.w && P.y + P.r > p.y && P.y - P.r < p.y + ph)) continue;
       const fromLeft = p.x - (P.x + P.r), fromRight = (p.x + p.w) - (P.x - P.r), fromTop = p.y - (P.y + P.r), fromBottom = (p.y + ph) - (P.y - P.r);
       const ax = Math.abs(fromLeft) < Math.abs(fromRight) ? fromLeft : fromRight, ay = Math.abs(fromTop) < Math.abs(fromBottom) ? fromTop : fromBottom;
-      const stepUp = (p.ramp === true || p.step === true) && fromTop < 0 && fromTop >= -28 && P.vy > -2;
+      const stepUp = ((p.ramp === true || p.step === true) && fromTop < 0 && fromTop >= -28 && P.vy > -2) || (p.lip === true && fromTop < 0 && fromTop >= -CTF_LIP && P.vy > -2 && !(P.hitstun > 0));
       if(Math.abs(ax) < Math.abs(ay) && !stepUp){ P.x += ax; P.ws = ax < 0 ? 1 : -1; P.wt = g; P.wid = (MCAVE && MCAVE.on && p.mcA0 !== undefined) ? mcWallId(P.ws, p, ax < 0) : P.ws + ':' + Math.round((ax < 0 ? p.x : p.x + p.w)/WALL_FACE_SNAP); if(ax < 0 && P.vx > 0) P.vx = 0; if(ax > 0 && P.vx < 0) P.vx = 0; }
       else { P.y += ay; if(ay < 0){ P.vy = Math.min(0, P.vy); P.g = true; P.j = 2; } else P.vy = Math.max(0, P.vy); }
     }
