@@ -796,6 +796,7 @@ and start"
 2026-12-21: "also make the desert ledges easier to grab."
 2026-12-22: "also, start a round to find flaws in teh gameplay of the maps for CAPTURE THE FLAG, not the maps if tehy were ffa or teams"
 2026-12-22 (after I started a measured CTF map flaws review): "not that sort of review(i wanted the kind we just did) but yeah sure do that too"
+2026-12-22 (same message, about the review finding that Sky One Flag favours the City): "also, for teh city, we are replacing it anyways."
 
 ## Moves, smashes & Final Smashes
 
@@ -2197,6 +2198,7 @@ and do teh same for abr"
 2026-12-21 (Fanny rework built on g-fanny2: Blade Fling, travelling tornado also in the air, Helicopter full air speed + attack out of it): "push the fanny rework"
 2026-12-21 (asked: push the desert now and fix the Canal stalls first, or hold both? Feel pass also waiting): "push the feel pass. and push em"
 2026-12-21: "push the goo cpu too"
+2026-12-22 (asked: push the Canal/desert fixes, ledge fix and Last Stand sinkhole fix, and should I fix the desert spawns and sealed Forest area now?): "push. staart!"
 
 ## Status questions & check-ins
 
