@@ -8956,6 +8956,11 @@ function ctfPlanRects(P){
   // steps: neighbours within a step of each other are walked over
   const flo = out.filter(p=>p.top), bx = {}; for(const p of out){ (bx[p.x] = bx[p.x] || []).push(p); (bx[p.x + p.w] = bx[p.x + p.w] || []).push(p); }
   for(const p of flo) for(const x of [p.x, p.x + p.w]) for(const q of bx[x]) if(q !== p && Math.abs(q.y - p.y) <= 28 && (q.x + q.w === p.x || p.x + p.w === q.x)){ p.ramp = true; if(!q.top) q.step = true; }
+  // The Southern Desert's cliff tops (the owner, 2026-12-21: "make the desert ledges easier to grab"; the player playtest: walkers hit block corners 29-32 times a crossing with the
+  // feet 5-48 px under the top): the top strip at a drop gets a LIP, so a fighter at the top of a jump or falling with the feet up to 48 px under its edge is put up on it instead of
+  // sliding down the face (CTF maps have no ledge hang). Only this map: CTF_LIP in the fighters' block collision.
+  if(P.id === 'desert'){ const sol = out.filter(q=>q.solid), at = (x, y)=>sol.some(q=>x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h);   // (an end whose top is open, over open air: no rock in the 48 px over it, none beside it down to 28 px under the top)
+    for(const p of sol) for(const o of [-1, 1]){ const e = o < 0 ? p.x : p.x + p.w; if(!at(e - o*4, p.y - 6) && !at(e - o*4, p.y - 44) && !at(e + o*10, p.y + 8) && !at(e + o*10, p.y + 26)) p.lip = true; } }
   for(const p of out){ delete p.top; delete p.blk; }
   for(const p of P.plats){ if(p.deco) continue; let a = null; const y = Math.round(p.r*C), i0 = Math.round(p.c0*6), i1 = Math.round(p.c1*6), put = e=>{ if(a != null && e - a >= 2) out.push({ x:a === i0 ? Math.round(p.c0*C) : a*D, y, w:(e === i1 ? Math.round(p.c1*C) : e*D) - (a === i0 ? Math.round(p.c0*C) : a*D), h:16, hop:true, pm:p.m, rung:p.rung ? 1 : undefined }); a = null; };
     for(let i = i0; i < i1; i++){ const bad = i < 0 || i >= N || col[i].some(s=>s[0] < y - 4 && s[1] > y - 40); if(bad) put(i); else if(a == null) a = i; } put(i1); }
@@ -10830,7 +10835,7 @@ PD.plats5.crystalledge = PD.plats5.objshelf = (c, p, k, M) => { const x0 = p.c0*
 const croom11 = PD.room5.crystal; PD.room5.crystal = function(c, M, Kc, k, R, bb, st){ const keep = PD.room5.crystal; if(PD.croom9base) return PD.croom9base.call(this, c, M, Kc, k, R, bb, st); return croom11.call(this, c, M, Kc, k, R, bb, st); };
 // ---------- the highway ramp (owner: like folded cardboard): one smooth concrete slope with a deck edge, a guard rail and lane lines, on a proper pier.
 // Drawn over the same road bed; where players stand is unchanged ----------
-(PD.afterSolidExtra = PD.afterSolidExtra || []).push((c, M, k, vis) => { const mid = M.cols/2; for(const s of [1, -1]){ const X = v => s > 0 ? v : M.cols - v, A = [X(21.4), 10], B = [X(31.4), 6], C = [X(31.4), 6], D = [X(mid - 15), 6];
+(PD.afterSolidExtra = PD.afterSolidExtra || []).push((c, M, k, vis) => { const mid = M.cols/2; for(const s of [1, -1]){ const X = v => s > 0 ? v : M.cols - v, A = [X(23), 10], B = [X(31.4), 6], C = [X(31.4), 6], D = [X(mid - 15), 6];
   if(!vis([A, B, [A[0], 12], [B[0], 12]])) continue; const T = 0.75; c.save(); c.lineJoin = 'round';
   // pier under the ramp's high end, down to the bank or the canal bed
   const px = X(28.4), uA = 10.7, uB = 7.1, ty = uB + (uA - uB)*(Math.abs(px - B[0])/Math.abs(A[0] - B[0])); let py = ty + 0.3; while(py < 40 && !PL.solidAt(M, px, py + 0.1)) py += 0.1;
@@ -10947,13 +10952,185 @@ if(id === 'desert'){
   PD.K5.vaultC = { back:'#2a2848', rim:'#39335c', floor:'#5e5890', plain:true }; PD.K5.vaultD = { back:'#16274d', rim:'#1f3c69', floor:'#3a4a6a', plain:true }; PD.room5.vaultC = vault(false); PD.room5.vaultD = vault(true);
 }
 
+  { // ---- c14art.js (2026-12-21) ----
+  // The owner, 2026-12-21, on the two new maps: the rocks "very... canon" (generic), "platforms should be visible, and this is blurry", climbing steps that look "nothing like a platform", and mushroom caps
+  // with plain rectangles pasted on them ("see the rectangles?"). So here, drawn for the size players see them at (bold outlines, few big details):
+  //  - every small ledge is a SOLID SHAPE with a flat lit top exactly where you stand, an outline and a shadow under it, in its place's material, and only as wide as the part you can really stand on;
+  //  - the mushroom caps are one round shape each, flat on top where you stand, rim and gills under it, no strips;
+  //  - the pictures that were stretched photos (the glue station, the mech fish, the beam) are drawn as shapes, so they stay sharp at any size;
+  //  - the canal bed's rock clumps are show boulders (Rocky's look: grey, rounded, a darker outline of their own colour, a crease or two).
+  (function(){
+  const K = 120, INK = '#1a1426';
+  const poly = (c, pts, fill, stroke, lw) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); if(fill){ c.fillStyle = fill; c.fill(); } if(stroke){ c.strokeStyle = stroke; c.lineWidth = lw || 5; c.lineJoin = 'round'; c.stroke(); } };
+  const rrect = (c, x, y, w, h, r) => { r = Math.max(0, Math.min(r, w/2, h/2)); c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); };
+  const hash = p => Math.abs(Math.round(p.c0*7 + p.r*13));
+  // the part of a ledge you can stand on: where the rock does not come down onto it (the same test the collision makes, ctfPlanRects)
+  PD.standSpan = function(M, p){ const free = x => ![0.04, 0.12, 0.2, 0.28, 0.33].some(d => PL.solidAt(M, x, p.r - d));   /* (as ctfPlanRects drops a ledge: rock 4 to 40 px over it) */ let a = p.c0, b = p.c1;
+    while(a < b && !free(a + 0.03)) a += 0.05; while(b > a && !free(b - 0.03)) b -= 0.05; return [a, b]; };
+  // THE STANDARD LEDGE: a solid shape whose flat lit top is the standing line, outlined, with its shadow under it. o: body, top, dark, ink, t (thickness), rough (a rock's broken underside)
+  PD.ledgeStd = function(c, x0, x1, y, o){ const t = o.t || 28, w = x1 - x0;
+    const shape = () => { if(o.rough){ c.beginPath(); c.moveTo(x0 + 6, y); c.lineTo(x1 - 6, y); c.quadraticCurveTo(x1 + 2, y + 2, x1, y + t*0.45); c.lineTo(x1 - w*0.12, y + t*0.95); c.lineTo(x0 + w*0.55, y + t*1.15); c.lineTo(x0 + w*0.14, y + t); c.lineTo(x0, y + t*0.5); c.quadraticCurveTo(x0 - 2, y + 2, x0 + 6, y); c.closePath(); } else rrect(c, x0, y, w, t, Math.min(9, t/2.6)); };
+    poly(c, [[x0 + 10, y + t*0.8], [x1 - 10, y + t*0.8], [x1 - 26, y + t + 26], [x0 + 26, y + t + 26]], 'rgba(0,0,0,0.3)');   // the shadow it casts
+    shape(); c.fillStyle = o.body; c.fill(); c.save(); shape(); c.clip();
+    if(o.dark){ c.fillStyle = o.dark; c.fillRect(x0 - 4, y + t*0.66, w + 8, t); }
+    c.fillStyle = o.top; c.fillRect(x0 - 4, y, w + 8, Math.max(9, t*0.3));
+    if(o.deco) o.deco(c, x0, x1, y, t); c.restore();
+    shape(); c.strokeStyle = o.ink || INK; c.lineWidth = o.lw || 5; c.lineJoin = 'round'; c.stroke(); };
+  const MAT = {
+    sand:{ body:'#d98a4a', top:'#f8c880', dark:'#b4692e', ink:'#4a2412', t:30, rough:true },
+    wood:{ body:'#a8743e', top:'#e4b474', dark:'#7c5228', ink:'#3a2210', t:24, deco:(c, x0, x1, y, t) => { c.strokeStyle = 'rgba(70,40,16,0.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x0 + 10, y + t*0.55); c.lineTo(x1 - 10, y + t*0.55); c.stroke(); } },
+    iron:{ body:'#6c7280', top:'#c6ccd6', dark:'#4a4f5a', ink:'#16181e', t:20, deco:(c, x0, x1, y, t) => { c.fillStyle = '#2a2d34'; for(const x of [x0 + 12, x1 - 12]){ c.beginPath(); c.arc(x, y + t*0.6, 3.5, 0, 7); c.fill(); } } },
+    root:{ body:'#8a5a32', top:'#c88e56', dark:'#5e3a1e', ink:'#2e1a0c', t:26, rough:true },
+    crys:{ body:'#9a92e0', top:'#eceaff', dark:'#6a62b8', ink:'#1c1838', t:26, deco:(c, x0, x1, y, t) => { c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0 + 12, y + t*0.62); c.lineTo(x0 + (x1 - x0)*0.45, y + t*0.62); c.stroke(); } },
+    canyon:{ body:'#44527e', top:'#8494c6', dark:'#2c3456', ink:'#0a0c18', t:32, rough:true },
+    conc:{ body:'#a8b6b4', top:'#e0e8e6', dark:'#7c8784', ink:'#262a2a', t:26 },
+    rcwhite:{ body:'#d6d6d6', top:'#ffffff', dark:'#a6a6a6', ink:'#2a2a2a', t:22 },
+    cityblue:{ body:'#4a4f8a', top:'#9096d6', dark:'#2f3360', ink:'#10122a', t:22 },
+  };
+  // a rung or a small step: only the standing part, off its wall, with a brace or a lashing that ties it to the wall
+  const rung = (mat, tie) => (c, p, k, M) => { const [a, b] = PD.standSpan(M, p); if(b - a < 0.25) return; const x0 = a*k, x1 = b*k, y = p.r*k, m = MAT[mat];
+    const wl = PL.solidAt(M, a - 0.15, p.r + 0.3), wr = PL.solidAt(M, b + 0.15, p.r + 0.3), wx = wl && !wr ? x0 : wr && !wl ? x1 : null;
+    if(tie === 'brace' && wx != null){ const fx = wx === x0 ? x1 - 16 : x0 + 16; c.strokeStyle = m.ink; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(fx, y + m.t - 4); c.lineTo(wx, y + m.t + 0.42*k); c.stroke(); c.strokeStyle = m.dark; c.lineWidth = 5; c.stroke(); }
+    PD.ledgeStd(c, x0, x1, y, m);
+    if(tie === 'rope'){ for(const x of [x0 + 0.18*k, x1 - 0.18*k]){ c.strokeStyle = '#3a2a14'; c.lineWidth = 9; c.beginPath(); c.moveTo(x - 6, y - 4); c.lineTo(x + 6, y + m.t + 4); c.stroke(); c.strokeStyle = '#e2d2a6'; c.lineWidth = 5; c.stroke(); } } };
+  // ---- the desert's climbing steps and rungs (were: soft nubs the wall's own colour, thin bars, rope rings) ----
+  if(id === 'desert'){
+    PD.plats5.chock = rung('sand'); PD.plats5.cutstep = rung('sand'); PD.plats5.crackhold = rung('sand');
+    PD.plats5.ropeknot = rung('wood', 'rope'); PD.plats5.boulderhold = rung('wood', 'rope');
+    PD.plats5.staple = PD.plats5.wellrung = PD.plats5.cellarrung = PD.plats5.sinkrung = rung('iron', 'brace');
+    PD.plats5.taproot = rung('root');
+      // the dig's spoil heaps: the flat trodden top of the heap is where you stand (it had a plank strip laid over it); a shovel stuck in it
+    PD.plats5.digshelf = (c, p, k, M) => { const x0 = p.c0*k, x1 = p.c1*k, y = p.r*k, fy = PD.floorUnder(M, (p.c0 + p.c1)/2, p.r), R = PD.rng(3); if(fy == null) return; const by = fy*k + 8, sp = (by - y)*0.9 + 0.4*k;
+      const shape = () => { c.beginPath(); c.moveTo(x0 - sp, by); c.quadraticCurveTo(x0 - sp*0.45, by - (by - y)*0.35, x0 - 10, y + 2); c.quadraticCurveTo(x0, y, x0 + 16, y); c.lineTo(x1 - 16, y); c.quadraticCurveTo(x1, y, x1 + 10, y + 2); c.quadraticCurveTo(x1 + sp*0.45, by - (by - y)*0.35, x1 + sp, by); c.closePath(); };
+      shape(); c.fillStyle = '#a8784a'; c.fill(); c.save(); shape(); c.clip(); c.fillStyle = '#7e5630'; c.fillRect(x0 - sp, y + (by - y)*0.55, x1 - x0 + 2*sp, by); c.fillStyle = '#d2a670'; c.fillRect(x0 - 20, y, x1 - x0 + 40, 10);
+      for(let i = 0; i < 14; i++){ const t = R(), xx = x0 - sp*0.6 + t*(x1 - x0 + sp*1.2), yy = y + 22 + R()*(by - y - 30); c.beginPath(); c.ellipse(xx, yy, 9 + R()*9, 6 + R()*5, 0, 0, 7); c.fillStyle = ['#8a6038', '#c39b6c', '#7a5230'][i % 3]; c.fill(); } c.restore();
+      shape(); c.strokeStyle = '#3a2210'; c.lineWidth = 5; c.lineJoin = 'round'; c.stroke();
+      c.strokeStyle = '#3a2210'; c.lineWidth = 9; c.beginPath(); c.moveTo(x1 - 30, y - 80); c.lineTo(x1 - 14, y + 6); c.stroke(); c.strokeStyle = '#8a5a2a'; c.lineWidth = 5; c.stroke(); poly(c, [[x1 - 24, y - 2], [x1 - 2, y - 4], [x1 - 4, y + 22], [x1 - 18, y + 24]], '#9a9aa4', '#22222a', 3); };
+    PD.plats5.hay = (c, p, k, M) => { const [a, b] = PD.standSpan(M, p); if(b - a < 0.3) return; PD.ledgeStd(c, a*k, b*k, p.r*k, { body:'#d8b44a', top:'#f4dc84', dark:'#b8902e', ink:'#5a4010', t:22 }); };
+  }
+  // ---- the canal's ----
+  if(id === 'canal'){
+    PD.plats5.drainrung = rung('iron', 'brace');
+    PD.plats5.shelf = (c, p, k, M) => { const [a, b] = PD.standSpan(M, p); if(b - a < 0.25) return; const wl = PL.solidAt(M, a - 0.2, p.r + 0.4); PD.ledgeStd(c, (wl ? a - 0.25 : a)*k, (wl ? b : b + 0.25)*k, p.r*k, MAT.canyon);
+      if(hash(p) % 2 === 0) PD.objs[hash(p) % PD.objs.length](c, (a + b)/2*k, p.r*k, 0.75); };
+    PD.plats5.spanledge = (c, p, k, M) => { const [a, b] = PD.standSpan(M, p); const x0 = a*k, x1 = b*k, y = p.r*k; PD.ledgeStd(c, x0, x1, y, Object.assign({}, MAT.conc, { rough:true }));
+      for(let i = 0; i < 3; i++){ c.strokeStyle = '#5a4a3a'; c.lineWidth = 5; c.beginPath(); c.moveTo(x1 - 10 - i*12, y + 14); c.lineTo(x1 + 6 + i*6, y + 30 + i*8); c.stroke(); } };
+    PD.plats5.rampfoot = (c, p, k, M) => { const [a, b] = PD.standSpan(M, p); PD.ledgeStd(c, a*k, b*k, p.r*k, Object.assign({}, MAT.conc, { deco:(c, x0, x1, y, t) => { c.strokeStyle = 'rgba(40,46,44,0.55)'; c.lineWidth = 3; for(let x = x0 + 8; x < x1; x += 16){ c.beginPath(); c.moveTo(x, y + 10); c.lineTo(x + 10, y + t); c.stroke(); } } })); };
+    // the homes' steps: sturdy wall shelves on two brackets (the Recovery Center's white, the city lobby's blue), one under the other (they were cabinets that hid each other's tops)
+    PD.plats5.step = (c, p, k, M) => { const [a, b] = PD.standSpan(M, p); if(b - a < 0.25) return; const x0 = a*k, x1 = b*k, y = p.r*k;
+      if(p.r > 30) return PD.ledgeStd(c, x0, x1, y, MAT.canyon);
+      const m = p.c0 < M.cols/2 ? MAT.rcwhite : MAT.cityblue;
+      for(const x of [x0 + 0.22*k, x1 - 0.22*k]){ poly(c, [[x - 6, y + m.t], [x + 6, y + m.t], [x + 6, y + m.t + 0.34*k], [x - 6, y + m.t + 0.14*k]], m.dark, m.ink, 3); }
+      PD.ledgeStd(c, x0, x1, y, m); };
+    PD.plats5.stair = (c, p, k, M) => { const x0 = p.c0*k, x1 = p.c1*k, y = p.r*k, d = p.c0 < M.cols/2 ? 1 : -1, lo = d > 0 ? x0 : x1, hi = d > 0 ? x1 : x0;
+      poly(c, [[lo, y + 0.25*k], [hi + d*6, y + 1.25*k], [hi + d*6, y + 1.5*k], [lo, y + 0.5*k]], '#7a7a7a', '#2a2a2a', 3);
+      PD.ledgeStd(c, x0, x1, y, { body:'#b6b6b6', top:'#ececec', dark:'#8c8c8c', ink:'#262626', t:20 });
+      c.strokeStyle = '#4c4c4c'; c.lineWidth = 6; c.beginPath(); c.moveTo(lo, y - 0.8*k); c.lineTo(hi + d*6, y + 0.2*k); c.stroke(); c.fillStyle = '#4c4c4c'; c.fillRect((x0 + x1)/2 - 3, y - 0.75*k, 6, 0.75*k); };
+    // ---- crystal rungs in the beach shaft: a crystal slab off the wall with a point under it ----
+    const cry0 = PD.plats5.crystalledge;
+    PD.plats5.crystalledge = (c, p, k, M) => { if(!p.rung) return cry0(c, p, k, M); const [a, b] = PD.standSpan(M, p); if(b - a < 0.25) return; const x0 = a*k, x1 = b*k, y = p.r*k, cx = (x0 + x1)/2;
+      poly(c, [[cx - 0.22*k, y + 20], [cx + 0.22*k, y + 20], [cx + 0.04*k, y + 0.62*k]], '#7a72d0', '#1c1838', 4);
+      PD.ledgeStd(c, x0, x1, y, MAT.crys); };
+    // ---- the Noctiluca Cavern's mushrooms: ONE round cap each, flat on top where you stand, its rim and gills under it, a thick stem; on a wall, a bracket cap ----
+    const CAPS = [['#e8742e', '#ffa860', '#b44a1a'], ['#e2a444', '#f8d088', '#b07a22'], ['#cf5a2c', '#f08a58', '#94361a']];
+    const capShape = (c, x0, x1, y, wallL, wallR, k) => { const ov = 0.3*k, rim = 0.62*k, L = wallL ? x0 : x0 - ov, Rr = wallR ? x1 : x1 + ov, mx = (L + Rr)/2;
+      c.beginPath(); c.moveTo(wallL ? x0 : x0 + 16, y); c.lineTo(wallR ? x1 : x1 - 16, y);
+      if(wallR) c.lineTo(x1, y + rim*1.4); else c.quadraticCurveTo(x1 + ov*0.7, y, Rr, y + rim);
+      c.quadraticCurveTo(mx, y + rim*0.55, wallL ? x0 : L, wallL ? y + rim*1.4 : y + rim);
+      if(!wallL) c.quadraticCurveTo(x0 - ov*0.7, y, x0 + 16, y); c.closePath(); return { L, Rr, mx, rim }; };
+    const mushCap = (c, p, k, M, a, b, stem) => { const x0 = a*k, x1 = b*k, y = p.r*k, h = hash(p), col = CAPS[h % 3], wl = !stem && PL.solidAt(M, a - 0.2, p.r + 0.3), wr = !stem && !wl && PL.solidAt(M, b + 0.2, p.r + 0.3);
+      if(stem){ const fy = PD.floorUnder(M, (a + b)/2, p.r); if(fy != null){ const cx = (x0 + x1)/2 + ((h % 5) - 2)*0.06*k, sw = Math.min(0.62*k, (x1 - x0)*0.2 + 14), bot = fy*k + 4, top = y + 0.3*k;
+        c.beginPath(); c.moveTo(cx - sw/2, top); c.quadraticCurveTo(cx - sw*0.42, (top + bot)/2, cx - sw*0.75, bot); c.lineTo(cx + sw*0.75, bot); c.quadraticCurveTo(cx + sw*0.42, (top + bot)/2, cx + sw/2, top); c.closePath();
+        c.fillStyle = '#efe4cc'; c.fill(); c.save(); c.clip(); c.fillStyle = '#c9b894'; c.fillRect(cx + sw*0.12, top, sw, bot - top); c.restore(); c.strokeStyle = INK; c.lineWidth = 5; c.stroke(); } }
+      poly(c, [[x0 + 14, y + 0.3*k], [x1 - 14, y + 0.3*k], [x1 - 40, y + 0.3*k + 34], [x0 + 40, y + 0.3*k + 34]], 'rgba(0,0,0,0.25)');   // the cap's shadow
+      // gills: the pale underside between the rim and the stem
+      const s = capShape(c, x0, x1, y, wl, wr, k); c.save(); c.beginPath(); c.moveTo(wl ? x0 : s.L, wl ? y + s.rim*1.4 : y + s.rim); c.quadraticCurveTo(s.mx, y + s.rim*0.55, wr ? x1 : s.Rr, wr ? y + s.rim*1.4 : y + s.rim); c.quadraticCurveTo(s.mx, y + s.rim*1.25, wl ? x0 : s.L, wl ? y + s.rim*1.4 : y + s.rim); c.closePath();
+      c.fillStyle = '#e8d4b0'; c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); c.clip(); c.strokeStyle = 'rgba(120,80,40,0.55)'; c.lineWidth = 3; for(let x = s.L + 18; x < s.Rr - 10; x += 22){ c.beginPath(); c.moveTo(x, y + s.rim*0.6); c.lineTo(s.mx + (x - s.mx)*0.8, y + s.rim*1.3); c.stroke(); } c.restore();
+      capShape(c, x0, x1, y, wl, wr, k); c.fillStyle = col[0]; c.fill(); c.save(); capShape(c, x0, x1, y, wl, wr, k); c.clip();
+      c.fillStyle = col[1]; c.fillRect(s.L - 10, y, s.Rr - s.L + 20, 10);   // the lit top you stand on
+      c.fillStyle = col[2]; c.beginPath(); c.ellipse(s.mx, y + s.rim*1.05, (s.Rr - s.L)*0.55, s.rim*0.42, 0, 0, 7); c.fill();   // the shade under the rim
+      c.fillStyle = '#fff1d6'; const n = Math.max(1, Math.min(3, Math.round((x1 - x0)/(1.6*k)))); for(let i = 0; i < n; i++){ const sx = x0 + (x1 - x0)*(i + 0.5 + ((h + i) % 3 - 1)*0.15)/n; c.beginPath(); c.ellipse(sx, y + s.rim*0.45, 0.13*k, 0.075*k, 0, 0, 7); c.fill(); }
+      c.restore(); capShape(c, x0, x1, y, wl, wr, k); c.strokeStyle = INK; c.lineWidth = 5; c.lineJoin = 'round'; c.stroke(); };
+    PD.plats5.mushledge = (c, p, k, M) => { const [a, b] = PD.standSpan(M, p); if(b - a < 0.25) return; const w = PD.wallSide(M, p), fy = PD.floorUnder(M, (p.c0 + p.c1)/2, p.r);
+      mushCap(c, p, k, M, a, b, !p.rung && w.L == null && w.R == null && fy != null && p.c1 - p.c0 >= 1.05); };
+    // ---- the canal bed's rock clumps: show boulders, rounded, grey-blue under the water, outlined in their own darker colour, a crease or two and a lit top ----
+    PD.G5.reef = { body:'#6e7c9a', deco(c, Pp, k, M, R){ const bb = PD.bbox(Pp), n = Math.max(2, Math.round((bb.x1 - bb.x0)/2.4));
+      c.save(); c.beginPath(); Pp.forEach((q, i) => i ? c.lineTo(q[0]*k, q[1]*k) : c.moveTo(q[0]*k, q[1]*k)); c.closePath(); c.clip();
+      for(let i = 0; i < n; i++){ const cx = bb.x0 + (bb.x1 - bb.x0)*(i + 0.5)/n, hw = (bb.x1 - bb.x0)/n*0.62, top = PD.topY(M, cx, bb.y0 - 0.2, bb.y1) || bb.y0;   // the boulders the pile is made of: a seam round each, a lit cap, a crease
+        c.beginPath(); c.ellipse(cx*k, (top + hw*0.9)*k, hw*k, hw*0.95*k, 0, 0, 7); c.fillStyle = i % 2 ? '#64728f' : '#7a88a4'; c.fill(); c.strokeStyle = '#2e3852'; c.lineWidth = 5; c.stroke();
+        c.fillStyle = 'rgba(214,226,244,0.5)'; c.beginPath(); c.ellipse((cx - hw*0.2)*k, (top + hw*0.35)*k, hw*0.5*k, hw*0.2*k, -0.2, 0, 7); c.fill();
+        c.strokeStyle = 'rgba(46,56,82,0.75)'; c.lineWidth = 4; c.beginPath(); c.moveTo((cx + hw*0.1)*k, (top + hw*0.5)*k); c.lineTo((cx + hw*0.3)*k, (top + hw*0.95)*k); c.lineTo((cx + hw*0.55)*k, (top + hw*1.1)*k); c.stroke(); }
+      c.restore(); } };
+    // ---- the beam (BFDI 1a): the gold plank and posts and the toothed grey bar, drawn as shapes (they were stretched photo cut-outs, blurry on a big screen) ----
+    PD.plats5.beamplank = (c, p, k) => { const x0 = p.c0*k, x1 = p.c1*k, y = p.r*k, t = 0.3*k; c.fillStyle = '#d4962c'; c.fillRect(x0, y, x1 - x0, t); c.fillStyle = '#f2c458'; c.fillRect(x0, y, x1 - x0, 9); c.fillStyle = '#a8701c'; c.fillRect(x0, y + t*0.72, x1 - x0, t*0.28);
+      c.strokeStyle = '#4a2e0c'; c.lineWidth = 4; c.strokeRect(x0, y, x1 - x0, t); };
+    PD.post = (c, x, y0, y1) => { c.fillStyle = '#d4962c'; c.fillRect(x - 0.11*K, y0, 0.22*K, y1 - y0); c.fillStyle = '#a8701c'; c.fillRect(x + 0.03*K, y0, 0.08*K, y1 - y0); c.strokeStyle = '#4a2e0c'; c.lineWidth = 4; c.strokeRect(x - 0.11*K, y0, 0.22*K, y1 - y0); };
+    const bar = (c, x0, x1, y, k) => { const bh = 0.36*k; c.fillStyle = '#4c4c52'; for(let x = x0 + 0.3*k; x < x1 - 0.15*k; x += 0.48*k){ c.fillRect(x, y + bh - 2, 0.2*k, 0.5*k); c.strokeStyle = '#18181c'; c.lineWidth = 3; c.strokeRect(x, y + bh - 2, 0.2*k, 0.5*k); }
+      c.fillStyle = '#5e5e64'; c.fillRect(x0, y, x1 - x0, bh); c.fillStyle = '#9a9aa2'; c.fillRect(x0, y, x1 - x0, 9); c.strokeStyle = '#18181c'; c.lineWidth = 4; c.strokeRect(x0, y, x1 - x0, bh); };
+    PD.plats5.beambar = (c, p, k) => { const n = Math.max(2, Math.round((p.c1 - p.c0)/3)), d = (p.c1 - p.c0)/n; for(let i = 0; i < n; i++) bar(c, (p.c0 + i*d)*k - 1, (p.c0 + (i + 1)*d)*k + 1, p.r*k, k); };   // (no sag: the bar is drawn right where you stand on it)
+    // ---- the mech fish (TPOT 5), as shapes: green armour, grey undercarriage on wheels, the grinning head; its flat armour top is the back you stand on ----
+    PD.mechfishDraw = function(c, x, top, w){ const s = w/798; c.save(); c.translate(x, top); c.scale(s, s); const L = 4/s > 9 ? 9 : 4/s, ink = '#22300c';
+      poly(c, [[0, 55], [212, 70], [212, 150], [188, 214]], '#78a024', ink, L); c.strokeStyle = 'rgba(34,48,12,0.6)'; c.lineWidth = L*0.7; for(const t of [0.35, 0.65]){ c.beginPath(); c.moveTo(212*t, 55 + 15*t); c.lineTo(212*t - 4, 55 + 159*t); c.stroke(); }
+      rrect(c, 205, 175, 470, 75, 16); c.fillStyle = '#8c968e'; c.fill(); c.strokeStyle = '#2a302c'; c.lineWidth = L; c.stroke();
+      c.strokeStyle = 'rgba(42,48,44,0.6)'; c.lineWidth = L*0.7; for(const xx of [262, 312, 420, 470, 560, 610]){ c.beginPath(); c.moveTo(xx, 190); c.lineTo(xx, 240); c.stroke(); }
+      for(const wx of [275, 450, 575]){ c.beginPath(); c.arc(wx, 255, 16, 0, 7); c.fillStyle = '#2a3048'; c.fill(); c.strokeStyle = '#10121c'; c.lineWidth = L; c.stroke(); c.beginPath(); c.arc(wx, 255, 6, 0, 7); c.fillStyle = '#6a7290'; c.fill(); }
+      poly(c, [[576, 4], [640, 30], [668, 66], [606, 60]], '#8c968e', '#2a302c', L);
+      for(const [a, b] of [[212, 368], [368, 520], [520, 676]]){ rrect(c, a, 60, b - a, 140, 18); c.fillStyle = '#6f9a1c'; c.fill(); c.save(); rrect(c, a, 60, b - a, 140, 18); c.clip(); c.fillStyle = '#92bc34'; c.fillRect(a, 60, b - a, 16); c.fillStyle = '#5a7e14'; c.fillRect(a, 170, b - a, 40); c.restore();
+        rrect(c, a, 60, b - a, 140, 18); c.strokeStyle = ink; c.lineWidth = L; c.stroke(); c.fillStyle = ink; for(const [px, py] of [[a + 22, 88], [b - 22, 88], [a + 22, 170], [b - 22, 170]]){ c.beginPath(); c.arc(px, py, 5, 0, 7); c.fill(); } }
+      c.beginPath(); c.moveTo(668, 66); c.quadraticCurveTo(760, 80, 796, 160); c.quadraticCurveTo(790, 226, 700, 246); c.lineTo(668, 246); c.closePath(); c.fillStyle = '#8c968e'; c.fill(); c.strokeStyle = '#2a302c'; c.lineWidth = L; c.stroke();
+      c.beginPath(); c.moveTo(668, 66); c.quadraticCurveTo(720, 72, 744, 96); c.lineTo(690, 150); c.lineTo(668, 150); c.closePath(); c.fillStyle = '#6f9a1c'; c.fill(); c.strokeStyle = ink; c.stroke();
+      c.beginPath(); c.arc(738, 142, 34, 0, 7); c.fillStyle = '#d8e4f0'; c.fill(); c.strokeStyle = '#1a2230'; c.stroke(); c.beginPath(); c.arc(742, 140, 22, 0, 7); c.fillStyle = '#3a6aa8'; c.fill(); c.beginPath(); c.arc(746, 136, 9, 0, 7); c.fillStyle = '#0c1220'; c.fill();
+      c.beginPath(); c.moveTo(684, 188); for(let i = 0; i <= 8; i++) c.lineTo(684 + i*13, (i % 2 ? 208 : 192) + i*2.2); c.lineTo(780, 222); c.lineTo(684, 214); c.closePath(); c.fillStyle = '#ffffff'; c.fill(); c.strokeStyle = '#1a2230'; c.lineWidth = L*0.8; c.stroke();
+      c.restore(); };
+    PD.zone5.mechfish = function(c, z, k, M){ if(!z.big) return; const fb = M.plats.find(p => p.m === 'fishback'), w = 9.4*k; if(!fb) return; const h = w*277/798;
+      const x = fb.c0*k - 0.26*w, top = 17*k - 0.22*h, ys = 16.9*k; PD.mechfishDraw(c, x, top, w);
+      c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 6; c.beginPath(); c.moveTo(x + 0.1*w, ys + 2); c.quadraticCurveTo(x + 0.5*w, ys + 10, x + 0.95*w, ys + 2); c.stroke(); c.lineWidth = 5;
+      for(const [dx, rx] of [[-0.6, 1.4], [0.6, 2.3], [-1.2, 3.2]]){ c.beginPath(); c.ellipse(x + w/2 + dx*k, ys + 8, rx*k + w*0.3, 12, 0, Math.PI*0.08, Math.PI*0.92, true); c.stroke(); } };
+  }
+  // ---- the glue station (BFDIA 16), as shapes (it was a 620 px photo cut-out stretched to 1680 px). Same place and size; the pumps' heads are flat on top where you stand (pumptop), so is the pillar's cap
+  // (vine) and the sign board's top (gluesign); the sign is left blank (no words on maps) ----
+  if(id === 'desert'){
+    PD.glueDraw = function(c, x, yb){ const s = 14*K/620, top = yb - 402*s, L = 2.2, ink = '#4a1612', red = '#cf3c34', redD = '#a02a24', cream = '#f1e8d6', creamD = '#d8ccb4', glass = '#2c5a7a';
+      c.save(); c.translate(x, top); c.scale(s, s); c.lineJoin = 'round';
+      const R = (x0, y0, x1, y1, f, st, lw) => { c.fillStyle = f; c.fillRect(x0, y0, x1 - x0, y1 - y0); if(st){ c.strokeStyle = st; c.lineWidth = lw || L; c.strokeRect(x0, y0, x1 - x0, y1 - y0); } };
+      R(0, 380, 620, 402, '#d8d0c0', '#6a5a48');                                                     // the apron
+      R(8, 172, 604, 384, cream, ink); R(8, 172, 604, 182, '#fbf6ea');                              // the building
+      R(14, 186, 146, 384, red, ink); for(let i = 0; i < 3; i++) R(24 + i*40, 204, 58 + i*40, 244, glass, ink, 1.6); c.strokeStyle = redD; c.lineWidth = 1.6; for(let i = 0; i < 3; i++){ c.beginPath(); c.arc(36 + i*40, 300, 18, Math.PI, 0); c.lineTo(54 + i*40, 380); c.moveTo(18 + i*40, 300); c.lineTo(18 + i*40, 380); c.stroke(); }   // the garage door
+      R(218, 212, 418, 336, red, ink); R(228, 222, 408, 330, glass); R(300, 222, 304, 330, red); R(354, 222, 358, 330, red); c.fillStyle = 'rgba(255,255,255,0.18)'; poly(c, [[236, 222], [262, 222], [236, 262]], 'rgba(255,255,255,0.18)');
+      R(466, 212, 596, 336, red, ink); R(476, 222, 586, 330, glass); R(529, 222, 533, 330, red);
+      R(446, 288, 466, 326, '#3aa84a', ink, 1.6); R(450, 294, 462, 304, '#c8f0c8');                 // the charger
+      R(143, 182, 190, 390, cream, ink); R(176, 182, 190, 390, creamD); R(415, 160, 458, 390, cream, ink); R(446, 160, 458, 390, creamD);   // the pillars
+      // the streamline canopy: its flat red top is the roof you stand on (the 'canopy' block, 13.8 to 14.4), three white bands; its nose turns down at the right end
+      c.beginPath(); c.moveTo(560, 150); c.lineTo(612, 150); c.lineTo(612, 200); c.quadraticCurveTo(596, 166, 560, 160); c.closePath(); c.fillStyle = redD; c.fill(); c.strokeStyle = ink; c.lineWidth = L; c.stroke();
+      c.fillStyle = red; c.fillRect(98, 127, 514, 27); c.save(); c.beginPath(); c.rect(98, 127, 514, 27); c.clip(); c.fillStyle = '#ff6a5c'; c.fillRect(98, 127, 514, 4); c.strokeStyle = '#f6efe2'; c.lineWidth = 3; for(const d of [9, 16, 23]){ c.beginPath(); c.moveTo(98, 127 + d); c.lineTo(612, 127 + d); c.stroke(); } c.restore();
+      c.strokeStyle = ink; c.lineWidth = L; c.strokeRect(98, 127, 514, 27);
+      R(133, 181, 197, 196, cream, ink); R(133, 181, 197, 186, '#fffaf0');                           // the left pillar's cap (a ledge)
+      R(222, 90, 236, 127, '#6a6a6a', ink, 1.4); R(362, 90, 376, 127, '#6a6a6a', ink, 1.4);         // the sign's posts
+      R(173, 8, 430, 90, '#f3e6cf', ink); R(173, 8, 430, 14, '#fffaf0'); R(180, 18, 423, 82, '#efdcbc');   // the sign board, its top a ledge, blank
+      // vines over the canopy
+      c.strokeStyle = '#6a5a24'; c.lineWidth = 3; c.beginPath(); c.moveTo(150, 130); c.bezierCurveTo(190, 170, 230, 120, 280, 150); c.moveTo(440, 128); c.bezierCurveTo(430, 150, 456, 170, 446, 240); c.stroke();
+      c.fillStyle = '#8a8a34'; for(const [lx, ly] of [[162, 144], [188, 154], [214, 138], [246, 142], [270, 148], [438, 140], [448, 160], [444, 190], [450, 220]]){ c.beginPath(); c.ellipse(lx, ly, 7, 4, 0.6, 0, 7); c.fill(); c.strokeStyle = '#4a4a14'; c.lineWidth = 1.2; c.stroke(); }
+      // the pumps: red bodies, a flat head with a lamp, a dial window, a hose
+      for(const px of [202, 328]){ c.beginPath(); c.moveTo(px + 60, 330); c.bezierCurveTo(px + 90, 340, px + 70, 384, px + 40, 384); c.strokeStyle = '#1e1e1e'; c.lineWidth = 3; c.stroke();
+        rrect(c, px, 278, 60, 106, 8); c.fillStyle = red; c.fill(); c.strokeStyle = ink; c.lineWidth = L; c.stroke(); R(px + 44, 278, px + 60, 384, redD); rrect(c, px, 278, 60, 106, 8); c.stroke();
+        rrect(c, px - 4, 251.5, 68, 28, 5); c.fillStyle = red; c.fill(); c.stroke(); R(px - 2, 251.5, px + 62, 256, '#ff7a6a');
+        c.beginPath(); c.arc(px + 30, 266, 8, 0, 7); c.fillStyle = '#fff6d8'; c.fill(); c.strokeStyle = ink; c.lineWidth = 1.4; c.stroke();
+        R(px + 12, 288, px + 48, 316, cream, ink, 1.6); c.fillStyle = '#2a2a2e'; for(let i = 0; i < 3; i++) for(let j = 0; j < 2; j++) c.fillRect(px + 16 + i*11, 292 + j*12, 7, 9);
+        c.beginPath(); c.arc(px + 30, 344, 12, 0, 7); c.fillStyle = cream; c.fill(); c.strokeStyle = ink; c.lineWidth = 1.6; c.stroke(); }
+      c.restore(); };
+    PD.props5.station = (c, x, y) => PD.glueDraw(c, x, y);
+    PD.plats5.pumptop = () => {}; PD.plats5.gluesign = () => {};   // (drawn with the station: the pumps' heads and the board's top are those ledges)
+    PD.plats5.vine = () => {};
+  }
+  })();
+  }
   PD.text7 = function(){};   // (no words painted on maps)
   PD.imgCv = function(n){ if(PD.cv[n]) return PD.cv[n]; const A = PD.img[n];   // a cutout: raw pixels if they are here (the picture maker), else its picture in assets/ctf, drawn once it has loaded
     if(A){ const cv = document.createElement('canvas'); cv.width = A.w; cv.height = A.h; const g = cv.getContext('2d'), D = g.createImageData(A.w, A.h), bin = atob(A.b64); for(let i = 0; i < bin.length; i++) D.data[i] = bin.charCodeAt(i); g.putImageData(D, 0, 0); return PD.cv[n] = cv; }
     if(typeof Image !== 'function') return null; const im = PD.cv['~' + n] || (PD.cv['~' + n] = Object.assign(new Image(), { src:'assets/ctf/' + id + '-' + n + '.png' }));
     if(im.complete && im.naturalWidth) return PD.cv[n] = im; PD.waiting = true; return null; };
   PD.size = (w, h)=>{ W = w; H = h; };
-  for(const n of (id === 'canal' ? ['beamplank', 'beambar', 'mechfish7'] : ['glue'])) PD.imgCv(n);
+  // (the beam, the mech fish and the glue station are drawn as shapes since 2026-12-21: no pictures to load)
   return CTF_PD[id] = PD;
 }
 
@@ -11172,7 +11349,7 @@ CTF_PLANS.canal = function(band){
   PL.G(M, 'blackrock', [[0, 30], [W, 30], [W, RM], [0, RM]]);
   both((X, s) => PL.G(M, s ? 'citybank' : 'sandcliff', [[X(0), 16], [X(bw - 4), 16], [X(bw - 4), 17], [X(bw - 2.6), 17.5], [X(bw - 1), 18.6], [X(bw + 1), 20], [X(bw + 3), 21.4], [X(bw + 5.2), 23.3], [X(bw + 6.4), 23.6], [X(bw + 8), 25.3], [X(bw + 10), 27.2], [X(bw + 11.8), 29.1], [X(bw + 13.4), 30], [X(0), 30]]));
   both((X, s) => { const pts = []; for(let x = bw + 13; x <= mid - 4; x += 1.5) pts.push([X(x), 29.95 - 0.55 - 0.45*Math.sin(x*0.37) - 0.25*Math.sin(x*1.3)]); PL.G(M, 'sandbed', pts.concat([[X(mid - 4), 30.3], [X(bw + 13), 30.3]])); });
-  both((X, s) => { for(const q of [[bw + 17, 5, 1.8, [0.6, 1, 0.7, 1.15, 0.5]], [bw + 17 + (mid - bw - 24)*0.5, 9, 3.4, [0.5, 0.9, 1.1, 0.75, 1.0, 0.55, 0.3]]].concat(mid - bw > 70 ? [[bw + 24, 3, 1.2, [1, 0.6]]] : [])){ const c0 = q[0], w = q[1], h = q[2], jag = q[3], pts = []; const n = jag.length + 1; for(let i = 0; i <= n; i++){ const t = i/n; pts.push([X(c0 + w*t), 30 - (i === 0 || i === n ? 0 : h*jag[i - 1])]); } PL.G(M, 'reef', pts.concat([[X(c0 + w), 30.2], [X(c0), 30.2]])); PL.Pr(M, 'reefdeco', X(c0 + w/2), 30, { w, h }); } });
+  both((X, s) => { for(const q of [[bw + 17, 5, 1.8, [0.6, 1, 0.7, 1.15, 0.5]], [bw + 17 + (mid - bw - 24)*0.5, 9, 3.4, [0.5, 0.9, 1.1, 0.75, 1.0, 0.55, 0.3]]].concat(mid - bw > 70 ? [[bw + 24, 3, 1.2, [1, 0.6]]] : [])){ const c0 = q[0], w = q[1], h = q[2]*0.85, pts = []; const n = 14; for(let i = 0; i <= n; i++){ const t = i/n; pts.push([X(c0 + w*t), 30 - h*Math.sin(Math.PI*t)]); }   /* 2026-12-21: a round pile of boulders (was a jagged clump whose stair-step corners held CPUs under water for seconds); the owner's 'very... canon' rocks */ PL.G(M, 'reef', pts.concat([[X(c0 + w), 30.2], [X(c0), 30.2]])); PL.Pr(M, 'reefdeco', X(c0 + w/2), 30, { w, h:h*0.8 }); } });
   both((X, s) => PL.Z(M, 'updraft', Math.min(X(bw + 13.4), X(bw + 16.4)), 17.2, Math.max(X(bw + 13.4), X(bw + 16.4)), 29.9, { bubbles:true }));
   PL.Z(M, 'water', bw - 4, 16.9, R(bw - 4), 30, { canal:true });
   both((X, s) => {
@@ -11182,7 +11359,7 @@ CTF_PLANS.canal = function(band){
     ledge(s ? 'citymezz' : 'mezz', X(3.2), X(10.4), 13); ledge('step', X(10.4), X(11.6), 14); ledge('step', X(11.6), X(12.8), 15); ledge('step', X(10.4), X(11.6), 12); ledge('step', X(11.4), X(12.9), 11);   // (up to the roofs and the ramp: a step at 12 and the top step clear of the roof's edge; the old one-step hop made it only in the middle size)
     [[11, 21.4, 22.6], [12, 22.6, 23.8], [13, 23.8, 25], [14, 25, 26.2], [15, 26.2, 27.4]].forEach(q => ledge('stair', X(q[1]), X(q[2]), q[0]));
   });
-  both((X, s) => PL.G(M, 'road', [[X(21.4), 10], [X(31.4), 6], [X(mid - 15), 6], [X(mid - 12), 7], [X(mid - 9), 7], [X(mid - 8.6), 6], [X(mid - 2), 6], [X(mid - 2), 6.7], [X(mid - 8.6), 6.7], [X(mid - 9), 7.7], [X(mid - 12), 7.7], [X(mid - 15), 6.7], [X(31.6), 6.7], [X(31.4), 7.1], [X(24), 10.06], [X(23.4), 9.92], [X(21.4), 10.7]])); ledge('rampfoot', 21.4, 23, 10); ledge('rampfoot', R(23), R(21.4), 10);
+  both((X, s) => PL.G(M, 'road', [[X(23), 10], [X(31.4), 6], [X(mid - 15), 6], [X(mid - 12), 7], [X(mid - 9), 7], [X(mid - 8.6), 6], [X(mid - 2), 6], [X(mid - 2), 6.7], [X(mid - 8.6), 6.7], [X(mid - 9), 7.7], [X(mid - 12), 7.7], [X(mid - 15), 6.7], [X(31.6), 6.7], [X(31.4), 7.1], [X(24), 10.3], [X(23), 10.7]])); ledge('rampfoot', 21.4, 23, 10); ledge('rampfoot', R(23), R(21.4), 10);   // (2026-12-21, the owner: "i cant go through this": the ramp's foot was solid road over the stairs' top step, so the stairs led nowhere. Now the ramp starts at 23 and its foot is a landing you hop up onto from the stairs)
   ledge('beamplank', bw - 4, R(bw - 4), 15); ledge('barstep', bw, bw + 2, 14); ledge('barstep', R(bw + 2), R(bw), 14);
   const segs = Math.max(3, Math.round((R(bw + 2) - (bw + 2))/18)), sl = (R(bw + 2) - (bw + 2))/segs;
   const fac = Array.from({ length:segs }, (_, i) => [1.18, 0.82, 1.06, 0.9, 1.12][Math.min(i, segs - 1 - i) % 5]), fs = fac.reduce((a, b) => a + b, 0), barSegs = []; let bx = bw + 2;
@@ -11193,9 +11370,11 @@ CTF_PLANS.canal = function(band){
   PL.K(M, 'canyon', [[mid - 3.5, 29.9], [mid + 3.5, 29.9], [mid + 4.6, 31.6], [mid + 6.4, 33.4], [mid + 7.6, 36], [mid + 7.2, 39.4], [mid - 7.2, 39.4], [mid - 7.6, 36], [mid - 6.4, 33.4], [mid - 4.6, 31.6]]);
   PL.Z(M, 'water', mid - 8, 29.9, mid + 8, 39.4, { canyon:true }); PL.Z(M, 'drain', mid - 3, 25, mid + 3, 30, {});
   PL.Z(M, 'eel', mid - 6, 34, mid + 6, 39.4, { tell:1, cd:15 });
-  both((X, s) => { [[32, 4.8, 6.2], [34.4, 6.4, 7.6], [37, 6.8, 7.6]].forEach(q => ledge('shelf', X(mid - q[2]), X(mid - q[1]), q[0])); });
+  both((X, s) => { [[32, 3.4, 4.6], [34.4, 5.6, 6.7], [37, 6.2, 7.6]].forEach(q => ledge('shelf', X(mid - q[2]), X(mid - q[1]), q[0])); });   // (2026-12-21: out of the wall, so what is drawn is what you stand on; before, most of each shelf was inside the rock)
+  both((X, s) => { for(const r of [21.8, 25.4]) ledge('spanledge', X(mid - 7.4), X(mid - 6.2), r); });   // (2026-12-21: two broken slabs on the fallen span's canyon face: on the big map a carrier in the pocket between the span and the canyon had no way back up)
   both((X, s) => {
     const sx = bw - 9; PL.ladder(M, Math.min(X(sx), X(sx + 2)), Math.max(X(sx), X(sx + 2)), 16, 41, s ? 'mushledge' : 'crystalledge'); M.carve[M.carve.length - 1].m = s ? 'cavshaft' : 'crystalshaft';
+      { const a = Math.round(Math.min(X(sx), X(sx + 2))), b = Math.max(a + 2, Math.round(Math.max(X(sx), X(sx + 2)))); for(const p of M.plats) if(p.rung && (p.m === 'mushledge' || p.m === 'crystalledge') && p.c0 >= a - 0.1 && p.c1 <= b + 0.1 && p.r >= 16 && p.r < 41){ p.c0 = a + 0.05; p.c1 = b - 0.05; p.wide = true; } }   // (2026-12-21, the player playtest: the rungs took turns side to side, so going up meant going away from home first, and both walks home were stuck in it 150 s; now each spans the shaft, straight up)
     const r0 = bw - 11, r1 = mid - 7.4, L = r1 - r0, h1 = r0 + Math.round(L*0.4), hw = h1 - r0, g0 = h1 + 5, gw = r1 - g0;
     PL.K(M, s ? 'cavern' : 'crystal', [[X(r0), 41.4], [X(r0 - 0.6), 37], [X(r0 + 1), 33], [X(r0 + 5), 31.8], [X(h1 - 4), 31.6], [X(h1 - 0.6), 33.4], [X(h1 + 2), 36.6], [X(h1 + 2), 41.4], [X(h1), 41.6], [X((r0 + h1)/2), 41.6]]);
     [[0.1, 0.3, 40.2], [0.27, 0.45, 38.6], [0.43, 0.6, 37], [0.58, 0.8, 35.4], [0.78, 0.97, 34], [0.68, 0.92, 39.8]].forEach(q => ledge(s ? 'mushledge' : 'crystalledge', X(r0 + hw*q[0]), X(r0 + hw*q[1]), q[2]));
@@ -12672,7 +12851,7 @@ function ctfStepTimed(L){
 // in the middle of the canal gives a 1 s tell (rings of ripples round it) and bucks, throwing whoever is on its back or on the beam above it off to the side it is on (no damage); halfway between, the FISH MONSTER at
 // the foot of the canyon gives a 1 s tell (bubbles boil up) and rises jaw first, biting whoever is down there (12% and thrown up). The DRAIN in the canal bed over the canyon pulls swimmers down toward it for 6 s
 // of every 15, after 1 s of swirl (the pitch's tide drain; the water level itself stays put). The CPUs get no warning of any of it.
-const CTF_CANAL = { cyc:900, tell:60, bite:450, drain0:300, drain1:660 };
+const CTF_CANAL = { cyc:900, tell:60, bite:450, drain0:500, drain1:860 };   // (2026-12-21: the drain's 6 s start after the fish monster's bite; at 300-660 it pulled swimmers into its pit just as it bit)
 function ctfCanalClock(){ const L = CTF.live; return L && L.phase === 'play' && !L.over ? L.playT % CTF_CANAL.cyc : -1; }
 function ctfCanalZone(f, z){
   const t = ctfCanalClock(), C = CTF_CANAL; if(t < 0 || f.dead || f._jail != null) return;
@@ -13404,6 +13583,7 @@ function ctfLedgeUnder(x0, x1, y){   // is there a one-way ledge (a map's thin l
 // A CPU's spike pad or spring on a one-way ledge (ctfEditPlaceAt) only where every ledge under it keeps a bare stretch CTF_LEDGE_BARE wide to drop through, out of the reach of the pads on it, this one
 // counted (spikes of either side and springs alike: the stricter reading). A CPU never makes the owner's "spikepad platforms, where i cant drop through"; a pad on a ledge where people walk over it stays.
 const CTF_LEDGE_BARE = 80;
+const CTF_LIP = 48;   // how far under a desert cliff top's edge the feet may be and still be put up on it (p.lip, ctfPlanRects)
 function ctfLedgeDropKept(sh){
   const L = CTF.live, y = sh.fy, x0 = sh.x, x1 = sh.x + sh.w;
   const on = p=>!p.solid && !p.rot && !p.barrier && x1 > p.x && x0 < p.x + p.w && Math.abs(p.y - y) <= 2;
@@ -14120,6 +14300,11 @@ function ctfResultText(youWon, winTeam){
 //  changes (doors, flags, keys, boosts) is drawn on top each frame, and only what is in view. No text anywhere: icons and colour.
 // ---------------------------------------------------------------------------------------------------------------
 const CTF_TILE = 1024, CTF_TSCALE = 0.75;
+// SHARP TILES (the owner, 2026-12-21: "this is blurry. dude, we need to make this better"). A tile used to be painted at 3/4 of a world pixel and stretched about 1.8 times on a 1080p
+// screen. Now it is painted at the screen's own pixels for the view's zoom, on a ladder of sizes (so a zoom that drifts does not repaint every frame), and the cache holds a fixed
+// number of PIXELS, oldest out first (a plan map's tiles were never let go before).
+const CTF_TRES = [0.125, 0.25, 0.375, 0.5, 0.75, 1, 1.25, 1.5], CTF_TILE_PX = 48e6;
+function ctfTileRes(){ const s = viewZoom()*(UI.sx || 1); for(const r of CTF_TRES) if(r >= s - 0.02) return r; return CTF_TRES[CTF_TRES.length - 1]; }
 const CTF_TILES = new Map();
 function ctfColor(team){ return TEAM_COLORS[team % TEAM_COLORS.length]; }
 // ---- ONE STYLE for everything the map draws (the game's own flat, bright, thick-outlined look: see STAGE ART): one dark outline colour at one width (about 3 px at play zoom),
@@ -14569,18 +14754,20 @@ function ctfRampLines(g, M, X0, Y0, X1, Y1){
   }
   if(any) g.stroke();
 }
+function ctfTileKeep(key, cv){ CTF_TILES.set(key, cv); let px = 0; for(const t of CTF_TILES.values()) px += t.width*t.height;
+  while(px > CTF_TILE_PX && CTF_TILES.size > 1){ const first = CTF_TILES.keys().next().value, t = CTF_TILES.get(first); px -= t.width*t.height; CTF_TILES.delete(first); } }   // (the oldest go first: a long walk drops what it left behind)
 function ctfTile(M, tx, ty){
-  const key = (M.gid || M.id) + ':' + tx + ',' + ty;
+  const res = ctfTileRes(), key = (M.gid || M.id) + ':' + tx + ',' + ty + '@' + res;
   let t = CTF_TILES.get(key);
-  if(t) return t;
-  const cv = document.createElement('canvas'); cv.width = cv.height = Math.round(CTF_TILE*CTF_TSCALE);
+  if(t){ CTF_TILES.delete(key); CTF_TILES.set(key, t); return t; }   // (used again: to the back of the queue)
+  const cv = document.createElement('canvas'); cv.width = cv.height = Math.round(CTF_TILE*res);
   const g = cv.getContext('2d');
   if(g){
     const X0 = tx*CTF_TILE, Y0 = ty*CTF_TILE, X1 = X0 + CTF_TILE, Y1 = Y0 + CTF_TILE;
-    g.scale(CTF_TSCALE, CTF_TSCALE); g.translate(-X0, -Y0);
+    g.scale(res, res); g.translate(-X0, -Y0);
     g.beginPath(); g.rect(X0, Y0, CTF_TILE, CTF_TILE); g.clip();
     g.lineJoin = 'round';
-    if(M.plan){ ctfPlanPaint(g, M, X0, Y0, X1, Y1); if(CTF_PD[M.plan.id].waiting){ CTF_PD[M.plan.id].waiting = false; return cv; } CTF_TILES.set(key, cv); return cv; }   // (a plan map's art: PLAN MAPS; a cutout still loading: drawn again next time)
+    if(M.plan){ ctfPlanPaint(g, M, X0, Y0, X1, Y1); if(CTF_PD[M.plan.id].waiting){ CTF_PD[M.plan.id].waiting = false; return cv; } ctfTileKeep(key, cv); return cv; }   // (a plan map's art: PLAN MAPS; a cutout still loading: drawn again next time)
     for(const b of (M.back || [])) if(b.x < X1 && b.x + b.w > X0 && b.y < Y1 && b.y + b.h > Y0) ctfPaintBack(g, b, M.theme, X0, Y0, X1, Y1);
     for(const d of (M.decor || [])) if(!d.front && d.x < X1 + 100 && d.x + d.w > X0 - 100 && d.y - 140 < Y1 && d.y + d.h + 80 > Y0) ctfDecorDraw(g, d, M.theme);
     for(const p of M.plats) if(!p.tm && p.x < X1 && p.x + p.w > X0 && p.y < Y1 && p.y + p.h > Y0) ctfPaintPlat(g, p, M.theme, X0, Y0, X1, Y1);
@@ -14588,8 +14775,7 @@ function ctfTile(M, tx, ty){
     for(const d of (M.decor || [])) if(d.front && d.x < X1 + 100 && d.x + d.w > X0 - 100 && d.y - 140 < Y1 && d.y + d.h + 80 > Y0) ctfDecorDraw(g, d, M.theme);   // (a picture hung on a secret wall, o.front: drawn over the wall)
     ctfRampLines(g, M, X0, Y0, X1, Y1);
   }
-  CTF_TILES.set(key, cv);
-  if(CTF_TILES.size > 60){ const first = CTF_TILES.keys().next().value; CTF_TILES.delete(first); }   // a few screens' worth stay; a long walk drops the oldest
+  ctfTileKeep(key, cv);
   return cv;
 }
 // ---------------------------------------------------------------------------------------------------------------
@@ -14865,7 +15051,26 @@ function ctfBoostIcon(g, x, y, kind, a){
   else { g.beginPath(); g.moveTo(0, -17); g.lineTo(15, -1); g.lineTo(6, -1); g.lineTo(6, 15); g.lineTo(-6, 15); g.lineTo(-6, -1); g.lineTo(-15, -1); g.closePath(); g.fill(); g.fillRect(-9, -22, 18, 4); }   // the super jump: an arrow with a bar over it
   g.restore();
 }
+// The rock covers on the plan maps (Goiky Canal, The Southern Desert), 2026-12-21: the owner sent the old ones (five grey trapezoids, "very... canon"). Show rocks instead: round boulders
+// with a darker outline of their own colour, a lit cap and a crease (Rocky in BFB, the rocks of TPOT and BFDI 19's bucket). Same kinds and widths, so hiding is unchanged.
+const CTF_SHOW_ROCK = { rock:1, rubble:1, stalagmite:1, ore:1 };
+function ctfShowBoulder(g, x, y, rx, ry, col, line, tilt){ g.save(); g.translate(x, y); g.rotate(tilt || 0);
+  const sh = () => { g.beginPath(); g.moveTo(-rx, 0); g.bezierCurveTo(-rx*1.05, -ry*0.75, -rx*0.45, -ry*1.05, rx*0.1, -ry); g.bezierCurveTo(rx*0.7, -ry*0.95, rx*1.05, -ry*0.5, rx, 0); g.closePath(); };
+  sh(); g.fillStyle = col; g.fill(); g.save(); sh(); g.clip(); g.fillStyle = 'rgba(255,255,255,0.28)'; g.beginPath(); g.ellipse(-rx*0.2, -ry*0.78, rx*0.5, ry*0.22, -0.15, 0, 7); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(rx*0.35, 0, rx*0.95, ry*0.42, 0, 0, 7); g.fill(); g.restore();
+  sh(); g.strokeStyle = line; g.lineWidth = 5; g.lineJoin = 'round'; g.stroke(); g.lineWidth = 3.5; g.beginPath(); g.moveTo(rx*0.15, -ry*0.62); g.lineTo(rx*0.32, -ry*0.36); g.lineTo(rx*0.55, -ry*0.3); g.stroke(); g.restore(); }
+function ctfCoverShow(g, s, th){ const c = th.cover || {}, x = s.x, y = s.y, grey = '#8e8e8e', line = '#4e4e56';
+  ctfShadow(g, x, y, (CTF_COVER_HW[s.cover] || 50)*0.92);
+  if(s.cover === 'rock'){ ctfShowBoulder(g, x, y, 64, 92, c.rock && c.rock !== '#6a6a74' ? c.rock : grey, line); return; }
+  if(s.cover === 'rubble'){ for(const [dx, rx, ry, t, col] of [[-40, 34, 48, -0.05, '#868690'], [34, 38, 56, 0.05, '#9a9aa2'], [-4, 40, 74, 0, grey], [52, 18, 24, 0, '#7a7a84']]) ctfShowBoulder(g, x + dx, y, rx, ry, col, line, t); return; }
+  if(s.cover === 'ore'){ ctfShowBoulder(g, x - 26, y, 32, 46, '#7a7068', '#3e3630'); ctfShowBoulder(g, x + 10, y, 50, 76, '#8a8078', '#3e3630');
+    for(const [dx, dy, r, col] of [[-2, -50, 11, '#ffd24a'], [24, -30, 9, '#7fd8f0'], [-30, -24, 8, '#ffd24a']]){ g.beginPath(); g.moveTo(x + dx, y + dy - r); g.lineTo(x + dx + r, y + dy); g.lineTo(x + dx, y + dy + r); g.lineTo(x + dx - r, y + dy); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = '#3e3630'; g.lineWidth = 3; g.stroke(); } return; }
+  if(s.cover === 'stalagmite'){ const col = th.pat === 'crystalrock' ? '#7c78b0' : '#c4885a', ln = th.pat === 'crystalrock' ? '#2e2a5a' : '#5a3418';
+    for(const [dx, w, h] of [[-34, 40, 74], [4, 54, 124], [38, 34, 60]]){ g.beginPath(); g.moveTo(x + dx - w/2, y); g.quadraticCurveTo(x + dx - w*0.32, y - h*0.55, x + dx - 5, y - h); g.quadraticCurveTo(x + dx, y - h - 6, x + dx + 5, y - h); g.quadraticCurveTo(x + dx + w*0.32, y - h*0.55, x + dx + w/2, y); g.closePath();
+      g.fillStyle = col; g.fill(); g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x + dx - w*0.3, y - h, w*0.18, h); g.fillStyle = 'rgba(0,0,0,0.16)'; for(const f of [0.3, 0.6]) g.fillRect(x + dx - w, y - h*f, w*2, 5); g.restore();
+      g.strokeStyle = ln; g.lineWidth = 5; g.lineJoin = 'round'; g.stroke(); } return; } }
 function ctfCoverDraw(g, s, th){
+  if(CTF_SHOW_ROCK[s.cover] && CTF.map && CTF.map.plan) return ctfCoverShow(g, s, th);
   const c = th.cover || {}; g.save(); ctfShadow(g, s.x, s.y, (CTF_COVER_HW[s.cover] || 50)*0.92); ctfOutline(g);
   if(s.cover === 'bush'){ g.fillStyle = c.bush || '#3f9a4c'; for(const [dx, r] of [[-30, 28], [0, 38], [30, 28]]){ g.beginPath(); g.arc(s.x + dx, s.y - r + 4, r, 0, 7); g.fill(); g.stroke(); } }
   else if(s.cover === 'crate'){   // a stack: three wide, two high, the top one off to a side
@@ -23240,6 +23445,10 @@ const CHANGELOG = [
     "Hard sideways hits launch faster at first and then slow down, ending in the same place as before.",
     "Running: you reach top speed and turn round quicker.",
     "Fast fall: you can start it a little before the top of your jump.",
+    "Goiky Canal and The Southern Desert: new rock, mushroom and hiding-rock art closer to the show, and every small ledge is drawn as a clear ledge.",
+    "Both new maps are sharp on big screens: the gas station, the mech fish and the beam are drawn instead of stretched pictures.",
+    "The Southern Desert: you are put up on a cliff top when your feet reach just under its edge.",
+    "Goiky Canal: the ramp off the highway is open again, the crystal and mushroom shafts go straight up, and the drain no longer pulls you in while the fish monster bites.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -81658,7 +81867,7 @@ function step(){
       const ax = Math.abs(fromLeft) < Math.abs(fromRight) ? fromLeft : fromRight;
       const ay = Math.abs(fromTop)  < Math.abs(fromBottom) ? fromTop  : fromBottom;
       // Capture the Flag: a step of a slope (p.ramp) rises at most 24 px; a fighter on the move steps up onto it instead of stopping at it
-      const _stepUp = (p.ramp === true || p.step === true) && fromTop < 0 && fromTop >= -28 && f.vy > -2;
+      const _stepUp = ((p.ramp === true || p.step === true) && fromTop < 0 && fromTop >= -28 && f.vy > -2) || (p.lip === true && fromTop < 0 && fromTop >= -CTF_LIP && f.vy > -2 && !(f.hitstun > 0));   // (p.lip: a desert cliff top's catch, ctfPlanRects)
       if(Math.abs(ax) < Math.abs(ay) && !_stepUp){
         // wall hit: push out horizontally and stop movement INTO the wall
         f.x += ax;
@@ -177647,7 +177856,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
       if(!(P.x + P.r > p.x && P.x - P.r < p.x + p.w && P.y + P.r > p.y && P.y - P.r < p.y + ph)) continue;
       const fromLeft = p.x - (P.x + P.r), fromRight = (p.x + p.w) - (P.x - P.r), fromTop = p.y - (P.y + P.r), fromBottom = (p.y + ph) - (P.y - P.r);
       const ax = Math.abs(fromLeft) < Math.abs(fromRight) ? fromLeft : fromRight, ay = Math.abs(fromTop) < Math.abs(fromBottom) ? fromTop : fromBottom;
-      const stepUp = (p.ramp === true || p.step === true) && fromTop < 0 && fromTop >= -28 && P.vy > -2;
+      const stepUp = ((p.ramp === true || p.step === true) && fromTop < 0 && fromTop >= -28 && P.vy > -2) || (p.lip === true && fromTop < 0 && fromTop >= -CTF_LIP && P.vy > -2 && !(P.hitstun > 0));
       if(Math.abs(ax) < Math.abs(ay) && !stepUp){ P.x += ax; P.ws = ax < 0 ? 1 : -1; P.wt = g; P.wid = (MCAVE && MCAVE.on && p.mcA0 !== undefined) ? mcWallId(P.ws, p, ax < 0) : P.ws + ':' + Math.round((ax < 0 ? p.x : p.x + p.w)/WALL_FACE_SNAP); if(ax < 0 && P.vx > 0) P.vx = 0; if(ax > 0 && P.vx < 0) P.vx = 0; }
       else { P.y += ay; if(ay < 0){ P.vy = Math.min(0, P.vy); P.g = true; P.j = 2; } else P.vy = Math.max(0, P.vy); }
     }
