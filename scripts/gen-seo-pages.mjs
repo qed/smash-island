@@ -583,6 +583,215 @@ const BOSS_NAMES = readConst('BOSS_ROSTER').map((b) => b.name);
 const CTF_MAP_NAMES = [...monolith.matchAll(/\nCTF_MAPS\.\w+ = \{\n\s*name:'([^']+)'([^\n]*)/g)].filter((m) => !/wip:\s*true/.test(m[2])).map((m) => m[1]);
 const listWords = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
 
+// ---- the secret pages (the owner, 2026-12-22) -------------------------------------------------------------------------------------
+// "make pages for the secret bosses, but then turn all their text into hashtags" / "there should be random words that are in teh same
+// text color as the background, and they will be highlightable to see what they are. these words will be in a phrase for this, and they
+// could give multiple hints ... and teh words will replace spaces" / "and do teh same for abr" / "no, they match teh word lengths".
+// So each page is real text (the boss's own description, stats, moves and unlock steps, read from the game at run time), and every word
+// of it is printed as #s, one # a character. Between the words, where the space was, sits a hidden word in the background's colour; read
+// in order (and over again, to the end of the page) the hidden words are that page's hint. Highlighting the text shows them.
+// SECRECY: the real names are read from the game at run time and never written in this file; they never reach a page as letters, only
+// as #s. Addresses, <title>, description and share tags are neutral ("Secret 1"); there is no picture; the pages are noindex and NOT in
+// the sitemap; the Boss Rush page links them with # labels only. Every hidden word is checked (below) against the secret names.
+const readNum = (name) => { const m = new RegExp('\\b' + name + ' = (-?[\\d.]+)').exec(monolith); if (!m) fail('the game has no number ' + name); return +m[1]; };
+const SB1 = readConst('ONE_BOSS'), SB2 = readConst('COBS_BOSS');
+const ALG_SLOTS = readConst('ALG_SLOTS'), SB3 = ALG_SLOTS[ALG_SLOTS.length - 1];
+const ALG_RUSH = readConst('ALG_RUSH'), RUSH_PAY = readConst('RUSH_PAY');
+const modeM = /<div id="rush" class="screen">\s*<div class="brand">[^<]*<\/div>\s*<h1[^>]*>([^<]+)<\/h1>/.exec(monolith);
+if (!modeM) fail('the special event\'s name could not be read');
+const MODE_NAME = modeM[1].trim();
+// the names no secret page may show in letters (the first boss's name is an ordinary word: it is checked as a whole word, any case)
+const SECRET_NAMES = [SB2.name, SB2.name.split(' ').pop(), SB3.name, SB3.name.replace(/\D/g, ''), MODE_NAME];
+for (const nm of SECRET_NAMES) HIDDEN.add(nm);
+const SB1_WORD = new RegExp('(^|[^a-z0-9])' + SB1.name.toLowerCase() + '([^a-z0-9]|$)', 'i');
+
+// The hints: one phrase a page, in plain words, true to the game (owner approval needed before they go live).
+const SECRET_HINTS = {
+  1: 'Win more than seventy percent of at least twenty matches as Lightning, and be standing as Lightning when Four falls in Boss Rush. '
+    + 'Every win then erases three fighters until Lightning stands alone; win the World Cup and watch the moon. '
+    + 'Kill the ghost first, and get close when her power is ungrounded.',
+  2: 'Open the Vault on the title and type the plate off the van of the maker of MePhone4; each answer names the next step. '
+    + 'Fell bosses with the right fighters, run the race in the Vault as Knife, win the World Cup as two of the three who came second, '
+    + 'then say the words over his door. Fight him as Knife and stay within a dash.',
+  3: 'It waits last in the number rush: beat every boss before it in a single run. '
+    + 'Do not stay in its glow, because its hunger heals it. When the tide rises, stand on the dry island.',
+  4: 'It opens only late in a month, by UTC: from the twenty-second until a week before the end, and from the twenty-ninth to the last day. '
+    + 'On those days its card is on the title and its line is at the foot of the event page. Every boss you beat gives stocks back.',
+};
+const SECRET_CSS = `
+  .hash{ overflow-wrap:anywhere }
+  .hw{ color:var(--sky); padding:0 .3em }
+  .card .hw{ color:var(--card) }
+  .hw::selection{ color:#1c1c1c; background:#ffd23f }
+  .hw::-moz-selection{ color:#1c1c1c; background:#ffd23f }
+  ul.hl{ padding-left:20px }
+`;
+// One page's writer: text -> #s, one a character, with the next hidden word where each space was (in the order the page is read).
+function hashWriter(phrase) {
+  const words = phrase.split(/\s+/).filter(Boolean);
+  let k = 0;
+  const gap = () => `<wbr><span class="hw">${esc(words[k++ % words.length])}</span><wbr>`;
+  return (text) => String(text).trim().split(/\s+/).map((t) => '#'.repeat([...t].length)).reduce((a, run) => a + gap() + run);
+}
+const secretPath = (n) => `secrets/secret-${n}.html`;
+function secretShell(n, h1, lead, body) {
+  const path = secretPath(n), url = `${SITE}/${path}`, title = `Secret ${n} | ${GAME}`, desc = `Secret ${n} of ${GAME}.`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${GAME}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${SITE}/og-image.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>${CSS}${SECRET_CSS}</style>
+</head>
+<body>
+<main>
+  <nav class="topnav" aria-label="Main">${NAV_LINKS.map(([p, nm]) => `<a href="${p}">${nm}</a>`).join('')}</nav>
+  <div class="hash">
+  <h1>${h1}</h1>
+  <p class="lead">${lead}</p>
+${body}
+  </div>
+  <footer>
+    <nav aria-label="Site pages">${SITE_PAGES.map(([p, nm]) => `<a href="${p}">${nm}</a>`).join('')}</nav>
+    <p class="small">${DISCLAIMER}</p>
+    <p class="small">Free to play, no download, no account. Made for a computer with a keyboard.</p>
+  </footer>
+</main>
+</body>
+</html>
+`;
+}
+// The page's parts, each written through H in reading order.
+const sTable = (H, rows) => `  <div class="card"><table><tbody>
+${rows.map(([a, b]) => { const th = H(a); return `    <tr><th>${th}</th><td>${H(b)}</td></tr>`; }).join('\n')}
+  </tbody></table></div>`;
+const sList = (H, items) => `  <ul class="hl">
+${items.map((t) => `    <li>${H(t)}</li>`).join('\n')}
+  </ul>`;
+const sBack = (H) => `  <p><a href="/boss-rush.html">${H('Back to Boss Rush')}</a></p>`;
+function secretPage(n, parts) {
+  const H = hashWriter(SECRET_HINTS[n]);
+  const h1 = H(parts.name), lead = H(parts.lead);
+  const body = parts.blocks.map((b) => {
+    if (b.h2) return `  <h2>${H(b.h2)}</h2>`;
+    if (b.p) return `  <p>${H(b.p)}</p>`;
+    if (b.table) return sTable(H, b.table);
+    if (b.list) return sList(H, b.list);
+    return '';
+  }).join('\n') + '\n' + sBack(H);
+  out.set(secretPath(n), secretShell(n, h1, lead, body));
+}
+const pct = (x) => `${Math.round(x * 100)}%`;
+{ // 1: the first secret boss
+  const N = SB1.name, ar = readConst('ONE_ARENA_STAGE'), mv = readConst('ONE_MOVE_NAME'), canon = readConst('ONE_CANON_ERASED');
+  secretPage(1, { name: N, lead: `Secret boss · ${SB1.hp.toLocaleString('en-US')} HP`, blocks: [
+    { p: `${N} took almost all of Two's power and all of Four's. She is not a Boss Rush boss: she waits at the end of a chain of deeds, and you first face her as Lightning.` },
+    { h2: 'Stats' },
+    { table: [['HP', SB1.hp.toLocaleString('en-US')], ['Arena', `${ar.name}: ${ar.blurb}`],
+      ['Phases', `A new phase every ${readNum('ONE_PHASE_HP')} HP; three of her specials get harder each time.`],
+      ['Damage', `Her hits deal ${readNum('ONE_DMG_MULT')}× a boss hit.`]] },
+    { h2: 'Moves' }, { list: Object.values(mv) },
+    { h2: 'How to unlock her' },
+    { list: [`Win more than ${pct(readNum('ONE_RATE_MIN'))} of at least ${readNum('ONE_RATE_GAMES')} counted matches as Lightning.`,
+      'Be standing as Lightning when Four falls in Boss Rush.',
+      `From then on every win erases ${readNum('ONE_ERASE_PER_WIN')} fighters, first ${listWords(canon)}, then your most-played, until only Lightning is left.`,
+      'Win the World Cup. The moon breaks open.',
+      `Beat ${N} to bring every fighter back. After that you can fight her again as anyone.`] },
+    { h2: 'Tips' },
+    { list: ['Kill the ghost fighter first: she takes no damage while it stands.', 'When her power is ungrounded, get close to ground it.',
+      'If you run far away, she teleports to you.'] },
+  ] });
+}
+{ // 2: the second secret boss
+  const N = SB2.name, ar = readConst('COBS_ARENA_STAGE'), mv = readConst('COBS_MOVE_NAME'), pairs = readConst('COBS_PAIRS'), cups = readConst('COBS_CUP_ORDER');
+  const { maze, ...moves } = mv;
+  secretPage(2, { name: N, lead: `Second secret boss · ${SB2.hp.toLocaleString('en-US')} HP`, blocks: [
+    { p: `${N} made MePhone4 and every Meeple device. He is not a Boss Rush boss: his chain starts in the Vault, and you fight him as Knife.` },
+    { h2: 'Stats' },
+    { table: [['HP', SB2.hp.toLocaleString('en-US')], ['Arena', `${ar.name}: ${ar.blurb}`],
+      ['Tiers', `Every ${readNum('COBS_PHASE_HP')} HP all of his attacks step up a tier together, ${readNum('COBS_TIER_MAX')} tiers in all.`],
+      ['Damage', `His hits deal ${readNum('COBS_DMG_MULT')}× a boss hit, and a quarter more on top.`],
+      ['Hazard', `${maze || 'A maze'}: a hedge maze over the whole arena for the whole fight.`]] },
+    { h2: 'Moves' }, { list: Object.values(moves) },
+    { h2: 'How to unlock him' },
+    { list: ['Open the Vault on the title screen and type the plate off his van.', 'Each answer he gives names the next code.',
+      `Win any ${readNum('COBS_PAIRS_NEEDED')} of these: ${listWords(pairs.map(([f, b]) => `${f} beats ${b}`))}.`,
+      'Win the race in the Vault as Knife.',
+      `Win the World Cup as any ${readNum('COBS_CUPS_NEEDED')} of ${listWords(cups)}.`,
+      'Type the words over his door. His card waits on the title.',
+      `Beat ${N} as Knife to unlock the winners of each season.`] },
+    { h2: 'Tips' },
+    { list: ['He circles within a dash of you: chase him down.', 'He backs off only after a big attack.', 'Every attack gets a twist from the second tier on.'] },
+  ] });
+}
+{ // 3: the special event's last boss
+  const N = SB3.name;
+  secretPage(3, { name: N, lead: `Secret last boss · ${SB3.hp.toLocaleString('en-US')} HP`, blocks: [
+    { p: `${N} is the last boss of ${MODE_NAME}. It names itself only in its own fight; until then its card says ???.` },
+    { h2: 'Stats' },
+    { table: [['HP', SB3.hp.toLocaleString('en-US')], ['Arena', 'The Void'],
+      ['Bands', 'Three: calm, the final phase, and all six arms.'], ['Hits', 'Each move hits you once at most.']] },
+    { h2: 'Moves' }, { list: ['The Hunger', 'Slam', 'Windmill', 'Lights', 'Cage', 'Flood', 'Pan Across', 'Root Them Out', 'Herculean'] },
+    { h2: 'How to reach it' },
+    { list: [`Beat every boss before it in a single run of ${MODE_NAME}.`] },
+    { h2: 'Tips' },
+    { list: ['Its glow hurts you and heals it: do not stay close for long.', 'In the final phase the first tide leaves a dry island: stand on it.',
+      'In the last band it chains two moves; each has its own tell.'] },
+  ] });
+}
+{ // 4: the special event
+  const N = MODE_NAME;
+  secretPage(4, { name: N, lead: `Secret special event · ${ALG_SLOTS.length} bosses back to back`, blocks: [
+    { p: `${N} opens only on its live days. You fight alone, with the stocks you walked in with, against living numbers and letters from the Math Planet.` },
+    { h2: 'Live days' },
+    { list: ['By UTC: the 22nd until a week before the month ends, and the 29th to the last day.',
+      'A 31-day month: the 22nd to the 24th and the 29th to the 31st. A 30-day month: the 22nd, 23rd, 29th and 30th. A 28-day February: none.',
+      'On a live day a card shows on the title, and a line at the foot of the event page.'] },
+    { h2: 'Rules' },
+    { list: [`Start with ${ALG_RUSH.start} stocks; each boss you beat gives ${ALG_RUSH.plus} back, up to ${ALG_RUSH.max}.`, 'Lose them all and you retry that boss.',
+      `Boss hits land ${ALG_RUSH.dmgToPlayer}× as hard as in Boss Rush.`] },
+    { h2: 'The bosses' },
+    { table: ALG_SLOTS.map((s, i) => [`${i + 1}. ${s.name}`, `${s.hp.toLocaleString('en-US')} HP${s.id === 'one' ? ', only once you have beaten her' : ''}`]) },
+    { h2: 'Rewards' },
+    { list: [`Each boss pays ${RUSH_PAY.boss} Win Tokens the first time in a window, a full clear ${RUSH_PAY.clear}, up to ${RUSH_PAY.cap} a window.`, 'Your first clear also gives two looks.'] },
+  ] });
+}
+const SECRET_LINKS = [1, 2, 3, 4].map((n) => {
+  const nm = n === 1 ? SB1.name : n === 2 ? SB2.name : n === 3 ? SB3.name : MODE_NAME;
+  return `<a href="/${secretPath(n)}">${nm.split(/\s+/).map((w) => '#'.repeat([...w].length)).join(' ')}</a>`;
+}).join(' · ');
+// each secret page: every visible letter in its body is a #, and no hidden word says a secret name
+for (const n of [1, 2, 3, 4]) {
+  const p = secretPath(n), html = out.get(p);
+  const words = [...html.matchAll(/<span class="hw">([^<]*)<\/span>/g)].map((m) => m[1]);
+  if (!words.length) fail(`${p}: no hidden words`);
+  for (const w of words) {
+    if (SB1_WORD.test(w)) fail(`${p}: a hidden word names a secret`);
+    for (const nm of SECRET_NAMES) if (w.toLowerCase().includes(nm.toLowerCase())) fail(`${p}: a hidden word names a secret`);
+  }
+  const body = /<div class="hash">([\s\S]*?)\n  <\/div>\n  <footer>/.exec(html);
+  if (!body) fail(`${p}: no body`);
+  const seen = body[1].replace(/<span class="hw">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '');
+  if (!/^[#\s]*$/.test(seen)) fail(`${p}: visible text that is not #`);
+}
+
 infoPage('modes.html', titleFor('Game modes'),
   `Every mode in ${GAME}: free-for-all, teams, Capture the Flag, Boss Rush, World Cup, weekly events, the Daily match, online rooms, your own OCs and training.`,
   'Game modes', `Everything you can do in ${GAME}.`, `
@@ -625,6 +834,8 @@ infoPage('boss-rush.html', titleFor('Boss Rush: fight the BFDI villains'),
     <li>Your whole kit works, Final Smash included.</li>
     <li>Hold Z to shield.</li>
   </ul>
+  <h2>Secrets</h2>
+  <p>${SECRET_LINKS}</p>
   <p>${link('/modes.html', 'All game modes')} · ${link('/fighters/', 'Fighter guides')} · ${link('/controls.html', 'Controls')}</p>`);
 
 infoPage('world-cup.html', titleFor('World Cup tournaments'),
@@ -778,7 +989,7 @@ for (const [p, html] of out) for (const m of html.matchAll(/<img src="\/(fighter
 
 const urls = [['/', '1.0'], ['/about.html', '0.8']];
 const order = (p) => (p === 'fighters/index.html' || p === 'stages/index.html' || p === 'modes.html' ? 0 : p.includes('/') ? 2 : 1);
-for (const p of [...out.keys()].sort((a, b) => order(a) - order(b) || a.localeCompare(b))) {
+for (const p of [...out.keys()].filter((p) => !p.startsWith('secrets/')).sort((a, b) => order(a) - order(b) || a.localeCompare(b))) {
   urls.push(['/' + p.replace(/index\.html$/, ''), order(p) === 0 ? '0.8' : order(p) === 1 ? '0.7' : '0.6']);
 }
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -796,7 +1007,7 @@ ${urls.map(([u, pr]) => `  <url>
 // fully generated folders: a stale page (a renamed fighter) must not linger. Only pages this run does NOT write are removed, and
 // only with --prune; without it they are listed and kept (pages this run writes are simply overwritten).
 const PRUNE = argv.includes('--prune');
-for (const dir of ['fighters', 'stages']) {
+for (const dir of ['fighters', 'stages', 'secrets']) {
   const d = join(SRC, dir);
   if (existsSync(d)) for (const f of readdirSync(d)) if (f.endsWith('.html') && !out.has(dir + '/' + f)) {
     if (PRUNE) rmSync(join(d, f)); else console.log('stale page kept (run with --prune to remove): ' + dir + '/' + f);
@@ -809,5 +1020,5 @@ const robotsPath = join(SRC, 'robots.txt');
 const robots = existsSync(robotsPath) ? readFileSync(robotsPath, 'utf8') : '';
 if (!/^Sitemap:\s*\S+/m.test(robots)) writeFileSync(robotsPath, (robots.trim() ? robots.replace(/\s*$/, '\n\n') : 'User-agent: *\nAllow: /\n\n') + `Sitemap: ${SITE}/sitemap.xml\n`, 'utf8');
 
-const nFighters = fighters.length, nStages = stages.length, nInfo = out.size - nFighters - nStages - 2;
-console.log(`wrote ${out.size} pages: ${nFighters} fighter pages + list, ${nStages} stage pages + list, ${nInfo} mode/info pages; sitemap ${urls.length} URLs; lastmod ${DATE}`);
+const nFighters = fighters.length, nStages = stages.length, nInfo = out.size - nFighters - nStages - 2 - 4;
+console.log(`wrote ${out.size} pages: ${nFighters} fighter pages + list, ${nStages} stage pages + list, ${nInfo} mode/info pages, 4 secret pages (not in the sitemap); sitemap ${urls.length} URLs; lastmod ${DATE}`);
