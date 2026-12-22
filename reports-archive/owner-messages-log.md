@@ -1659,6 +1659,7 @@ and do teh same for abr"
 2026-12-20 (box: what "special can easily kill offstage" meant for Goo; past the ledge today both fall and both lose a stock): "Spit them off the ledge" (offered: from the ledge, he swallows them and spits them out to their death)
 2026-12-20 (I reported Goo's ledge spit only KOs at 160-175% because the spat foe gets its jumps back; asked whether to change the move): "no the thing is, they get rooted."
 2026-12-22 (asked which all-stage ledge fixes to start: edges, recoveries, getup presses, Bow): "fix the getup presses and the recoveries"
+2026-12-22 (I said up+special would always rise even while holding toward the stage, for the 9 dash-kit fighters): "no, cuz ppl should learn to not hold directly towards teh stage. they shouldnt always rise"
 
 ## Art, animation & polish
 
