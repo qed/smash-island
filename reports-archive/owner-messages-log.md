@@ -1208,6 +1208,8 @@ and start"
 - 2026-12-04: "remove all mention of abr"
 - 2026-12-04 (box: how should ABR go? gone completely / show only when open / don't push): "Show only when open, push"
 2026-12-22: "make pages for the secret bosses, but then turn all their text into hashtags. what do you think?"
+2026-12-22 (I suggested fixed-length hashtags and one readable hint line): "no, the words should not be same length. there should be random words that are in teh same text color as the background, and they will be highlightable to see what they are. these words will be in a phrase for this, and they could give multiple hints, or just one if not needed. and teh words will replace spaces to make thm a bit more obvious.
+and do teh same for abr"
 
 ## Balance & CPUs
 
