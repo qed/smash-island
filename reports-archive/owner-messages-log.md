@@ -795,6 +795,7 @@ and start"
 2026-12-21 (picture: a grey metal ramp with a yellow stripe and railings, crossed by a flat grey horizontal bar, CTF map): "and this.... i cant go through this"
 2026-12-21: "also make the desert ledges easier to grab."
 2026-12-22: "also, start a round to find flaws in teh gameplay of the maps for CAPTURE THE FLAG, not the maps if tehy were ffa or teams"
+2026-12-22 (after I started a measured CTF map flaws review): "not that sort of review(i wanted the kind we just did) but yeah sure do that too"
 
 ## Moves, smashes & Final Smashes
 
