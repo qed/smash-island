@@ -1207,6 +1207,7 @@ and start"
 - **2026-11-30 (box: how should the van reach platforms?)**: Drives your platform (Recommended)
 - 2026-12-04: "remove all mention of abr"
 - 2026-12-04 (box: how should ABR go? gone completely / show only when open / don't push): "Show only when open, push"
+2026-12-22: "make pages for the secret bosses, but then turn all their text into hashtags. what do you think?"
 
 ## Balance & CPUs
 
