@@ -2201,6 +2201,7 @@ and do teh same for abr"
 2026-12-21 (asked: push the desert now and fix the Canal stalls first, or hold both? Feel pass also waiting): "push the feel pass. and push em"
 2026-12-21: "push the goo cpu too"
 2026-12-22 (asked: push the Canal/desert fixes, ledge fix and Last Stand sinkhole fix, and should I fix the desert spawns and sealed Forest area now?): "push. staart!"
+2026-12-23 (asked: push the desert spawns and Forest home-oak fix live now?; the bough-ground question left unanswered): "push the desert and forest fix"
 
 ## Status questions & check-ins
 
