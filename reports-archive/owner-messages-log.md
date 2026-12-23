@@ -797,6 +797,7 @@ and start"
 2026-12-22: "also, start a round to find flaws in teh gameplay of the maps for CAPTURE THE FLAG, not the maps if tehy were ffa or teams"
 2026-12-22 (after I started a measured CTF map flaws review): "not that sort of review(i wanted the kind we just did) but yeah sure do that too"
 2026-12-22 (same message, about the review finding that Sky One Flag favours the City): "also, for teh city, we are replacing it anyways."
+2026-12-23 (sent while I was starting the CTF trap-fix and CTF CPU jobs): "also, start new ctf maps"
 
 ## Moves, smashes & Final Smashes
 
