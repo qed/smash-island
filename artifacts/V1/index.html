@@ -12533,6 +12533,12 @@ function ctfStepZones(L){
     }
   }
 }
+// SAME COLOUR OPENS ALL (the owner, 2026-12-11: "same colour opens all"). A map's doors and keys come in mirrored pairs, '1' on the left half and '1r' on the right, drawn the same colour
+// (CTF_DOOR_COL[n - 1]); a key used to open only the door with its very id, so the red key of one half did nothing at the red doors of the other. A key now opens every door of its colour number on
+// either half; still one door a trip, and then it goes back to where it lies. The CPUs plan with the same rule (ctfAiDoorOK, ctfAiGoalFailed, ctfKeyDoorNear).
+function ctfDoorNum(id){ return +String(id).replace('r', ''); }
+function ctfKeyFits(k, id){ return !!k && String(id)[0] !== 'J' && ctfDoorNum(id) === ctfDoorNum(k.door); }
+function ctfKeyDoorNear(L, k, f){ let best = null, bd = 1e9; for(const d of L.doors){ if(!ctfKeyFits(k, d.id) || d.op[f.team]) continue; const q = Math.hypot(d.x + d.w/2 - f.x, (d.y + d.h/2 - f.y)*1.5); if(q < bd){ bd = q; best = d; } } return best; }   // the nearest door this key opens that is shut for f's side
 function ctfStepKeys(L){
   for(const k of L.keys){
     if(k.st === 2) continue;
@@ -12543,7 +12549,7 @@ function ctfStepKeys(L){
       if(!h || h._jail != null){ ctfDropKey(k, h); continue; }
       k.x = h.x; k.y = h.y - h.r - 4;
       for(const d of L.doors){
-        if(d.op[h.team] || d.id !== k.door) continue;
+        if(d.op[h.team] || !ctfKeyFits(k, d.id)) continue;
         if(h.x > d.x - 70 - h.r && h.x < d.x + d.w + 70 + h.r && h.y > d.y - 60 && h.y < d.y + d.h + 60){
           d.op[h.team] = true; ctfRebuildDyn(L); ctfSfx('door');   // open for this team; the key goes back, the other side needs it too
           k.st = 0; k.hold = -1; k.lock = h.idx; k.lockT = 240; k.x = k.hx; k.y = k.hy; k.fall = false; h._ck = -1;
@@ -18210,7 +18216,12 @@ function ctfNavNew(M, prev, diff, fine, band){   // fine: every built piece (def
   for(const p of M.plats){
     let ivs = [[p.x + 4, p.x + p.w - 4]];
     for(const q of solids){
-      if(q === p || q.y >= p.y - 2 || q.y + q.h <= p.y - 46 || q.x >= p.x + p.w || q.x + q.w <= p.x) continue;
+      if(q === p || q.y >= p.y - 2 || q.y + q.h <= p.y - 46) continue;
+      // (a wall that only touches the floor's end (jailbreak routes, 2026-12-10) cuts it too: a body stops R short of it. Before, only walls standing over the floor did, so a floor
+      //  between two walls ran to their faces and its moves started inside them: Factory seed 1's built pocket got drops into the walls and jumps out of it that failed from there.
+      //  Only a wall at least a body high (46 px): a lower step at the end is stepped or hopped over as before.)
+      if(q.x >= p.x + p.w + R - 4 || q.x + q.w <= p.x - R + 4) continue;
+      if((q.x >= p.x + p.w || q.x + q.w <= p.x) && q.y > p.y - 46) continue;
       if((q.ramp === true || q.step === true) && p.y - q.y <= 28) continue;   // (a step of a slope is walked up, not a wall)
       const lo = q.x - R, hi = q.x + q.w + R, out = [];
       for(const [a, b] of ivs){ if(hi <= a || lo >= b){ out.push([a, b]); continue; } if(lo - a >= 8) out.push([a, lo]); if(b - hi >= 8) out.push([hi, b]); }
@@ -18903,16 +18914,63 @@ function ctfNavSpikePatch(nav){
 // A move into the floor of a hole (n.pit): never made (the hole takes whoever falls in; only its own move goes through it).
 function ctfNavPitIn(nav, e){ return e.kind !== 'portal' && nav.nodes[e.to].pit === true; }
 // What each side's home can reach, doors ignored: where a flag may be hidden (a place the foe could never get to is no place for one).
+// DROPS INTO A WALL (jailbreak routes, the owner's list 2026-12-10: Factory seed 1, a CPU stood 70 s on a 120 px block between two walls, pressing into one of them).
+// The places are cut where a wall stands over a floor, but a wall that only TOUCHES the floor's end (Factory: x 18480-18600 between a block ending at 18480 and a wall starting at 18600,
+// both coming down to the floor's height) is not cut, so the place runs to the floor's very ends and the graph has drops off both of them: walks straight into the walls (a body is 24 px
+// each side of its middle, so it stops 24 px short of each; those two blocks were ones a side built in the match). Such a drop is marked blocked when the graph is ready or grows (the same walls on every machine), and no route
+// takes it (ctfNavPath, ctfNavReach). A drop is blocked when a solid (no door, no step of a slope) stands at body height within a body's half-width of the end it leaves from.
+// SPRINGS UNDERFOOT (CPU CTF, 2026-12-11: Ruby and Toothpaste carried flags back and forth for 20 s in Neon City's low street beside a spring). The springs' moves ARE in the graph (a jump from
+// inside a pad: Neon City and the Works have 74 pads, and the probe's take-offs already give nearly every one its moves up). What was wrong is the walking: the game throws whoever steps
+// on a pad, walking or not, but a walk along a floor in the search crossed a pad as if it were floor. A CPU sent along the street was thrown up onto a ledge by every pad on the way, planned
+// again from there, walked back down, and was thrown again. Now walking ACROSS a pad (one that lies between where the walk starts and where it ends, not one it walks onto to use it)
+// costs as much as a long detour (CTF_SPR_WALK), so the search goes round, or takes the pad's own move up when that is the way. The pads under each floor: nav.sprOn (ctfNavSprSpans).
+const CTF_SPR_WALK = 400;
+function ctfNavSprSpans(nav){
+  if(nav.sprOn !== undefined) return nav.sprOn;
+  const zs = CTF.noZones ? [] : (nav.M.zones || []).filter(z=>z.type === 'spring'); let out = null;
+  for(const z of zs) for(const n of nav.nodes){
+    if(n.x1 < z.x || n.x0 > z.x + z.w || n.y < z.y || n.y > z.y + z.h + 40) continue;
+    out = out || {}; (out[n.id] = out[n.id] || []).push([z.x - 6, z.x + z.w + 6]);
+  }
+  return nav.sprOn = out;
+}
+// SPIKES AFTER A SPRING (the owner, 2026-12-12: "spikes that are right after springs are good, cuz if you use the spring you get damaged nmw"). The attackers' side of it: a jump off one of the
+// map's springs whose landing is within 250 px of the other side's spike pad on the floor it lands on costs CTF_SPR_SPIKE more (as a long detour), so the search takes that spring only
+// when nothing else is near as good. The other side's spikes per floor: ctfNavFoeSpikes (kept per side and per number of pieces). The springs a side builds itself are not looked at.
+const CTF_SPR_SPIKE = 500;
+function ctfNavFoeSpikes(nav, L, team){
+  if(!L || team == null) return null;
+  const k = team + ':' + (L.edits ? L.edits.length : 0), C = nav._fsp || (nav._fsp = {}); if(C[k] !== undefined) return C[k];
+  let out = null;
+  for(const q of (L.edits || [])){ if(q.tool !== 'trap' || q.kind !== 'spikes' || q.team === team) continue; const nd = ctfNavNodeAt(nav, q.x + q.w/2, q.y + q.h, 30); if(!nd) continue; out = out || {}; (out[nd.id] = out[nd.id] || []).push([q.x - 30, q.x + q.w + 30]); }
+  return C[k] = out;
+}
+function ctfNavSprCross(sp, a, b){ const lo = Math.min(a, b), hi = Math.max(a, b); for(const s of sp) if(s[0] > lo && s[1] < hi) return true; return false; }
+function ctfNavBlockEnds(nav){
+  let k = 0;
+  for(const n of nav.nodes) for(const e of n.edges){
+    if(e._ec || e.kind !== 'drop' || !(e.dir === 1 || e.dir === -1)) continue;
+    e._ec = 1;   // (each move looked at once: a graph grows when a side builds, ctfNavReach runs again)
+    if(e.dir > 0 ? e.xa < n.x1 - 8 : e.xa > n.x0 + 8) continue;   // (off the end, or past it: a shipped graph's drops were made before such ends were cut, ctfNavNew)
+    for(const q of ctfNavSolidsAt(nav, e.xa, 24)){
+      if(!q.solid || q.door || q === n.p || q.ramp === true || q.step === true) continue;
+      if(q.y >= n.y - 2 || q.y + q.h <= n.y - 46) continue;
+      if(q.x < e.xa + 24 && q.x + q.w > e.xa - 24){ e.blocked = true; k++; break; }
+    }
+  }
+  nav.blockedEnds = (nav.blockedEnds || 0) + k;
+}
 function ctfNavReach(nav){
+  ctfNavBlockEnds(nav);
   nav._ver = (nav._ver || 0) + 1;
   for(const t of [0, 1]){
     const seen = new Uint8Array(nav.nodes.length), q = [];
     for(const sp of nav.M.homes[t].spawns){ const n = ctfNavNodeAt(nav, sp.x, sp.y, 12); if(n && !seen[n.id]){ seen[n.id] = 1; q.push(n.id); } }
-    while(q.length){ const id = q.pop(); for(const e of nav.nodes[id].edges){ if(e.doors.some(d=>d[0] === 'J') || ctfNavPitIn(nav, e) || ctfNavNoT(e, t)) continue; if(!seen[e.to]){ seen[e.to] = 1; q.push(e.to); } } }
+    while(q.length){ const id = q.pop(); for(const e of nav.nodes[id].edges){ if(e.blocked || e.doors.some(d=>d[0] === 'J') || ctfNavPitIn(nav, e) || ctfNavNoT(e, t)) continue; if(!seen[e.to]){ seen[e.to] = 1; q.push(e.to); } } }
     nav.reach[t] = seen;
     const plain = new Uint8Array(nav.nodes.length), q2 = [];   // ...and without the pad: what only a super jump reaches
     for(const sp of nav.M.homes[t].spawns){ const n = ctfNavNodeAt(nav, sp.x, sp.y, 12); if(n && !plain[n.id]){ plain[n.id] = 1; q2.push(n.id); } }
-    while(q2.length){ const id = q2.pop(); for(const e of nav.nodes[id].edges){ if(e.need || e.doors.some(d=>d[0] === 'J') || ctfNavPitIn(nav, e) || ctfNavNoT(e, t)) continue; if(!plain[e.to]){ plain[e.to] = 1; q2.push(e.to); } } }
+    while(q2.length){ const id = q2.pop(); for(const e of nav.nodes[id].edges){ if(e.blocked || e.need || e.doors.some(d=>d[0] === 'J') || ctfNavPitIn(nav, e) || ctfNavNoT(e, t)) continue; if(!plain[e.to]){ plain[e.to] = 1; q2.push(e.to); } } }
     (nav.boostOnly = nav.boostOnly || [null, null])[t] = seen.map((v, i)=>v && !plain[i] ? 1 : 0);
   }
 }
@@ -18995,7 +19053,7 @@ function ctfNavPath(nav, from, to, opt){
     if(m && m.st === mStamp && m.L === opt.L && m.bo === opt.bo){ if(m.csHit) opt.csHit = true; return null; }
   }
   let csh = false, wj = false;
-  const N = nav.nodes, goal = N[to], W = ctfNavWork(nav), gen = W.gen;
+  const HM = opt.home || null, N = nav.nodes, goal = HM ? N[from] : N[to], W = ctfNavWork(nav), gen = W.gen;   // (HM: a carrier's way home, ANY place on its own side: ctfAiHomePlan)
   W.st[from] = gen; W.g[from] = 0; W.sq[from] = 0; W.came[from] = null;
   W.ar[from] = opt.x0 != null ? opt.x0 : (N[from].x0 + N[from].x1)/2;   // where the walk along each place would start: the way in, so that a long floor is not free to cross
   // (a map's own interiors, not the oak's mill: their ways out put you far off at once, a door up onto the map or a cannon out over the sky, so where a place in one lies says nothing of the way left from it to a goal outside: no guess
@@ -19003,23 +19061,24 @@ function ctfNavPath(nav, from, to, opt){
   const cans = ivT < Infinity && !gIn && opt.prof !== 'c' && nav.M.cannons && nav.M.cannons.length ? nav.M.cannons.map(k=>({ x:k.mx, y:k.my, d:Math.hypot(k.lx - gx, (k._ly != null ? k._ly : k.ly0) - goal.y) })) : null;
   const hf0 = id=>{ const n = N[id], nIn = n.y >= ivT; if(nIn && !gIn) return 0; const nx = (n.x0 + n.x1)/2; let d = Math.hypot(nx - gx, nIn !== gIn ? 0 : n.y - goal.y);
     if(cans) for(const k of cans) d = Math.min(d, Math.hypot(nx - k.x, n.y - k.y) + k.d); return d/6; };
-  const hf = id=>{ if(W.hs[id] === gen) return W.hv[id]; const v = hf0(id); W.hs[id] = gen; W.hv[id] = v; return v; };
+  const hfH = HM ? (id=>HM.h(N[id])) : hf0, hf = id=>{ if(W.hs[id] === gen) return W.hv[id]; const v = hfH(id); W.hs[id] = gen; W.hv[id] = v; return v; };
   W.fs[from] = hf(from);
   const H = ctfNavHeap(); let seqN = 1; H.push(W.fs[from], 0, from);   // (the open list: ctfNavHeap)
-  const banT = ctfNavAnyKey(opt.ban) ? opt.ban : null, gbanT = ctfNavAnyKey(opt.gban) ? opt.gban : null, now = opt.now;
+  const banT = ctfNavAnyKey(opt.ban) ? opt.ban : null, gbanT = ctfNavAnyKey(opt.gban) ? opt.gban : null, now = opt.now, SPR = ctfNavSprSpans(nav), FSP = SPR ? ctfNavFoeSpikes(nav, opt.L || CTF.live, opt.team) : null;
   let guard = 0;
   for(;;){
     let cur = -1;
     while(H.n){ const id = H.pop(); if(W.dn[id] !== gen && H.lf === W.fs[id]){ cur = id; break; } }   // (an entry of a place since scored lower, or already done: passed over)
     if(cur < 0 || !(guard++ < 4000)) break;
-    if(cur === to){
-      const edges = [], doors = []; let c = to;
+    if(HM ? HM.ok(N[cur]) : cur === to){
+      const edges = [], doors = []; let c = cur;
       while(c !== from){ const e = W.came[c]; edges.push(e); for(const d of e.doors) if(!opt.doorOK(d, e) && !doors.includes(d)) doors.push(d); c = e.from; }
-      return { edges:edges.reverse(), doors };
+      return { edges:edges.reverse(), doors, end:cur };
     }
     W.dn[cur] = gen;
     const gc = W.g[cur], ac = W.ar[cur];
     for(const e of N[cur].edges){
+      if(e.blocked) continue;   // (a drop into a wall: ctfNavBlockEnds)
       if(banT || gbanT){ const bk = e._bkey || (e._bkey = e.from + '>' + e.to + ':' + Math.round(e.xa)); if((banT && banT[bk] > now) || (gbanT && gbanT[bk] > now)) continue; }
       if(opt.cs && e.cs && e.cs[opt.cs] === 0){ opt.csHit = true; csh = true; continue; }   // (a move this fighter's own stats cannot make: ctfNavStatOK; csHit: one was left out)
       if(opt.noCross && ((N[e.from].x0 + N[e.from].x1)/2 < opt.mid) !== ((N[e.to].x0 + N[e.to].x1)/2 < opt.mid)) continue;   // (while hiding the wall across the middle is closed)
@@ -19035,7 +19094,8 @@ function ctfNavPath(nav, from, to, opt){
       if(opt.skip){ const x = e.to; let v; if(W.ks[x] === gen) v = W.kv[x]; else { v = opt.skip(N[x]) ? 1 : 0; W.ks[x] = gen; W.kv[x] = v; } if(v) continue; }   // (the jail zone test: once a place a search)
       if(N[e.to].pit === true && e.kind !== 'portal') continue;   // (into a hole's floor: ctfNavPitIn)
       if(W.dn[e.to] === gen) continue;
-      const sx = (e.kind === 'jump' && e.dir !== 0) ? e.xa - e.dir*(e.run || 0) : e.xa, walk = Math.abs(sx - ac)/9;
+      if(FSP && FSP[e.to] && e.kind === 'jump' && SPR[cur] && SPR[cur].some(s=>e.xa >= s[0] && e.xa <= s[1])){ const lx = e.xb != null ? e.xb : e.xa; if(FSP[e.to].some(s=>lx > s[0] - 250 && lx < s[1] + 250)) pen += CTF_SPR_SPIKE; }   // (a spring that throws it onto the other side's spikes: ctfNavFoeSpikes)
+      const sx = (e.kind === 'jump' && e.dir !== 0) ? e.xa - e.dir*(e.run || 0) : e.xa, walk = Math.abs(sx - ac)/9 + (SPR && SPR[cur] && ctfNavSprCross(SPR[cur], ac, sx) ? CTF_SPR_WALK : 0);   // (across a spring pad: ctfNavSprSpans)
       const ng = gc + e.cost + pen + walk, x = e.to, fresh = W.st[x] !== gen;
       if(fresh || ng < W.g[x]){ if(fresh){ W.st[x] = gen; W.sq[x] = seqN++; } W.g[x] = ng; W.ar[x] = e.xb != null ? e.xb : e.xa; W.came[x] = e; const fv = ng + hf(x); W.fs[x] = fv; H.push(fv, W.sq[x], x); }
     }
@@ -19067,7 +19127,7 @@ function ctfAiBegin(L, nav){
   L.ai = { visited:[null, null], visAt:[null, null], claims:[{}, {}], roomClaims:[{}, {}], hideTaken:{}, rescue:[0, 0], stat:{ nodes:CTF.nav.nodes.length } };
   for(const f of fighters){ f._ai = { goal:null, path:null, pi:0, edge:null, phase:'', t:0, lastX:f.x, still:0, ban:{}, replan:0, fight:0, role:'att', hide:null, hideT:0 }; }
   for(const t of [0, 1]){
-    const cpus = fighters.filter(f=>f.team === t && !ctfIsHuman(f)); const nDef = Math.max(1, Math.round(L.n*[0.4, 0.25, 0.2][ctfAiSkill()])); cpus.forEach((f, k)=>{ f._ai.role = k < nDef ? 'def' : 'att'; });
+    const cpus = fighters.filter(f=>f.team === t && !ctfIsHuman(f)).sort((a, b)=>ctfAiHomePref(a) - ctfAiHomePref(b) || a.idx - b.idx); const nDef = Math.max(1, Math.round(L.n*[0.4, 0.25, 0.2][ctfAiSkill()])); cpus.forEach((f, k)=>{ f._ai.role = k < nDef ? 'def' : 'att'; });   // (home-minded kits first: ctfAiHomePref)
   }
 }
 function ctfAiVisited(L, t){
@@ -19233,6 +19293,23 @@ function ctfNavLostTo(nav, x, feet){
   for(const k of [b0 - 1, b0, b0 + 1]) for(const n of (nav.nb[k] || [])){ const dy = n.y - feet; if(dy < -30 || dy > 900) continue; const dx = x < n.x0 ? n.x0 - x : x > n.x1 ? x - n.x1 : 0, d = dx + Math.max(0, dy)*0.2; if(d < bd){ bd = d; best = n; } }
   return best;
 }
+// ONE PLACE, TWO NODES (CPU routes, 2026-12-11: Castle seed 2, 5v5: two carriers in turn stood 5-20 s on the stair down to the middle line, x 12330, holding a flag). The graph
+// can hold two places over the same ground a hair apart: the last step of a slope (node 941, top 1075) lies 5 px over the end of a one-way ledge (node 145, top 1080). A fighter standing there
+// is on the step (ctfNavNodeOf takes the nearer), never on the ledge, so a walk to the ledge never arrived and the ledge's own moves never started: the CPU stood with no key held. A fighter
+// standing over a place's floor, its top within 9 px of the one it stands on, is on that place too.
+function ctfAiOnAlso(nav, f, cn, id){ const n = nav.nodes[id]; return !!(n && cn && f.onground && Math.abs(n.y - cn.y) <= 9 && f.x >= n.x0 - 4 && f.x <= n.x1 + 4); }
+// STUN PADS ON THE RUN-UP (CPU routes, 2026-12-11: Castle seed 4, 5v5: a carrier missed a jump, walked back to its run-up, which lay on a stun pad of the other side, was stunned, and did it
+// again for 20 s). Where a jump's run-up would start on an enemy stun or spike pad on that floor, it starts just past the pad, on the side the jump goes; none of that floor clear of pads: as before.
+function ctfAiPadFree(f, n, x, dir){
+  const L = CTF.live; if(!L || !L.edits || !L.edits.length || !dir) return x;
+  let nx = x;
+  for(let k = 0; k < 6; k++){
+    const e = L.edits.find(q=>q.tool === 'trap' && (q.kind === 'stun' || q.kind === 'spikes') && q.team !== f.team && Math.abs(q.y + q.h - n.y) <= 24 && nx > q.x - f.r*0.4 - 8 && nx < q.x + q.w + f.r*0.4 + 8);
+    if(!e) break;
+    nx = dir > 0 ? e.x + e.w + f.r*0.4 + 10 : e.x - f.r*0.4 - 10;
+  }
+  return nx >= n.x0 + 4 && nx <= n.x1 - 4 ? nx : x;
+}
 function ctfAiFollow(f, ai, nav, inp, now){
   if(ai.edge && ai.edge.kind === 'wheel') return ctfAiWheel(f, ai, nav, inp, now);
   if(!f.onground && f._swimAt >= hazardT - 2 && !(ai.edge && ai.edge.kind === 'swim') && (!ai.edge || ai.phase !== 'air' || ai.jt > 70) && !ctfAiOnWetMove(f, ai, nav)) ctfAiSwimOut(f, ai, nav);
@@ -19252,7 +19329,7 @@ function ctfAiFollow(f, ai, nav, inp, now){
     }
     if(ai.phase === 'air'){   // came down
       const e = ai.edge; ai.edge = null; ai.phase = '';
-      if(e && cn.id === e.to){ ai.pi++; ctfAiStat('edgeOK'); if(e.cs){ const sig = ctfStatSig(f); if(sig && e.cs[sig] === 0){ e.cs[sig] = 1; CTF_NAV_CSV++; ctfAiStat('statLearn'); } } }   // (a move the check had turned down, made all the same: what the CPU does outranks the check)
+      if(e && (cn.id === e.to || ctfAiOnAlso(nav, f, cn, e.to))){ ai.pi++; ctfAiStat('edgeOK'); if(e.cs){ const sig = ctfStatSig(f); if(sig && e.cs[sig] === 0){ e.cs[sig] = 1; CTF_NAV_CSV++; ctfAiStat('statLearn'); } } }   // (a move the check had turned down, made all the same: what the CPU does outranks the check)
       else if(e && nav.nodes[e.to].y >= cn.y - 1 && Math.abs((cn.x0 + cn.x1)/2 - (nav.nodes[e.to].x0 + nav.nodes[e.to].x1)/2) < 700){ ctfAiStat('edgeAlt'); ai.path = null; return 'lost'; }   // came down somewhere as high or higher and close (a free fighter's jump is faster and higher than the one planned for): plan again from here, no blame on the move
       else { ctfAiStat('edgeBad'); if(e){ const BL = CTF.stat.badList = CTF.stat.badList || []; if(BL.length < 600) BL.push([e.kind, e.from, e.to, cn.id, Math.round(e.xa), Math.round(f.x), e.dir, e.dj ? 1 : 0, e.T]); ctfAiBanEdge(ai, e, now, f); } ai.path = null; return 'lost'; }
     }
@@ -19262,9 +19339,9 @@ function ctfAiFollow(f, ai, nav, inp, now){
   let e = ai.path[ai.pi];
   if(!ai.edge){
     if(!f.onground) return false;
-    if(!cn || cn.id !== e.from){ ai.path = null; return 'lost'; }
+    if(!cn || (cn.id !== e.from && !ctfAiOnAlso(nav, f, cn, e.from))){ ai.path = null; return 'lost'; }
     { const cs = ctfStatSig(f); if(cs && !ai.csOff && !ctfNavStatOK(nav, e, f, cs)){ ctfAiStat('statSkip'); ai.path = null; return 'lost'; } }   // (a move its own stats cannot make: plan again without it; a path planned past the check, as the last way, is taken as it is)
-    ai.edge = e; ai.phase = 'stage'; ai.et = 0; ai.dj = false; ai.edgeHit = false; ai.etMax = 260 + Math.abs((e.kind === 'jump' && e.dir !== 0 ? e.xa - e.dir*(e.run || 0) : e.xa) - f.x)/7;
+    ai.edge = e; ai.tryE = e; ai.phase = 'stage'; ai.et = 0; ai.dj = false; ai.edgeHit = false; ai.etMax = 260 + Math.abs((e.kind === 'jump' && e.dir !== 0 ? e.xa - e.dir*(e.run || 0) : e.xa) - f.x)/7;
   }
   e = ai.edge; ai.et = (ai.et || 0) + 1;
   if(e.kind === 'wheel'){ ai.et = 0; return ctfAiWheel(f, ai, nav, inp, now); }
@@ -19285,13 +19362,14 @@ function ctfAiFollow(f, ai, nav, inp, now){
     let wx = e.xb; const wto = nav.nodes[e.to];
     if(f.onground && cn && cn.id === e.from && wto && (Math.abs(f.x - e.xb) < 8 || ai.wpush === e)){ ai.wpush = e; const s = Math.sign(e.xb - e.xa) || Math.sign((wto.x0 + wto.x1)/2 - f.x) || 1; wx = wto.x1 - wto.x0 < 2*f.r ? e.xb + s*(f.r + 10) : Math.min(Math.max(e.xb + s*(2*f.r + 40), wto.x0 + 6), wto.x1 - 6); }   // (a floor narrower than the body, as one step of a steep slope going down: its middle is reached while the body still rests on the step above, so it walks on until the body is off that step (the desert's lake isles, 2026-12-21: 4 s stood still at each))
     ctfAiWalk(f, inp, wx, 4);
-    if(f.onground && cn && cn.id === e.to){ ai.edge = null; ai.pi++; }
+    if(f.onground && cn && (cn.id === e.to || ctfAiOnAlso(nav, f, cn, e.to))){ ai.edge = null; ai.pi++; }
     return false;
   }
   if(e.kind === 'swim') return ctfAiSwim(f, ai, nav, inp, now, e, cn);
   if(e.kind === 'wall') return ctfAiWallFollow(f, ai, nav, inp, now, e, cn);
   const n = nav.nodes[e.from], free = f._cf < 0;
   const hit = r=>!!(r && r.node.id === e.to);
+  if((ai.phase === 'stage' || ai.phase === 'run') && !f.onground && f._springT > 0){ ai.phase = 'air'; ai.jt = 0; }   // (thrown by a spring pad on the way to the take-off: it is in the air now, steer as a jump)
   if(ai.phase === 'stage' || ai.phase === 'run'){
     if(e.kind === 'drop'){
       // walk off the end and steer down
@@ -19309,8 +19387,9 @@ function ctfAiFollow(f, ai, nav, inp, now){
     const xs = e.xa - e.dir*(e.run || 0), T = e.T >= 200 ? 999 : e.T;
     if(ai.phase === 'stage'){
       if(e.dir === 0){ if(Math.abs(f.x - e.xa) > 80){ ctfAiWalk(f, inp, e.xa, 20); return false; } ai.phase = 'run'; ai.rt = 0; ai.jT = null; }
-      else if((f.x - xs)*e.dir <= 26 && Math.abs(f.vx) < 2.5){ ai.phase = 'run'; ai.rt = 0; ai.jT = null; }   // behind the run-up's start (or at it) and not moving much: go
-      else { ctfAiWalk(f, inp, Math.min(Math.max(xs - e.dir*40, n.x0 + 4), n.x1 - 4), 14); return false; }
+      else { const sx0 = Math.min(Math.max(xs - e.dir*40, n.x0 + 4), n.x1 - 4), sx = ctfAiPadFree(f, n, sx0, e.dir);   // (the run-up's start, moved off an enemy pad: ctfAiPadFree)
+        if(((f.x - xs)*e.dir <= 26 || (sx !== sx0 && Math.abs(f.x - sx) < 16)) && Math.abs(f.vx) < 2.5){ ai.phase = 'run'; ai.rt = 0; ai.jT = null; }   // behind the run-up's start (or at it) and not moving much: go
+        else { ctfAiWalk(f, inp, sx, 14); return false; } }
     }
     // phase 'run'
     const o = { dir:e.dir, T, dj:!!e.dj, jumpNow:true };
@@ -19454,7 +19533,7 @@ function ctfAiHomeGoal(f, nav, M){
 // ---- the plan -------------------------------------------------------------------------------------------------------
 function ctfAiDoorOK(L, f){
   const key = f._ck >= 0 ? L.keys[f._ck] : null;
-  return (id, e)=>{ if(id[0] === 'J') return false; const d = ctfDoorOfEdge(L, id, e); return !d || d.op[f.team] || (key && key.door === id); };
+  return (id, e)=>{ if(id[0] === 'J') return false; const d = ctfDoorOfEdge(L, id, e); return !d || d.op[f.team] || (key && ctfKeyFits(key, id)); };
 }
 // (CTF fix 2026-11-19: doors open one at a time (a key or a personal key opens the door it is held up to), but two doors can share an id (the Mines: two '1r' doors 1200 px apart), and the CPUs
 // asked only the first of them: a CPU with a personal key was sent to the far one, whose way in was through the near one, then to the map key behind them, then to the far door again, every
@@ -19668,11 +19747,13 @@ function ctfNavStatTick(nav, mul){
 function ctfAiPlan(f, ai, goalX, goalY, now){
   const nav = CTF.nav, L = CTF.live;
   const cn = ctfNavNodeOf(nav, f) || (ai.lastNode != null ? nav.nodes[ai.lastNode] : null);
+  { const hg = ai.goal && ((ai.goal.kind === 'home' && ai.goal.cap && f._cf >= 0) || ai.goal.back) ? ai.goal : null;
+    if(cn && hg){ if(ctfAiHomePlan(f, ai, cn, now)) return true; hg.cap = false; ctfAiStat('homeOld'); } }   // (no way found by the search for any place home: the nearest place, as before)
   const gn = ctfNavNodeAt(nav, goalX, goalY, 14);
   if(!cn || !gn) return false;
   const sig = ctfStatSig(f);
   const opt = { prof:f._cf >= 0 ? 'c' : 'f', team:f.team, bo:nav.boostOnly && nav.boostOnly[f.team], x0:f.x, doorOK:ctfAiDoorOK(L, f), skip:ctfAiSkip(f), ban:ai.ban, gban:L.ai && L.ai.gban && L.ai.gban[f.team], noCross:L.phase === 'hide', mid:L.map.WW/2, now, closed:false, has:f._ctfJT > 120 && f._cf < 0 ? { jump:true } : null, cs:sig, wallOK:ctfAiWallOK(f, nav) };
-  { const key = f._ck >= 0 ? L.keys[f._ck] : null; opt.L = L; opt.memo = key ? 'k' + key.door : '-'; }   // (what the door check knows: a search that finds no way is kept, ctfNavPath)
+  { const key = f._ck >= 0 ? L.keys[f._ck] : null; opt.L = L; opt.memo = key ? 'k' + ctfDoorNum(key.door) : '-'; }   // (what the door check knows: a search that finds no way is kept, ctfNavPath)
   let r = ctfNavPath(nav, cn.id, gn.id, opt);
   if(!r && sig && opt.csHit){ opt.cs = ''; r = ctfNavPath(nav, cn.id, gn.id, opt); }
   if(!r && opt.gban){ opt.gban = null; r = ctfNavPath(nav, cn.id, gn.id, opt); if(r) ctfAiStat('sideBanLast'); }
@@ -19742,6 +19823,234 @@ function ctfAiPuffFly(f, ai, L, nav, inp, now){
   ctfAiStat('puffFly'); ctfAiStat('puffFly_' + why); if(wp.length > 1) ctfAiStat('puffFlyRound');
   return true;
 }
+// THE WAY HOME, NOT THE NEAREST PLACE HOME (CPU CTF, 2026-12-11, the owner's 5v5 cup: carriers went round in circles with a flag: Rocky 107 s on a belt and the lower level of the Deeps,
+// Ruby and Toothpaste 20 s back and forth in Neon City's low street beside a spring, six carriers caught on Neon City's floor 5,800 px from home). A carrier's errand was the place on its own side
+// NEAREST AS THE CROW FLIES (ctfAiHomeGoal), and the search went to that one place: often a ledge right over the line that is a long way round to get onto, while a spring or a belt nearby
+// leads home sooner. Now the search looks for the CHEAPEST way onto ANY place of its own side (ctfNavPath with opt.home), with every move the map's graph has: springs, belts, wind and
+// updrafts are in the moves already (their flights are simulated with the zones: ctfNavZoneFx), so a spring that is the quick way home is taken. Places it gave up on (deadN) are out.
+function ctfAiHomePlan(f, ai, cn, now){
+  const nav = CTF.nav, L = CTF.live, t = f.team, mid = L.map.WW/2, skip = ctfAiSkip(f), dn = ai.deadN || {};
+  const px = n=>t === 0 ? Math.min(n.x1 - 10, mid - 90) : Math.max(n.x0 + 10, mid + 90);
+  const dk = []; for(const k in dn) if(dn[k] > now) dk.push(k);
+  const HM = { ok:n=>(t === 0 ? n.x0 < mid - 70 : n.x1 > mid + 70) && n.x1 - n.x0 >= 40 && !n.pit && !(dn[n.id] > now) && !skip(n) && (t === 0 ? px(n) >= n.x0 : px(n) <= n.x1),
+    h:n=>(t === 0 ? Math.max(0, n.x0 - (mid - 70)) : Math.max(0, (mid + 70) - n.x1))/6 };
+  const sig = ctfStatSig(f);
+  const opt = { prof:f._cf >= 0 ? 'c' : 'f', team:t, bo:nav.boostOnly && nav.boostOnly[t], x0:f.x, doorOK:ctfAiDoorOK(L, f), skip, ban:ai.ban, gban:L.ai && L.ai.gban && L.ai.gban[t], noCross:false, mid, now, closed:false, has:f._ctfJT > 120 && f._cf < 0 ? { jump:true } : null, cs:sig, wallOK:ctfAiWallOK(f, nav), home:HM, L };
+  { const key = f._ck >= 0 ? L.keys[f._ck] : null; opt.memo = (key ? 'k' + ctfDoorNum(key.door) : '-') + 'H' + dk.join(','); }
+  const to = 'H' + t;
+  let r = ctfNavPath(nav, cn.id, to, opt);
+  if(!r && sig && opt.csHit){ opt.cs = ''; r = ctfNavPath(nav, cn.id, to, opt); }
+  if(!r && opt.gban){ opt.gban = null; r = ctfNavPath(nav, cn.id, to, opt); }
+  if(!r) return false;
+  const en = nav.nodes[r.end], g = ai.goal; g.x = px(en); g.y = en.y; g.hn = en.id;
+  ai.path = r.edges; ai.pi = 0; ai.edge = null; ai.phase = ''; ai.pathGoal = en.id; ai.goalX = g.x; ai.csOff = !!sig && !opt.cs;
+  if(opt.cs) for(const q of r.edges) ctfNavStatAsk(nav, q, f, sig, false);
+  ctfAiStat('homeSearch');
+  return true;
+}
+// NO WAY FORWARD WITH A FLAG (the same cup): a carrier that has not got 150 px nearer its own side, and has not reached new ground (300 px from everywhere it stood 2 to 15 s ago), for 7 s
+// is going round in circles (a belt that carries it back, a jump it keeps missing, a street walked back and forth). Every move it tried in that time is left out for 40 s and it plans again,
+// so the search finds another way (a spring, the long way round); the second time the crossing it was making for is left out too. A climb or a detour away from home is new ground, so it is
+// let be. Stunned, or riding a lift, a line or a cannon: the clock waits. (It replaces the earlier ctfAiProgress, which the owner was told made totals worse.)
+function ctfAiCarryWatch(f, ai, now, L){
+  const fl = f._cf >= 0 ? L.flags[f._cf] : null;
+  if(!fl || fl.team === f.team){ ai.cw = null; ai.cwR = null; return; }
+  if(ai.edge && ai.edge !== ai.cwE){ ai.cwE = ai.edge; const R = ai.cwR = ai.cwR || []; R.push(ai.edge); if(R.length > 12) R.shift(); }
+  if(now % 30 !== f.idx % 30) return;
+  const mid = L.map.WW/2, left = f.team === 0 ? f.x - (mid - 90) : (mid + 90) - f.x;
+  const w = ai.cw || (ai.cw = { best:left, t:now, n:0, s:[] });
+  const old = w.s.filter(s=>now - s[0] >= 120), fresh = !old.length || old.every(s=>Math.hypot(f.x - s[1], f.y - s[2]) >= 300);
+  w.s.push([now, f.x, f.y]); while(w.s.length && now - w.s[0][0] > 900) w.s.shift();
+  if(left < w.best - 150 || fresh){ if(left < w.best) w.best = left; w.t = now; return; }
+  if(f.hitstun > 0 || f._zip || f._can || f._fuse || (ai.edge && (ai.edge.kind === 'wheel' || ai.edge.kind === 'portal'))){ w.t += 30; return; }
+  if(now - w.t < 420) return;
+  ctfAiStat('carReplan'); w.n++; w.t = now; w.best = left; w.s = [];
+  for(const e of (ai.cwR || [])) if(e.from != null) ai.ban[e.from + '>' + e.to + ':' + Math.round(e.xa)] = now + 2400;
+  ai.cwR = [];
+  if(ai.goal && ai.goal.hn != null && w.n >= 2){ ai.deadN = ai.deadN || {}; ai.deadN[ai.goal.hn] = now + 2400; }
+  ai.goal = null; ctfAiResetMove(ai);
+}
+// RUN, DON'T BRAWL (the owner, 2026-12-11, watching a CPU 5v5 cup: "they're FIGHTING. none are trying to escape a fight"; Tea Kettle, Foldy and Balloon were each jailed with a flag).
+// A RUNNER is a CPU that has more to lose than to win in a fight: a carrier (an enemy flag in hand: a hit of 13+ px a frame drops it, a KO jails it), and on the other side's half a raider
+// whose damage is near the jail line there (from 3/4 of ctfJailThreshold: Normal and up), or one sent home by the fighters-up endgame (ai.upHold, ctfAiUpMode). A runner never starts a brawl
+// (the 20 steps of the ordinary AI a foe in reach used to get), never swings at a foe in its way (Easy carriers still jab, as before), and when the ordinary AI must move it (to get
+// unstuck) it gets at most 20 steps of it with no attacks (ctfAiNoBrawl). A hurt raider with a foe close goes back toward its own half for a few seconds (goal.back), by the cheapest way.
+// Defenders on their own half cannot be jailed, only launched: they fight as before.
+// FIGHTERS UP (the owner, 2026-12-11: "expert cpus should play for fighters up if even at the end"). A Flag Cup match that reaches its cap level on flags is won by the side with more
+// fighters free (ctfCupCapEnd). In the last minute of a capped match with the score level, an Expert (and any level above it) CPU plays for that: 'keep' when its side has more fighters
+// free (no raids: its attackers go home to their own half, where nobody can jail them and the defenders jail what comes; a carrier still runs, a capture wins it), 'free' when it has
+// as many or fewer (jailed teammates are freed first: the rescue goes sooner, with two through a guarded door, and also for a prisoner the jail's own timer would let out only after
+// the cap; then home as for 'keep'). Hard does 'keep' only, in the last 25 s. Normal and Easy play on as before. A side behind on flags is never held back: it must attack.
+// Outside a capped cup match there is no clock to play for: nothing changes.
+function ctfAiUpMode(f, L, lv){
+  const cap = CTF.cupFix && CTF.cupFix.cap; if(!(cap > 0) || !L || L.phase !== 'play' || L.score[0] !== L.score[1]) return null;
+  const win = lv >= 3 ? 3600 : lv >= 2 ? 1500 : 0, left = cap - L.playT; if(!win || left < 0 || left > win) return null;
+  const up = t=>fighters.filter(g=>g.team === t && g._jail == null && !g.dead).length, um = up(f.team), uf = up(1 - f.team);
+  return um > uf || lv < 3 ? 'keep' : 'free';
+}
+// CLEARING THE WAY (the owner, 2026-12-12: "trophy has a forcelift up special so he can clear the path"). Up specials of the CARRY kind (UPSPEC shape 'carry': the rise takes whoever
+// it meets up with it, and the hit at the top stuns or flings them) lift a foe off the floor it stands on: Trophy (Horseplay), Pickle, Firey, Bell, Lollipop, Firey Jr., Cake, Donut,
+// Jack, Teddy Bear, and an OC's Corkscrew. Normal and up: a CPU with one, not carrying, presses it (up + special, on the floor) on a foe in its reach when that foe is
+//   'escort'  within 450 px of a teammate carrying a flag (the way home is cleared),
+//   'door'    within 300 px of the door of a jail that holds a teammate (the guard is lifted off the door),
+//   'stop'    carrying one of the side's flags (held up and stunned for the chasers),
+//   'guard'   (a defender) a raider on the side's own half, in a cave or tunnel (a ceiling within 300 px over the defender) or within 500 px of one of the side's flags: carried up
+//             and out (the owner, 2026-12-12: Firey Jr. "is holding the caves well. he has the same type of up c as his dad and trophy").
+// And (ctfAiEscortGoal) the one such CPU nearest a foe that stands within 400 px of a teammate carrier, not behind it, goes to that foe while the carrier is within 1100 px.
+// HOME-MINDED KITS (the owner, 2026-12-12: Firey Jr.'s Limit "plays a bigger part" as a defender). Normal and up, when the side picks its defenders, these go first (it changes WHO
+// defends, never how many): a Limit kit (LIMIT_KITS: it fills with damage taken, and a defender at home cannot be jailed, so it soaks and fills; the powered moves then come out
+// through the ordinary fighting AI, limWorth), and a kit with a lifting up special (the carry kind: ctfAiClear's cave guard). 0 = first, 1 = the rest.
+function ctfAiHomePref(f){ if(ctfAiSkill() < 1 || !f) return 1; return (typeof isLimitKit === 'function' && isLimitKit(f)) || ctfAiClearRow(f) ? 0 : 1; }
+// THE OTHER SIDE'S PADS ON THE WAY (the owner, 2026-12-12: "clover kept hitting herself on a spike"). The route graph has the built pieces' walls in it, but a spike or stun pad
+// lying on a floor is no wall: a walk went straight over it, the spikes threw the CPU back the way it came (8% each time, toward the jail line on that half), and it walked on
+// into them again. Now, at every skill: walking on a floor toward one of the other side's spike or stun pads, a CPU jumps it (from 40 px plus four steps of its speed out, the
+// jump held 14 steps, only when the floor goes on 70 px past the pad and nothing is just overhead). And a hit by the same pad is remembered (ctfAiPadMemo): the third within
+// 20 s bans the move it was on for 40 s, and it plans again (another way, or the jump next time).
+function ctfAiPadMemo(f, ai, L, now){
+  if(!(f._trapT > 0)){ ai.trapSeen = false; return; }
+  if(ai.trapSeen) return; ai.trapSeen = true;
+  let best = null, bd = 1e9;
+  for(const q of (L.edits || [])) if(q.tool === 'trap' && q.team !== f.team && q.kind !== 'trapdoor'){ const d = Math.abs(f.x - (q.x + q.w/2)) + Math.abs(f.y - (q.y + q.h)); if(d < bd){ bd = d; best = q; } }
+  if(!best || bd > 260) return;
+  const k = (best.x | 0) + ',' + (best.y | 0), H = ai.padHit = ai.padHit || {}, h = H[k] && now - H[k].t < 1200 ? H[k] : { n:0 };
+  h.n++; h.t = now; H[k] = h; ctfAiStat('padHit'); if(h.n >= 2) ctfAiStat('padRepeat');
+  if(h.n >= 3 && ai.edge && ai.ban){ ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 2400; ctfAiResetMove(ai); h.n = 0; ctfAiStat('padBan'); }
+}
+// OFF THE PAD (measured 2026-12-12: one CPU was stunned 18 times in a row by the same stun pad). A stun pad holds a fighter, and takes hold again 6 steps after the stun ends if it
+// is still standing on it (ctfStep traps). The ordinary fighting AI, which runs a CPU with a foe close, has no idea of the pad, so it stood there. Now, at every skill, a CPU on
+// the floor on one of the other side's stun or spike pads, out of hitstun, jumps off it at once, the way its goal lies (else away from the pad's middle).
+function ctfAiPadOff(f, ai, L, nav, inp){
+  if(!f.onground || f.hitstun > 0 || L.phase !== 'play') return false;
+  const cn = ctfNavNodeOf(nav, f), fy = cn ? cn.y : f.y;
+  const q = (L.edits || []).find(q=>q.tool === 'trap' && q.team !== f.team && (q.kind === 'stun' || q.kind === 'spikes') && Math.abs(q.y + q.h - fy) <= 24 && f.x > q.x - f.r*0.4 - 8 && f.x < q.x + q.w + f.r*0.4 + 8);
+  if(!q) return false;
+  const g = ai.goal, dir = g && Math.abs(g.x - f.x) > 40 ? Math.sign(g.x - f.x) : (f.x < q.x + q.w/2 ? -1 : 1);
+  inp.jump = true; inp.up = false; inp.down = false; inp.special = false; inp.attack = false;
+  if(dir > 0){ inp.right = true; inp.left = false; } else { inp.left = true; inp.right = false; }
+  ai.padJ = (L.t || 0) + 14; ctfAiStat('padOff'); return true;
+}
+function ctfAiTrapHop(f, ai, L, nav, inp, now){
+  if((ai.padJ || 0) > now){ inp.jump = true; return; }
+  if(!f.onground || f.hitstun > 0 || inp.jump || inp.special) return;
+  const dir = inp.right && !inp.left ? 1 : inp.left && !inp.right ? -1 : 0; if(!dir) return;
+  if(ai.edge && ai.edge.kind !== 'walk') return;
+  const cn = ctfNavNodeOf(nav, f); if(!cn) return;
+  const sp = Math.max(3, Math.abs(f.vx));
+  for(const q of (L.edits || [])){
+    if(q.tool !== 'trap' || q.team === f.team || (q.kind !== 'spikes' && q.kind !== 'stun')) continue;
+    if(Math.abs(q.y + q.h - cn.y) > 24) continue;
+    const near = dir > 0 ? q.x - f.x : f.x - (q.x + q.w); if(near < 0 || near > 40 + sp*4) continue;
+    const far = dir > 0 ? q.x + q.w + 70 : q.x - 70; if(far < cn.x0 || far > cn.x1) continue;
+    if(!ctfLOS(f.x, f.y - f.r, f.x + dir*60, f.y - f.r - 110)) continue;
+    inp.jump = true; ai.padJ = now + 14; ctfAiStat('padHop'); return;
+  }
+}
+function ctfAiClearRow(f){ const U = typeof upRowOf === 'function' ? upRowOf(f) : null; return U && U.shape === 'carry' ? U : null; }
+function ctfAiClearWhy(f, L, t){
+  for(const g of fighters) if(g.team === f.team && g !== f && g._cf >= 0 && !g.dead && g._jail == null && Math.hypot(g.x - t.x, g.y - t.y) < 450) return 'escort';
+  for(const j of (L.jails || [])){ if(!j.door || !(j.pris || []).some(i=>fighters[i] && fighters[i].team === f.team)) continue; if(Math.hypot(t.x - (j.door.x + j.door.w/2), t.y - (j.door.y + j.door.h)) < 300) return 'door'; }
+  if(t._cf >= 0){ const fl = L.flags[t._cf]; if(fl && fl.team === f.team) return 'stop'; }
+  if(f._ai && f._ai.role === 'def' && (t.x < L.map.WW/2 ? 0 : 1) === f.team){
+    if(!ctfLOS(f.x, f.y - f.r, f.x, f.y - f.r - 300)) return 'guard';
+    if(L.flags.some(fl=>fl.team === f.team && fl.st === 1 && Math.hypot(fl.x - t.x, fl.y - t.y) < 500)) return 'guard';
+  }
+  return null;
+}
+function ctfAiClear(f, ai, L, inp, now){
+  const U = ctfAiClearRow(f); if(!U || f._cf >= 0 || !f.onground || f.spCd > 0 || f._windup || f._sp || f.hitstun > 0 || f._helpless || (ai.clrT || 0) > now) return false;
+  const reach = f.r + (U.rad || 30) - 8;
+  for(const t of fighters){
+    if(t.team === f.team || t.dead || t._jail != null || t.invuln > 0 || t._carriedBy != null) continue;
+    if(Math.abs(t.y - f.y) > 50 || Math.hypot(t.x - f.x, t.y - f.y) - (t.r || 24) > reach) continue;
+    const why = ctfAiClearWhy(f, L, t); if(!why) continue;
+    inp.special = true; inp.up = true; inp.down = false; inp.jump = false; inp.left = inp.right = false; ai.clrT = now + 90; ctfAiStat('clear'); ctfAiStat('clear_' + why); return true;
+  }
+  return false;
+}
+function ctfAiEscortGoal(f, ai, L, now){
+  if(brainLevel(f) < 1 || f._cf >= 0 || f._jail != null || !ctfAiClearRow(f)) return null;
+  const t = f.team, home = t === 0 ? -1 : 1, mid = L.map.WW/2;
+  let best = null, bd = 1e9;
+  for(const g of fighters){
+    if(g.team !== t || g === f || g._cf < 0 || g.dead || g._jail != null || Math.hypot(g.x - f.x, g.y - f.y) > 1100) continue;
+    for(const e of fighters){
+      if(e.team === t || e.dead || e._jail != null || !e.onground || Math.hypot(e.x - g.x, e.y - g.y) > 400 || (e.x - g.x)*home < -80) continue;
+      const d = Math.hypot(e.x - f.x, e.y - f.y); if(d < bd){ bd = d; best = e; }
+    }
+  }
+  if(!best) return null;
+  if(fighters.some(m=>m !== f && m.team === t && m._cf < 0 && !m.dead && m._jail == null && !ctfIsHuman(m) && ctfAiClearRow(m) && Math.hypot(best.x - m.x, best.y - m.y) < bd)) return null;   // (the nearest one goes)
+  ctfAiStat('escort'); return { kind:'guard', x:Math.round(best.x/80)*80, y:best.y, escort:true };
+}
+function ctfAiRunner(f, ai, L, lv){
+  if(f._cf >= 0){ const fl = L.flags[f._cf]; return fl && fl.team !== f.team ? 'carry' : null; }
+  if(lv < 1 || f._ctfFree > 0 || (f.x < L.map.WW/2 ? 0 : 1) === f.team) return null;
+  if(ai.goal && ai.goal.kind === 'jail' && ai.goal.role === 'hold') return null;   // (holding a jail door: it fights what comes, as before)
+  if(f.pct >= ctfJailThreshold(L.n)*0.75) return 'hurt';
+  return ai.upHold ? 'hold' : null;
+}
+function ctfAiNoBrawl(f){ const r = aiThink(f); if(r){ r.attack = false; r.smash = false; if(f.onground) r.special = false; } return r || ctfAiInpNew(); }
+// A runner on the move with a foe close: its movement move if it has one (ctfAiTech, 'escape'), else a short hop over a foe standing in its way on the floor (not in a jump's run-up).
+function ctfAiEscape(f, ai, L, nav, inp, now, lv){
+  const foe = ctfAiFoe(f, 320, 200); if(!foe){ ctfAiTech(f, ai, L, nav, inp, now, lv, false); return; }
+  if(ctfAiTech(f, ai, L, nav, inp, now, lv, true)) return;
+  const dir = inp.right ? 1 : inp.left ? -1 : 0; if(!dir || !f.onground || (ai.hopT || 0) > now) return;
+  if(ai.edge && ai.edge.kind !== 'walk') return;
+  const dx = (foe.x - f.x)*dir; if(dx < 0 || dx > 150 || Math.abs(foe.y - f.y) > 70) return;
+  inp.jump = inp.up = true; ai.hopT = now + 40; ctfAiStat('flee');
+}
+// MOVEMENT MOVES (the owner, 2026-12-11: "ppl dont use foldy's movement or dashes at all"; the dashers have CTF-only super and hyper dash tech). The CPU's keys never pressed a
+// movement special while travelling, and nothing ever set f._aiHyJump, so a CPU never hypered (mtDashJump). From the kit study (reports/ctf-kits-2026-12-11.md, its table
+// ctf-kit-table.js, the rows whose move goes along the ground the way the fighter faces or the arrows point): kit -> [travel press, escape press, about how far it goes (px),
+// aim ('f' the way it faces, 'a' the arrows held), 1 = a dasher whose ground dash can become a hyper]. Press 'dd' is down + forward + C (the dashers' angled dash along the floor),
+// 'C' is C alone (with the arrows let go for a moment, so a converted fighter's side special is not what comes out) or, for 'a', with the arrow held.
+// The moves that a CPU cannot aim off a recovery (up specials steered by recGoal/recCpuAim) or that need holding (8-Ball's spin, Beach Ball's bounces) or steering in the air
+// (Puffball's flight) are left out: they need hooks of their own.
+const CTF_MOVE_KIT = {
+  dash:['dd', 'dd', 350, 'f', 1], switch:['dd', null, 220, 'f', 1], fraidy:['dd', 'dd', 220, 'f', 1],   // Leafy (BFDIA Sprint, untouchable), Liy (Flip Switch), Woody (Fraidy Dash): then a hyper
+  chair:['C', 'C', 240, 'a', 0],   // Bow's Teleport (half as far with a flag)
+  airrel:['C', 'C', 180, 'f', 0], collide:['C', 'C', 180, 'f', 0], pickle:['C', 'C', 215, 'f', 0], tackle:['C', 'C', 170, 'f', 0],   // Balloon, Bomb, Pickle, Snowball
+  glaze:['C', null, 120, 'f', 0], paperplane:['C', null, 370, 'f', 0], lifeguard:['C', null, 240, 'f', 0]   // Donut, Foldy (Fold and Fly), Lifering
+};
+// How far the CPU can go straight on along the floor it walks (ai.path's walks the same way at the same height), up to the next move's run-up or its errand, and short of a spring
+// pad (any side's: it throws) and the other side's trap pads.
+function ctfAiRunway(f, ai, nav, L, dir){
+  const cn = ctfNavNodeOf(nav, f); if(!cn) return 0;
+  let end = dir > 0 ? cn.x1 : cn.x0, last = cn; const P = ai.path, N = nav.nodes, y = cn.y;
+  const lim = x=>{ end = dir > 0 ? Math.min(end, x) : Math.max(end, x); };
+  if(P){ let j = ai.pi || 0;
+    for(; j < P.length; j++){ const e = P[j]; if(e.kind !== 'walk') break; const n2 = N[e.to]; if(Math.abs(n2.y - y) > 40 || Math.sign((n2.x0 + n2.x1)/2 - (last.x0 + last.x1)/2) !== dir) break; end = dir > 0 ? n2.x1 : n2.x0; last = n2; }
+    if(j < P.length){ const e = P[j]; lim(e.kind === 'jump' && e.dir !== 0 ? e.xa - e.dir*((e.run || 0) + 40) : e.xa); } else if(ai.goal) lim(ai.goal.x); }
+  else if(ai.goal) lim(ai.goal.x);
+  const SP = ctfNavSprSpans(nav); for(const id of [cn.id, last.id]) for(const s of ((SP && SP[id]) || [])) if((s[1] - f.x)*dir > 0 || (s[0] - f.x)*dir > 0) lim(dir > 0 ? s[0] : s[1]);
+  for(const q of (L.edits || [])) if(q.tool === 'trap' && (q.team !== f.team || q.kind === 'spring') && Math.abs(q.y + q.h - y) <= 30 && ((q.x - f.x)*dir > 0 || (q.x + q.w - f.x)*dir > 0)) lim(dir > 0 ? q.x - 20 : q.x + q.w + 20);
+  return (end - f.x)*dir;
+}
+// On a long enough clear floor, walking (not lining up a jump), its cooldown ready: the travel move, by skill (Normal about a third of the chances, Hard about two thirds, Expert
+// and up every one), and on a long run Hard and up turn a dasher's dash into a hyper. Escaping (a runner with a foe close: ctfAiEscape), Normal and up use the escape move every time.
+function ctfAiTech(f, ai, L, nav, inp, now, lv, esc){
+  if(ai.tq){ if(now <= ai.tq.until){ inp.left = inp.right = false; return true; } ai.tq = null; }   // (a 'C' move: the arrows let go while it comes out)
+  if(ai.hy){
+    if(now > ai.hy.until || (!f.onground && !(f._dashing > 0))) ai.hy = null;
+    else if(f._dashing > 0 && f.onground){ f._aiHyJump = hazardT; inp.jump = true; inp.up = false; inp.down = false; if(ai.hy.dir > 0){ inp.right = true; inp.left = false; } else { inp.left = true; inp.right = false; } ai.hy = null; ctfAiStat('mvHyper'); return true; }
+    else { if(ai.hy.dir > 0){ inp.right = true; inp.left = false; } else { inp.left = true; inp.right = false; } return true; }   // (the dash's wind-up: keep going that way)
+  }
+  const K = CTF_MOVE_KIT[f.kit && f.kit.special]; if(!K || lv < 1) return false;
+  if(inp.jump || !f.onground || f.spCd > 0 || f._windup || f._sp || f.hitstun > 0 || (ai.techT || 0) > now) return false;
+  const dir = inp.right && !inp.left ? 1 : inp.left && !inp.right ? -1 : 0; if(!dir) return false;
+  if(ai.edge && ai.edge.kind !== 'walk') return false;
+  if(f.vx*dir < 1.5) return false;   // (already on its way that way)
+  const press = esc ? (K[1] || null) : K[0]; if(!press) return false;
+  if(!esc && (Math.floor(now/20) + f.idx*3) % 10 >= (lv >= 3 ? 10 : lv >= 2 ? 6 : 3)) return false;
+  const run = ctfAiRunway(f, ai, nav, L, dir), len = K[2]*(f._cf >= 0 && K[3] === 'a' ? 0.5 : 1);
+  if(run < len + 140) return false;
+  inp.special = true; if(press === 'dd') inp.down = true;
+  if(press === 'C' && K[3] === 'f'){ inp.left = inp.right = false; ai.tq = { until:now + 6 }; }
+  ai.techT = now + 50;
+  if(K[4] && press === 'dd' && lv >= 2 && run >= 1150 && typeof mtOn === 'function' && mtOn(f)) ai.hy = { until:now + 40, dir };
+  ctfAiStat('mvTech'); ctfAiStat(press === 'dd' ? 'mvDash' : 'mvSpec');
+  return true;
+}
 function ctfAiFoe(f, range, vert){
   let best = null, bd = range*range;
   for(const g of fighters){
@@ -19794,19 +20103,24 @@ function ctfAiInputRaw(f){
   const now = L.t;
   if(L.phase === 'hide') return ctfAiHide(f, ai, L, nav, inp, now);
   if(L.phase === 'fix') return inp;
-  ctfAiWatch(f, ai, now);
+  ctfAiWatch(f, ai, now); ctfAiCarryWatch(f, ai, now, L); ctfAiPadMemo(f, ai, L, now);
   if(ctfAiPuffFly(f, ai, L, nav, inp, now)) return inp;   // (Puffball's Float Boost to get away or up: ctfAiPuffFly)
+  const lv = brainLevel(f), carrying = f._cf >= 0, runner = ctfAiRunner(f, ai, L, lv);   // (a carrier, or a raider that must not be jailed: ctfAiRunner)
   // ordinary fighting whenever a foe is close, as it always was
   if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
-  if(ai.fight > 0){ ai.fight--; return null; }
-  const carrying = f._cf >= 0;
+  if(ctfAiPadOff(f, ai, L, nav, inp)) return inp;   // (standing on the other side's stun or spike pad: off it at once, ctfAiPadOff)
+  if(lv >= 1 && !runner && ctfAiClear(f, ai, L, inp, now)) return inp;   // (a lifting up special on a foe in a teammate's way, at a jail door, or a raider in its cave: ctfAiClear)
+  if(ai.fight > 0){ if(runner && lv >= 1){ if(ai.fight > 20) ai.fight = 20; ai.fight--; return ctfAiNoBrawl(f); } ai.fight--; return null; }   // (a runner is moved by the ordinary AI, to get unstuck, but swings at nobody)
+  if(runner === 'hurt' && !(ai.goal && ai.goal.back) && now >= (ai.backT || 0)){ const th = ctfAiFoe(f, 380, 260);
+    if(th){ const h = ctfAiHomeGoal(f, nav, L.map); if(h){ ai.goal = { kind:'guard', x:h.x, y:h.y, back:true, until:now + 240 }; ctfAiResetMove(ai); ai.backT = now + 300; ctfAiStat('backoff'); } } }   // (hurt on their half and a foe close: back to its own half for a few seconds)
   if(!carrying && !CTF.noPlan && ai.role !== 'run'){ const vo = ctfAiVolley(f, ai, L); if(vo) return vo; }   // (a kit that throws, throws at what its shot will reach: aiProjInfo)
   const holding = (ai.goal && ai.goal.kind === 'jail' && ai.goal.role === 'hold') || !!ai.pingNow || !!(ai.goal && ai.goal.ping);   // (holding a jail door, or answering a ping: only a foe in its way, ctfPingAnswer)
   let foe = ctfAiFoe(f, carrying ? 90 : (holding ? 130 : (ai.role === 'run' ? 80 : ai.role === 'def' ? 520 : 300)));   // (a Maze Run runner fights only what is right on it)
   if(!foe && ai.role === 'def' && !carrying){ const sf = ctfAiFoe(f, 1000); if(sf && (sf.hitstun > 0 || sf._trapT > 0)) foe = sf; }   // a stunned intruder is worth a run
   { const pin = ctfPlanInput(f, ai, L, foe); if(pin) return pin; }   // (a jab to chip, a swing to smash a prop)
   if(foe && (carrying || (ai.role === 'def' ? foe.x < L.map.WW/2 === (f.team === 0) : true)) && ctfLOS(f.x, f.y - 6, foe.x, foe.y - 6)){
-    if(carrying){ if(Math.abs(foe.x - f.x) < 80 && f.atkCd <= 0){ inp.attack = true; } }
+    if(carrying){ if(lv <= 0 && Math.abs(foe.x - f.x) < 80 && f.atkCd <= 0){ inp.attack = true; } }   // (Easy still swings at a foe in its way; the others run: ctfAiEscape)
+    else if(runner && lv >= 1){ /* a raider that must not be jailed does not stop to brawl (ctfAiRunner) */ }
     else { ai.fight = 20; ai.path = null; ai.edge = null; ai.phase = ''; return null; }
   }
   // what to do
@@ -19828,6 +20142,8 @@ function ctfAiInputRaw(f){
   if(f.onground && cn && gn && cn.id === gn.id){   // on the right piece of floor: walk up to it
     if(Math.abs(f.x - g.x) > 16) ctfAiWalk(f, inp, g.x, 8);
     ai.path = null; ai.edge = null;
+    ctfAiTrapHop(f, ai, L, nav, inp, now);
+    if(lv >= 1) ctfAiTech(f, ai, L, nav, inp, now, lv, false);   // (a long walk on one floor: the movement move too, ctfAiTech)
     return inp;
   }
   if(!ai.path && f.onground){
@@ -19836,6 +20152,9 @@ function ctfAiInputRaw(f){
   }
   const st = ctfAiFollow(f, ai, nav, inp, now);
   if(st === 'lost'){ ctfAiResetMove(ai); if(!f.onground) return null; if(ai.lost > 40){ ai.lost = 0; ai.fight = 100; return null; } }   // standing where the graph has no place: the ordinary AI gets us out
+  ctfAiTrapHop(f, ai, L, nav, inp, now);   // (over the other side's spike and stun pads on its floor: ctfAiTrapHop)
+  if(lv >= 1 && ctfAiClear(f, ai, L, inp, now)) return inp;   // (a lifting up special on a foe in a teammate's way: ctfAiClear)
+  if(runner && lv >= 1) ctfAiEscape(f, ai, L, nav, inp, now, lv); else ctfAiTech(f, ai, L, nav, inp, now, lv, false);
   if(f.onground && Math.abs(f.x - ai.lastX) < 0.25 && (inp.left || inp.right)){ if(++ai.still > 50){ ai.still = 0; if(ai.edge) ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 900; ctfAiResetMove(ai); ai.fight = 14; } } else ai.still = 0;
   ai.lastX = f.x;
   return inp;
@@ -19848,6 +20167,7 @@ function ctfAiGoalDone(f, ai, L){
   if(g.kind === 'jail'){ const j = L.jails[g.jail]; if(!j.pris.length) return true; }
   if(g.kind === 'home'){ if(f._cf < 0) return true; }
   if(g.kind === 'boost'){ if(f._ctfJT > 260) return true; const b = L.boosts[g.id]; if(b && b.cd > 0) return true; }
+  if(g.back && L.t > g.until) return true;   // (a hurt raider's few seconds back: ctfAiInputRaw)
   if(g.kind === 'guard' && f.onground && CTF.nav){ const cn = ctfNavNodeOf(CTF.nav, f), gn = ctfNavNodeAt(CTF.nav, g.x, g.y, 14); if(cn && gn && cn.id === gn.id && Math.abs(f.x - g.x) < 36) return true; }
   if(g.kind === 'door'){ const d = g.dref || L.doors.find(q=>q.id === g.door); if(!d || d.op[f.team] || (f._ck < 0 && !f._pk)) return true; }
   return false;
@@ -19857,7 +20177,7 @@ function ctfAiGoalFailed(f, ai, L, r, now){
   if(g && CTF.nav){ const gn = ctfNavNodeAt(CTF.nav, g.x, g.y, 14); if(gn){ ai.deadN = ai.deadN || {}; ai.deadN[gn.id] = now + (r && r.need ? 600 : 3000); } if(g.kind === 'flag'){ ai.dead = ai.dead || {}; ai.dead['f' + g.id] = now + 1200; } }
   if(r && r.need && g){
     // a locked door is in the way: the key that opens it
-    const k = L.keys.find(q=>q.door === r.need && q.st === 0);
+    const k = L.keys.filter(q=>ctfKeyFits(q, r.need) && q.st === 0).sort((a, b)=>Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];   // (the nearest key of the door's colour: either half's, ctfKeyFits)
     const ad = ai.dead = ai.dead || {}, dd = f._pk && !(ad['d' + r.need] > now) ? ctfDoorShutNear(L, r.need, f) : null, dep = (g.dk || 0) + 1, dsx = dd ? ctfAiDoorSide(f, ai, dd, now) : null;
     if(g.kind === 'door' || g.kind === 'key' || (dd && dsx == null)){ ad['d' + r.need] = now + 900; if(k) ad['k' + k.i] = now + 900; }   // (CTF fix 2026-11-19: a door or key errand that itself needs a door, or a door neither side of which it can get to: that door and its key are left for 15 s; before, the chain was tried again every step: Loser, Mines, about 8,000 times in 12,000 frames)   // (dk: how deep in door-and-key errands this is: a door errand that needs a key that needs a door... is given up at the third, CTF fix 2026-11-19)
     if(dd && dsx != null && g.kind !== 'door' && dep <= 2){ ai.goal = { kind:'door', x:dsx, y:dd.y + dd.h, door:dd.id, dref:dd, dk:dep }; ai.replan = now + 400; return; }   // the personal key opens it
@@ -19871,9 +20191,12 @@ function ctfAiGoalFailed(f, ai, L, r, now){
 }
 // Pick this CPU's goal, in the order a sensible player would.
 function ctfAiChoose(f, ai, L, nav, now){
+  if(ai.goal && ai.goal.back && now <= ai.goal.until && f._cf < 0) return;   // (a hurt raider backing off keeps at it for its few seconds: ctfAiRunner)
   const t = f.team, M = L.map, mates = fighters.filter(g=>g.team === t);
+  const um = ai.upHold = ctfAiUpMode(f, L, brainLevel(f)), capLeft = um ? CTF.cupFix.cap - L.playT : 0;   // (the fighters-up endgame: ctfAiUpMode)
   const set = (goal)=>{
     const o = ai.goal;
+    if(o && o.kind === 'home' && goal.kind === 'home' && o.cap && goal.cap && ai.path) return;   // (a carrier on its way home keeps the way the search found: ctfAiHomePlan)
     if(o && o.kind === goal.kind && o.id === goal.id && o.pi === goal.pi && o.jail === goal.jail && Math.hypot(o.x - goal.x, o.y - goal.y) < 24){ ai.goal = goal; return; }   // the same errand: keep the path
     ai.goal = goal; ai.path = null; ai.edge = null; ai.phase = '';
   };
@@ -19886,11 +20209,11 @@ function ctfAiChoose(f, ai, L, nav, now){
       if(f.onground && (ai.placeT || 0) <= now && ctfHideValid(t, f.x, f.y + f.r)){ ai.placeT = now + 30; if(ctfPlaceCarried(f)) { ai.goal = null; return; } }
       const h = ctfAiHideGoal(f, nav, M); if(h) return set({ kind:'home', x:h.x, y:h.y });
     }
-    else { if(ctfPlanCarry(f, ai, L, nav, now, set)) return; if(ctfPlanBoostRun(f, ai, L, nav, now, set)) return; const h = ctfAiHomeGoal(f, nav, M); if(h) return set({ kind:'home', x:h.x, y:h.y }); }
+    else { if(ctfPlanCarry(f, ai, L, nav, now, set)) return; if(ctfPlanBoostRun(f, ai, L, nav, now, set)) return; const h = ctfAiHomeGoal(f, nav, M); if(h) return set({ kind:'home', x:h.x, y:h.y, cap:true }); }
   }
   // 2. a key in hand goes to the door it opens (a place behind it waits there to be searched)
   if(f._ck >= 0){
-    const k = L.keys[f._ck], d = ctfDoorShutNear(L, k.door, f);
+    const k = L.keys[f._ck], d = ctfKeyDoorNear(L, k, f);   // (the nearest shut door of the key's colour, on either half)
     if(d && !d.op[t] && d.team !== t){ const left = f.x < d.x; return set({ kind:'door', x:left ? d.x - 28 : d.x + d.w + 28, y:d.y + d.h, door:d.id, dref:d }); }
   }
   // 2b. a teammate pinged a flag and this CPU is one of those who answered (ctfPingAnswer): go for it while the answer lasts
@@ -19902,26 +20225,31 @@ function ctfAiChoose(f, ai, L, nav, now){
   { const ch = ctfChasers(L, t, now);
     if(ch && ch.who.includes(f.idx)){ const c = fighters[ch.car], n = c ? ctfPlanFoeNode(nav, c) : null;
       if(n && !ctfAiSkip(f)(n)) return set({ kind:'guard', x:Math.min(Math.max(c.x, n.x0 + 12), n.x1 - 12), y:n.y, who:c.idx, chase:true }); } }
+  // 2d. clear the way: a teammate carrier with a foe on its way home, and this CPU can lift that foe off (ctfAiEscortGoal)
+  { const e = ctfAiEscortGoal(f, ai, L, now); if(e) return set(e); }
   // 3. free the prisoners: a fighter of mine is in the enemy's jail. A jailed HUMAN comes first: within about ten seconds the side commits (one rescuer when the door is clear, two when it is
   //    guarded: the second goes in fighting, the first holds the door for the two seconds). A jailed CPU waits a little longer and is not gone for through a well guarded door.
   for(const j of L.jails){
     if(j.owner === t || !j.pris.length || j.lock > 0) continue;
     const mine = j.pris.map(i=>fighters[i]).filter(p=>p && p.team === t); if(!mine.length) continue;
     const humanIn = mine.some(p=>ctfIsHuman(p)), age = Math.max(...mine.map(p=>p._jailT || 0));
-    if(age < (humanIn ? 90 : 420)) continue;   // a beat to react
-    if(CTF_JAIL_AUTO - age < 900) continue;   // under about 15 s left: the timer will do it, no risky rescue
+    if(age < (humanIn ? 90 : um === 'free' ? 60 : 420)) continue;   // a beat to react
+    if(CTF_JAIL_AUTO - age < 900 && !(um === 'free' && CTF_JAIL_AUTO - age > capLeft)) continue;   // under about 15 s left: the timer will do it, no risky rescue (unless the clock ends the match first: fighters up)
     const jid = L.jails.indexOf(j), cx = j.door.x + j.door.w/2, cy = j.door.y + j.door.h;
     const guards = fighters.filter(g=>g.team !== t && g._jail == null && !g.dead && Math.hypot(g.x - cx, g.y - cy) < (humanIn ? 420 : 250)).length;
-    const want = humanIn ? (guards > 0 ? 2 : 1) : (guards > 0 ? 0 : 1);
+    const want = humanIn || um === 'free' ? (guards > 0 ? 2 : 1) : (guards > 0 ? 0 : 1);
     if(!want) continue;
-    if(!humanIn && ctfPlanHoldRescue(L, f, j)) continue;   // (a jailbreak: the rescuer alone, once enough are in)
+    if(!humanIn && um !== 'free' && ctfPlanHoldRescue(L, f, j)) continue;   // (a jailbreak: the rescuer alone, once enough are in)
     const goalOf = g=>g._ai && g._ai.goal && g._ai.goal.kind === 'jail' && g._ai.goal.jail === jid && g._jail == null && !g.dead;
+    // (jailbreak routes, 2026-12-10: a CPU that just found no way to this door (ctfAiGoalFailed marks the spot for a while) is not sent again at once, nor counted on: another goes.
+    //  Forest seed 6: one CPU took the rescue, found no way and dropped it 70 times in a match, and as the side's chosen rescuer it kept the others from going.)
+    const sn = ctfNavNodeAt(nav, j.door.x + (j.face === 1 ? j.door.w + 50 : -50), j.door.y + j.door.h, 14), noWay = g=>!!(sn && g._ai && g._ai.deadN && g._ai.deadN[sn.id] > now);
     const sent = mates.filter(goalOf), mineIn = sent.includes(f);
     if(!mineIn){
-      if(sent.length >= want || f._cf >= 0 || ctfIsHuman(f)) continue;
+      if(sent.length >= want || f._cf >= 0 || ctfIsHuman(f) || noWay(f)) continue;
       const noAtt = !mates.some(g=>g._jail == null && !g.dead && !ctfIsHuman(g) && g._ai && g._ai.role === 'att');   // every attacker is in jail: the defenders go too
-      if(!(humanIn || noAtt || ai.role === 'att' || Math.abs(f.x - j.door.x) < 900)) continue;
-      const pool = mates.filter(g=>g._jail == null && !g.dead && !ctfIsHuman(g) && g._cf < 0 && !goalOf(g)).sort((a, b)=>Math.abs(a.x - j.door.x) - Math.abs(b.x - j.door.x));
+      if(!(humanIn || noAtt || um === 'free' || ai.role === 'att' || Math.abs(f.x - j.door.x) < 900)) continue;
+      const pool = mates.filter(g=>g._jail == null && !g.dead && !ctfIsHuman(g) && g._cf < 0 && !goalOf(g) && !noWay(g)).sort((a, b)=>Math.abs(a.x - j.door.x) - Math.abs(b.x - j.door.x));
       if(!pool.slice(0, want - sent.length).includes(f)) continue;
     }
     const holder = sent.find(g=>g !== f && g._ai.goal.role === 'hold');
@@ -19930,6 +20258,11 @@ function ctfAiChoose(f, ai, L, nav, now){
     return set({ kind:'jail', jail:jid, role, x:fx, y:j.door.y + j.door.h });
   }
   if(L.mo && ctfModeChooseB(f, ai, L, nav, now, set)) return;   // CTF MODES: One Flag, Relay's escorts
+  // 3a. the fighters-up endgame: no raids, home to its own half (the defenders there jail what comes)
+  if(um && f._cf < 0 && (ai.role === 'att' || (t === 0 ? f.x > M.WW/2 : f.x < M.WW/2))){
+    const z = ctfAiSkip(f), ns = ctfPlanSideNodes(nav, M, t, 300, 2400, 80).filter(n=>!z(n));
+    if(ns.length){ ctfAiStat('upHold'); const n = ns[(f.idx*7 + Math.floor(now/1800)) % ns.length], q = ctfPlanAt(n); return set({ kind:'guard', x:q.x, y:q.y, upHold:true }); }
+  }
   // 3b. the plan's own jobs (a rescuer waiting for a jailbreak, a key runner, a scout...)
   if(ctfPlanChoose(f, ai, L, nav, now, set)) return;
   // 4. my side's flag lying about: put it back (defenders first, whoever is close)
@@ -20152,6 +20485,11 @@ function ctfAiHideTick(L){
 // =================================================================================================================================================================
 const CTF_BUILD_ROLES = ['waller', 'corridor', 'trapper', 'runner'];   // the shares of a side: about 1 : 2 : 4 : 1 of every eight
 const CTF_BUILDS = {};
+// NEAR ITS FLAG (CPU building, 2026-12-11, the owner's Flag Cup: a 'Stun the landing' pad about 800 px from the flag it was for, a side on the trap plan that built 3 pieces in all, setups logged
+// with 0 pieces). A setup that guards a flag puts its pieces within CTF_BUILD_NEAR px of it (the piece's foot to the flag), and looks for its floors there; one that finds no place for any piece
+// is let go of and the next best setup is built in its place (ctfPlanBuildTeam). The setups that guard something else (a key, a pickup, a slope, the side's own catapult, a cut bridge, a fake
+// gauntlet far from every flag on purpose, the guard camp) are as before.
+const CTF_BUILD_NEAR = 700, CTF_BUILD_FAR_OK = ['camp', 'catapult', 'cutbridge', 'keybait', 'boostdeny', 'slide', 'fakegaunt', 'twin'];
 const CTF_PRESETS = {};   // the menu's whole-team plans (filled below)
 function ctfBuildDef(id, name, roles, fit, run){ CTF_BUILDS[id] = { id, name, roles, fit, run }; }
 
@@ -20175,6 +20513,11 @@ function ctfPlanRoster(L, t){
 function ctfPlanWatch(L){
   for(const f of fighters){
     if(f.dead || f._jail != null) continue;
+    if(L.playT % 30 === 0){ const tr = f._trl = f._trl || []; tr.push([L.playT, f.x, f.y]); if(tr.length > 8) tr.shift(); }   // (where it has been, for the ways in: ctfPlanBreachGuard)
+    if(f._cf >= 0){ const fl = L.flags[f._cf];
+      if(fl && fl.team !== f.team && f._brRec !== f._cf && L.ai){ f._brRec = f._cf; const p = (f._trl || []).find(q=>L.playT - q[0] <= 200) || [L.playT, f.x, f.y], B = L.ai.breach = L.ai.breach || [[], []];
+        B[fl.team].push({ x:p[1], y:p[2], fx:fl.hx != null ? fl.hx : fl.x, fy:fl.hy != null ? fl.hy : fl.y, t:L.playT, by:f.idx }); if(B[fl.team].length > 12) B[fl.team].shift(); } }
+    else f._brRec = null;
     const q = f._ptel = f._ptel || { air:0.3, top:6, n:0 };
     q.n++; q.air += ((f.onground ? 0 : 1) - q.air)/Math.min(q.n, 240); q.top = Math.max(q.top*0.9995, Math.abs(f.vx));
   }
@@ -20239,17 +20582,19 @@ function ctfPlanCtx(L, plan){
   // put one piece, from the points of the one whose job it is (the role), then of the others
   const bud = plan.bBud !== undefined ? plan.bBud : (plan.bBud = ctfKitBudgetState(plan));   // (a kit's budget: each fighter buys exactly these pieces; kept over the build's waves)
   c.bud = bud;
+  c.near = null;   // the flag the setup being built guards (ctfPlanBuildTeam): its pieces go within CTF_BUILD_NEAR of it
+  c.far = (tool, kind, x, y)=>{ const fl = c.near; if(!fl) return false; const sh = ctfEditShape(tool, kind, x, y); return !sh || Math.hypot(sh.x + sh.w/2 - fl.x, sh.y + sh.h - fl.y) > CTF_BUILD_NEAR; };
   c.put = (role, tool, kind, x, y, offs)=>{
     const cost = CTF_COSTS[tool], type = ctfKitPieceType(tool, kind);
     if(bud){   // the one who bought this piece places it; nobody bought it: it is not built
       const who = cpuF.filter(f=>bud[f.idx] && type && bud[f.idx][type] > 0 && (L.pts[f.idx] || 0) >= cost).sort((a, b)=>((plan.roles[b.idx] === role) - (plan.roles[a.idx] === role)) || (bud[b.idx][type] - bud[a.idx][type]));
       if(!who.length) return null;
-      for(const dx of (offs || [0])){ if(ctfHomeBlocks(t, tool, kind, x + dx, y)) continue; const e = ctfEditPlaceAt(who[0], tool, kind, x + dx, y); if(e){ bud[who[0].idx][type]--; c.placed++; return e; } }
+      for(const dx of (offs || [0])){ if(ctfHomeBlocks(t, tool, kind, x + dx, y) || c.far(tool, kind, x + dx, y)) continue; const e = ctfEditPlaceAt(who[0], tool, kind, x + dx, y); if(e){ bud[who[0].idx][type]--; c.placed++; return e; } }
       return null;
     }
     const order = cpuF.filter(f=>(L.pts[f.idx] || 0) >= cost).sort((a, b)=>((plan.roles[b.idx] === role) - (plan.roles[a.idx] === role)) || ((L.pts[b.idx] || 0) - (L.pts[a.idx] || 0)));
     if(!order.length) return null;
-    for(const dx of (offs || [0])){ if(ctfHomeBlocks(t, tool, kind, x + dx, y)) continue; const e = ctfEditPlaceAt(order[0], tool, kind, x + dx, y); if(e){ c.placed++; return e; } }   // (a wall or a block never even tried in the side's own home)
+    for(const dx of (offs || [0])){ if(ctfHomeBlocks(t, tool, kind, x + dx, y) || c.far(tool, kind, x + dx, y)) continue; const e = ctfEditPlaceAt(order[0], tool, kind, x + dx, y); if(e){ c.placed++; return e; } }   // (a wall or a block never even tried in the side's own home)
     return null;
   };
   // YOUR OWN HOME STAYS OPEN (see ctfHomeCells): can a wall or a block of this kind go at one of these spots, out of the side's home? How much of a floor is out of it, for a wall?
@@ -20271,7 +20616,7 @@ function ctfPlanCtx(L, plan){
     return c.cache[key] = out;
   };
   // the stretches of the route in a range of distances from the flag, wide enough, on this side and out of the jail's zone
-  c.seg = (fl, lo, hi, minW)=>{ const r = c.route(fl); if(!r) return []; return r.list.filter(q=>q.d >= lo && q.d <= hi && q.w >= (minW || 100) && !skip(q.nd) && (t === 0 ? (q.nd.x0 + q.nd.x1)/2 < mid - 500 : (q.nd.x0 + q.nd.x1)/2 > mid + 500)); };
+  c.seg = (fl, lo, hi, minW)=>{ const r = c.route(fl); if(!r) return []; return r.list.filter(q=>q.d >= lo && q.d <= hi && q.w >= (minW || 100) && !skip(q.nd) && (t === 0 ? (q.nd.x0 + q.nd.x1)/2 < mid - 500 : (q.nd.x0 + q.nd.x1)/2 > mid + 500) && (!c.near || Math.hypot(Math.min(Math.max(fl.x, q.nd.x0), q.nd.x1) - fl.x, q.nd.y - fl.y) <= CTF_BUILD_NEAR)); };   // (a flag's setup: floors that come within CTF_BUILD_NEAR of it)
   c.segW = (fl, lo, hi, minW)=>c.seg(fl, lo, hi, minW).filter(q=>c.outW(q.nd) >= (minW || 100));   // (the same, for walls: enough of the floor out of the side's own home)
   c.longest = (a)=>a.slice().sort((p, q)=>q.w - p.w)[0] || null;
   c.pick = a=>a[Math.floor(R()*a.length)];
@@ -20297,9 +20642,11 @@ ctfBuildDef('seeit', 'See it, cannot reach', ['waller'], (c, fl)=>c.wallOK('wall
   if(c.put('waller', 'wall', 'block', x, fl.y - 300, [0, 60, -60])) n++;   // (a second above it: the way over is a long one)
   return n; });
 ctfBuildDef('stunland', 'Stun the landing', ['trapper'], (c, fl)=>{ const r = c.route(fl); return r && r.list.some(q=>q.e && (q.e.kind === 'jump' || q.e.kind === 'drop') && q.d < 2800) ? 1.4 : 0; }, (c, fl)=>{
-  const r = c.route(fl), js = r.list.filter(q=>q.e && (q.e.kind === 'jump' || q.e.kind === 'drop') && q.d < 2800 && !c.skip(c.nav.nodes[q.e.to])); if(!js.length) return 0; const q = c.pick(js), n2 = c.nav.nodes[q.e.to];
-  const x = Math.min(Math.max(q.e.xb != null ? q.e.xb : (n2.x0 + n2.x1)/2, n2.x0 + 30), n2.x1 - 30);
-  return c.put('trapper', 'trap', 'stun', x, n2.y - 20, [0, 40, -40]) ? 1 : 0; });
+  const r = c.route(fl), js = r.list.filter(q=>q.e && (q.e.kind === 'jump' || q.e.kind === 'drop') && q.d < 2800 && !c.skip(c.nav.nodes[q.e.to])); if(!js.length) return 0;
+  const at = q=>{ const n2 = c.nav.nodes[q.e.to], x = Math.min(Math.max(q.e.xb != null ? q.e.xb : (n2.x0 + n2.x1)/2, n2.x0 + 30), n2.x1 - 30); return { x, y:n2.y, d:Math.hypot(x - fl.x, n2.y - fl.y) }; };
+  const near = js.filter(q=>at(q).d <= CTF_BUILD_NEAR), first = near.length ? c.pick(near) : null;   // (a landing near the flag, any of them; then the others nearest first, CTF_BUILD_NEAR)
+  for(const q of [first].concat(js.slice().sort((p, q2)=>at(p).d - at(q2).d))){ if(!q) continue; const o = at(q); if(c.put('trapper', 'trap', 'stun', o.x, o.y - 20, [0, 40, -40])) return 1; }
+  return 0; });
 ctfBuildDef('camp', 'Guard camp', ['trapper'], (c, fl)=>0.9, (c, fl)=>{
   const gn = ctfNavNodeAt(c.nav, fl.x, fl.y, 14); if(!gn || c.skip(gn)) return 0;
   const camps = c.L.bld.camps[c.t]; if(!camps.some(q=>q.node === gn.id)) camps.push({ x:Math.min(Math.max(fl.x + c.dirE*90, gn.x0 + 30), gn.x1 - 30), y:gn.y, node:gn.id });
@@ -20441,12 +20788,16 @@ function ctfPlanBuildTeam(L, plan, wave){
   const nSet = [2, 4, 6][sk] + (plan.cpus.length >= 6 ? 2 : 0), ticked = Object.keys(CTF_BUILDS).filter(id=>ctfPlanOn(plan, id));
   const sup = ctfSuper(plan.t) ? ctfSuperFoe(L, plan.t) : null;   // (SUPER EXPERT: what it reads of the other team's kits, ctfSuperFoe)
   if(sup) plan.foeRead = sup;
+  const adv = sk >= 1 ? ctfPlanAdvCtx(L, plan) : null;
   const scored = [];
   const bestFlag = {};
   for(const id of Object.keys(CTF_BUILDS)){ if(id === 'twin') continue; const d = CTF_BUILDS[id]; let fit = 0, bf = null;
-    for(const fl of fls){ let q = 0; try{ q = d.fit(c, fl) || 0; }catch(err){ q = 0; } if(q > fit || (q > 0 && q === fit && c.R() < 0.5)){ fit = q; bf = fl; } }
+    for(const fl of fls){ let q = 0; c.near = CTF_BUILD_FAR_OK.includes(id) ? null : fl; try{ q = d.fit(c, fl) || 0; }catch(err){ q = 0; } c.near = null;   // (judged as it will be built: near its flag, CTF_BUILD_NEAR)
+      if(q > fit || (q > 0 && q === fit && c.R() < 0.5)){ fit = q; bf = fl; } }
     if(!bf) bf = c.pick(fls); bestFlag[id] = bf;
-    if(ctfPlanOn(plan, id)) fit = Math.max(fit, 1) + 2; if(!ctfPlanOk(plan, id)) fit = 0; if(L.mo && L.mo.mode === 'maze' && CTF_MAZE_BUILDS.indexOf(id) < 0) fit = 0; fit *= ctfPlanBuildBias(id, plan, L); if(fit > 0 && sup) fit *= ctfSuperBuildBias(id, sup); if(fit > 0) scored.push({ id, fit: fit*(0.55 + c.R()) }); }
+    if(ctfPlanOn(plan, id)) fit = Math.max(fit, 1) + 2; if(!ctfPlanOk(plan, id)) fit = 0; if(L.mo && L.mo.mode === 'maze' && CTF_MAZE_BUILDS.indexOf(id) < 0) fit = 0; fit *= ctfPlanBuildBias(id, plan, L); if(fit > 0 && sup) fit *= ctfSuperBuildBias(id, sup);
+    if(fit > 0 && sk >= 1){ c.near = CTF_BUILD_FAR_OK.includes(id) ? null : bf; const a = ctfPlanAdvOf(c, d, bf, adv); c.near = null; fit *= a.mul; (plan.adv = plan.adv || {})[id] = Math.round(a.v*100)/100; }   // (what it would do for the defenders: ctfPlanAdvOf)
+    if(fit > 0) scored.push({ id, fit: fit*(0.55 + c.R()) }); }
   scored.sort((a, b)=>b.fit - a.fit);
   const allFl = L.flags.filter(fl=>fl.team === plan.t && !fl.out), share = (last && allFl.every(fl=>fl.st === 1)) ? 1 : Math.min(1, Object.keys(W.served).length/Math.max(1, allFl.length));   // (a wave: the flags down so far, of all the side's flags)
   const want = Math.ceil(Math.max(nSet, ticked.length)*share - 1e-9);   // (setups built: one that finds no place for any piece is let go of and the next best one is built instead)
@@ -20457,17 +20808,93 @@ function ctfPlanBuildTeam(L, plan, wave){
     if(W.done >= want || spent() >= budget) break;
     const id = s.id, d = CTF_BUILDS[id], fl = bestFlag[id];
     if(W.ids[id] || W.tried[id + '@' + fl.id]) continue;   // (built already, in an earlier wave; or no place for it at this flag)
+    c.near = CTF_BUILD_FAR_OK.includes(id) ? null : fl;
     let n = 0; try{ n = d.run(c, fl) || 0; }catch(err){ console.error('ctf plan', id, err); }
+    c.near = null;
     if(!n){ W.tried[id + '@' + fl.id] = true; (plan.dropped = plan.dropped || []).push(id); continue; }   // (no place for it: let go of, the next one is built)
     W.ids[id] = true; W.done++;
     plan.log.push({ id, n, flag:fl.id });
     if(L.mo && L.mo.mode === 'maze') continue;   // (CTF MODES: no twin bases in Maze Run: its points go along the runners' way, ctfModeMazeBuild)
     if(id !== 'camp' && n && plan.cpus.length >= 2 && c.flags.length > 1 && c.R() < 0.18 && !plan.allow){   // twin bases: the same setup again at a place that holds no flag (attackers cannot tell which is which)
       const dec = c.nav.nodes.filter(nd=>{ const cx = (nd.x0 + nd.x1)/2; return nd.x1 - nd.x0 > 300 && (c.t === 0 ? cx < c.mid - 900 : cx > c.mid + 900) && !c.skip(nd) && c.flags.every(f=>Math.hypot(cx - f.x, nd.y - f.y) > 1200); });
-      if(dec.length){ const nd = c.pick(dec), fake = { x:(nd.x0 + nd.x1)/2, y:nd.y, team:c.t, id:-1 }; try{ const n2 = d.run(c, fake) || 0; if(n2) plan.log.push({ id:id + '*', n:n2, flag:-1 }); }catch(err){} }
+      if(dec.length){ const nd = c.pick(dec), fake = { x:(nd.x0 + nd.x1)/2, y:nd.y, team:c.t, id:-1 }; c.near = CTF_BUILD_FAR_OK.includes(id) ? null : fake; try{ const n2 = d.run(c, fake) || 0; if(n2) plan.log.push({ id:id + '*', n:n2, flag:-1 }); }catch(err){} c.near = null; }
     }
   }
   if(last && L.mo && L.mo.mode === 'maze'){ try{ ctfModeMazeBuild(L, plan, c, budget, spent); }catch(err){ console.error('ctfModeMazeBuild', err); } }   // CTF MODES: Maze Run's maze, the whole way
+}
+// DEFENCES BY THE ADVANTAGE THEY GIVE (the owner, 2026-12-11: "sure, a spike tunnel is hard to get through, but it doesnt give you an advantage the way a stun pad tunnel does, where it is hard
+// for them to attack you, but easy for you to"; "you have to find defenses that are good for flags but also good in general"). Every setup the side could build is first laid out
+// in the head (its own run, with the placing turned into a note of what would go where: nothing is placed, nothing else is changed), and what it would lay is weighed by what each
+// piece does in the game (step(), the trap and edit code):
+//   stun pad 1.0      a raider on it is held (hitstun, stopped) while a guard hits it freely: the advantage the owner means
+//   trapdoor 0.6      drops a raider to the floor below: off the way, and in reach of whoever waits there
+//   spring 0.4        throws a raider back up and away (and anyone else: a guard too)
+//   spikes 0.35       damage and a bounce: no opening for a guard, though the damage counts toward the jail line on this half
+//   plat 0.3          height for a guard to hit down from
+//   prop 0.25         cover: a guard hides in it and comes out on whoever passes (more against shooters)
+//   wall/block 0.2    only blocks: the raider takes another way or breaks it, nobody gets a free hit
+//   a guard camp 0.7  (no piece: a post for a guard at the flag)
+// A piece on the floors the other side's way to the flag crosses counts 1.4 times; SPIKES there count 2.2 times (the owner, 2026-12-12: "jammy's builds caused a forced 14% on yin
+// yang. 1-0 spikes": on a way the raiders must walk, spikes are a sure damage tax, and on this half damage counts toward the jail line), and a setup that lays both spikes on the
+// way in and stun pads (the softening, then the gate where guards finish them) gets +0.15. Spikes where a spring throws you (within 450 px across of a spring of the map or of
+// the side's own build, 60-700 px above it) count 2 times more (the owner, 2026-12-12: "spikes that are right after springs are good, cuz if you use the spring you get damaged
+// nmw": the flight cannot step round them, and springs are shortcuts raiders want). Against a side of fliers walls and spikes count 0.6 (they go over). FITTED TO THE SIDE'S OWN KITS
+// (ctfAiGuardKind, the kit study's guard column): stun pads count more for each trapper (their own traps go there too) and with heavy hitters to punish what they hold; with
+// shooters, pads on a long floor (a lane to shoot down) count more and walls (that cut the lane) less. The setup's fit is then multiplied by 0.55 + its mean (at most 1.2): a setup of
+// stun pads on the way in wins over a spike moat of the same fit. Normal and up (Easy builds as before). The numbers per setup: plan.adv.
+const CTF_ADV_V = { stun:1, trapdoor:0.6, spring:0.4, spikes:0.35, plat:0.3, deco:0.25, wall:0.2 };
+function ctfPlanAdvCtx(L, plan){
+  const ro = ctfPlanRoster(L, plan.t), foe = ctfPlanRoster(L, 1 - plan.t), mine = plan.cpus.map(i=>fighters[i]).filter(Boolean);
+  const kinds = mine.map(f=>ctfAiGuardKind(f, ro));
+  return { trap:kinds.filter(k=>k === 'trap').length, heavy:kinds.filter(k=>k === 'heavy').length, zone:kinds.filter(k=>k === 'zone').length, n:Math.max(1, mine.length), fly:foe.air > 1.15, shoot:foe.shooters >= 0.4 };
+}
+function ctfPlanAdvOf(c, d, fl, A){
+  const rec = [], put0 = c.put, placed0 = c.placed, cp = a=>a ? a.slice() : a;
+  const keep = { camps:cp(c.plan.camps), amb:cp(c.plan.ambush), ov:cp(c.plan.overhangs), bc:c.L.bld && c.L.bld.camps ? cp(c.L.bld.camps[c.t]) : null };
+  c.put = (role, tool, kind, x, y, offs)=>{ for(const dx of (offs || [0])){ if(ctfHomeBlocks(c.t, tool, kind, x + dx, y) || c.far(tool, kind, x + dx, y)) continue; const sh = ctfEditShape(tool, kind, x + dx, y); if(!sh) continue; rec.push({ tool, kind, sh }); return Object.assign({ cx:sh.x + sh.w/2, fy:sh.y + sh.h, hp:1 }, sh); } return null; };
+  let n = 0; try{ n = d.run(c, fl) || 0; }catch(err){ n = 0; }
+  c.put = put0; c.placed = placed0; c.plan.camps = keep.camps; c.plan.ambush = keep.amb; c.plan.overhangs = keep.ov; if(keep.bc) c.L.bld.camps[c.t] = keep.bc;
+  if(!rec.length) return n > 0 ? { v:0.7, mul:1.25 } : { v:0, mul:1 };   // (a camp: a guard post; nothing laid: no change, the real run will tell)
+  const r = c.route(fl), on = new Set(r ? r.list.map(q=>q.nd.id) : []);
+  let s = 0, spOn = false;
+  const SP = ctfNavSprSpans(c.nav), springs = [];
+  for(const id in (SP || {})){ const nd = c.nav.nodes[id]; if(nd) for(const q of SP[id]) springs.push([(q[0] + q[1])/2, nd.y]); }
+  for(const p of rec) if(p.tool === 'trap' && p.kind === 'spring') springs.push([p.sh.x + p.sh.w/2, p.sh.y + p.sh.h]);
+  for(const q of (c.L.edits || [])) if(q.tool === 'trap' && q.kind === 'spring') springs.push([q.x + q.w/2, q.y + q.h]);
+  for(const p of rec){
+    const k = p.tool === 'trap' ? p.kind : p.tool === 'wall' ? 'wall' : p.tool; let v = CTF_ADV_V[k] != null ? CTF_ADV_V[k] : 0.2;
+    const nd = ctfNavNodeAt(c.nav, p.sh.x + p.sh.w/2, p.sh.y + p.sh.h, 30);
+    if(nd && on.has(nd.id)) v *= k === 'spikes' ? 2.2 : 1.4;
+    if(nd && on.has(nd.id) && k === 'spikes') spOn = true;
+    if(k === 'spikes'){ const sx = p.sh.x + p.sh.w/2, sy = p.sh.y + p.sh.h; if(springs.some(s=>Math.abs(s[0] - sx) < 450 && s[1] - sy >= 60 && s[1] - sy <= 700)){ v *= 2; spOn = true; } }
+    if(A.fly && (k === 'wall' || k === 'spikes')) v *= 0.6;
+    if(A.shoot && k === 'deco') v *= 1.5;
+    if(k === 'stun'){ v *= 1 + 0.12*Math.min(2, A.trap) + (A.heavy ? 0.15 : 0); if(A.zone && nd && nd.x1 - nd.x0 >= 500) v *= 1.15; }
+    if(k === 'wall' && A.zone) v *= 0.85;
+    s += v;
+  }
+  const v = s/rec.length + (spOn && rec.some(p=>p.tool === 'trap' && p.kind === 'stun') ? 0.15 : 0); return { v, mul:0.55 + Math.min(1.2, v) };
+}
+// LEARNING IN THE MATCH (the owner: "learn during the match"). Building is allowed only in the hiding (ctfEditPlaceAt: phase 'hide'), so the pieces cannot be moved in play. What the side
+// can change is where its guards stand: every time a raider takes one of its flags, where that raider was about 3 s before (its way in) is noted (L.ai.breach, ctfPlanWatch). Hard and up:
+// while a flag of the side still stands within 900 px of a way in used in the last 2 minutes, the free defender nearest that way in (not one chasing, marking or on another job about a foe;
+// never the only defender) stands on it, at the inner end of an own stun pad there if there is one. The latest way in is the one held.
+function ctfPlanBreachGuard(f, ai, L, nav, now, set){
+  if(ctfAiSkill() < 2 || !L.ai || !L.ai.breach) return false;
+  const t = f.team, B = L.ai.breach[t].filter(b=>L.playT - b.t < 7200 && L.flags.some(fl=>fl.team === t && fl.st === 1 && Math.hypot(fl.hx - b.fx, fl.hy - b.fy) < 900)); if(!B.length) return false;
+  const pl = L.plans && L.plans[t]; if(!pl) return false;
+  const defs = pl.cpus.map(i=>fighters[i]).filter(g=>g && g._ai && g._ai.role === 'def' && !g.dead && g._jail == null && g._cf < 0).sort((a, b)=>a.idx - b.idx);
+  if(defs.length < 2) return false;
+  const b = B[B.length - 1], free = defs.filter(g=>CTF_DEF_SITUATIONAL.indexOf(pl.defTags && pl.defTags[g.idx]) < 0); if(!free.length) return false;
+  const who = free.slice().sort((p, q)=>Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y))[0]; if(who !== f) return false;
+  const z = ctfAiSkip(f), mid = L.map.WW/2, px = t === 0 ? Math.min(b.x, mid - 300) : Math.max(b.x, mid + 300);
+  let best = null, bd = 1e9;
+  for(const n of nav.nodes){ if(n.x1 - n.x0 < 60 || z(n)) continue; const cx = (n.x0 + n.x1)/2; if(t === 0 ? cx > mid - 300 : cx < mid + 300) continue; const d = Math.hypot(Math.min(Math.max(px, n.x0), n.x1) - px, (n.y - b.y)*1.3); if(d < bd){ bd = d; best = n; } }
+  if(!best || bd > 600) return false;
+  const inward = Math.sign(b.fx - px) || (t === 0 ? -1 : 1);
+  const pad = (L.edits || []).find(e=>e.team === t && e.tool === 'trap' && e.kind === 'stun' && Math.abs(e.y + e.h - best.y) <= 24 && e.x + e.w >= best.x0 && e.x <= best.x1);
+  const x0 = pad ? (inward > 0 ? pad.x + pad.w + 70 : pad.x - 70) : px + inward*60, x = Math.min(Math.max(x0, best.x0 + 12), best.x1 - 12);
+  ctfAiStat('breachGuard'); set({ kind:'guard', x, y:best.y, plan:'breach' }); return true;
 }
 // the menu's and the situation's lean on a setup (1 = none)
 function ctfPlanBuildBias(id, plan, L){
@@ -20575,7 +21002,7 @@ function ctfPlanDeal(L, pl, nav){
   if(ctfPlanOn(pl, 'allout')) defShare = 0.05;
   if(CTF_PRESETS[pl.preset] && CTF_PRESETS[pl.preset].defShare != null) defShare = CTF_PRESETS[pl.preset].defShare;
   const nDef = Math.max(live.length >= 2 && !dryOn ? 1 : 0, Math.min(live.length - (live.length >= 3 ? 1 : 0), Math.round(live.length*defShare)));
-  const cur = live.slice().sort((a, b)=>((a._ai && a._ai.role === 'def') ? 0 : 1) - ((b._ai && b._ai.role === 'def') ? 0 : 1) || a.idx - b.idx);
+  const cur = live.slice().sort((a, b)=>((a._ai && a._ai.role === 'def') ? 0 : 1) - ((b._ai && b._ai.role === 'def') ? 0 : 1) || ctfAiHomePref(a) - ctfAiHomePref(b) || a.idx - b.idx);
   const DEFR = ['def', 'guard', 'jailguard'], ATTR = ['att', 'scout', 'raider', 'runner', 'keyrunner', 'rescuer'];
   cur.forEach((f, k)=>{
     if(!f._ai) return; const a = pl.assign[f.idx];
@@ -20752,6 +21179,7 @@ function ctfPlanDef(f, ai, L, nav, now, set){
   if(hasArea && CTF_DEF_SITUATIONAL.indexOf(id) < 0 && ctfPlanAreaGoal(f, ai, L, nav, now, set)) return true;   // (sent to an area: it holds it, unless the tactic is about a foe)
   if(CTF_DEF_SITUATIONAL.indexOf(id) < 0 && ctfSuperMark(f, ai, L, nav, now, set)) return true;   // (SUPER EXPERT: the other team's best raider is marked, ctfSuperMark)
   if(CTF_DEF_SITUATIONAL.indexOf(id) < 0 && ctfSuperFlagGuard(f, ai, L, set)) return true;   // (SUPER EXPERT against a team that goes over gates: one stands by the flag)
+  if(CTF_DEF_SITUATIONAL.indexOf(id) < 0 && ctfPlanBreachGuard(f, ai, L, nav, now, set)) return true;   // (the way in a raider took a flag by: held, ctfPlanBreachGuard)
   if(ctfPlanDef0(f, ai, L, nav, now, set)) return true;
   return hasArea ? ctfPlanAreaGoal(f, ai, L, nav, now, set) : false;
 }
@@ -20783,7 +21211,9 @@ function ctfPlanDef0(f, ai, L, nav, now, set){
     case 'fallback': { if(!own.length) return false; return stand(near(own[0], 420)); }
     case 'choke': {
       const ns = ctfPlanSideNodes(nav, M, t, 500, 3200, 40).filter(n=>n.x1 - n.x0 < 260 && !z(n)); if(!ns.length) return false;
-      ns.sort((a, b)=>(a.x1 - a.x0) - (b.x1 - b.x0)); const n = ns[k % Math.min(3, ns.length)], q = ctfPlanAt(n); set({ kind:'guard', x:q.x, y:q.y, plan:id }); return true; }
+      ns.sort((a, b)=>(a.x1 - a.x0) - (b.x1 - b.x0));
+      { const q = ctfPlanChokeRole(f, pl, L, nav, ns, defs, z); if(q){ set({ kind:'guard', x:q.x, y:q.y, plan:id, cr:q.cr }); return true; } }   // (two or more at the choke: by what each does best)
+      const n = ns[k % Math.min(3, ns.length)], q = ctfPlanAt(n); set({ kind:'guard', x:q.x, y:q.y, plan:id }); return true; }
     case 'jailguard': { const j = L.jails.find(q=>q.owner === t); if(!j) return false; const out = j.face === 1 ? 1 : -1; set({ kind:'guard', x:j.door.x + (out === 1 ? j.door.w + 520 : -520), y:j.door.y + j.door.h, plan:id }); return true; }
     case 'bait': { if(own.length < 2) return false; return stand(near(own.slice().sort((a, b)=>Math.abs(a.hx - mid) - Math.abs(b.hx - mid))[0], 400)); }
     case 'decoy': {
@@ -20805,6 +21235,36 @@ function ctfPlanDef0(f, ai, L, nav, now, set){
       const hi = ctfPlanSideNodes(nav, M, t, 400, 3200, 100).filter(n=>n.y < M.WH*0.45 && !z(n)); return hi.length ? stand(hi) : false; }
   }
   return false;   // (lurk: the ordinary lurk, a prop close to a flag)
+}
+// WHAT A GUARD IS GOOD AT (the kit study's guard column, reports/ctf-kits-2026-12-11, and the fighter's own numbers, ctfPlanTraits): 'trap' a kit whose guard move holds, roots, stuns,
+// slows or traps (CTF_GUARD_TRAP), 'zone' one that shoots (its projectiles, aiProjInfo, or a ranged kit), 'heavy' a heavy hitter (knockback or weight well over the field's), else ''.
+const CTF_GUARD_TRAP = new Set(['wallmart', 'spike', 'serve', 'anvil', 'photo', 'fry', 'grasstree', 'zap', 'sucker', 'spark', 'pricetag', 'measure', 'testtube', 'paste', 'static']);
+function ctfAiGuardKind(f, ro){
+  const sp = f.kit && f.kit.special; if(CTF_GUARD_TRAP.has(sp)) return 'trap';
+  const a = ro && ro.mine.find(q=>q.idx === f.idx) || ctfPlanTraits(f);
+  if(a.ranged || (a.shot && a.shot.range > 300)) return 'zone';
+  if(ro && (ro.rel('kb', a) > 1.12 || ro.rel('w', a) > 1.12)) return 'heavy';
+  return '';
+}
+// THE CHOKE BY ROLE (the owner's choke, and an earlier proposal: debuffers or zoners at the gap, heavy hitters inside). With two or more defenders on the choke, Normal and up: the best at
+// holding a gap from range or with a trap (a trapper first, then a zoner) stands at the narrowest floor, the gap; the others, heavy hitters first, stand inside it, deeper into the side
+// (120-900 px further from the middle, about the same height), at the inner end of one of the side's own stun pads there if it has one (a stunned raider is theirs to punish). One alone on
+// the choke, or nobody inside to stand on: as before. The emergent defences (the caves, the zones and the camps) are untouched.
+function ctfPlanChokeRole(f, pl, L, nav, ns, defs, z){
+  if(ctfAiSkill() < 1) return null;
+  const ch = defs.filter(g=>pl.defTags && pl.defTags[g.idx] === 'choke'); if(ch.length < 2) return null;
+  const ro = pl._ro && pl._ro.t === L.playT ? pl._ro.v : (pl._ro = { t:L.playT, v:ctfPlanRoster(L, f.team) }).v;
+  const val = g=>{ const k = ctfAiGuardKind(g, ro); return k === 'trap' ? 3 : k === 'zone' ? 2 : k === 'heavy' ? -1 : 0; };
+  const rk = ch.slice().sort((a, b)=>val(b) - val(a) || a.idx - b.idx), r = rk.indexOf(f); if(r < 0) return null;
+  const gap = ns[0], t = f.team, mid = L.map.WW/2, dep = n=>t === 0 ? mid - (n.x0 + n.x1)/2 : (n.x0 + n.x1)/2 - mid;
+  if(r === 0){ const q = ctfPlanAt(gap); q.cr = 'gap'; return q; }
+  const ins = nav.nodes.filter(n=>n.x1 - n.x0 > 60 && !z(n) && Math.abs(n.y - gap.y) < 360 && dep(n) - dep(gap) >= 120 && dep(n) - dep(gap) <= 900);
+  if(!ins.length) return null;
+  ins.sort((a, b)=>Math.hypot((a.x0 + a.x1)/2 - (gap.x0 + gap.x1)/2, a.y - gap.y) - Math.hypot((b.x0 + b.x1)/2 - (gap.x0 + gap.x1)/2, b.y - gap.y));
+  const n = ins[(r - 1) % Math.min(3, ins.length)], inward = t === 0 ? -1 : 1;
+  const pad = (L.edits || []).find(e=>e.team === t && e.tool === 'trap' && e.kind === 'stun' && Math.abs(e.y + e.h - n.y) <= 24 && e.x + e.w >= n.x0 && e.x <= n.x1);
+  if(pad){ const x = Math.min(Math.max(inward > 0 ? pad.x + pad.w + 70 : pad.x - 70, n.x0 + 12), n.x1 - 12); return { x, y:n.y, cr:'pad' }; }
+  const q = ctfPlanAt(n); q.cr = 'inside'; return q;
 }
 // BOOST FOR THE RUN HOME: a carrier with a speed boost close to the way home takes it, so the boost is spent on the escape (the plan keeps the others off the boosts at the start: ctfPlanBoostSaved)
 function ctfPlanBoostRun(f, ai, L, nav, now, set){
@@ -21285,7 +21745,7 @@ const CTF_DESC = {
   camp:'Guard camp: the guards stand watch at the flag, ready to jump whoever arrives.',
   springback:'Spring bounce-back: a spring and a stun pad that throw a raider back the way it came.',
   shell:'Shell game: look-alike props round the flag, so a raider cannot tell which spot is real.',
-  choke:'One choke point: the narrowest way in is lined with stun pads and spikes.',
+  choke:'One choke point: every way to the flag is walled off but one, and that gap has stun pads.',
   fakegaunt:'Fake gauntlet: a trap-filled dead end far from the flags, to waste raiders\' time.',
   wallshort:'Wall the shortcut: a wall across the quick way in, so raiders take the long road.',
   airlock:'Airlock: two walls with a one-hop gap and a stun pad between them.',
