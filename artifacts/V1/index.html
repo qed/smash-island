@@ -24003,6 +24003,9 @@ const CHANGELOG = [
     "Castle Yoyleberry: the hop stairs up out of the cellars and the pits now have a hop on the near side, so you can climb straight up toward the home.",
     "Goiky Canal: a bubble vent at the foot of each fallen span's canyon side carries you back up if you sink there.",
     "New Capture the Flag map: Purgatory Mansion, in place of Cloud City and the Airship Fleet. The old ghost mansion faces the new MePad Mansion across the tombstone garden. Jab the right bookshelf to open a secret way for 10 seconds.",
+    "Effects: hit sparks now grow with the hit. Jabs make a small spark, strong hits a big burst in the move's colour, and a hit that will KO bursts into long spikes.",
+    "Effects: a hard launch leaves a streak behind the fighter along the way they fly, longer the harder the hit. A launch that will KO leaves a hot orange streak with sparks.",
+    "Effects: every KO has a bigger blast back at the stage, in the fighter's colour (the team's colour in team matches), with a burst where they went out. A KO effect from the Wardrobe still plays instead of the burst.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -145677,7 +145680,7 @@ function juiceWatch(){
     const lx = w.cx, ly = w.cy, lt = w.ct; w.cx = f.x; w.cy = f.y; w.ct = hazardT;   // (VARIED KOs: the sample before this one, for the speed out: KOV_P)
     w.hx[w.hn % JW_LEN] = f.x; w.hy[w.hn % JW_LEN] = f.y; w.hn++;
     const h = f._jHit || 0;
-    if(h !== w.jh){ w.jh = h; if(h > 0 && !f.dead && hazardT - Math.floor(h/16384) <= 6) juiceHit(f, h); }
+    if(h !== w.jh){ w.jh = h; if(h > 0 && !f.dead && hazardT - Math.floor(h/16384) <= 6){ w.tn = w.hn - 1; w.tk = ((Math.floor(h/16) % 16) & 4) !== 0; juiceHit(f, h); } }   // (LAUNCH TRAILS: the trail starts at the sample where the blow landed; tk: a KO-level launch)
     const ko = f._jKo || 0;
     if(ko !== w.jk){ w.jk = ko; if(ko > 0 && hazardT - Math.floor(ko/268435456) <= 6){ KOV_P.x = lx; KOV_P.y = ly; KOV_P.t = lt != null ? lt : -1; juiceKo(f, ko); } }
     if(!f.dead && f.hitstun > 0 && !(f._fsLock)){
@@ -145686,6 +145689,10 @@ function juiceWatch(){
         w.sm = hazardT;
         const r = hitFxDice(f.x, f.y, 61), k = Math.min(1, (sp - 13)/14);
         jpAdd(5, f.x - vx*0.6 + (r() - 0.5)*8, f.y - vy*0.6 + (r() - 0.5)*8, -vx*0.04, -vy*0.04 - 0.25, 22 + Math.round(k*10), f.r*(0.42 + 0.3*k), r()*6.28, k > 0.6 ? '#f4efe6' : '#e3ddd2');
+      }
+      if(w.tk && sp >= JTR.min && !JUICE_LOW && (hazardT & 3) === 0){   // LAUNCH TRAILS: a KO-level launch sheds hot embers off its streak
+        const r = hitFxDice(f.x, f.y, 67), R = f.r || 24;
+        jpAdd(7, f.x - vx*0.5 + (r() - 0.5)*R, f.y - vy*0.5 + (r() - 0.5)*R, -vx*0.12 + (r() - 0.5)*2, -vy*0.12 - 1 - r()*1.5, 14 + Math.round(r()*6), 2.2 + r()*1.8, r()*6.28, r() < 0.5 ? '#ffc93a' : '#ff6a2a');
       }
     }
   }
@@ -145699,7 +145706,12 @@ function juiceHit(t, h){
   const ang = sp > 0.5 ? Math.atan2(vy, vx) : (from ? (t.x >= from.x ? 0 : Math.PI) : -Math.PI/2), ca = Math.cos(ang), sa = Math.sin(ang);
   const R = t.r || 24, cx = t.x - ca*R*0.5, cy = t.y - 6 - sa*R*0.5;   // where the blow landed: the side of the body it came from
   const rnd = hitFxDice(cx, cy, 53), tint = juiceTint(from && from.color);
-  jpAdd(1, cx, cy, 0, 0, strong ? 7 : 5, (10 + 15*P + (kill ? 8 : 0))*(low ? 0.8 : 1), rnd()*6.28, strong ? '#ffffff' : '#fff6c8');
+  // HIT SPARKS BY SIZE (2026-12-25): a light hit (a jab) keeps a small star; a strong hit (a smash, a finisher) puts a big burst in the move's own
+  // colour behind its white star; the hardest (a launch that will KO, or near the top of the scale) adds the CRITICAL spikes along the launch.
+  const hcol = juiceHitCol(by, tint), crit = kill || P >= JSPK.crit;
+  if(strong || crit) jpAdd(9, cx, cy, 0, 0, crit ? 9 : 7, (17 + 20*P)*(low ? 0.8 : 1), rnd()*6.28, hcol);
+  jpAdd(1, cx, cy, 0, 0, strong ? 7 : 5, (P < JSPK.light ? 8 + 12*P : 10 + 15*P + (kill ? 8 : 0))*(low ? 0.8 : 1), rnd()*6.28, strong ? '#ffffff' : '#fff6c8');
+  if(crit) jpAdd(8, cx, cy, 0, 0, low ? 10 : 13, (low ? 0.75 : 1)*(R*1.5 + 24*P), ang, hcol);
   if(clean) jpAdd(3, cx, cy, 0, 0, 13, 20 + 14*P, ang, '#bdf2ff');
   if(P >= 0.55 && !low){
     const n = strong ? (kill ? 6 : 5) : 3;
@@ -145732,7 +145744,11 @@ function juiceKo(f, ko){
   const ang = mc ? (mcRad(rx, ry) < MCAVE.rKill ? Math.atan2(y - MCAVE.cy, x - MCAVE.cx) : Math.atan2(MCAVE.cy - y, MCAVE.cx - x)) : Math.atan2((groundY() - 160) - y, WW/2 - x);   // back at the stage (MOON CAVES: at its middle; out of the core)
   COS_KO_SEEN.push({ i:f.idx != null ? f.idx : fighters.indexOf(f), t0:Math.floor(ko/268435456), x:x, y:y, kv:kv, ang:ang, S:kv ? KOV_L[KOV_L.length - 1] : null });   // (for the KO effect: drawCosKoFx)
   if(COS_KO_SEEN.length > 16) COS_KO_SEEN.shift();
-  if(!kv) jpAdd(6, x, y, 0, 0, 30, JUICE_LOW ? 0.7 : 1, ang, juiceTint(f.color));
+  if(!kv){   // THE KO BLAST: the beam back at the stage, and the default burst at its foot (a KO effect from the Wardrobe plays instead of the burst: juiceDrawPool)
+    const kcol = juiceKoCol(f), ks = JUICE_LOW ? 0.7 : 1;
+    jpAdd(6, x, y, 0, 0, JKO.life, ks, ang, kcol);
+    jpAdd(10, x, y, f.idx != null ? f.idx : fighters.indexOf(f), Math.floor(ko/268435456), JKO.pop, ks, ang, kcol);
+  }
   if(kv === 1 || kv === 2) return;   // (a star or a screen KO has no flash and no push-in: the fighter is the show)
   if(JUICE_LOW || KOC.on || FS.slow > 0 || FS.freeze > 0) return;   // (the last KO and a Final Smash's KO have their own close-up)
   for(const g of fighters) if(g._fs) return;
@@ -146038,22 +146054,112 @@ function juiceStar(c, x, y, s, rot, col, a){
   c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, s*0.2, 0, 7); c.fill();
   c.restore();
 }
-// The pieces, in world space over the fighters (pass 1) or under them (pass 0: the smoke and the floor rings).
+// ---- MORE EFFECTS (2026-12-25, the owner: "do we have cool effects? cuz smash has them") ----
+// Three things Smash does that the pool did only a little: HIT SPARKS BY SIZE (juiceHit: kind 9, a big hit's burst in the move's colour; kind 8, the
+// CRITICAL spikes of the hardest hits), LAUNCH TRAILS (juiceTrails, below) and a bigger KO BLAST (kind 6, longer and in the team's colour in a team
+// match, and kind 10, the default burst at its foot that a Wardrobe KO effect replaces). All drawing only, from the stamps every client is shipped
+// (_jHit, _jKo, hitstun, the body's place, HIT_ART's colours), so a guest draws what the host does and nothing here touches the match.
+// "Reduce effects" makes all of it smaller and thinner (fewer spikes, shorter trails, no embers).
+const JSPK = { light:0.35, crit:1.6 };   // power (hitFxPower) under light: a jab's smaller star; at crit, the top of the scale (or any KO-level launch): the critical spikes
+const JKO = { life:44, pop:34 };          // the KO beam's frames (was 30) and the burst's
+const JTR = { min:8, full:24, n:7 };      // a launch draws a trail from min px a frame, at its widest and longest from full; n: samples a KO-level one keeps
+const JTR_PX = new Float32Array(JW_LEN + 1), JTR_PY = new Float32Array(JW_LEN + 1);
+// The colour a hit's burst takes: the move's own hit-art colour if the attacker drew one this frame or the last few (not a pale one), else theirs.
+function juiceHitCol(by, tint){
+  if(by >= 0) for(let i = HIT_ART.length - 1; i >= 0; i--){
+    const e = HIT_ART[i], age = hazardT - e.t; if(e.o !== by || e.m !== 'l' || age < 0 || age > 3) continue;
+    const c = e.c; if(typeof c !== 'string' || c.length !== 7 || c.charAt(0) !== '#') break;
+    const v = parseInt(c.slice(1), 16); if(!(v >= 0)) break;
+    if(((v >> 16) & 255) > 215 && ((v >> 8) & 255) > 215 && (v & 255) > 215) break;   // (white or nearly: the burst would vanish behind the white star)
+    return c;
+  }
+  return tint;
+}
+// The KO's colour: the team's in a team match (and Capture the Flag), else the fighter's own.
+function juiceKoCol(f){
+  const tm = f && (SETTINGS.mode === 'teams' || SETTINGS.mode === 'ctf') && Number.isInteger(f.team) && f.team >= 0 ? TEAM_COLORS[f.team % TEAM_COLORS.length] : null;
+  return juiceTint(tm || (f && f.color));
+}
+// (x, y) pulled inside the view as this frame draws it, m px from its edge (the camera's zoom, push-in and shake included: cosKoWorld's way).
+const JIV = { x:0, y:0 };
+function juiceInView(x, y, m){
+  JIV.x = x; JIV.y = y;
+  const M = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null, cw = ctx.canvas && ctx.canvas.width, ch = ctx.canvas && ctx.canvas.height;
+  if(!M || !Number.isFinite(M.a) || !(cw > 0) || !(ch > 0)) return JIV;
+  const det = M.a*M.d - M.b*M.c; if(Math.abs(det) < 1e-9) return JIV;
+  const mm = m*Math.sqrt(Math.abs(det)), dx = M.a*x + M.c*y + M.e, dy = M.b*x + M.d*y + M.f;
+  const cx = Math.max(mm, Math.min(cw - mm, dx)), cy = Math.max(mm, Math.min(ch - mm, dy));
+  if(cx !== dx || cy !== dy){ const ux = cx - M.e, uy = cy - M.f; JIV.x = (M.d*ux - M.c*uy)/det; JIV.y = (-M.b*ux + M.a*uy)/det; }
+  return JIV;
+}
+// LAUNCH TRAILS: a fighter launched hard draws a flat streak along the very path it flies (the drawing's own record of where the body was, JW),
+// from the sample where the blow landed: longer and wider the faster they go. A KO-level launch (the hit's stamp says the flight carries them
+// out) is a hot orange-and-gold streak with a white core that flickers, and sheds embers (juiceWatch), the way Smash marks a launch that will
+// KO. It thins away over the stun's last 8 frames and is gone when the stun ends. Under the fighters.
+function juiceTrails(){
+  if(MCAVE && MCAVE.on) return;
+  const c = ctx, low = JUICE_LOW;
+  for(let i = 0; i < fighters.length; i++){
+    const f = fighters[i]; if(!f || f.dead || !(f.hitstun > 0) || f._fsLock) continue;
+    const w = JW[i]; if(!w || w.name !== f.name || w.tn == null || w.hn - w.tn < 2) continue;
+    const sp = Math.hypot(f.vx || 0, f.vy || 0), kill = !!w.tk;
+    if(sp < JTR.min) continue;
+    const k = Math.min(1, (sp - JTR.min)/(JTR.full - JTR.min));
+    const m = Math.min(w.hn - w.tn, JW_LEN - 1, (kill ? JTR.n : 3 + Math.round(k*4)) - (low ? 1 : 0));
+    JTR_PX[0] = f.x; JTR_PY[0] = f.y; let n = 1;
+    for(let j = 1; j <= m; j++){
+      const q = (w.hn - j + JW_LEN*4) % JW_LEN, x = w.hx[q], y = w.hy[q], dx = x - JTR_PX[n - 1], dy = y - JTR_PY[n - 1], d2 = dx*dx + dy*dy;
+      if(d2 < 4) continue;
+      if(d2 > 90000) break;   // (a jump: a respawn, a teleport)
+      JTR_PX[n] = x; JTR_PY[n] = y; n++;
+    }
+    if(n < 3) continue;
+    const R = f.r || 24, W0 = R*(kill ? 0.8 : 0.3 + 0.3*k)*(low ? 0.8 : 1)*Math.min(1, f.hitstun/8);
+    if(!(W0 > 1)) continue;
+    c.save(); c.lineJoin = 'round';
+    if(kill){
+      juiceRibbon(c, n, W0, '#ff6a2a', true);
+      juiceRibbon(c, n, W0*((hazardT >> 1) & 1 ? 0.66 : 0.58), '#ffc93a', false);
+      juiceRibbon(c, n, W0*0.28, '#ffffff', false);
+    } else {
+      juiceRibbon(c, n, W0, k > 0.6 ? '#f4efe6' : '#e3ddd2', true);
+      juiceRibbon(c, n, W0*0.4, '#ffffff', false);
+    }
+    c.restore();
+  }
+}
+// One flat ribbon along JTR_PX/PY[0..n-1]: W wide at the head (a round cap), tapering to a point at the tail; a dark edge when edge.
+function juiceRibbon(c, n, W, fill, edge){
+  c.beginPath();
+  for(let side = 1; side >= -1; side -= 2){
+    for(let s = 0; s < n; s++){
+      const j = side > 0 ? s : n - 1 - s, a = Math.max(0, j - 1), b = Math.min(n - 1, j + 1);
+      let dx = JTR_PX[a] - JTR_PX[b], dy = JTR_PY[a] - JTR_PY[b]; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+      const wj = W*(1 - j/(n - 1)), x = JTR_PX[j] - dy*wj*side, y = JTR_PY[j] + dx*wj*side;
+      if(side > 0 && s === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+  }
+  const hx = JTR_PX[0] - JTR_PX[1], hy = JTR_PY[0] - JTR_PY[1], ha = Math.atan2(hy, hx);
+  c.arc(JTR_PX[0], JTR_PY[0], W, ha - Math.PI/2, ha + Math.PI/2);
+  c.closePath(); c.fillStyle = fill; c.fill();
+  if(edge){ c.strokeStyle = '#1c1c1c'; c.lineWidth = 2; c.stroke(); }
+}
+// The pieces, in world space over the fighters (pass 1) or under them (pass 0: the smoke, the floor rings and the KO beam).
 function juiceDrawPool(pass){
   const c = ctx;
   for(let i = 0; i < JFX.n; i++){
     const k = JP_K[i]; if(!k) continue;
     const L = JP_L[i], age = hazardT - JP_T[i];
     if(age >= L || age < -2){ if(age >= L) JP_K[i] = 0; continue; }
-    const under = k === 5 || k === 4;
+    const under = k === 5 || k === 4 || k === 6;   // (the KO beam too, since 2026-12-25: long as it is now, it never covers a fighter)
     if(under !== (pass === 0)) continue;
     const a = age < 0 ? 0 : age, u = a/L;
     const x0 = JP_X[i], y0 = JP_Y[i], s = JP_S[i], ang = JP_A[i], col = JP_C[i];
-    if(k === 1){   // the flash star: a jagged burst, white then the colour shrinking away
-      const r = s*(a < 1 ? 1 : 1.15 - 0.55*u), n = 10;
+    if(k === 1 || k === 9){   // the flash star: a jagged burst, white then the colour shrinking away (9: a big hit's burst behind it, in the move's colour, fewer and deeper points)
+      const r = s*(a < 1 ? 1 : 1.15 - 0.55*u), n = k === 9 ? 8 : 10, ri = k === 9 ? 0.5 : 0.42;
       c.save(); c.translate(x0, y0); c.rotate(ang);
       c.globalAlpha = u < 0.6 ? 1 : (1 - u)/0.4; c.beginPath();   // (FLAT HIT EFFECTS: solid, then gone in its last frames)
-      for(let j = 0; j < n*2; j++){ const rr = j % 2 ? r*0.42 : r*(j % 4 ? 0.86 : 1), t = j/(n*2)*6.2832; if(j) c.lineTo(Math.cos(t)*rr, Math.sin(t)*rr); else c.moveTo(Math.cos(t)*rr, Math.sin(t)*rr); }
+      for(let j = 0; j < n*2; j++){ const rr = j % 2 ? r*ri : r*(j % 4 ? 0.86 : 1), t = j/(n*2)*6.2832; if(j) c.lineTo(Math.cos(t)*rr, Math.sin(t)*rr); else c.moveTo(Math.cos(t)*rr, Math.sin(t)*rr); }
       c.closePath(); c.fillStyle = col; c.fill(); c.lineWidth = 2; c.lineJoin = 'miter'; c.strokeStyle = '#1c1c1c'; c.stroke();   // a dark edge (was a yellow line)
       c.restore();
     } else if(k === 2){   // an impact line: shoots out along the launch, its tail catching up
@@ -146075,11 +146181,47 @@ function juiceDrawPool(pass){
       const d = 0.9, m = (1 - Math.pow(d, a))/(1 - d);
       c.save(); c.globalAlpha = u < 0.55 ? 1 : (1 - u)/0.45;   // (FLAT HIT EFFECTS: a flat little cloud with a dark edge, was a see-through blob)
       flatCloud(c, x0 + JP_VX[i]*m, y0 + JP_VY[i]*m - a*0.15, s*(0.6 + 0.9*u), col); c.restore();
-    } else if(k === 6){   // the KO blast beam: a wedge shot back at the stage, its colour round a white core, thinning out
-      const grow = a < 4 ? (a + 1)/5 : 1, thin = a < 8 ? 1 : 1 - (a - 8)/(L - 8), Lb = (210 + 120*grow)*s, Wb = 46*s*thin;
-      c.save(); c.translate(x0, y0); c.rotate(ang); c.globalAlpha = Math.min(1, 0.25 + thin);
-      c.fillStyle = col; c.beginPath(); c.moveTo(-10, -Wb*0.7); c.lineTo(Lb*grow, -2); c.lineTo(Lb*grow, 2); c.lineTo(-10, Wb*0.7); c.arc(-10, 0, Wb*0.7, Math.PI/2, Math.PI*1.5); c.closePath(); c.fill(); c.strokeStyle = '#1c1c1c'; c.lineWidth = 2; c.stroke();   // (FLAT HIT EFFECTS: a dark edge)
-      c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-6, -Wb*0.32); c.lineTo(Lb*grow*0.85, -1); c.lineTo(Lb*grow*0.85, 1); c.lineTo(-6, Wb*0.32); c.closePath(); c.fill();
+    } else if(k === 6){   // THE KO BLAST (2026-12-25: longer, wider and longer-lived, as Smash's): a wedge of the fighter's colour (the team's in a team match) shot back at the stage, a thinner fin each side, a white core that flickers while it is fresh, thinning out
+      const grow = a < 5 ? (a + 1)/6 : 1, thin = a < 12 ? 1 : 1 - (a - 12)/(L - 12), Lb = (300 + 240*grow)*s*grow, Wb = 64*s*thin, P0 = juiceInView(x0, y0, 10);
+      c.save(); c.translate(P0.x, P0.y); c.rotate(ang); c.globalAlpha = Math.min(1, 0.2 + thin); c.lineJoin = 'round'; c.strokeStyle = '#1c1c1c'; c.lineWidth = 2; c.fillStyle = col;
+      for(let q = -1; q <= 1; q += 2){ const fa = q*0.2, fl = Lb*0.62, fw = Wb*0.34, ca = Math.cos(fa), sa = Math.sin(fa);
+        c.beginPath(); c.moveTo(sa*fw, -ca*fw); c.lineTo(ca*fl + sa*1.5, sa*fl - ca*1.5); c.lineTo(ca*fl - sa*1.5, sa*fl + ca*1.5); c.lineTo(-sa*fw, ca*fw); c.closePath(); c.fill(); c.stroke(); }
+      c.beginPath(); c.moveTo(-10, -Wb*0.7); c.lineTo(Lb, -2.5); c.lineTo(Lb, 2.5); c.lineTo(-10, Wb*0.7); c.arc(-10, 0, Wb*0.7, Math.PI/2, Math.PI*1.5); c.closePath(); c.fill(); c.stroke();   // (FLAT HIT EFFECTS: a dark edge)
+      const cw = Wb*(a < 12 && (a & 2) ? 0.42 : 0.32);
+      c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-6, -cw); c.lineTo(Lb*0.86, -1); c.lineTo(Lb*0.86, 1); c.lineTo(-6, cw); c.closePath(); c.fill();
+      c.restore();
+    } else if(k === 8){   // CRITICAL (2026-12-25): long flat spikes burst out from the blow, longest along the launch, the move's colour edged dark round a white core, then pull back
+      const g = a < 2 ? (a + 1)/3 : (u < 0.55 ? 1 : 1 - (u - 0.55)/0.45), n = JUICE_LOW ? 6 : 10;
+      c.save(); c.translate(x0, y0); c.globalAlpha = u < 0.7 ? 1 : (1 - u)/0.3; c.lineJoin = 'miter'; c.strokeStyle = '#1c1c1c'; c.lineWidth = 2;
+      for(let j = 0; j < n; j++){
+        const t = ang + j/n*6.2832, ct = Math.cos(t), st = Math.sin(t), big = j % 2 === 0;
+        const len = s*g*(big ? 0.7 + 0.45*Math.max(0, Math.cos(t - ang)) : 0.42), wd = s*(big ? 0.13 : 0.08), r0 = s*0.12;
+        for(let pass2 = 0; pass2 < 2; pass2++){
+          const ww = pass2 ? wd*0.42 : wd, ll = pass2 ? len*0.72 : len;
+          c.beginPath(); c.moveTo(ct*r0 - st*ww, st*r0 + ct*ww); c.lineTo(ct*ll, st*ll); c.lineTo(ct*r0 + st*ww, st*r0 - ct*ww); c.closePath();
+          if(pass2){ c.fillStyle = '#ffffff'; c.fill(); } else { c.fillStyle = col; c.fill(); c.stroke(); }
+        }
+      }
+      c.restore();
+    } else if(k === 10){   // THE KO BURST (2026-12-25): a flat star in the fighter's colour where they went out, and shards thrown back at the stage. A KO effect from the Wardrobe (drawCosKoFx) plays instead.
+      const vi = JP_VX[i], kt = JP_VY[i];
+      let cos = false; for(let q = 0; q < COS_KO_FX.length; q++){ const e = COS_KO_FX[q]; if(e.v === vi && Math.abs(e.t0 - kt) <= 2){ cos = true; break; } }
+      if(cos) continue;
+      const P0 = juiceInView(x0, y0, 36), pop = a < 9 ? 1 - a/9 : 0;
+      c.save(); c.translate(P0.x, P0.y); c.lineJoin = 'miter'; c.strokeStyle = '#1c1c1c';
+      if(pop > 0){
+        const r = (24 + a*9)*s;
+        c.globalAlpha = 1; c.beginPath();
+        for(let j = 0; j < 16; j++){ const rr = j % 2 ? r*0.5 : r, t = ang + j/16*6.2832; if(j) c.lineTo(Math.cos(t)*rr, Math.sin(t)*rr); else c.moveTo(Math.cos(t)*rr, Math.sin(t)*rr); }
+        c.closePath(); c.fillStyle = col; c.fill(); c.lineWidth = 2.5; c.stroke();
+        c.beginPath(); c.arc(0, 0, r*0.36*pop + 2, 0, 7); c.fillStyle = '#ffffff'; c.fill();
+      }
+      c.globalAlpha = u < 0.6 ? 1 : (1 - u)/0.4;
+      const N = JUICE_LOW ? 7 : 12, d = 0.9, m = (1 - Math.pow(d, a))/(1 - d);
+      for(let j = 0; j < N; j++){
+        const t = ang + (((j*0.618034) % 1) - 0.5)*2.4, v = (9 + ((j*7) % 5)*2)*s, px = Math.cos(t)*(18*s + v*m), py = Math.sin(t)*(18*s + v*m) + 0.03*a*a, tl = (16 + v*1.5)*(1 - 0.5*u);
+        flatSpike(c, px, py, px - Math.cos(t)*tl, py - Math.sin(t)*tl, 10*s, j % 3 === 0 ? '#ffffff' : col);
+      }
       c.restore();
     } else if(k === 7){   // a hot chip: flung, falling, turning
       const d = 0.93, m = (1 - Math.pow(d, a))/(1 - d), x = x0 + JP_VX[i]*m, y = y0 + JP_VY[i]*m + 0.18*a*a;
@@ -146192,7 +146334,7 @@ function juiceAmp(f){
 }
 // The two hooks draw() calls: under the fighters (0) and over them (1).
 function juiceDraw(pass){
-  if(pass === 0){ juiceWatch(); juiceDrawPool(0); return; }
+  if(pass === 0){ juiceWatch(); juiceTrails(); juiceDrawPool(0); return; }
   juiceSwooshes(); juiceDrawPool(1); kovDrawWorld();   // (VARIED KOs: the star and the splash) (no wind-up glint: owner 2026-11-17 "THAT IS STUPID"; juiceGlints is kept unused)
 }
 
