@@ -2205,6 +2205,7 @@ and do teh same for abr"
 2026-12-21: "push the goo cpu too"
 2026-12-22 (asked: push the Canal/desert fixes, ledge fix and Last Stand sinkhole fix, and should I fix the desert spawns and sealed Forest area now?): "push. staart!"
 2026-12-23 (asked: push the desert spawns and Forest home-oak fix live now?; the bough-ground question left unanswered): "push the desert and forest fix"
+2026-12-25 (box: "push it" meant make effects better (job), push Purgatory Mansion + the three CTF trap fixes live, or both?): "Both"
 
 ## Status questions & check-ins
 
