@@ -12384,6 +12384,8 @@ function ctfEndHide(L){
   if(ctfFixNeeded(L)){ ctfFixBegin(L); return; }   // walls, platforms, or spike pads or springs on a ledge were built, or a flag may hang on something that gives way: check the way is still open before the match starts
   ctfStartPlay(L);
 }
+// a path's cost in steps, about: its moves, and the walking between them (at 9 px a step; k: the speed, a carrier's CTF_CARRY_SPEED)
+function ctfNavCostOf(r, x0, x1, k){ let c = 0, x = x0; for(const e of r.edges){ c += e.cost + Math.abs(e.xa - x)/(9*k); x = e.xb != null ? e.xb : e.xa; } if(x1 != null) c += Math.abs(x1 - x)/(9*k); return c; }
 function ctfStartPlay(L){
   L.phase = 'play'; L.playT = 0; L.done = {};
   for(const d of L.doors) d.op = [false, false];
@@ -20184,6 +20186,19 @@ function ctfAiGoalFailed(f, ai, L, r, now){
   if(g.kind === 'boost'){ ai.dead = ai.dead || {}; ai.dead['b' + g.id] = now + 2400; }   // a pickup it found no road to: left alone for 40 s (it chose the same one every replan, and every try was a whole failed search)
   ai.goal = null; ai.replan = now + 10;
 }
+// RESCUES THAT GET THERE (CPU CTF, 2026-12-23, the owner: "my teammates dont rescue me"; the player commentary: rescues against jail-timer releases were 1 to 16 on the forest, 0 to 9
+// on the desert, 2 to 13 on the canal). The rescuer was the teammate nearest the jail door as the crow flies (left and right only), sent 7 s after a CPU was jailed, and dropped 15 s before
+// the jail's own timer; on a long map that one was often far by its way, or could not get there before the timer let the prisoner out anyway. Now (Normal and up): of the four teammates
+// nearest the door, the ones whose way there is cheapest go, and only if they get there with time to hold the door before the timer does it; it is sent after 3 s; and one already on its
+// way keeps going until 3 s before the timer, not 15. A jailed human is gone for as before (sooner, and also through a guarded door).
+const CTF_RESCUE_GO = 1;
+function ctfAiRescueCost(L, nav, g, jid, sn, j, now){
+  const C = L.rescCost || (L.rescCost = {}), k = jid + ':' + g.idx, o = C[k]; if(o && now < o.t + 90) return o.c;
+  let c = Infinity; const gn = (g.onground && ctfNavNodeOf(nav, g)) || (g._ai && g._ai.lastNode != null ? nav.nodes[g._ai.lastNode] : null);
+  const lx = j.face === 1 ? j.door.x + j.door.w + 50 : j.door.x - 50;
+  if(gn){ let r = null; try{ r = gn.id === sn.id ? { edges:[] } : ctfNavPath(nav, gn.id, sn.id, { prof:'f', team:g.team, x0:g.x, doorOK:ctfAiDoorOK(L, g), skip:ctfAiSkip(g), ban:g._ai ? g._ai.ban : null, noCross:false, mid:L.map.WW/2, now, closed:false }); }catch(e){ r = null; } if(r) c = ctfNavCostOf(r, g.x, lx, 1); }
+  C[k] = { t:now, c }; return c;
+}
 // Pick this CPU's goal, in the order a sensible player would.
 function ctfAiChoose(f, ai, L, nav, now){
   if(ai.goal && ai.goal.back && now <= ai.goal.until && f._cf < 0) return;   // (a hurt raider backing off keeps at it for its few seconds: ctfAiRunner)
@@ -20228,8 +20243,9 @@ function ctfAiChoose(f, ai, L, nav, now){
     if(j.owner === t || !j.pris.length || j.lock > 0) continue;
     const mine = j.pris.map(i=>fighters[i]).filter(p=>p && p.team === t); if(!mine.length) continue;
     const humanIn = mine.some(p=>ctfIsHuman(p)), age = Math.max(...mine.map(p=>p._jailT || 0));
-    if(age < (humanIn ? 90 : um === 'free' ? 60 : 420)) continue;   // a beat to react
-    if(CTF_JAIL_AUTO - age < 900 && !(um === 'free' && CTF_JAIL_AUTO - age > capLeft)) continue;   // under about 15 s left: the timer will do it, no risky rescue (unless the clock ends the match first: fighters up)
+    const goingNow = !!(ai.goal && ai.goal.kind === 'jail' && ai.goal.jail === L.jails.indexOf(j));   // (already on its way: CTF_RESCUE_GO)
+    if(age < (humanIn ? 90 : um === 'free' ? 60 : brainLevel(f) >= 1 ? 180 : 420)) continue;   // a beat to react
+    if(CTF_JAIL_AUTO - age < 900 && !(um === 'free' && CTF_JAIL_AUTO - age > capLeft) && !(goingNow && brainLevel(f) >= 1 && CTF_JAIL_AUTO - age > CTF_JAIL_HOLD + 60)) continue;   // under about 15 s left: the timer will do it, no risky rescue (unless the clock ends the match first: fighters up)
     const jid = L.jails.indexOf(j), cx = j.door.x + j.door.w/2, cy = j.door.y + j.door.h;
     const guards = fighters.filter(g=>g.team !== t && g._jail == null && !g.dead && Math.hypot(g.x - cx, g.y - cy) < (humanIn ? 420 : 250)).length;
     const want = humanIn || um === 'free' ? (guards > 0 ? 2 : 1) : (guards > 0 ? 0 : 1);
@@ -20244,7 +20260,12 @@ function ctfAiChoose(f, ai, L, nav, now){
       if(sent.length >= want || f._cf >= 0 || ctfIsHuman(f) || noWay(f)) continue;
       const noAtt = !mates.some(g=>g._jail == null && !g.dead && !ctfIsHuman(g) && g._ai && g._ai.role === 'att');   // every attacker is in jail: the defenders go too
       if(!(humanIn || noAtt || um === 'free' || ai.role === 'att' || Math.abs(f.x - j.door.x) < 900)) continue;
-      const pool = mates.filter(g=>g._jail == null && !g.dead && !ctfIsHuman(g) && g._cf < 0 && !goalOf(g) && !noWay(g)).sort((a, b)=>Math.abs(a.x - j.door.x) - Math.abs(b.x - j.door.x));
+      const ok = g=>g._jail == null && !g.dead && !ctfIsHuman(g) && g._cf < 0 && !goalOf(g) && !noWay(g) && (humanIn || noAtt || um === 'free' || (g._ai && g._ai.role === 'att') || Math.abs(g.x - j.door.x) < 900);
+      let pool;
+      if(brainLevel(f) >= 1 && sn){   // (CTF_RESCUE_GO: the ones that get there soonest by their way, and in time)
+        const left = CTF_JAIL_AUTO - age - CTF_JAIL_HOLD, near = mates.filter(ok).sort((a, b)=>Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy)).slice(0, 4);
+        pool = near.map(g=>({ g, c:ctfAiRescueCost(L, nav, g, jid, sn, j, now) })).filter(q=>q.c < left).sort((a, b)=>a.c - b.c).map(q=>q.g);
+      } else pool = mates.filter(ok).sort((a, b)=>Math.abs(a.x - j.door.x) - Math.abs(b.x - j.door.x));
       if(!pool.slice(0, want - sent.length).includes(f)) continue;
     }
     const holder = sent.find(g=>g !== f && g._ai.goal.role === 'hold');
@@ -23910,6 +23931,7 @@ const CHANGELOG = [
     "Both new maps are sharp on big screens: the gas station, the mech fish and the beam are drawn instead of stretched pictures.",
     "The Southern Desert: you are put up on a cliff top when your feet reach just under its edge.",
     "Goiky Canal: the ramp off the highway is open again, the crystal and mushroom shafts go straight up, and the drain no longer pulls you in while the fish monster bites.",
+    "Capture the Flag: CPU teammates come to free you from jail more often. The one that can get there soonest goes, and only if it can make it before the jail lets you out anyway.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
