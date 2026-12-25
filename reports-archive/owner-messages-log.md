@@ -803,6 +803,7 @@ and start"
 2026-12-25 (after Purgatory Mansion went live): "make purgatory mansion show accurate in art"
 2026-12-25 (right after "make purgatory mansion show accurate in art", while I started the art job): "it is cool tho"
 2026-12-25 (answering the Society cage question + after my smash-reach reply): "the cage is a real shared jail. also, there should be infighting in the jail, to give ppl stuff to do on purgatory mansion."
+2026-12-25 (answering whether jail infighting is in every jail or only Purgatory Mansion's): "no, the jail infighting is the sharded jail in the society, nvm, i misspoke"
 
 ## Moves, smashes & Final Smashes
 
