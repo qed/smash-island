@@ -24016,6 +24016,7 @@ const CHANGELOG = [
     "Marshmallow: One Purchase Later breaks shields only when charged most of the way (0.35 s). A shorter charge hits the shield like any smash.",
     "Grabs: a grab now reaches the same distance past the front of every body. Wide fighters (Hot Dog, Spongy, Needy, Stapy, Naily) reach farther; thin ones (Match, Pen, Needle) less far.",
     "Grab types: Quick (short and fast), Long, Tether (very far and slow), Tall (catches short hops), Low (misses anyone in the air) and Wide (over the head). Most fighters keep the Standard grab. Each fighter's card says which one they have.",
+    "Dash grab and pivot grab: grab while running and it reaches farther, but is a little slower and more open if it misses. Hold back as you grab to turn and grab behind you, also a bit farther. Tether grabs get neither.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -100465,12 +100466,13 @@ function grabShapes(f, G){
   if(!G.type) return [{ kind:'capsule', x1:x1, y1:f.y, x2:f.x + d*(f.r + G.reach), y2:f.y, r:15 }];
   const B = grabBodyX(f), T = GRAB_TYPES[G.type], far = B.front + G.fr + (G.ext || 0), feet = f.y + f.r;
   if(T.tall){   // TALL: two tubes stacked from the floor up to over the head (at least T.tall high)
-    const top = Math.min(feet - T.tall, f.y + B.top - 14), hh = (feet - top)/4, x2 = f.x + d*Math.max(f.r*0.2, far - hh);
-    return [{ kind:'capsule', x1:x1, y1:feet - hh, x2:x2, y2:feet - hh, r:hh }, { kind:'capsule', x1:x1, y1:feet - 3*hh, x2:x2, y2:feet - 3*hh, r:hh }];
+    const top = Math.min(feet - T.tall, f.y + B.top - 14), hh = (feet - top)/4, a = Math.max(f.r*0.2, hh - B.back), xa = f.x + d*a, x2 = f.x + d*Math.max(a, far - hh);   // (a: the tubes' round backs stay inside a thin body, so they never reach behind it)
+    return [{ kind:'capsule', x1:xa, y1:feet - hh, x2:x2, y2:feet - hh, r:hh }, { kind:'capsule', x1:xa, y1:feet - 3*hh, x2:x2, y2:feet - 3*hh, r:hh }];
   }
   if(T.low) return [{ kind:'capsule', x1:x1, y1:feet - T.h, x2:f.x + d*Math.max(f.r*0.2, far - T.h), y2:feet - T.h, r:T.h }];   // LOW: flat along the floor
   const tube = { kind:'capsule', x1:x1, y1:f.y, x2:f.x + d*Math.max(f.r*0.2, far - T.h), y2:f.y, r:T.h };
-  if(T.back) return [tube, { kind:'fan', cx:f.x, cy:f.y, r0:0, r1:B.back + T.back, a0:-Math.PI, a1:0, face:d }];   // WIDE: and a half-ring over the head, from behind to in front
+  if(T.back) return [tube, { kind:'capsule', x1:f.x, y1:f.y, x2:f.x - d*Math.max(0, B.back + T.back - T.h), y2:f.y, r:T.h },   // WIDE: and T.back px behind the body,
+    { kind:'fan', cx:f.x, cy:f.y, r0:0, r1:B.back + T.back, a0:-Math.PI + 0.2, a1:-0.2, face:d }];   // and a half-ring over the head (a fan's angles stop short of straight behind: the tube behind covers that)
   return [tube];
 }
 // THE CPU'S GRAB READ (grab types): would its grab take foe t from here, by its own reach, start-up and type? A Tether is thrown only at a foe stuck for
@@ -100511,9 +100513,21 @@ function grabbable(f, t){
   return !t.dead && t.idx !== f.idx && t.team !== f.team && t._heldBy == null && !(t.frozen > 0) && t._carriedBy == null
     && !(SETTINGS.mode === 'ctf' && ctfNoHit(t, f)) && !hardInvuln(t) && !(t._ghostT > 0) && !t._fsLock && !(rmaOn() && rmaApart(f, t));   // (a foe a Final Smash caught is its holder's alone; ROOMS APART: not through a wall)
 }
+// DASH GRAB AND PIVOT GRAB (the grab-types plan, built with the types, owner 2026-12-25), as Smash has them: a grab while running (its speed the way
+// it faces at least GRAB_DASH.vx) reaches GRAB_DASH.ext px farther but closes GRAB_DASH.st frames later and leaves GRAB_DASH.whiff more frames open
+// if it misses, and still slides on its speed; a grab made as the fighter turns round (the back arrow held with it: turned in the last GRAB_PIVOT.win
+// frames) is the pivot grab, GRAB_PIVOT's numbers. A Tether grab gets neither (it already reaches far); an OC's grab has no type and gets neither.
+const GRAB_DASH = { vx:3.5, ext:16, st:2, whiff:8 }, GRAB_PIVOT = { win:3, ext:10, st:2, whiff:6 };
+function grabMoveKind(f, G){
+  if(!G.type || G.type === 'tether') return null;
+  if(f._turnT != null && hazardT - f._turnT <= GRAB_PIVOT.win && f._turnFrom === -f.face) return 'pivot';
+  return (f.vx || 0)*(f.face < 0 ? -1 : 1) >= GRAB_DASH.vx ? 'dash' : null;
+}
 function mvGrabStart(f){
   if(RACE.active || inOwnTeamZone(f) || !f.onground || f._hold || f._gb || f._mv || f.atkCd > 0) return false;
-  const G = grabOf(f);
+  let G = grabOf(f);
+  { const k = grabMoveKind(f, G), X = k === 'dash' ? GRAB_DASH : k === 'pivot' ? GRAB_PIVOT : null;   // DASH AND PIVOT GRABS
+    if(X) G = Object.assign({}, G, { st:G.st + X.st, whiff:G.whiff + X.whiff, ext:X.ext, gk:k }); }
   f._gb = { t: 0, G: G };
   { const U = f._used || (f._used = {}); U.grab = (U.grab || 0) + 1; }
   f.atkCd = G.whiff; f.flash = 4;
