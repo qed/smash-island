@@ -800,6 +800,7 @@ and start"
 2026-12-23 (sent while I was starting the CTF trap-fix and CTF CPU jobs): "also, start new ctf maps"
 2026-12-24 (box, new CTF maps Purgatory Mansion + The Society): downloads (16 II wiki pictures ~13 MB + ~40 full-size frames from official AnimationEpic episodes): "Yes, both (Recommended)"; Purgatory one side / MePad the other with a shared floor plan?: "one side each, asymetrical."; mansion mechanic: "Secret bookshelf door"; Society = whole map with Idiotic Island mid-strait, Fist Thingy launches only (a) or also punches caught players into the cage as a shared jail (b)?: "a and b."
 2026-12-24 (while the CTF trap-fix, CTF CPU and new-maps jobs run): "maps that were asymetriccal should(maybe) stay that way"
+2026-12-25 (after Purgatory Mansion went live): "make purgatory mansion show accurate in art"
 
 ## Moves, smashes & Final Smashes
 
