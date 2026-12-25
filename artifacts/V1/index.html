@@ -100412,6 +100412,74 @@ const STRUGGLE = 3, GRAB_DIR_LOCK = 6, GRAB_ACTIVE = 3;   // GRAB_ACTIVE: frames
 // first GRAB_PUM_EXT pummels of a hold, so pummel, pummel, throw always works; past that the hold runs out as before. This is the one lock that may pass LOCK.max.
 const GRAB_PUM_EXT = 3;
 const GRAB_KIT = {};   // OWN THROWS: kit -> a grab of a kit with no MOVESETS entry (same shape as a MOVESETS grab)
+// GRAB TYPES (the owner, 2026-12-25: "should we make fighters have different grab boxes"; the plan, reports/moves/grab-boxes-2026-12-25.md, approved with the
+// reach counted FROM THE FRONT of each body). A typed grab's box reaches `fr` px past the front of its fighter's body (the hurtbox's edge on the side it
+// faces), not past its middle: a wide body no longer hides its own grab, and a thin one no longer gets reach for nothing. st: the frame it closes; act: the
+// frames it is live; whiff: the whole miss; h: half the box's height. Standard keeps the fighter's own start-up and whiff (GRAB_STD_OWN: the three the plan
+// changed); every other type sets its own. Longer reach always costs more start-up and more whiff.
+//   std     the tube at body height, as before        quick  short and fast              long  a tool or a long limb, slower
+//   tether  thin and very long: a punish tool          tall   from the feet to over the head (catches short hops), a little less reach
+//   low     flat along the floor: longer, but misses anyone off the ground          wide   over the head and in front, a little behind
+// OCs keep their grabs as they are for now (the plan: OCs later): no type, the old box, reach past the middle.
+const GRAB_TYPES = {
+  std:    { fr:43, act:3, h:15 },
+  quick:  { fr:32, st:3, act:3, whiff:22, h:15 },
+  long:   { fr:60, st:6, act:3, whiff:34, h:15 },
+  tether: { fr:100, st:11, act:4, whiff:48, h:10 },
+  tall:   { fr:40, st:5, act:3, whiff:30, h:35, tall:70 },
+  low:    { fr:54, st:5, act:3, whiff:30, h:11, low:true },
+  wide:   { fr:34, st:6, act:4, whiff:32, h:15, back:16 },
+};
+const GRAB_TYPE_NAME = { std:'Standard', quick:'Quick', long:'Long', tether:'Tether', tall:'Tall', low:'Low', wide:'Wide' };
+const GRAB_TYPE_OF = {};   // kit -> its grab type (a kit not listed is std)
+const GRAB_STD_OWN = {};   // kit -> a Standard grab's own start-up / whiff where the plan changed them
+function grabTyped(f){ return !!(f && f.kit && !f.oc); }
+function grabTypeOf(kit){ return GRAB_TYPE_OF[kit] || 'std'; }
+function grabApplyType(G, kit){   // a copy of grab G with its kit's type on it
+  const ty = grabTypeOf(kit), T = GRAB_TYPES[ty], own = ty === 'std' ? (GRAB_STD_OWN[kit] || {}) : {};
+  return Object.assign({}, G, { type:ty, fr:T.fr, act:T.act, st:T.st != null ? T.st : (own.st != null ? own.st : G.st), whiff:T.whiff != null ? T.whiff : (own.whiff != null ? own.whiff : G.whiff) });
+}
+// How far a fighter's body reaches from its middle: ahead (the way it faces) and behind, and its top, from its hurtbox (the traced outline, or the ellipse)
+function grabBodyX(f){
+  const h = f.hurt, face = f.face < 0 ? -1 : 1;
+  if(h && h.poly){ const s = (((face < 0) !== !!h.flip) ? -1 : 1)*face, cx = h.cx || 0; return { front:s > 0 ? cx + h.rx : h.rx - cx, back:s > 0 ? h.rx - cx : cx + h.rx, top:(h.oy || 0) - h.ry }; }
+  const rx = h ? h.rx : f.r; return { front:rx, back:rx, top:(h ? (h.oy || 0) - h.ry : -f.r) };
+}
+// The grab's box (or boxes) this frame, from its type: the reach from the front of the body, plus G.ext for a dash or pivot grab. An untyped grab (an OC's)
+// is the old tube, its reach past the middle.
+function grabShapes(f, G){
+  const d = f.face < 0 ? -1 : 1, x1 = f.x + d*f.r*0.2;
+  if(!G.type) return [{ kind:'capsule', x1:x1, y1:f.y, x2:f.x + d*(f.r + G.reach), y2:f.y, r:15 }];
+  const B = grabBodyX(f), T = GRAB_TYPES[G.type], far = B.front + G.fr + (G.ext || 0), feet = f.y + f.r;
+  if(T.tall){   // TALL: two tubes stacked from the floor up to over the head (at least T.tall high)
+    const top = Math.min(feet - T.tall, f.y + B.top - 14), hh = (feet - top)/4, x2 = f.x + d*Math.max(f.r*0.2, far - hh);
+    return [{ kind:'capsule', x1:x1, y1:feet - hh, x2:x2, y2:feet - hh, r:hh }, { kind:'capsule', x1:x1, y1:feet - 3*hh, x2:x2, y2:feet - 3*hh, r:hh }];
+  }
+  if(T.low) return [{ kind:'capsule', x1:x1, y1:feet - T.h, x2:f.x + d*Math.max(f.r*0.2, far - T.h), y2:feet - T.h, r:T.h }];   // LOW: flat along the floor
+  const tube = { kind:'capsule', x1:x1, y1:f.y, x2:f.x + d*Math.max(f.r*0.2, far - T.h), y2:f.y, r:T.h };
+  if(T.back) return [tube, { kind:'fan', cx:f.x, cy:f.y, r0:0, r1:B.back + T.back, a0:-Math.PI, a1:0, face:d }];   // WIDE: and a half-ring over the head, from behind to in front
+  return [tube];
+}
+// THE CPU'S GRAB READ (grab types): would its grab take foe t from here, by its own reach, start-up and type? A Tether is thrown only at a foe stuck for
+// longer than it takes to close (cpuGrabStuck: end lag, landing lag, hitstun on the floor), never in neutral; a Low grab never at a foe off the ground; a
+// Tall one also at a foe hopping just over it; a Wide one at a foe a little above. Where the foe will be when it closes, roughly (both speeds, G.st frames).
+function cpuGrabStuck(t, G){ return (t.atkCd || 0) > G.st + 2 || (t._lag || 0) > G.st + 1 || ((t.hitstun || 0) > G.st + 1 && t.onground); }
+function cpuGrabReach(f, t, G){
+  const near = t && t.hurt ? t.hurt.rx : ((t && t.r) || 24);
+  return G.type ? grabBodyX(f).front + G.fr - 6 + near : f.r + G.reach + 15 - 6 + near*0.6;
+}
+function cpuGrabOk(f, t, G){
+  G = G || grabOf(f);
+  if(!f.onground || !t || t._isBoss) return false;
+  const st = G.st || 4, adx = Math.abs(t.x + (t.vx || 0)*st - f.x - (f.vx || 0)*st*0.5);
+  if(adx > cpuGrabReach(f, t, G)) return false;
+  const up = feetY(f) - feetY(t);   // how far above f's feet t's feet are
+  if(G.type === 'low'){ if(!t.onground || Math.abs(up) > 12) return false; }
+  else if(G.type === 'tall'){ if(up > 50 || up < -20) return false; }
+  else if(G.type === 'wide'){ if(up > 40 || up < -20) return false; }
+  else if(t.onground === false || Math.abs(t.y - f.y) >= 30) return false;
+  return G.type !== 'tether' || cpuGrabStuck(t, G);
+}
 function grabOf(f){
   const ms = msOf(f);
   let o = ms && ms.grab;
@@ -100420,11 +100488,11 @@ function grabOf(f){
   // ---- Steve Cobs's prize: begin ----
   if(!o && f && f.kit && PRIZE_INSTALLED && PRIZE_KIT.GRAB) o = PRIZE_KIT.GRAB[f.kit.special] || null;
   // ---- Steve Cobs's prize: end ----
-  if(!o) return GRAB_DEFAULT;
+  if(!o) return grabTyped(f) ? grabApplyType(GRAB_DEFAULT, f.kit.special) : GRAB_DEFAULT;   // (GRAB TYPES: a fighter's grab carries its type; an OC's does not)
   for(const k of ['f', 'b', 'u', 'd']){ const T = o[k]; if(T && T.ef && !T.fx) T.fx = thrFx(T.ef[0], T.ef[1]); }   // (OWN THROWS: `ef` is run on the launch)
   const G = Object.assign({}, GRAB_DEFAULT, o);
   for(const k of ['pummel', 'hold', 'f', 'b', 'u', 'd']) G[k] = Object.assign({}, GRAB_DEFAULT[k], o[k] || {});
-  return G;
+  return grabTyped(f) ? grabApplyType(G, f.kit.special) : G;
 }
 function grabbable(f, t){
   return !t.dead && t.idx !== f.idx && t.team !== f.team && t._heldBy == null && !(t.frozen > 0) && t._carriedBy == null
@@ -100446,16 +100514,18 @@ function gbTick(f, inp){
   inp.left = false; inp.right = false; inp.jump = false;
   // STARTUP: the arms reach (the grab's own swing, held in its gather) over its first frames, then it closes on frame G.st -- HIT ART white on a catch, grey on a whiff
   if(g.t < G.st) stupMark(f, g.t / G.st);
-  if(g.t >= G.st && g.t < G.st + GRAB_ACTIVE){   // LIVE FOR GRAB_ACTIVE FRAMES (the owner, 2026-11-19: "make it 3 frames"; it was 1)
-    const sh = { kind:'capsule', x1: f.x + f.face * f.r * 0.2, y1: f.y, x2: f.x + f.face * (f.r + G.reach), y2: f.y, r: 15 };
-    if(SHOW_HITBOXES) DEBUG_HITS.push({ shape: sh, pts: shapePts(sh), t: 10 });
+  if(g.t >= G.st && g.t < G.st + (G.act || GRAB_ACTIVE)){   // LIVE FOR GRAB_ACTIVE FRAMES (the owner, 2026-11-19: "make it 3 frames"; it was 1); a Tether or a Wide grab, 4 (GRAB TYPES)
+    const S = grabShapes(f, G);   // GRAB TYPES: the type's box, its reach from the front of the body
+    if(SHOW_HITBOXES) for(const sh of S) DEBUG_HITS.push({ shape: sh, pts: shapePts(sh), t: 10 });
     let best = null, bd = 1e9;
     for(const t of fighters){
       if(!grabbable(f, t) || t.invuln > 0) continue;
-      if(!shapeHits(sh, t)) continue;
+      if(G.type === 'low' && !t.onground) continue;   // LOW: misses anyone off the ground
+      let hit = false; for(const sh of S) if(shapeHits(sh, t)){ hit = true; break; }
+      if(!hit) continue;
       const d = Math.abs(t.x - f.x); if(d < bd){ bd = d; best = t; }
     }
-    hitArt(f, 'grab', sh, { color: best ? '#ffffff' : '#9aa7b0', style:'grab' });
+    for(let i = 0; i < S.length; i++) hitArt(f, i ? 'grab' + (i + 1) : 'grab', S[i], { color: best ? '#ffffff' : '#9aa7b0', style:'grab' });
     if(best && best._zsOn > 0) zsGrabTake(best);   // GRAB BEATS SHIELD (the owner, 2026-11-20: "grabs beats shields beats attack beats grab"): the shield drops and the grab takes them
     if(best) holdStart(f, best, G);
   }
@@ -105535,6 +105605,21 @@ const LIMIT_TEXT = {
 };
 function limitShort(name){ const L = LIMIT_TEXT[name]; return 'Limit — take 100% to fill it; then C, ↓ + C and V each get one powered use: ' + L.map(x=>x[0]).join(', '); }
 function limitText(name){ const L = LIMIT_TEXT[name]; return 'Limit — taking 100% damage fills your Limit (it stays when you lose a stock). Then your neutral special, down special and neutral smash each get one powered use, in any order; all three are stronger. C: ' + L[0][0] + ' (' + L[0][1] + '). ↓ + C: ' + L[1][0] + ' (' + L[1][1] + '). V: ' + L[2][0] + ' (' + L[2][1] + ').'; }
+// GRAB TYPES: the first words of the grab's line say its type (the rest -- the pummel and the throws -- stay the fighter's own)
+const GRAB_TYPE_WORDS = {
+  std:'Grab — reaches a short way ahead on the ground',
+  quick:'Quick grab — short and fast, ahead on the ground',
+  long:'Long grab — reaches far ahead on the ground, but is slower',
+  tether:'Tether grab — reaches very far ahead on the ground; slow, and very open if it misses',
+  tall:'Tall grab — a short way ahead, from the floor to over the head: it catches short hops',
+  low:'Low grab — reaches far along the floor, but misses anyone off the ground',
+  wide:'Wide grab — over the head and in front, and a little behind',
+};
+function grabTypeLine(r, txt){
+  if(!txt || !r || r.oc || !r.kit) return txt;
+  const ty = grabTypeOf(r.kit.special), std = GRAB_TYPE_WORDS.std;
+  return txt.indexOf(std) === 0 ? GRAB_TYPE_WORDS[ty] + txt.slice(std.length) : (ty === 'std' ? txt : GRAB_TYPE_NAME[ty] + ' grab. ' + txt);
+}
 function moveRowsFor(r){
   const mt = MOVE_TEXT[r.name] || {}, ms = r.kit && MOVESETS[r.kit.special], rows = [], dk = statsFor(r.name).dmg, GT = (k) => statWords(dk, GRAB_TEXT_SHARED[k]);   // (FIGHTER STATS: the shared grab lines in the fighter's dmg)
   const add = (k, t, wide) => { if(t) rows.push([k, t, !!wide]); };
@@ -105547,7 +105632,7 @@ function moveRowsFor(r){
     add('X in the air', 'Aerials — ' + SHARED_FALLBACK);
   }
   const GL = r.oc ? grabWordsInto({}, ocGrabSet(r.oc.type, r.oc.picks && r.oc.picks.g), dk) : mt;   // (OWN THROWS: an OC's picked set; the prize kit's own lines are in its MOVE_TEXT)
-  add('X + C', GL.grab || GT('grab'));
+  add('X + C', grabTypeLine(r, GL.grab || GT('grab')));   // (GRAB TYPES: the type's own words)
   add('X, holding', GL.pummel || GT('pummel'));
   add('→, holding', GL.fthrow || GT('fthrow')); add('←, holding', GL.bthrow || GT('bthrow'));
   add('↑, holding', GL.uthrow || GT('uthrow')); add('↓, holding', GL.dthrow || GT('dthrow'));
@@ -108592,7 +108677,16 @@ const FB_FRAME_DATA = {   // kit.slot -> [startup, active, endLagWhiff, endLagHi
   'zap.smash':[25, 11, 18, 6], 'zap.uthrow':[0, 1, -1, 13], 'zapshooter.bthrow':[0, 1, -1, 22], 'zapshooter.dthrow':[0, 1, -1, 13], 'zapshooter.finisher':[12, 19, 0, 0],
   'zapshooter.fthrow':[0, 1, -1, 20], 'zapshooter.neutral':[2, 1, 19, 6], 'zapshooter.up':[33, 1, 0, 0], 'zapshooter.uthrow':[0, 1, -1, 13],
 };
-function frameData(kit, slot){ const r = FB_FRAME_DATA[kit + '.' + slot]; return r ? { startup:r[0], active:r[1], endLagWhiff:r[2], endLagHit:r[3] } : null; }
+function frameData(kit, slot){ const r = FB_FRAME_DATA[kit + '.' + slot]; if(r && slot === 'grab'){ const d = grabFdDelta(kit); if(d) return { startup:r[0] + d.st, active:r[1] + d.act, endLagWhiff:r[2] + d.end, endLagHit:r[3] }; } return r ? { startup:r[0], active:r[1], endLagWhiff:r[2], endLagHit:r[3] } : null; }
+// GRAB TYPES: the measured grab rows were taken before the types; a typed grab's row moves by what its type changed (start-up, live frames, whiff)
+let GRAB_FD_KITS = null;
+function grabFdDelta(kit){
+  if(!GRAB_FD_KITS){ GRAB_FD_KITS = new Set(); for(const r of ROSTER) if(r.kit) GRAB_FD_KITS.add(r.kit.special); }
+  if(!GRAB_FD_KITS.has(kit)) return null;
+  const o = (MOVESETS[kit] && MOVESETS[kit].grab) || GRAB_KIT[kit] || null, b = { st:o && o.st != null ? o.st : GRAB_DEFAULT.st, whiff:o && o.whiff != null ? o.whiff : GRAB_DEFAULT.whiff }, n = grabApplyType(b, kit);
+  const st = n.st - b.st, act = n.act - GRAB_ACTIVE;
+  return (st || act || n.whiff !== b.whiff) ? { st:st, act:act, end:(n.whiff - b.whiff) - st - act } : null;
+}
 // FRAME DATA, THE REST (the Menus/UI jury, 2026-11-25: every Moves-list row gets its frames). MEASURED headless like the rows above (jsdom, the real
 // step loop, frame 0 = the frame the move starts, the fighter on the floor). Trophy's Blackmail now connects (its flash catches a dummy at frame 6), so it
 // has a row by the same rule. FB_ACT_DATA: a move that never connects with a still dummy from any spot (a stance, a counter, a buff, a teleport, a hop)
@@ -118969,7 +119063,7 @@ function hdRetryKeys(f, foe, id, dx, adx, ady){
   if(slot === 'special' && f.spCd <= 0 && adx < HD.wrong.reach + 10 && ady < 40) return brainFace({ special:true }, dir);
   if(slot === 'down' && f.spCd <= 0 && ground && adx < 200) return { special:true, down:true };
   if(slot === 'smash' && f.smCd <= 0 && !f._smQ && ground && adx > 50 && adx < 260 && ady < 40) return brainFace({ smash:true }, dir);
-  if(slot === 'grab' && ground && adx < 60 && ady < 30) return brainFace({ grab:true }, dir);
+  if(slot === 'grab' && ground && cpuGrabOk(f, foe)) return brainFace({ grab:true }, dir);   // (GRAB TYPES: his own reach, cpuGrabOk)
   return null;
 }
 function aiHotdogOut(f, inp, B, L, t, fight){
@@ -119712,7 +119806,7 @@ function aiBottleOut(f, inp, B, L, t, fight){
   if(inp.smash && !inp.special && !(foe && adx > 30 && adx < 120 && Math.abs(foe.y - f.y) < 60)) inp.smash = false;
   if(!fight || !foe) return;
   if(B.press || f._windup || f._mv || inp.special || inp.attack || inp.smash || inp.grab || inp.fin) return;
-  if(foe._stunFx > 0 && foe.hitstun > 4 && adx < 56 && level && f.onground && f.atkCd <= 0){   // the rescue's payoff: the foe she set down behind her is dazed
+  if(foe._stunFx > 0 && foe.hitstun > 4 && cpuGrabOk(f, foe) && f.onground && f.atkCd <= 0){   // (GRAB TYPES: her own reach, cpuGrabOk)   // the rescue's payoff: the foe she set down behind her is dazed
     brainTap(B, brainFace({ grab:true }, dir), 3); Object.assign(inp, B.press.keys); return;
   }
   const ready = f.spCd <= 0 && !(f._aiSpGap > 0);
@@ -147414,12 +147508,14 @@ function figZoneHits(f, S, x, face, ts, p){
   const dx = (p.x - x)*face, dy = p.y - f.y;
   if(S.zone === 'usm') return Math.abs(dx) <= 45 && dy >= -115 && dy <= -15;
   if(S.zone === 'dsm') return dx >= -10 && dx <= 85 && dy >= -25 && dy <= 55;
-  if(S.zone === 'grab') return p.on && dx >= 0 && dx <= f.r + (ts.r || 24) + 12 && Math.abs(dy) <= 26;
+  if(S.zone === 'grab'){ const G = grabOf(f), ok = G.type === 'tall' ? (dy >= -50 && dy <= 26) : (p.on && Math.abs(dy) <= 26);   // (GRAB TYPES: its own reach; a Tall grab takes a hop)
+    return ok && dx >= 0 && dx <= cpuGrabReach(f, ts, G); }
   return false;
 }
 function figSmashT(f){ const F = f._fig; return F.smT || (smashFullOf(f) + 6); }
 function figStrongS(f, key){
-  if(key === 'grab') return (f.onground && !f._hold && !f._gb && f.atkCd <= 0) ? { zone:'grab', st:7, act:2 } : null;
+  if(key === 'grab'){ if(!(f.onground && !f._hold && !f._gb && f.atkCd <= 0)) return null; const G = grabOf(f), fr = G.type ? grabBodyX(f).front + G.fr : f.r + G.reach;
+    return { zone:'grab', st:(G.st || 4) + 3, act:G.act || 2, offs:[Math.round(fr*0.5), Math.round(fr*0.75)] }; }   // (GRAB TYPES: its own start-up and reach; offs: where to stand for it)
   if(f.smCd > 0 || f._smQ || f.smashHold > 0 || !f.onground) return null;
   const R = USM_OWN[f.name] && key === 'usm' ? dirSmashSpec(f, 1) : (key === 'dsm' && DSM_OWN[f.name] && DSM_OWN[f.name].down) || null;   // (SMASH FOLLOW-UP: a remade up or down smash: its own boxes)
   if(R && R.boxes) return { boxes:R.boxes.filter(b => !b.pb), st:f._fig.smT || (smashFullOf(f) + R.st), act:R.act };
@@ -147434,6 +147530,7 @@ function figJabS(f){
 }
 function figOffs(S){   // how far in front of the fighter each of the move's boxes sits (where to stand for it), and a little either side
   if(S.jab) return [S.off, S.off - 14, S.off + 14, S.off + 28];
+  if(S.offs) return S.offs;   // (the grab's own, figStrongS)
   if(S.zone) return S.zone === 'usm' ? [0, 20, -20] : S.zone === 'dsm' ? [40, 20, 60] : [30, 45];
   const o = [];
   for(const b of S.boxes){ const s = b.s, c = s.k === 'f' ? (s.ox || 0) + Math.cos((s.a0 + s.a1)/2)*(s.r0 + s.r1)/2 : s.k === 'c' ? (s.x1 + s.x2)/2 : s.k === 'b' ? 0 : (s.x || 0); o.push(c, c - 14, c + 14); }
@@ -147542,7 +147639,7 @@ function figAct(f, t, inp, B, L, dx, dy, adx, ady, dist, toward){
   if(now > E.until){ B.figEp = null; return false; }
   if(E.id === 'shd'){   // GRAB THE SHIELD: in to grab range while the bubble is up
     if(!S.sh || !t.onground){ B.figEp = null; return false; }
-    if(adx < f.r + (t.r || 24) + 16 && ady < 30 && f.onground && f.atkCd <= 0){ figUsed(f, 'shd'); B.figEp = null; B.next = now + 30; return tap({ grab:true }); }
+    if(cpuGrabOk(f, t) && f.onground && f.atkCd <= 0){ figUsed(f, 'shd'); B.figEp = null; B.next = now + 30; return tap({ grab:true }); }
     inp.left = toward < 0; inp.right = toward > 0; brainEdges(f, inp, 70); return true;
   }
   if(E.id === 'oosJ'){   // WHERE THE JUMP OUT COMES DOWN: it fights the bubble as ever; once it sees the jump out it plans the hit on its way down or as it lands
@@ -148468,10 +148565,12 @@ function brainFight(f, t, inp, B, L, dx, dy, adx, ady, dist, sp){
   // BOX: a shot she has packed goes back at the foe from range (she is no shooter without one)
   if(K.catch && f._packed && ready && !t._isBoss && ady < 50 && adx > brainReach(f) && adx < 420 && simRand() < 0.5){ brainTap(B, brainFace({ special:true }, toward), 3); B.specAt = now + brainSpecGap(f, L); return; }
   if(f.oc && ocBrainFight(f, t, B, L, K, adx, ady, dist, toward, ready, open)) return;   // OC CPU RULES: an escape from a swing seen, the smash from its own band
+  // GRAB TYPES: a Long or Tether grab reaches past the jab, so it is thrown from there too -- only at a foe stuck long enough for it to close (cpuGrabOk)
+  if(!inReach && f.onground && !t._isBoss){ const Gq = grabOf(f); if((Gq.type === 'tether' || Gq.type === 'long') && cpuGrabStuck(t, Gq) && cpuGrabOk(f, t, Gq) && simRand() < L.grab*2){ brainTap(B, { grab:true }, 3); B.next = now + 30; return; } }
   if(inReach || (simRand() < L.miss && brainInReach(f, t, 30))){   // (a swing from too far is one of its mistakes)
     // a grab instead, now and then (more against a foe it sees in a stance)
     const stanced = (t.countering > 0 || saUp(t) || t.reflecting > 0), shielded = t._zsOn > 0;   // (a raised bubble: a grab breaks it but stuns the grabber (SHIELD_GRAB_STUN), so no extra liking for it: the plain rate)
-    if(f.onground && !t._isBoss && t.onground !== false && adx < f.r + (t.r||24) + 20 && ady < 30 && simRand() < L.grab*(shielded ? 1 : stanced ? 3 : 1)){ brainTap(B, { grab:true }, 3); B.next = now + 30; return; }
+    if(f.onground && !t._isBoss && cpuGrabOk(f, t) && simRand() < L.grab*(shielded ? 1 : stanced ? 3 : 1)){ brainTap(B, { grab:true }, 3); B.next = now + 30; return; }   // (GRAB TYPES: its own reach, start-up and type, cpuGrabOk)
     // A DOWN SPECIAL WITH ITS OWN FIT (AI_DOWN_FIT, 2026-12-15): pressed when it reaches the foe where it stands, half the time, not by the shared 12% roll
     // below (Tree, a shooter that keeps off, reaches this line about 6 times a match; the special's gap, brainSpecGap, stops it repeating)
     if(ready && AI_DOWN_FIT[sp] && !t._isBoss && AI_DOWN_FIT[sp](f, t, toward) && simRand() < 0.5*L.kit){ brainTap(B, { special:true, down:true }, 3); B.specAt = now + brainSpecGap(f, L); return; }
