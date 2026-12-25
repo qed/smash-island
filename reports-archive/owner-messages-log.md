@@ -1154,6 +1154,7 @@ and start"
 2026-12-25 (answering the Society cage question + after my smash-reach reply): "oh, and for the smashes, give ppl the ability to charge them. also, add the difference for nsmashes and fsmashes. we are working our way up to having sidetilts and side specials"
 2026-12-25 (after I listed the smash-charge special cases incl. Knife's Marshmallow throw; infighting question pending): "also, for knife, that is a special situation that is not applied"
 2026-12-25: "should we seperate more up specials? cuz right now, pickle, firey(and jr), trophy, and some others have the same. we could add things like controlling teh trajectory of the launch with the arrow keys, and things like that(i hoppe that you are creative)"
+2026-12-25 (after my up-special ideas list): "ooh! maybe gb could launch a drone she grapples onto?"
 
 ## Bosses, Boss Rush & secrets
 
