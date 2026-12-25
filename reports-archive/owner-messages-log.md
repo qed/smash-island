@@ -802,6 +802,7 @@ and start"
 2026-12-24 (while the CTF trap-fix, CTF CPU and new-maps jobs run): "maps that were asymetriccal should(maybe) stay that way"
 2026-12-25 (after Purgatory Mansion went live): "make purgatory mansion show accurate in art"
 2026-12-25 (right after "make purgatory mansion show accurate in art", while I started the art job): "it is cool tho"
+2026-12-25 (answering the Society cage question + after my smash-reach reply): "the cage is a real shared jail. also, there should be infighting in the jail, to give ppl stuff to do on purgatory mansion."
 
 ## Moves, smashes & Final Smashes
 
@@ -1149,6 +1150,7 @@ and start"
 2026-12-20 (watching Ice Cube's 0-to-KO play on a loop in the browser pane): "yo thats crazy"
 2026-12-21 (after the throws went live with High pop stun cut 12->9 so no free up tilt at low percent): "but it makes sense to give a free up tilt... smash does that"
 2026-12-25: "should we make the smashes more like smash smashes? cuz im getting sick of.... everyone having min min  fsmashes"
+2026-12-25 (answering the Society cage question + after my smash-reach reply): "oh, and for the smashes, give ppl the ability to charge them. also, add the difference for nsmashes and fsmashes. we are working our way up to having sidetilts and side specials"
 
 ## Bosses, Boss Rush & secrets
 
