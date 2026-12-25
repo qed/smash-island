@@ -1925,6 +1925,7 @@
         <button class="btn" onclick="setPaused(false)">Resume ▶</button>
         <button class="btn ghost sm" id="pauseMovesBtn" onclick="togglePauseMoves()">Move list</button>
         <button class="btn ghost sm" id="pauseEditorBtn" style="display:none" onclick="backToEditor()">◀ Back to editor</button>
+        <button class="btn ghost sm" id="pauseSkipTutBtn" style="display:none" onclick="ctutSkip()">Skip practice ▶</button>
         <button class="btn ghost sm" onclick="quitAsk()">Quit to title</button>
       </div>
       <!-- QUIT CONFIRM (jury 1): shown in place of the buttons, only when a quit would throw something away (quitNeedsConfirm) -->
@@ -24006,6 +24007,8 @@ const CHANGELOG = [
     "Effects: hit sparks now grow with the hit. Jabs make a small spark, strong hits a big burst in the move's colour, and a hit that will KO bursts into long spikes.",
     "Effects: a hard launch leaves a streak behind the fighter along the way they fly, longer the harder the hit. A launch that will KO leaves a hot orange streak with sparks.",
     "Effects: every KO has a bigger blast back at the stage, in the fighter's colour (the team's colour in team matches), with a burst where they went out. A KO effect from the Wardrobe still plays instead of the burst.",
+    "Capture the Flag practice: pause it and pick Skip practice to skip it.",
+    "Capture the Flag practice: grab both of the other team's flags and the practice ends, since you already know how to play.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -26657,7 +26660,7 @@ function ctutStart(i){
   TUT.active = false; TESTMODE.active = false; BOSSRUSH.active = false; CUSTOM_LEVEL = null; PENDING_TOURNEY = null; TOURNEY_WATCHING = null; TOURNEY_MATCH_ACTIVE = false;
   SETTINGS.mode = 'ctf'; SETTINGS.count = 4; CTF.forceMap = 'practice'; CTF.skipNav = false; CTF.cupFix = null; CTF.netMap = null; CTF.menu = null;
   chosen = ROSTER.find(r=>r.name === 'Firey' && r.play) || chosen;   // a recognisable, simple starter, as How to Play has
-  CTUT.active = true; CTUT.t = 0; CTUT.step = i; CTUT.S = {}; CTUT.enterHit = false; CTUT.piece = null; CTUT.door = null;
+  CTUT.active = true; CTUT.t = 0; CTUT.step = i; CTUT.S = {}; CTUT.enterHit = false; CTUT.piece = null; CTUT.door = null; CTUT.grabbed = {};
   CTUT.setup = true;   // (beginMatchNow runs a first frame at once: no step is judged before its own set-up)
   try{ beginMatchNow(); ctutSetup(i); ctutEnter(i); }   // (ctfSpecSetup seats the CPUs: ctutSeat)
   finally{ CTUT.setup = false; }
@@ -26698,6 +26701,13 @@ function ctutTick(){
   CTUT.t++;
   if(L.phase === 'hide' && CTF.nav && !CTF.nav.ready && !CTF.nav.pending) ctfNavTick(CTF.nav, 200, CTUT_STEPS[CTUT.step] && CTUT_STEPS[CTUT.step].id === 'reach' ? 30 : 6);   // (the reach rule needs the route graph: on this little map it is soon made)
   const you = ctutYou(), at = CTUT.step, st = CTUT_STEPS[at]; if(!you || !st) return;
+  // BOTH FLAGS (the owner, 2026-12-25: "if you grab both flags in ctf tutorial(i did it) you should skip it"): a player who has picked up every
+  // one of the other team's flags in the practice knows the game; it ends as if finished.
+  if(you._cf >= 0 && L.flags[you._cf] && L.flags[you._cf].team !== you.team){
+    (CTUT.grabbed || (CTUT.grabbed = {}))[L.flags[you._cf].id] = true;
+    const theirs = L.flags.filter(q=>q.team !== you.team);
+    if(theirs.length > 1 && theirs.every(q=>CTUT.grabbed[q.id])){ try{ SFX.ui(); }catch(e){} ctutComplete(); return; }
+  }
   if(st.tick){ st.tick(L, you, CTUT.S); if(CTUT.step !== at || !CTUT.active) return; }
   if(!st.check(L, you, CTUT.S)) return;
   if(st.id === 'key') CTUT.door = L.doors.find(d=>d.op[you.team]) || null;
@@ -26706,6 +26716,8 @@ function ctutTick(){
   if(CTUT.step >= CTUT_STEPS.length){ ctutComplete(); return; }
   ctutEnter(CTUT.step);
 }
+// SKIP (the owner, 2026-12-25): the pause menu's Skip practice ends it as if finished, and goes on to what was asked for (CTUT.after).
+function ctutSkip(){ if(!CTUT.active) return; setPaused(false); ctutComplete(); }
 function ctutComplete(){
   const after = CTUT.after, learn = CTUT.reason === 'learn';
   CTUT.after = null; CTUT.active = false; running = false;
@@ -26791,7 +26803,7 @@ function ctutDrawCard(){
   ctx.fillStyle = 'rgba(28,24,38,0.88)'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h);
   ctx.font = "600 13px 'Baloo 2', system-ui"; ctx.fillStyle = '#fff';
-  { let hd = 'Capture the Flag practice  ·  Step ' + (CTUT.step + 1) + ' of ' + CTUT_STEPS.length + ': ' + st.label + '  ·  Esc to pause';
+  { let hd = 'Capture the Flag practice  ·  Step ' + (CTUT.step + 1) + ' of ' + CTUT_STEPS.length + ': ' + st.label + '  ·  Esc: pause or skip';
     if(ctx.measureText(hd).width > w - 20) hd = 'Step ' + (CTUT.step + 1) + ' of ' + CTUT_STEPS.length + ': ' + st.label;   // (beside the plan menu the card is narrow)
     ctx.fillText(hd, x + w/2, y + 19); }
   ctx.font = "700 21px 'Baloo 2', system-ui"; ctx.fillStyle = '#ffd23f'; l1.forEach((s, i)=>ctx.fillText(s, x + w/2, y + 44 + i*25));
@@ -179797,7 +179809,8 @@ function setPaused(on){
   quitAskNo();   // (a pause starts, and ends, with no quit question open)
   const el = document.getElementById('pauseCard'); if(el) el.style.display = paused ? 'flex' : 'none';
   if(paused){ try{ pauseNoteSync(); }catch(e){} } else { try{ padMenuClear(); }catch(e){} }   // NEW-PLAYER POLISH: the resume key as mapped; a gamepad's menu highlight gone
-  { const eb = document.getElementById('pauseEditorBtn'); if(eb) eb.style.display = (paused && customFromEditor()) ? '' : 'none'; }   // a level played from the editor: the way back to it (backToEditor)
+  { const eb = document.getElementById('pauseEditorBtn'); if(eb) eb.style.display = (paused && customFromEditor()) ? '' : 'none'; }
+  { const sb = document.getElementById('pauseSkipTutBtn'); if(sb) sb.style.display = (paused && CTUT.active) ? '' : 'none'; }   // the Capture the Flag practice can be skipped (the owner, 2026-12-25: "add a skip button to ctf tutorial")   // a level played from the editor: the way back to it (backToEditor)
   if(paused){ try{ syncPauseMoves(); }catch(e){} try{ keyHintShow('pauseKeyHint'); }catch(e){} } else PAUSE_MOVES_OPEN = false;
   netInputChanged(true);   // a guest's host stops playing what it held (and gets it back on the way out)
   if(was && !paused) netInResume();   // a host's guests pick up from now, not with what they pressed while it stood still
