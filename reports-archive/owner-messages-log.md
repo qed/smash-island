@@ -2208,6 +2208,7 @@ and do teh same for abr"
 2026-12-23 (asked: push the desert spawns and Forest home-oak fix live now?; the bough-ground question left unanswered): "push the desert and forest fix"
 2026-12-25 (box: "push it" meant make effects better (job), push Purgatory Mansion + the three CTF trap fixes live, or both?): "Both"
 2026-12-25 (after the effects report, asked push or try first): "push the effects."
+2026-12-25 (asked: push the CTF practice skip button + both-flags end?): "push the ctf practice fix"
 
 ## Status questions & check-ins
 
