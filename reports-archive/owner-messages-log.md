@@ -1158,6 +1158,7 @@ and start"
 2026-12-25 (box answers on the smash-reach report; I had said Ruby, Paintbrush, Needle, Firey Jr., Gelatin, Trophy, Money keep their smash exactly, and read "game and watch" as light/quirky): reach: "a. also, i didnt mean dont change them." / neutral reach: "Cap at 5 widths (Recommended)" / KO power: "KO 15-20% earlier (Recommended)" / OCs: "Later (Recommended)"
 2026-12-25 (after the smash-reach answers): "also, should we make fighters have different grab boxes. and painty's smash is fine."
 2026-12-25 (box answers: smash early-KO rows + up-special report questions): early KOs: "Keep their KO (Recommended)" / first batch: "Named five + mains (Recommended)" / left-behinds: "Everyone (Recommended)" / drone swing: "No swing (Recommended)"
+2026-12-25 (after the updated smash list: Marshmallow kept One Purchase Later as fsmash, new neutral = wet-floor sign): "marsh's nsmash should be one purchase later, and the fsmash, you choose"
 
 ## Bosses, Boss Rush & secrets
 
