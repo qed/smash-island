@@ -1162,6 +1162,7 @@ and start"
 2026-12-25 (right after "marsh's nsmash should be one purchase later"): "and nsmash on marsh should only shieldbreak when later into the charge"
 2026-12-25 (box answers on the grab-box report + push question): reach from: "From the front (Recommended)" / Bow grab: "Keep standard" / dash grabs: "bow up smash tether should become her side special. find something for her up smash. and a."
 2026-12-25 (box answers on hold-to-charge): charge flash: "Keep, subtle (Recommended)" / tap: "Yes, as built (Recommended)" / push charge: "Wait for the new smashes (Recommended)"
+2026-12-25 (box answers after the push): Golf Ball drone reach: "Keep the longer reach" / Bow air lasso: "Ground only (Recommended)"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1688,6 +1689,7 @@ and do teh same for abr"
 2026-12-25 (after the Firey Jr. jab/smash notes and the up-special talk): "firey jr is the game and watch of this game, minus the up-b"
 2026-12-25 (box answers on the smash-reach report; I had said Ruby, Paintbrush, Needle, Firey Jr., Gelatin, Trophy, Money keep their smash exactly, and read "game and watch" as light/quirky): "and also, i didnt mean that when i said firey jr is like mr game and watch. i meant that he has strong specials, VERY strong up air, strong air game, and easy ways to rack up damage."
 2026-12-25 (box answers on hold-to-charge): where Firey Jr.'s jab KO'd first: "this was before teh change"
+2026-12-25 (box answers after the push): CTF hiding shortcut: "Remove it" / CTF defenders cutting off carriers (captures 63 to 57): "DUDE CTF IS PLAY AND COUNTERPLAY. A ALL THE Q|WAy"
 
 ## Art, animation & polish
 
