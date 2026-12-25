@@ -1678,6 +1678,7 @@ and do teh same for abr"
 2026-12-22 (I said up+special would always rise even while holding toward the stage, for the 9 dash-kit fighters): "no, cuz ppl should learn to not hold directly towards teh stage. they shouldnt always rise"
 2026-12-25 (after I listed the smash-charge special cases incl. Knife's Marshmallow throw; infighting question pending): "did you know that firey jr's jab kills earlier than his smash."
 2026-12-25 (follow-up to "firey jr's jab kills earlier than his smash"): "firey jr's smash leads into a tech chase with his up air an up special, for 40%"
+2026-12-25 (after the Firey Jr. jab/smash notes and the up-special talk): "firey jr is the game and watch of this game, minus the up-b"
 
 ## Art, animation & polish
 
