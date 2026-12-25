@@ -1159,6 +1159,7 @@ and start"
 2026-12-25 (after the smash-reach answers): "also, should we make fighters have different grab boxes. and painty's smash is fine."
 2026-12-25 (box answers: smash early-KO rows + up-special report questions): early KOs: "Keep their KO (Recommended)" / first batch: "Named five + mains (Recommended)" / left-behinds: "Everyone (Recommended)" / drone swing: "No swing (Recommended)"
 2026-12-25 (after the updated smash list: Marshmallow kept One Purchase Later as fsmash, new neutral = wet-floor sign): "marsh's nsmash should be one purchase later, and the fsmash, you choose"
+2026-12-25 (right after "marsh's nsmash should be one purchase later"): "and nsmash on marsh should only shieldbreak when later into the charge"
 
 ## Bosses, Boss Rush & secrets
 
