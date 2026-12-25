@@ -12368,6 +12368,7 @@ function ctfIsHuman(f){ return f.controller === 'local' || f.controller === 'loc
 function ctfEndHide(L){
   for(const f of fighters){
     const fl = L.flags[f.idx];
+    if(fl.st === 0 && !ctfIsHuman(f) && ctfAiQuickHide(L, f, fl)) continue;   // (a CPU cut short at its spawn: a hiding place a few seconds' walk off, ctfAiQuickHide)
     if(fl.st === 0){   // never put down: it goes where its carrier stands, or at the nearest hiding spot of its side
       // (CTF fix 2026-11-21: only where the other side can get to it, as every other hiding is (ctfAiReachable: not in a spring area); before, a flag still held when the hiding ended was
       // put down where its carrier stood even inside a spring pad's area (Factory 8-player seed 3: x 18780), where nobody could ever pick it up. The nearest such spot, or any spot as before.)
@@ -12386,6 +12387,28 @@ function ctfEndHide(L){
 }
 // a path's cost in steps, about: its moves, and the walking between them (at 9 px a step; k: the speed, a carrier's CTF_CARRY_SPEED)
 function ctfNavCostOf(r, x0, x1, k){ let c = 0, x = x0; for(const e of r.edges){ c += e.cost + Math.abs(e.xa - x)/(9*k); x = e.xb != null ? e.xb : e.xa; } if(x1 != null) c += Math.abs(x1 - x)/(9*k); return c; }
+// HIDING CUT SHORT (CPU CTF, 2026-12-23, the player commentary: a human who pressed done in half a second ended the hiding, and the CPU teammates' flags were put down where they
+// stood, 120-500 px from the spawn). A CPU still holding its flag at its spawn when the hiding ends puts it at a hiding place it could have walked to in a few seconds more
+// (by its route, at most CTF_QUICK_HIDE steps): a covered place first, then the nearest, 600 px or more from the side's spawns. Away from the spawn, or with no such place: as before.
+const CTF_QUICK_HIDE = 480;
+function ctfAiQuickHide(L, f, fl){
+  const nav = CTF.nav, M = CTF.map; if(!nav || !nav.ready || f.dead || f._jail != null || (L.mo && fl.fixed)) return false;
+  const sp = M.homes[f.team].spawns || [], far = (x, y)=>sp.every(s=>Math.hypot(s.x - x, s.y - y) >= 600);
+  if(far(f.x, f.y)) return false;
+  const cn = ctfNavNodeOf(nav, f) || ctfNavNodeAt(nav, f.x, f.y + f.r, 60); if(!cn) return false;
+  const taken = (L.ai && L.ai.hideTaken) || {}, mid = M.WW/2;
+  const cand = M.spots.filter(s=>s.team === f.team && far(s.x, s.y) && Math.hypot(s.x - f.x, s.y - f.y) < 2600 && !taken['s' + s.x + ',' + s.y] && (!ctfOpt('hidden') || s.cover) && ctfHideValid(f.team, s.x, s.y) && ctfAiReachable(f.team, s.x, s.y) && !ctfOnBreakable(s.x, s.y));
+  cand.sort((a, b)=>((b.cover ? 1 : 0) - (a.cover ? 1 : 0)) || (Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y)));
+  let k = 0;
+  for(const s of cand){
+    if(++k > 8) break;
+    const gn = ctfNavNodeAt(nav, s.x, s.y, 14); if(!gn) continue;
+    let r = null; try{ r = gn.id === cn.id ? { edges:[] } : ctfNavPath(nav, cn.id, gn.id, { prof:'f', team:f.team, x0:f.x, doorOK:ctfAiDoorOK(L, f), skip:ctfAiSkip(f), noCross:true, mid, now:L.t, closed:false }); }catch(e){ r = null; }
+    if(!r || ctfNavCostOf(r, f.x, s.x, 1) > CTF_QUICK_HIDE) continue;
+    taken['s' + s.x + ',' + s.y] = 1; ctfPlaceFlag(fl, s.x, s.y); ctfAiStat('quickHide'); return true;
+  }
+  return false;
+}
 function ctfStartPlay(L){
   L.phase = 'play'; L.playT = 0; L.done = {};
   for(const d of L.doors) d.op = [false, false];
@@ -23932,6 +23955,7 @@ const CHANGELOG = [
     "The Southern Desert: you are put up on a cliff top when your feet reach just under its edge.",
     "Goiky Canal: the ramp off the highway is open again, the crystal and mushroom shafts go straight up, and the drain no longer pulls you in while the fish monster bites.",
     "Capture the Flag: CPU teammates come to free you from jail more often. The one that can get there soonest goes, and only if it can make it before the jail lets you out anyway.",
+    "Capture the Flag: if hiding ends early, CPU flags that are still right by the spawn get moved to a proper hiding spot close by instead of being left in the open.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
