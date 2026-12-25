@@ -20824,6 +20824,37 @@ function ctfAiRescueCost(L, nav, g, jid, sn, j, now){
   if(gn){ let r = null; try{ r = gn.id === sn.id ? { edges:[] } : ctfNavPath(nav, gn.id, sn.id, { prof:'f', team:g.team, x0:g.x, doorOK:ctfAiDoorOK(L, g), skip:ctfAiSkip(g), ban:g._ai ? g._ai.ban : null, noCross:false, mid:L.map.WW/2, now, closed:false }); }catch(e){ r = null; } if(r) c = ctfNavCostOf(r, g.x, lx, 1); }
   C[k] = { t:now, c }; return c;
 }
+// CUT THE CARRIER OFF (CPU CTF, 2026-12-23, the player commentary: a defender stopped 0 of 3 carriers on the Works; the chasers ran after a carrier and seldom caught it). A chaser 400 px or
+// more from the carrier (Normal and up) works out the carrier's way home (the search a carrier makes: the cheapest way onto any place on its own side; the carrier is in plain sight) and
+// goes to the first place on it, on its own half, that it gets to well before the carrier (CTF_CUT_LEAD steps), and waits there: the ordinary fighting takes over when the carrier comes.
+// Worked out again every second. With no such place it chases as before.
+const CTF_CUT_LEAD = 45;
+function ctfAiFoeWayHome(L, nav, c, cn, now){
+  const W = L.cutWay || (L.cutWay = {}), o = W[c.idx]; if(o && o.n === cn.id && now < o.t + 60) return o.route;
+  const t = c.team, mid = L.map.WW/2, HM = { ok:n=>(t === 0 ? n.x0 < mid - 70 : n.x1 > mid + 70) && n.x1 - n.x0 >= 40 && !n.pit, h:n=>(t === 0 ? Math.max(0, n.x0 - (mid - 70)) : Math.max(0, (mid + 70) - n.x1))/6 };
+  let r = null; try{ r = ctfNavPath(nav, cn.id, 'H' + t, { prof:'c', team:t, x0:c.x, doorOK:ctfAiDoorOK(L, c), skip:ctfAiSkip(c), noCross:false, mid, now, closed:false, home:HM }); }catch(e){ r = null; }
+  let route = null;
+  if(r){ route = []; let cost = 0, x = c.x; for(const e of r.edges){ cost += e.cost + Math.abs(e.xa - x)/(9*CTF_CARRY_SPEED); x = e.xb != null ? e.xb : e.xa; const n = nav.nodes[e.to]; route.push({ n, x:Math.min(Math.max(x, n.x0 + 12), n.x1 - 12), c:cost }); } }
+  W[c.idx] = { n:cn.id, t:now, route };
+  return route;
+}
+function ctfAiCutOff(f, ai, L, nav, c, cn, now){
+  if(Math.hypot(c.x - f.x, c.y - f.y) < 400){ ai.cut = null; return null; }
+  if(ai.cut && ai.cut.car === c.idx && now < ai.cut.t + 60) return ai.cut.goal;
+  ai.cut = { car:c.idx, t:now, goal:null };
+  const fn = (f.onground && ctfNavNodeOf(nav, f)) || (ai.lastNode != null ? nav.nodes[ai.lastNode] : null); if(!fn) return null;
+  const route = ctfAiFoeWayHome(L, nav, c, cn, now); if(!route || !route.length) return null;
+  const mid = L.map.WW/2, mine = n=>(f.team === 0 ? (n.x0 + n.x1)/2 < mid : (n.x0 + n.x1)/2 > mid), skip = ctfAiSkip(f);
+  let tries = 0, lastC = -1e9;
+  for(const p of route){
+    if(p.c < 60 || !mine(p.n) || skip(p.n) || p.c - lastC < 60) continue;
+    if(++tries > 5) break; lastC = p.c;
+    let r = null; try{ r = p.n.id === fn.id ? { edges:[] } : ctfNavPath(nav, fn.id, p.n.id, { prof:'f', team:f.team, x0:f.x, doorOK:ctfAiDoorOK(L, f), skip, ban:ai.ban, noCross:false, mid, now, closed:false }); }catch(e){ r = null; }
+    if(!r || ctfNavCostOf(r, f.x, p.x, 1) + CTF_CUT_LEAD > p.c) continue;
+    ai.cut.goal = { kind:'guard', x:p.x, y:p.n.y, who:c.idx, chase:true, cut:true }; ctfAiStat('cutOff'); return ai.cut.goal;
+  }
+  return null;
+}
 // Pick this CPU's goal, in the order a sensible player would.
 function ctfAiChoose(f, ai, L, nav, now){
   if(ai.goal && ai.goal.back && now <= ai.goal.until && f._cf < 0) return;   // (a hurt raider backing off keeps at it for its few seconds: ctfAiRunner)
@@ -20859,7 +20890,8 @@ function ctfAiChoose(f, ai, L, nav, now){
   // 2c. an enemy is running off with one of my side's flags and this CPU is one of its chasers (ctfChasers): after the carrier
   { const ch = ctfChasers(L, t, now);
     if(ch && ch.who.includes(f.idx)){ const c = fighters[ch.car], n = c ? ctfPlanFoeNode(nav, c) : null;
-      if(n && !ctfAiSkip(f)(n)) return set({ kind:'guard', x:Math.min(Math.max(c.x, n.x0 + 12), n.x1 - 12), y:n.y, who:c.idx, chase:true }); } }
+      if(n && !ctfAiSkip(f)(n)){ const cut = brainLevel(f) >= 1 && ai.role === 'def' ? ctfAiCutOff(f, ai, L, nav, c, n, now) : null; if(cut) return set(cut);   // (ahead of it, on its way home: ctfAiCutOff)
+        return set({ kind:'guard', x:Math.min(Math.max(c.x, n.x0 + 12), n.x1 - 12), y:n.y, who:c.idx, chase:true }); } } }
   // 2d. clear the way: a teammate carrier with a foe on its way home, and this CPU can lift that foe off (ctfAiEscortGoal)
   { const e = ctfAiEscortGoal(f, ai, L, now); if(e) return set(e); }
   // 3. free the prisoners: a fighter of mine is in the enemy's jail. A jailed HUMAN comes first: within about ten seconds the side commits (one rescuer when the door is clear, two when it is
@@ -24581,6 +24613,7 @@ const CHANGELOG = [
     "Capture the Flag: CPU flag carriers find their way home better and run from fights instead of brawling.",
     "Capture the Flag: CPUs use their movement moves and dashes to get around.",
     "Capture the Flag: CPUs walk around the other side's stun and spike pads, and step off them at once.",
+    "Capture the Flag: CPU defenders run ahead to cut off a flag carrier on its way home, instead of only chasing it.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
