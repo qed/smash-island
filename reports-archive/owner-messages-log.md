@@ -1151,6 +1151,7 @@ and start"
 2026-12-21 (after the throws went live with High pop stun cut 12->9 so no free up tilt at low percent): "but it makes sense to give a free up tilt... smash does that"
 2026-12-25: "should we make the smashes more like smash smashes? cuz im getting sick of.... everyone having min min  fsmashes"
 2026-12-25 (answering the Society cage question + after my smash-reach reply): "oh, and for the smashes, give ppl the ability to charge them. also, add the difference for nsmashes and fsmashes. we are working our way up to having sidetilts and side specials"
+2026-12-25 (after I listed the smash-charge special cases incl. Knife's Marshmallow throw; infighting question pending): "also, for knife, that is a special situation that is not applied"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1672,6 +1673,7 @@ and do teh same for abr"
 2026-12-20 (I reported Goo's ledge spit only KOs at 160-175% because the spat foe gets its jumps back; asked whether to change the move): "no the thing is, they get rooted."
 2026-12-22 (asked which all-stage ledge fixes to start: edges, recoveries, getup presses, Bow): "fix the getup presses and the recoveries"
 2026-12-22 (I said up+special would always rise even while holding toward the stage, for the 9 dash-kit fighters): "no, cuz ppl should learn to not hold directly towards teh stage. they shouldnt always rise"
+2026-12-25 (after I listed the smash-charge special cases incl. Knife's Marshmallow throw; infighting question pending): "did you know that firey jr's jab kills earlier than his smash."
 
 ## Art, animation & polish
 
