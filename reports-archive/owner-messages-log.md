@@ -1160,6 +1160,7 @@ and start"
 2026-12-25 (box answers: smash early-KO rows + up-special report questions): early KOs: "Keep their KO (Recommended)" / first batch: "Named five + mains (Recommended)" / left-behinds: "Everyone (Recommended)" / drone swing: "No swing (Recommended)"
 2026-12-25 (after the updated smash list: Marshmallow kept One Purchase Later as fsmash, new neutral = wet-floor sign): "marsh's nsmash should be one purchase later, and the fsmash, you choose"
 2026-12-25 (right after "marsh's nsmash should be one purchase later"): "and nsmash on marsh should only shieldbreak when later into the charge"
+2026-12-25 (box answers on the grab-box report + push question): reach from: "From the front (Recommended)" / Bow grab: "Keep standard" / dash grabs: "bow up smash tether should become her side special. find something for her up smash. and a."
 
 ## Bosses, Boss Rush & secrets
 
@@ -2229,6 +2230,7 @@ and do teh same for abr"
 2026-12-25 (box: "push it" meant make effects better (job), push Purgatory Mansion + the three CTF trap fixes live, or both?): "Both"
 2026-12-25 (after the effects report, asked push or try first): "push the effects."
 2026-12-25 (asked: push the CTF practice skip button + both-flags end?): "push the ctf practice fix"
+2026-12-25 (box answers on the grab-box report + push question): push the CPU Final Smash fix and redrawn Purgatory Mansion: "Push both"
 
 ## Status questions & check-ins
 
