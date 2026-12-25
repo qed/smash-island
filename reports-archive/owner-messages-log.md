@@ -1163,6 +1163,7 @@ and start"
 2026-12-25 (box answers on the grab-box report + push question): reach from: "From the front (Recommended)" / Bow grab: "Keep standard" / dash grabs: "bow up smash tether should become her side special. find something for her up smash. and a."
 2026-12-25 (box answers on hold-to-charge): charge flash: "Keep, subtle (Recommended)" / tap: "Yes, as built (Recommended)" / push charge: "Wait for the new smashes (Recommended)"
 2026-12-25 (box answers after the push): Golf Ball drone reach: "Keep the longer reach" / Bow air lasso: "Ground only (Recommended)"
+2026-12-25 (box answers on the smash-split calls): MeTag 128%: "Leave it at 128%" / Tapey: "a, and fsmashes should only kill at 80% if fully charged. not a rule tho, so feel free to play around" / Ruler 94%: "OK, keep 94% (Recommended)"
 
 ## Bosses, Boss Rush & secrets
 
@@ -2236,6 +2237,7 @@ and do teh same for abr"
 2026-12-25 (asked: push the CTF practice skip button + both-flags end?): "push the ctf practice fix"
 2026-12-25 (box answers on the grab-box report + push question): push the CPU Final Smash fix and redrawn Purgatory Mansion: "Push both"
 2026-12-25 (after I asked to push up specials batch 1 and the CTF CPU changes, with open questions on Golf Ball's drone reach, the hiding shortcut, defender cut-offs, Bow's air lasso, the dash-grab slide): "push em. what are teh questions?"
+2026-12-25 (box answers on the smash-split calls): push charge + smashes + grabs + Bow together: "Push after the fixes"
 
 ## Status questions & check-ins
 
