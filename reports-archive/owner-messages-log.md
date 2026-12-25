@@ -1156,6 +1156,7 @@ and start"
 2026-12-25: "should we seperate more up specials? cuz right now, pickle, firey(and jr), trophy, and some others have the same. we could add things like controlling teh trajectory of the launch with the arrow keys, and things like that(i hoppe that you are creative)"
 2026-12-25 (after my up-special ideas list): "ooh! maybe gb could launch a drone she grapples onto?"
 2026-12-25 (box answers on the smash-reach report; I had said Ruby, Paintbrush, Needle, Firey Jr., Gelatin, Trophy, Money keep their smash exactly, and read "game and watch" as light/quirky): reach: "a. also, i didnt mean dont change them." / neutral reach: "Cap at 5 widths (Recommended)" / KO power: "KO 15-20% earlier (Recommended)" / OCs: "Later (Recommended)"
+2026-12-25 (after the smash-reach answers): "also, should we make fighters have different grab boxes. and painty's smash is fine."
 
 ## Bosses, Boss Rush & secrets
 
