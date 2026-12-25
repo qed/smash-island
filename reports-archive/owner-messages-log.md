@@ -2233,6 +2233,7 @@ and do teh same for abr"
 2026-12-25 (after the effects report, asked push or try first): "push the effects."
 2026-12-25 (asked: push the CTF practice skip button + both-flags end?): "push the ctf practice fix"
 2026-12-25 (box answers on the grab-box report + push question): push the CPU Final Smash fix and redrawn Purgatory Mansion: "Push both"
+2026-12-25 (after I asked to push up specials batch 1 and the CTF CPU changes, with open questions on Golf Ball's drone reach, the hiding shortcut, defender cut-offs, Bow's air lasso, the dash-grab slide): "push em. what are teh questions?"
 
 ## Status questions & check-ins
 
