@@ -24013,6 +24013,7 @@ const CHANGELOG = [
     "Smashes: hold V about a second past a full charge and the smash goes by itself. You flash while you charge.",
     "Forward smash: ← or → with V fires the smash the way you press. V alone is the neutral smash and still turns to the nearest foe. For now both are the same move.",
     "CPUs charge their smashes too: a quick tap up close, a full charge on a stunned foe, and a held charge on a foe running at them.",
+    "Marshmallow: One Purchase Later breaks shields only when charged most of the way (0.35 s). A shorter charge hits the shield like any smash.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -24891,14 +24892,15 @@ const SMASH_BLURB_BESPOKE = {
   kick:    'no hit at all: she becomes a cloud for 12 seconds, taking 40% less damage and knockback',
   zapshooter: 'no hit at all: her presence, felt through walls -- every hit for five seconds curses',
 };
+function brkWords(f){ const n = typeof brkLateFrames === 'function' ? brkLateFrames(f) : 0; return n ? ' Breaks shields once charged ' + (n/60).toFixed(2) + ' s or more (most of the way): a foe who is shielding is dizzy for 2 s and takes half the damage. Less charge hits the shield like any smash.' : ' Breaks shields: a foe who is shielding is dizzy for 2 s and takes half the damage.'; }   // (LATE BREAK: Marshmallow's)
 function smashBlurb(f, nrow){   // (nrow: a row of its own to describe -- the neutral smash's, NSMASH_SPEC)
   const sp = f && f.kit && f.kit.special;
   const id = (typeof SMASH_ID !== 'undefined' && SMASH_ID[sp]) || null;
   const row = nrow || (typeof SMASH_SPEC !== 'undefined' && SMASH_SPEC[sp]) || null;
   const name = nrow ? (nrow.name || 'Neutral smash') : id && id.name ? id.name : 'Smash';
   const nmv = (f && !f.oc && !nrow && typeof NSM_MV !== 'undefined') ? NSM_MV[f.name] : null;   // UNIQUE MOVES 3: a neutral smash written as a move row
-  if(nmv) return nmv.n + ' — ' + nmv.d + '. On hit: ' + Math.round(nmv.tot*statsFor(f.name).dmg*10)/10 + '%' + (nmv.x || '') + (typeof msFxWords === 'function' ? msFxWords(nmv.boxes, nmv.d + ' ' + (nmv.x || '')) : '') + '.' + ((typeof SHIELD_BREAKERS !== 'undefined' && SHIELD_BREAKERS[sp]) ? ' Breaks shields: a foe who is shielding is dizzy for 2 s and takes half the damage.' : '') + (nmv.hour || '');   // (hour: Clock's line for his smash on the hour, QUARTER HOURS)
-  const brk = (typeof SHIELD_BREAKERS !== 'undefined' && SHIELD_BREAKERS[sp]) ? ' Breaks shields: a foe who is shielding is dizzy for 2 s and takes half the damage.' : '';   // SHIELD BREAKERS: the twelve
+  if(nmv) return nmv.n + ' — ' + nmv.d + '. On hit: ' + Math.round(nmv.tot*statsFor(f.name).dmg*10)/10 + '%' + (nmv.x || '') + (typeof msFxWords === 'function' ? msFxWords(nmv.boxes, nmv.d + ' ' + (nmv.x || '')) : '') + '.' + ((typeof SHIELD_BREAKERS !== 'undefined' && SHIELD_BREAKERS[sp]) ? brkWords(f) : '') + (nmv.hour || '');   // (hour: Clock's line for his smash on the hour, QUARTER HOURS)
+  const brk = (typeof SHIELD_BREAKERS !== 'undefined' && SHIELD_BREAKERS[sp]) ? brkWords(f) : '';   // SHIELD BREAKERS: the twelve
   if(!row) return name + (SMASH_BLURB_BESPOKE[sp] ? ' — ' + SMASH_BLURB_BESPOKE[sp] : '') + brk;
   let what = (row.pat==='walk' && row.van) ? 'sends the van driving straight ahead ({r}), hitting everyone in its path'   // the van does not ride surfaces
            : (row.pat==='walk' && !row.pierce) ? 'sends it along the ground ({r}) until it hits someone'   // only a piercing roll goes through
@@ -82362,7 +82364,7 @@ function step(){
         if(hum && !Q.rel && !(f._rawKeys ? f._rawKeys[2] : inp.smash)){ Q.rel = true; Q.relH = Math.max(tap, f.smashHold); }   // let go of V (a guest's V reaches the host as its key, so online it is the same)
         if(f.smashHold < cap) f.smashHold++;
         const want = Q.go ? 0 : hum ? (Q.rel ? tap : cap) : clamp(Q.to != null ? Q.to : full, tap, cap);
-        if(SHIELD_BREAKERS[f.kit && f.kit.special]) f._brkTell = !f._smQ.angle && !(f.onground && (inp.up || inp.down)) && !(!isHumanCtrl(f) && (f._aiSmDir || 0) !== 0);   // SHIELD BREAKERS: the tell is showing (brkTell: the render's hot glow, the CPU's read); an arrow held on the ground is the up or the down smash, which does not break
+        if(SHIELD_BREAKERS[f.kit && f.kit.special]) f._brkTell = f.smashHold >= brkLateFrames(f) && !f._smQ.angle && !(f.onground && (inp.up || inp.down)) && !(!isHumanCtrl(f) && (f._aiSmDir || 0) !== 0);   // SHIELD BREAKERS: the tell is showing (brkTell: the render's hot glow, the CPU's read); an arrow held on the ground is the up or the down smash, which does not break
         if(f.smashHold >= want && f.smCd<=0){
           const dir = inp.up ? 1 : (inp.down ? -1 : 0);
           {
@@ -99736,9 +99738,16 @@ function brkKit(f){ return !!(f && f.kit && SHIELD_BREAKERS[f.kit.special] === '
 // a shot's hit (opts.shot) only when the shot being applied (SMASH_PROJ) is the smash's own (_slot 'smash': a mine laid by it, long after the cast).
 function brkSwing(from, opts){
   if(!brkKit(from)) return false;
-  if(opts && opts.shot) return !!(SMASH_PROJ && SMASH_PROJ._slot === 'smash' && SMASH_PROJ.ownerObj === from);
-  return !!(from._smSync || from._sm || (from._windup && from._windup.smash) || (from._mv && from._mv.key === 'nsmash'));   // (SMASHES LESS GENERIC: a neutral smash written as a move row breaks a bubble too)
+  if(opts && opts.shot) return !!(SMASH_PROJ && SMASH_PROJ._slot === 'smash' && SMASH_PROJ.ownerObj === from) && brkLateOk(from, SMASH_PROJ._smK || 1);
+  return brkLateOk(from, from._smK || 1) && !!(from._smSync || from._sm || (from._windup && from._windup.smash) || (from._mv && from._mv.key === 'nsmash'));   // (SMASHES LESS GENERIC: a neutral smash written as a move row breaks a bubble too)
 }
+// LATE BREAK (the owner, 2026-12-25: "nsmash on marsh should only shieldbreak when later into the charge"): a breaker listed here breaks a shield only
+// when its smash was charged at least that share of the way from a tap to a full charge (HOLD TO CHARGE); under it the hit meets the shield as any
+// strong smash does. Marshmallow's One Purchase Later: 70% (21 of her 24 frames: a tap goes at 12). Her tell glows only from that point.
+const BRK_LATE = { wallmart:0.7 };
+function smChargeC(k){ return clamp((k - SM_CHG.lo)/(1 - SM_CHG.lo), 0, 1); }   // the share of the way from a tap (0) to a full charge (1), from the charge's strength
+function brkLateOk(from, k){ const L = BRK_LATE[from.kit && from.kit.special]; return L == null || smChargeC(k) >= L - 1e-6; }
+function brkLateFrames(f){ const L = BRK_LATE[f && f.kit && f.kit.special]; if(L == null) return 0; const full = smashFullOf(f), tap = smTapOf(f); return Math.ceil(tap + L*(full - tap)); }
 // The tell is showing: a breaker's charge (_brkTell is set on each charge frame; a press that carried an arrow is the up or the down smash, which does not break).
 function brkTell(f){ return !!f && f.smashHold > 0 && !!f._brkTell; }
 // A breaker met a raised bubble (zsBlock, zsShot): the bubble breaks as any break does, then half the damage lands (unblockable: the bubble is gone).
