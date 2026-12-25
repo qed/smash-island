@@ -1155,6 +1155,7 @@ and start"
 2026-12-25 (after I listed the smash-charge special cases incl. Knife's Marshmallow throw; infighting question pending): "also, for knife, that is a special situation that is not applied"
 2026-12-25: "should we seperate more up specials? cuz right now, pickle, firey(and jr), trophy, and some others have the same. we could add things like controlling teh trajectory of the launch with the arrow keys, and things like that(i hoppe that you are creative)"
 2026-12-25 (after my up-special ideas list): "ooh! maybe gb could launch a drone she grapples onto?"
+2026-12-25 (box answers on the smash-reach report; I had said Ruby, Paintbrush, Needle, Firey Jr., Gelatin, Trophy, Money keep their smash exactly, and read "game and watch" as light/quirky): reach: "a. also, i didnt mean dont change them." / neutral reach: "Cap at 5 widths (Recommended)" / KO power: "KO 15-20% earlier (Recommended)" / OCs: "Later (Recommended)"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1679,6 +1680,7 @@ and do teh same for abr"
 2026-12-25 (after I listed the smash-charge special cases incl. Knife's Marshmallow throw; infighting question pending): "did you know that firey jr's jab kills earlier than his smash."
 2026-12-25 (follow-up to "firey jr's jab kills earlier than his smash"): "firey jr's smash leads into a tech chase with his up air an up special, for 40%"
 2026-12-25 (after the Firey Jr. jab/smash notes and the up-special talk): "firey jr is the game and watch of this game, minus the up-b"
+2026-12-25 (box answers on the smash-reach report; I had said Ruby, Paintbrush, Needle, Firey Jr., Gelatin, Trophy, Money keep their smash exactly, and read "game and watch" as light/quirky): "and also, i didnt mean that when i said firey jr is like mr game and watch. i meant that he has strong specials, VERY strong up air, strong air game, and easy ways to rack up damage."
 
 ## Art, animation & polish
 
