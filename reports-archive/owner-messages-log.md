@@ -1780,6 +1780,7 @@ and do teh same for abr"
 - 2026-12-11 (Wardrobe report questions): "push the halloween fix and wardrobe. yeah, small pop. sure for 2. for 3, rename the shower the advantage token shower. for firey, special interaction: the hats will be in tatters, and the shimmer egg will be sunny side up. if any other interactions are possible, do them"
 2026-12-21 (picture: tan-capped mushroom platforms with cream spots on a dark blue cave background, CTF map): "this... looks good at big scale, but bad at small scale"
 2026-12-21 (correcting my reading of the mushroom picture as too much small detail): "no.... see the rectangles?"
+2026-12-25 (after the Purgatory Mansion report; pending: push trap fixes?, cage question): "do we have cool effects? cuz smash has them. push it"
 
 ## Online, UI & players
 
