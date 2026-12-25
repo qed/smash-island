@@ -800,6 +800,10 @@ and start"
 2026-12-23 (sent while I was starting the CTF trap-fix and CTF CPU jobs): "also, start new ctf maps"
 2026-12-24 (box, new CTF maps Purgatory Mansion + The Society): downloads (16 II wiki pictures ~13 MB + ~40 full-size frames from official AnimationEpic episodes): "Yes, both (Recommended)"; Purgatory one side / MePad the other with a shared floor plan?: "one side each, asymetrical."; mansion mechanic: "Secret bookshelf door"; Society = whole map with Idiotic Island mid-strait, Fist Thingy launches only (a) or also punches caught players into the cage as a shared jail (b)?: "a and b."
 2026-12-24 (while the CTF trap-fix, CTF CPU and new-maps jobs run): "maps that were asymetriccal should(maybe) stay that way"
+2026-12-25 (after Purgatory Mansion went live): "make purgatory mansion show accurate in art"
+2026-12-25 (right after "make purgatory mansion show accurate in art", while I started the art job): "it is cool tho"
+2026-12-25 (answering the Society cage question + after my smash-reach reply): "the cage is a real shared jail. also, there should be infighting in the jail, to give ppl stuff to do on purgatory mansion."
+2026-12-25 (answering whether jail infighting is in every jail or only Purgatory Mansion's): "no, the jail infighting is the sharded jail in the society, nvm, i misspoke"
 
 ## Moves, smashes & Final Smashes
 
@@ -1146,6 +1150,16 @@ and start"
 2026-12-20 (I had started the rest of the throws and taken "show me it in the browser pane" as the throws): "no, like show me the tod" (= play Ice Cube's touch of death in the browser pane)
 2026-12-20 (watching Ice Cube's 0-to-KO play on a loop in the browser pane): "yo thats crazy"
 2026-12-21 (after the throws went live with High pop stun cut 12->9 so no free up tilt at low percent): "but it makes sense to give a free up tilt... smash does that"
+2026-12-25: "should we make the smashes more like smash smashes? cuz im getting sick of.... everyone having min min  fsmashes"
+2026-12-25 (answering the Society cage question + after my smash-reach reply): "oh, and for the smashes, give ppl the ability to charge them. also, add the difference for nsmashes and fsmashes. we are working our way up to having sidetilts and side specials"
+2026-12-25 (after I listed the smash-charge special cases incl. Knife's Marshmallow throw; infighting question pending): "also, for knife, that is a special situation that is not applied"
+2026-12-25: "should we seperate more up specials? cuz right now, pickle, firey(and jr), trophy, and some others have the same. we could add things like controlling teh trajectory of the launch with the arrow keys, and things like that(i hoppe that you are creative)"
+2026-12-25 (after my up-special ideas list): "ooh! maybe gb could launch a drone she grapples onto?"
+2026-12-25 (box answers on the smash-reach report; I had said Ruby, Paintbrush, Needle, Firey Jr., Gelatin, Trophy, Money keep their smash exactly, and read "game and watch" as light/quirky): reach: "a. also, i didnt mean dont change them." / neutral reach: "Cap at 5 widths (Recommended)" / KO power: "KO 15-20% earlier (Recommended)" / OCs: "Later (Recommended)"
+2026-12-25 (after the smash-reach answers): "also, should we make fighters have different grab boxes. and painty's smash is fine."
+2026-12-25 (box answers: smash early-KO rows + up-special report questions): early KOs: "Keep their KO (Recommended)" / first batch: "Named five + mains (Recommended)" / left-behinds: "Everyone (Recommended)" / drone swing: "No swing (Recommended)"
+2026-12-25 (after the updated smash list: Marshmallow kept One Purchase Later as fsmash, new neutral = wet-floor sign): "marsh's nsmash should be one purchase later, and the fsmash, you choose"
+2026-12-25 (right after "marsh's nsmash should be one purchase later"): "and nsmash on marsh should only shieldbreak when later into the charge"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1667,6 +1681,10 @@ and do teh same for abr"
 2026-12-20 (I reported Goo's ledge spit only KOs at 160-175% because the spat foe gets its jumps back; asked whether to change the move): "no the thing is, they get rooted."
 2026-12-22 (asked which all-stage ledge fixes to start: edges, recoveries, getup presses, Bow): "fix the getup presses and the recoveries"
 2026-12-22 (I said up+special would always rise even while holding toward the stage, for the 9 dash-kit fighters): "no, cuz ppl should learn to not hold directly towards teh stage. they shouldnt always rise"
+2026-12-25 (after I listed the smash-charge special cases incl. Knife's Marshmallow throw; infighting question pending): "did you know that firey jr's jab kills earlier than his smash."
+2026-12-25 (follow-up to "firey jr's jab kills earlier than his smash"): "firey jr's smash leads into a tech chase with his up air an up special, for 40%"
+2026-12-25 (after the Firey Jr. jab/smash notes and the up-special talk): "firey jr is the game and watch of this game, minus the up-b"
+2026-12-25 (box answers on the smash-reach report; I had said Ruby, Paintbrush, Needle, Firey Jr., Gelatin, Trophy, Money keep their smash exactly, and read "game and watch" as light/quirky): "and also, i didnt mean that when i said firey jr is like mr game and watch. i meant that he has strong specials, VERY strong up air, strong air game, and easy ways to rack up damage."
 
 ## Art, animation & polish
 
@@ -1893,6 +1911,8 @@ and do teh same for abr"
 2026-12-20 (box: how Goo's special kills off stage when "they get rooted"): "its actually a bug. if you jump while in special, they cant jump and are rooted, but you can move."
 2026-12-20 (asked: fix the Goo Engulf jump bug, or keep it as part of his kit?): "fix the goo bug"
 2026-12-21 (same message): "last stand is broken, you cant hide again after the first round"
+2026-12-25: "some fighters can infinatly chain final smashes even if they miss"
+2026-12-25 (asked: CPUs or you, which fighters, for the Final Smash chain): "its cpus. i saw it on barf bag"
 
 ## Updates, pushes & process
 
