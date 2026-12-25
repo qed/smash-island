@@ -1904,6 +1904,7 @@ and do teh same for abr"
 2026-12-20 (box: how Goo's special kills off stage when "they get rooted"): "its actually a bug. if you jump while in special, they cant jump and are rooted, but you can move."
 2026-12-20 (asked: fix the Goo Engulf jump bug, or keep it as part of his kit?): "fix the goo bug"
 2026-12-21 (same message): "last stand is broken, you cant hide again after the first round"
+2026-12-25: "some fighters can infinatly chain final smashes even if they miss"
 
 ## Updates, pushes & process
 
