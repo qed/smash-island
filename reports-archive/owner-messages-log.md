@@ -1836,6 +1836,7 @@ and do teh same for abr"
 2026-12-15 (box: what does nvm drop?): "Route check is fine"
 2026-12-16 (screenshot of my online-fix limits list: attack-heavy mixed, new ledge grab, not tested, Teams test): "push the online fixes. start necessary jobs for these"
 2026-12-16 (box: push the second online fix?): "Full test, then push"
+2026-12-25 (same message): "add a skip button to ctf tutorial. also, if you grab both flags in ctf tutorial(i did it) you should skip it"
 
 ## Bugs & fixes
 
@@ -2206,6 +2207,7 @@ and do teh same for abr"
 2026-12-22 (asked: push the Canal/desert fixes, ledge fix and Last Stand sinkhole fix, and should I fix the desert spawns and sealed Forest area now?): "push. staart!"
 2026-12-23 (asked: push the desert spawns and Forest home-oak fix live now?; the bough-ground question left unanswered): "push the desert and forest fix"
 2026-12-25 (box: "push it" meant make effects better (job), push Purgatory Mansion + the three CTF trap fixes live, or both?): "Both"
+2026-12-25 (after the effects report, asked push or try first): "push the effects."
 
 ## Status questions & check-ins
 
