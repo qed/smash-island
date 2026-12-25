@@ -1953,7 +1953,7 @@
       <div class="tut-card"><div class="tut-key" data-ks="jump">↑</div><div class="tut-lbl">Jump (twice!)</div></div>
       <div class="tut-card"><div class="tut-key" data-ks="attack">X</div><div class="tut-lbl">Attack</div></div>
       <div class="tut-card"><div class="tut-key" data-ks="special">C</div><div class="tut-lbl">Special</div></div>
-      <div class="tut-card"><div class="tut-key" data-ks="smash">V</div><div class="tut-lbl">Smash</div></div>
+      <div class="tut-card"><div class="tut-key" data-ks="smash">V</div><div class="tut-lbl">Smash (hold to charge)</div></div>
       <div class="tut-card"><div class="tut-key" data-ks="shield">Z</div><div class="tut-lbl">Shield (hold) · in the air: dodge</div></div>
     </div>
     <div class="tut-note">Gamepad: A jump · X attack · Y special · B smash · LB shield</div>
@@ -6398,7 +6398,7 @@ const DEFAULT_KEYS = {left:"ArrowLeft",right:"ArrowRight",jump:"ArrowUp",down:"A
 // Multiplayer is ONLINE only (the owner, many times): one human at this keyboard, so one keymap.
 let KEYS = JSON.parse(JSON.stringify(DEFAULT_KEYS));
 const KEY_LABELS = {left:"Move Left",right:"Move Right",jump:"Jump",down:"Down / Crouch",
-  attack:"Attack (+ ↑/↓: tilts; + an arrow in the air: aerials)",special:"Special (+ arrows; with Attack: grab)",smash:"Smash (with Special: finisher; + ↑ / ↓: up and down smash)",shield:"Sprint (tap while moving) / Shield (hold)",pause:"Pause",flag:"Put flag down (Capture the Flag)",edit:"Next piece (Capture the Flag editing)", plan:"Team plan menu (Capture the Flag)", swap:"Swap assists (8-Ball's contest)"};
+  attack:"Attack (+ ↑/↓: tilts; + an arrow in the air: aerials)",special:"Special (+ arrows; with Attack: grab)",smash:"Smash: hold to charge (+ ← / →: forward smash; + ↑ / ↓: up and down smash; with Special: finisher)",shield:"Sprint (tap while moving) / Shield (hold)",pause:"Pause",flag:"Put flag down (Capture the Flag)",edit:"Next piece (Capture the Flag editing)", plan:"Team plan menu (Capture the Flag)", swap:"Swap assists (8-Ball's contest)"};
 // JURY 1 DECISIONS (2026-11-04): the key remaps are kept on this device (they vanished on every reload). 'bfsi:keymap' holds {action: code}
 // for the actions in KEY_LABELS. Storage can be blocked or full: every read and write is guarded, and the game plays on the defaults.
 // Escape and R are the game's own (Escape pauses and goes back, R restarts a match): no action may be bound to either, except that Pause
@@ -24009,6 +24009,10 @@ const CHANGELOG = [
     "Effects: every KO has a bigger blast back at the stage, in the fighter's colour (the team's colour in team matches), with a burst where they went out. A KO effect from the Wardrobe still plays instead of the burst.",
     "Capture the Flag practice: pause it and pick Skip practice to skip it.",
     "Capture the Flag practice: grab both of the other team's flags and the practice ends, since you already know how to play.",
+    "Smashes charge: hold V to charge, let go to swing. A full charge hits as hard as smashes did before; a quick tap comes out sooner and hits about 70% as hard.",
+    "Smashes: hold V about a second past a full charge and the smash goes by itself. You flash while you charge.",
+    "Forward smash: ← or → with V fires the smash the way you press. V alone is the neutral smash and still turns to the nearest foe. For now both are the same move.",
+    "CPUs charge their smashes too: a quick tap up close, a full charge on a stunned foe, and a held charge on a foe running at them.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -24887,12 +24891,12 @@ const SMASH_BLURB_BESPOKE = {
   kick:    'no hit at all: she becomes a cloud for 12 seconds, taking 40% less damage and knockback',
   zapshooter: 'no hit at all: her presence, felt through walls -- every hit for five seconds curses',
 };
-function smashBlurb(f){
+function smashBlurb(f, nrow){   // (nrow: a row of its own to describe -- the neutral smash's, NSMASH_SPEC)
   const sp = f && f.kit && f.kit.special;
   const id = (typeof SMASH_ID !== 'undefined' && SMASH_ID[sp]) || null;
-  const row = (typeof SMASH_SPEC !== 'undefined' && SMASH_SPEC[sp]) || null;
-  const name = id && id.name ? id.name : 'Smash';
-  const nmv = (f && !f.oc && typeof NSM_MV !== 'undefined') ? NSM_MV[f.name] : null;   // UNIQUE MOVES 3: a neutral smash written as a move row
+  const row = nrow || (typeof SMASH_SPEC !== 'undefined' && SMASH_SPEC[sp]) || null;
+  const name = nrow ? (nrow.name || 'Neutral smash') : id && id.name ? id.name : 'Smash';
+  const nmv = (f && !f.oc && !nrow && typeof NSM_MV !== 'undefined') ? NSM_MV[f.name] : null;   // UNIQUE MOVES 3: a neutral smash written as a move row
   if(nmv) return nmv.n + ' — ' + nmv.d + '. On hit: ' + Math.round(nmv.tot*statsFor(f.name).dmg*10)/10 + '%' + (nmv.x || '') + (typeof msFxWords === 'function' ? msFxWords(nmv.boxes, nmv.d + ' ' + (nmv.x || '')) : '') + '.' + ((typeof SHIELD_BREAKERS !== 'undefined' && SHIELD_BREAKERS[sp]) ? ' Breaks shields: a foe who is shielding is dizzy for 2 s and takes half the damage.' : '') + (nmv.hour || '');   // (hour: Clock's line for his smash on the hour, QUARTER HOURS)
   const brk = (typeof SHIELD_BREAKERS !== 'undefined' && SHIELD_BREAKERS[sp]) ? ' Breaks shields: a foe who is shielding is dizzy for 2 s and takes half the damage.' : '';   // SHIELD BREAKERS: the twelve
   if(!row) return name + (SMASH_BLURB_BESPOKE[sp] ? ' — ' + SMASH_BLURB_BESPOKE[sp] : '') + brk;
@@ -24912,12 +24916,12 @@ function smashBlurb(f){
 const SMASH_NO_HIT = new Set(['counter', 'kick', 'zapshooter']);   // Needle, Teardrop, Golf Ball: stances and auras. (Needle's neutral smash hits since 2026-11-27, Triple Thrust, a move row: she stays here only so her up and down smash keep the numbers dirSmashNums gave them)
 function smashHowText(f){
   const sp = f && f.kit && f.kit.special;
-  let t = "Press V once: it charges for " + (smashFullOf(f)/60).toFixed(1) + " s, then goes off by itself";
+  // HOLD TO CHARGE (2026-12-25): hold, let go; a tap hits at SM_CHG.lo of the numbers above (a full charge)
+  const t = "Hold V to charge, let go to swing: a quick tap does about " + Math.round(SM_CHG.lo*100) + "% of this, a full charge (" + (smashFullOf(f)/60).toFixed(1) + " s) all of it; held 1 s more, it goes by itself.";
   const wait = " Up smash: press ↑ and V together (the jump is cancelled); down smash: press ↓ and V together.";
-  if(SMASH_NO_HIT.has(sp) && !(f && !f.oc && typeof NSM_MV !== 'undefined' && NSM_MV[f.name])) return t + "." + wait;   // (a stance or aura smash still has an up and a down smash that hit: the card said nothing about them for Golf Ball, Needle and Teardrop)
-  if(sp === 'fly') return t + "." + wait;
-  if(sp === 'chair') return t + ", the way you're facing (← or → turns you while it charges)." + wait;   // Bow (BOW'S CHAIR TAKES SKILL)
-  return t + ", turned toward the nearest foe." + wait;
+  if(SMASH_NO_HIT.has(sp) && !(f && !f.oc && typeof NSM_MV !== 'undefined' && NSM_MV[f.name])) return "Press V: it charges, then goes." + wait;   // (a stance or aura smash: no hit, so no charge words; its up and down smash still hit)
+  if(sp === 'fly' || sp === 'chair') return t + " V alone goes the way you face; ← or → + V is the forward smash, that way." + wait;   // Puffball's dive, Bow's chair (BOW'S CHAIR TAKES SKILL): no turning
+  return t + " V alone turns toward the nearest foe; ← or → + V is the forward smash, the way you press." + wait;
 }
 // The up and the down smash for the move lists: the name, how to press it, what it does, and the damage (the fighter's own damage setting, as the smash line does).
 function dirSmashText(r, dir){
@@ -25501,7 +25505,7 @@ function keyStripBegin(){
 function keyStripItems(){
   const k = a => keyLabel(KEYS[a]);
   if(padPresent()) return [['Stick / D-pad', 'Move'], ['A', 'Jump'], ['X', 'Attack'], ['Y', 'Special'], ['B / RT', 'Smash'], ['LB / LT', 'Shield'], ['Start', 'Pause']];
-  return [[k('left') + ' ' + k('right') + ' ' + k('jump'), 'Move / jump'], [k('attack'), 'Attack'], [k('special'), 'Special'], [k('smash'), 'Smash'], [k('shield'), 'Shield']];
+  return [[k('left') + ' ' + k('right') + ' ' + k('jump'), 'Move / jump'], [k('attack'), 'Attack'], [k('special'), 'Special'], [k('smash'), 'Smash (hold)'], [k('shield'), 'Shield']];
 }
 function drawKeyStrip(){
   if(!KSTRIP.show || !running || paused) return;
@@ -26368,7 +26372,7 @@ const TUT_STEPS = [
   { get text(){ const X = keyLabel(KEYS.attack); return "Hold " + keyLabel(KEYS.down) + " and press " + X + " for a DOWN-TILT (" + keyLabel(KEYS.jump) + " with " + X + " is a tilt too)"; }, check:(f)=> f._xDir==='d' && !f._xAir && f._xT>0 },
   { get text(){ return "Jump, then press " + keyLabel(KEYS.attack) + " for an AERIAL (try " + keyLabel(KEYS.jump) + " or " + keyLabel(KEYS.down) + " with it)"; }, check:(f)=> !!f._xAir && f._xT>0 },
   { get text(){ return "Press " + keyLabel(KEYS.attack) + " and " + keyLabel(KEYS.special) + " together beside the dummy to GRAB, then " + [KEYS.left, KEYS.right, KEYS.jump].map(keyLabel).join(" ") + " or " + keyLabel(KEYS.down) + " to THROW"; }, check:(f)=> !!f._thrown },
-  { get text(){ return "Land a SMASH on the dummy: get close, press " + keyLabel(KEYS.smash) + " once"; }, check:(f,d)=> TUT.smashPct!=null && d.pct >= TUT.smashPct + 5 },   // one smash that lands (5% or more); a miss gets a nudge (tutorialTick)
+  { get text(){ return "Land a SMASH on the dummy: get close, hold " + keyLabel(KEYS.smash) + " and let go"; }, check:(f,d)=> TUT.smashPct!=null && d.pct >= TUT.smashPct + 5 },   // one smash that lands (5% or more); a miss gets a nudge (tutorialTick)
   { text:"Now knock the dummy off the stage!", check:(f,d)=> d.dead || d.x<0 || d.x>WW },
 ];
 function tutorialSeen(){ try{ return localStorage.getItem('bfsi:tutorialDone')==='1'; }catch(e){ return false; } }
@@ -81741,6 +81745,7 @@ function step(){
     if(f._popT > hazardT && (inp.special || inp.fin)){ inp = Object.assign({}, inp, { special:false }); if(inp.fin && !(f.fsGlow > 0)){ inp.fin = false; inp.smash = false; } }   // BALLOON'S POP!: the empty skin has no specials and no finisher (a Final Smash still goes)
     if(f._heldBy!=null && heldStruggle(f, inp, inp === inpPaired ? f._rawKeys : null)) inp={left:false,right:false,jump:false,attack:false,special:false,smash:false};   // held: only the struggle (each press takes frames off the hold)
     if(f._fxLock > hazardT){ f._fxIn = (inp.left ? 1 : 0) | (inp.right ? 2 : 0) | ((inp.up || inp.jump) ? 4 : 0) | (inp.down ? 8 : 0); if(FINX.length) finxPress(f); inp={left:false,right:false,jump:false,attack:false,special:false,smash:false}; f._smQ = null; f.smashHold = 0; f._smBuf = false; }   // committed to a finisher (its tell, a reel, a slap fight): no input but the slap fight's mash, Nickel's beat, Liy's second click and the mash out of Yellow Face's tosses, and no smash charging through it; the arrows are kept for Rocky's jet (_fxIn) (FINISHERS V2)
+    if(f._smQ && !(f.frozen > 0) && !f._smQ.fd && !f._smQ.angle && f._smQ.t != null && hazardT - f._smQ.t <= SM_CANCEL_WIN && isHumanCtrl(f) && (inp.left !== inp.right)) f._smQ.fd = inp.left ? -1 : 1;   // FORWARD SMASH, V FIRST: ← or → just after V
     if(f._smQ && !(f.frozen > 0)) inp = Object.assign({}, inp, { left:false, right:false, jump:false, attack:false, shield:false });   // COMMITTED SMASH (the owner, 2026-11-28: "why can i move while im charging my smash? I feel like smashes should be commital"): while the charge runs you cannot walk, drift, jump, attack or shield; up/down still pick the up or down smash, and V + C still makes a finisher
     const aS = atkSpeedSteps(f);   // ATTACK SPEED: how many frames the attack timers run this frame -- 1, unless something speeds them up or slows them (atkSpeedSteps)
     endLagStep(f);   // FRAME BUDGET: a move's end lag starts the frame its commitment ends (nothing for a fighter with none pending)
@@ -82342,22 +82347,32 @@ function step(){
       // Holding V does not keep it charged, and holding up or down does not make it wait (both used to: SMASH_WAIT_MAX, 90 frames, and the 'keep V held' rule).
       // The charge itself -- the ring, 24 to 32 frames by weight -- is the smash's tell and stays. The arrow held as it goes off (or the one the press carried: see
       // smashCancel) picks the up or the down smash; a CPU only when its brain asked.
-      if(f._smBuf && !f._smQ && !(f.frozen>0) && !(RACE.active && f.you && raceThrowPress(f))){ f._smQ = { angle:(f._smWant && hazardT - f._smWant.t <= 8) ? f._smWant.dir : 0, t:hazardT }; f._smWant = null; f.smashHold = 0; }   // RUNNING!: at the edge, beside Marshmallow, the press starts the throw's charge instead of a smash (see raceThrowPress)
+      if(f._smBuf && !f._smQ && !(f.frozen>0) && !(RACE.active && f.you && raceThrowPress(f))){ f._smQ = { angle:(f._smWant && hazardT - f._smWant.t <= 8) ? f._smWant.dir : 0, t:hazardT, fd:0 }; f._smWant = null; f.smashHold = 0;
+        if(isHumanCtrl(f)){ if(!f._smQ.angle) f._smQ.fd = (inp.left && !inp.right) ? -1 : (inp.right && !inp.left) ? 1 : 0; }   // FORWARD SMASH: ← or → held with the press is the forward smash, fired that way
+        else { const A = brainSmCharge(f); f._smQ.to = A[0]; f._smQ.fd = A[1]; } }   // HOLD TO CHARGE: how long a CPU holds it, and which way (brainSmCharge)   // RUNNING!: at the edge, beside Marshmallow, the press starts the throw's charge instead of a smash (see raceThrowPress)
       if(f._smQ) f._smBuf = false;
       if(f._smQ && !(f.frozen>0)){
         if(f.kit && f.kit.special === 'clockhands') f._clkQk = clockSmashQuick(f, inp) ? 1 : 0;   // QUARTER HOURS: Clock's neutral smash on the hour charges quicker (smashFullOf)
         if(needyIs(f)) f._ndQk = ndSmashQuick(f, inp) ? 1 : 0;   // NEEDY: her neutral smash charges quicker on an evil foe (smashFullOf)
-        const full = smashFullOf(f);
-        if(f.smashHold < full) f.smashHold++;
+        // HOLD TO CHARGE (the owner, 2026-12-25: "for the smashes, give ppl the ability to charge them"), as in Super Smash Bros.: a person holds V to charge
+        // and lets go to swing. A tap goes at smTapOf (half the full charge time) and hits at SM_CHG.lo of the full numbers; the full charge
+        // (smashFullOf, 24-32 frames by weight) is the smash as it always was; held past full it waits up to SM_CHG.hold frames, then goes by itself.
+        // A CPU holds it for the frames brainSmCharge picked when it pressed. A smash queued behind a move row (Q.go) goes the moment it can, at the charge it had.
+        const full = smashFullOf(f), Q = f._smQ, cap = full + SM_CHG.hold, tap = smTapOf(f), hum = isHumanCtrl(f);
+        if(hum && !Q.rel && !(f._rawKeys ? f._rawKeys[2] : inp.smash)){ Q.rel = true; Q.relH = Math.max(tap, f.smashHold); }   // let go of V (a guest's V reaches the host as its key, so online it is the same)
+        if(f.smashHold < cap) f.smashHold++;
+        const want = Q.go ? 0 : hum ? (Q.rel ? tap : cap) : clamp(Q.to != null ? Q.to : full, tap, cap);
         if(SHIELD_BREAKERS[f.kit && f.kit.special]) f._brkTell = !f._smQ.angle && !(f.onground && (inp.up || inp.down)) && !(!isHumanCtrl(f) && (f._aiSmDir || 0) !== 0);   // SHIELD BREAKERS: the tell is showing (brkTell: the render's hot glow, the CPU's read); an arrow held on the ground is the up or the down smash, which does not break
-        if(f.smashHold >= full && f.smCd<=0){
+        if(f.smashHold >= want && f.smCd<=0){
           const dir = inp.up ? 1 : (inp.down ? -1 : 0);
           {
             // UP / DOWN SMASH: a person holding ↑ or ↓ as it goes off gets the up or the down smash; a CPU only when its brain asked (f._aiSmDir, brainSmDir)
             const human = isHumanCtrl(f), ai = (f._aiSmDir || 0) !== 0 && hazardT - (f._aiSmDirT || 0) <= 150;
             let a = ai && !human ? f._aiSmDir : (dir || f._smQ.angle);
             if(human && !f.onground) a = 0;   // a person's smash in the air is the neutral smash: no up or down smash off the ground
+            const k = Q.k != null ? Q.k : smChargeMul(f, Q.rel ? Math.min(f.smashHold, Q.relH) : f.smashHold);   // (a tap during end lag stays a tap: the charge stops where V was let go)
             f._smQ = null; f.smashHold = 0; f._aiSmDir = 0; f._brkTell = false;
+            f._smK = k; f._smFd = a ? 0 : (Q.fd || 0); f._smN = !f._smFd;   // the charge it hits with (smHitK), forward or neutral
             fireSmash(f, inp, a, human ? a !== 0 : ai);
           }
         }
@@ -84649,18 +84664,25 @@ function airSmashStep(f, wasAir){
   if(landed){ f._airSm = null; if(!late){ f._lag = Math.max(f._lag || 0, AIR_SMASH_LAG.lag); f._airLand = { t0:hazardT, until:hazardT + AIR_SMASH_LAG.lag, falls:f._falls || 0 }; f._landSquash = Math.max(f._landSquash | 0, 6); } return; }
   if(late) f._airSm = null;   // long over (still in the air, or it ended on the ground): nothing to pay
 }
+// HOLD TO CHARGE: a smash fired here hits at its charge (f._smK); anything else that runs a smash's body (Dough's copy, an OC special that is a smash
+// row) is at full strength, as it was (doSmash and runSmashSpec put the charge back to 1 outside here).
 function fireSmash(f, inp, angle, dirMove){
+  f._smFiring = true;
+  try { fireSmashGo(f, inp, angle, dirMove); } finally { f._smFiring = false; f._smFd = 0; f._smN = false; }
+}
+function fireSmashGo(f, inp, angle, dirMove){
   if(HG && hgLocked(f, 'smash')){ hgFallback(f, angle > 0 ? 'u' : angle < 0 ? 'd' : 's'); f.smCd = Math.max(f.smCd||0, SMASH_ENDLAG); return; }   // THE DIG GAMES (Spongy's contest): a smash not dug up yet is the jab or the tilt
   // OLD SMASHES FIX (the owner, 2026-12-15: "smashes can sometimes become old versions"; reports/bugs/old-smashes-2026-12-15.md): a smash that runs as a
   // move row -- a remade neutral smash (NSM_MV) or an up / down smash (dirSmash) -- cannot start while another move row is out (mvStart refuses), and
   // it fell through to doSmash: the kit's OLD smash, under the new name. Now its charge waits, full, until the move ends, then goes (a hit still
   // cancels it). It was Needle's rule alone (her aerials, Pin Drop's dive); it is everyone's. A neutral smash that is still its SMASH_SPEC row is unchanged.
-  if(f._mv && ((dirMove && angle) || (!f.oc && NSM_MV[f.name]))){ f._smQ = { angle:angle || 0, t:hazardT }; if(dirMove && angle && !isHumanCtrl(f)){ f._aiSmDir = angle; f._aiSmDirT = hazardT; } f.smashHold = smashFullOf(f); return; }
-  smashAim(f, inp);
+  if(f._mv && ((dirMove && angle) || (!f.oc && NSM_MV[f.name]))){ f._smQ = { angle:angle || 0, t:hazardT, go:true, k:f._smK, fd:f._smFd || 0 }; if(dirMove && angle && !isHumanCtrl(f)){ f._aiSmDir = angle; f._aiSmDirT = hazardT; } f.smashHold = smashFullOf(f); return; }
+  const fwd = (f._smFd && !(dirMove && angle)) ? f._smFd : 0;
+  if(fwd){ if(!stanceStill(f)) f.face = fwd; } else smashAim(f, inp);   // FORWARD SMASH: the way it was pressed, no turning to the nearest foe; the neutral smash turns as ever
   f._airSm = f.onground ? null : { t:hazardT, end:hazardT, falls:f._falls || 0, air:true };   // AIR SMASH LANDING LAG (above)
   if(TUT.active && f.you){ const d = fighters.find(function(x){ return !x.you; }); TUT.smashPct = d ? d.pct : null; TUT.smashAt = TUT.timer; }
   if(dirMove && angle && dirSmash(f, angle)) return;   // UP / DOWN SMASH (below): its own move, not the neutral smash tilted
-  if(nsmMvStart(f)) return;   // UNIQUE MOVES 3: a neutral smash that runs as a move row (NSM_MV)
+  if(!(f._smN && nsmashRow(f)) && nsmMvStart(f)) return;   // UNIQUE MOVES 3 (a fighter given its own neutral smash, NSMASH_SPEC, uses that for V alone): a neutral smash that runs as a move row (NSM_MV)
   f._smAngle = angle != null ? angle : (inp && inp.up ? 1 : (inp && inp.down ? -1 : 0));   // see SMASH_ANGLE_TILT
   f._smAngleT = f._smAngle ? SMASH_ANGLE_FRAMES : 0;
   doSmash(f);
@@ -84824,6 +84846,23 @@ function brainSmDir(f, t){
 function brainDsmLands(f, t){
   const S = DSM_OWN[f.name] && DSM_OWN[f.name].down; if(!S || !S.boxes) return false;
   return brainRowLands(f, t, S, !!S.back);   // (SMASH FOLLOW-UP: each box where the foe will be on its own frame, the charge included)
+}
+// HOLD TO CHARGE, the CPU (2026-12-25): when it presses V it picks how long to hold it, from where the nearest foe is and what it is doing, and
+// whether it is the forward smash (fired the way it faces) or the neutral one (turned to the foe as it goes). [frames to hold, forward way or 0]:
+// stuck for the whole charge (stun, lag, frozen, rooted, a wind-up, asleep): the full charge; stuck for less: as long as it lasts; right beside: a
+// tap; running in: held until it arrives, the forward smash its way; anything else: the full charge, as every CPU smash was.
+function brainSmCharge(f){
+  const full = smashFullOf(f), tap = smTapOf(f), t = nearestFoe(f, 900, 400);
+  if(!t) return [full, 0];
+  const dx = t.x - f.x, adx = Math.abs(dx), ady = Math.abs(t.y - f.y), toward = dx >= 0 ? 1 : -1;
+  const stuck = Math.max(t.hitstun || 0, t._lag || 0, t.frozen || 0, t.rooted || 0, (t._windup && t._windup.t) || 0, t._sleepT > hazardT ? t._sleepT - hazardT : 0);
+  if(stuck >= full) return [full, 0];
+  if(stuck > tap) return [stuck, 0];
+  const near = f.r + (t.r || 24) + 46;
+  if(adx < near && ady < 50) return [tap, 0];
+  const v = -(t.vx || 0)*toward;
+  if(v > 1.5 && adx < 420 && ady < 80) return [clamp(Math.round((adx - near)/v), tap, full + 20), toward];
+  return [full, 0];
 }
 function brainSmash(f, t, toward, want){ brainSmDir(f, t); if(want){ f._aiSmDir = want; f._aiSmDirT = hazardT; }
   if(f._aiSmDir === -1 && DSM_OWN[f.name] && DSM_OWN[f.name].down && DSM_OWN[f.name].down.back) toward = -toward;   // (batch 3: a down smash that hits only behind the fighter is pressed with its back to the foe)
@@ -85498,6 +85537,7 @@ function drawNsvProps(){
   }
 }
 function runSmashSpec(f, s, pool){
+  if(!f._smFiring) f._smK = 1;   // HOLD TO CHARGE: an OC special or an after-burst that is a smash row hits at full strength
   f.flash = 14;
   const cost = s.cost;
   smashCost(f, cost, pool);
@@ -85524,6 +85564,11 @@ const LEGACY_SMASH_COST = {
 
 // The thirty-nine, each written from what the design doc says the character IS. Costs are paid on
 // activation, connect or not; `dmg`/`kb` are the full-charge numbers (O18: the tap tier went with E18).
+// NEUTRAL SMASH ROWS (2026-12-25, "add the difference for nsmashes and fsmashes"): ←/→ + V is the forward smash, V alone the neutral smash.
+// For now both are the fighter's smash; a fighter given a neutral smash of its own gets ONE row here, keyed by kit, in SMASH_SPEC's shape
+// (no row: the neutral smash is its SMASH_SPEC / NSM_MV smash, turned toward the nearest foe). The move lists show it on the V line.
+const NSMASH_SPEC = {};
+function nsmashRow(f){ return (f && !f.oc && f.kit && NSMASH_SPEC[f.kit.special]) || null; }
 const SMASH_SPEC = {
   // ---- INANIMATE INSANITY DLC ----
   // Knife: he rushes through you with the blade, and it strips armour and stances.
@@ -85843,6 +85888,7 @@ const SMASH_SPEC = {
 function doSmash(f){
   // No attacking out of your own team zone — it is a place to recover, not a fort to hold.
   if(inOwnTeamZone(f)) return;
+  if(!f._smFiring) f._smK = 1;   // HOLD TO CHARGE: not a charged press (Dough's copy): full strength
 
   armAtk(f, ATK_ANIM+5, animKindOf(f, 'smash'), mvId(f, 'smash'));    // a smash lunges longer than a jab — the phase split scales with it
   endLagArm(f, 'smash');   // FRAME BUDGET: the lighter end lag a smash with little recovery of its own pays (nothing for a kit not in ENDLAG_ADD)
@@ -85856,11 +85902,12 @@ function doSmash(f){
   const LS = limArm(f, 's');   // LIMIT: a ready scaler's powered neutral smash (its row: LIMIT_SMASH; a hand-written one reads limOn)
   if(!(SMASH_SPEC[k] && SMASH_SPEC[k].uncopyable)){ f._lastSmashKind = k; f._lastSmashAt = hazardT; }   // Dough's Knockoff copies a smash too (case "copycat"); Bot's THE ONE AND ONLY! cannot be copied
   const before = new Set(projectiles);
-  const tag = function(){ for(const p of projectiles) if(p.owner===f.idx && !before.has(p)){ p._slot = 'smash'; if(f._smAngle) p.smAngle = f._smAngle; } };   // shots carry the angle, and the move they came from (no taker takes a smash's: TAKE_NEVER)
+  const tag = function(){ for(const p of projectiles) if(p.owner===f.idx && !before.has(p)){ p._slot = 'smash'; p._smK = f._smK || 1; if(f._smAngle) p.smAngle = f._smAngle; } };   // shots carry the angle, and the move they came from (no taker takes a smash's: TAKE_NEVER)
   if(SMASH_SPEC[k] && SMASH_SPEC[k].uncopyable) f._noCopyT = hazardT + 150;   // Bot's THE ONE AND ONLY!: nothing may copy it (see applyHit's tape)
   f._smSync = true;   // SHIELD BREAKERS: a hit thrown by the body below is the smash's (brkSwing)
   if(f.oc){ const o = ocOpt(f, 's'); if(o && o.smash){ ocUsed(f, 's'); ocBoostArm(f, o); runSmashSpec(f, Object.assign(smashRowAsFired(o.smash, f), { color:(OC_TYPES[f.oc.type] || OC_TYPES.zoner).color })); if(o.after) o.after(f); tag(); f._smSync = false; return; } }   // OC ENGINE: the smash pick, a SMASH_SPEC-style row
-  if(SMASH_SPEC[k]){ runSmashSpec(f, smashRowAsFired(LS && LIMIT_SMASH[k] ? LIMIT_SMASH[k](SMASH_SPEC[k]) : SMASH_SPEC[k], f)); tag(); f._smSync = false; return; }
+  const SR = (f._smN && nsmashRow(f)) || SMASH_SPEC[k];   // (NSMASH_SPEC: V alone, when the fighter has its own neutral smash)
+  if(SR){ runSmashSpec(f, smashRowAsFired(LS && LIMIT_SMASH[k] ? LIMIT_SMASH[k](SR) : SR, f)); tag(); f._smSync = false; return; }
   if(SMASHES[k]){ SMASHES[k](f); smashCost(f, LEGACY_SMASH_COST[k]); tag(); f._smSync = false; return; }
   f._smSync = false;
   genericSmash(f);
@@ -105498,7 +105545,9 @@ function moveRowsFor(r){
   add('C', mt.special);
   add('←/→ + C', SIDE_SPECIALS && ms ? mt.side : 'The neutral special, aimed that way.');
   add('↑ + C', mt.up); add('↓ + C', mt.down);
-  add('V', (smashKindOf(r) ? smashKindOf(r) + ' · ' : '') + smashBlurb(r) + ' ' + smashHowText(r), true);
+  { const NR = nsmashRow(r), kd = smashKindOf(r) ? smashKindOf(r) + ' · ' : '';   // NEUTRAL AND FORWARD SMASH (2026-12-25): one line each
+    add('V', NR ? smashBlurb(r, NR) + ' ' + smashHowText(r) : kd + smashBlurb(r) + ' ' + smashHowText(r), true);
+    add('←/→ + V', NR ? kd + smashBlurb(r) : 'Forward smash — the same move as V for now, but it goes the way you press and never turns to the nearest foe.', true); }
   add('↑ + V', dirSmashText(r, 1), true); add('↓ + V', dirSmashText(r, -1), true);   // UP SMASH, DOWN SMASH
   add('V + C', mt.finisher);
   if(r.kit && LIMIT_KITS[r.kit.special] && LIMIT_TEXT[r.name]) add('Limit', limitText(r.name), true);   // LIMIT: the scaler's three powered moves
@@ -105535,7 +105584,7 @@ function mvSelfShort(line, what){
   return out.join(' · ');
 }
 const MV_SLOT = { 'X':'jab', '↑ + X':'utilt', '↓ + X':'dtilt', 'X in the air':'nair', '→ + X in the air':'fair', 'turn round + X in the air':'bair',
-  '↑ + X in the air':'uair', '↓ + X in the air':'dair', 'X + C':'grab', 'Final Smash':'fs', 'C':'neutral', '↑ + C':'up', '↓ + C':'down', 'V':'smash', '↑ + V':'usmash', '↓ + V':'dsmash', 'V + C':'finisher',
+  '↑ + X in the air':'uair', '↓ + X in the air':'dair', 'X + C':'grab', 'Final Smash':'fs', 'C':'neutral', '↑ + C':'up', '↓ + C':'down', 'V':'smash', '←/→ + V':'smash', '↑ + V':'usmash', '↓ + V':'dsmash', 'V + C':'finisher',
   '→, holding':'fthrow', '←, holding':'bthrow', '↑, holding':'uthrow', '↓, holding':'dthrow' };
 // a move's words -> "Name — 8% + burn · startup 14f · end lag 18f"
 function moveShort(line, fd, act){
@@ -105619,6 +105668,7 @@ function moveShortRows(r){
     else {
       const s = kit && MV_SLOT[k];
       t = moveShort(x[1], s ? ((s === 'dair' && r.oc && ocDaFrame(r.oc)) || (AE_SLOT_OF[s] && r.oc && ocAeFrame(r.oc, s)) || frameDataPress(kit, s) || thrFrameOf(r, s)) : null, s ? actDataPress(kit, s) : null);   // (OWN DOWN-AIRS: an OC's picked down-air's frames)   // (OWN THROWS: a throw with no measured row reads its own motion and lag)
+      if(s === 'smash' && kit){ const fd = frameDataPress(kit, 'smash'); if(fd && fd.startup > 1) t = t.replace(' · startup ' + fd.startup + 'f', ' · startup ' + Math.max(2, fd.startup - (smashFullOf(r) - smTapOf(r))) + 'f (tap) to ' + fd.startup + 'f (full)'); }   // HOLD TO CHARGE
       const A = (k === 'X' && aimed.X) ? 'X' : (k === 'C' && aimed.C) ? 'C' : null;
       if(A){ k = A + ' (or ←/→ + ' + A + ': aimed)';
         if(s){ const a0 = st(frameDataPress(kit, s), actDataPress(kit, s)), a1 = st(frameDataPress(kit, s, true), actDataPress(kit, s, true)); if(a1 && a1 !== a0) t += ' · aimed: ' + a1; } }
@@ -111349,7 +111399,7 @@ function doSpecial(f){
       // reel pull the smashes use, so it is a force the game already balances); whoever reaches the nozzle is sucked in and
       // popped out in a pod: 8%, rooted a second. The owner, Q1: "Cut from the frames" -- the vacuum and the pod are the show's pixels.
       f.rooted = Math.max(f.rooted||0, 36);
-      f._sm = {pat:'reel', t:36, R:200, force:5, reach:f.r+30, dmg:8, kb:2, band:null, fx:'root', n:60, color:'#e6d21c'};
+      f._sm = {pat:'reel', t:36, R:200, force:5, reach:f.r+30, dmg:8, kb:2, band:null, fx:'root', n:60, color:'#e6d21c'}; f._smK = 1;   // (a special's pull: not a charged smash)
       addProj({owner:f.idx, ownerObj:f, x:f.x - f.face*(f.r+6), y:feetY(f)-18, vx:0, vy:0, grav:false, dmg:0, kb:0, r:18, color:'#b33a44',
         life:Math.round(36/PROJ_LIFE), trap:true, arm:1e9, noFall:true, shape:'ghostvacuum'});   // the canister beside them, never a hit
       addProj({owner:f.idx, ownerObj:f, x:f.x + f.face*(f.r+18), y:f.y-4, vx:0, vy:0, grav:false, dmg:0, kb:0, r:16, color:'#c8cbe0',
@@ -111505,6 +111555,7 @@ function doSpecial(f){
 const PROJ_LIFE = 1.4;
 function addProj(p){
   if(p && p.life) p.life = Math.round(p.life * PROJ_LIFE);
+  if(p && p._smK == null && p.ownerObj && p.ownerObj._smK != null && smBodyOn(p.ownerObj)) p._smK = p.ownerObj._smK;   // HOLD TO CHARGE: a smash's shot hits at its charge
   if(p && p.ownerObj && p.ownerObj._limOn !== undefined && !p._lim && limOn(p.ownerObj)) limShot(p);   // LIMIT: a powered move's shot, scaled once as it is born
   if(p && FS.by && p.ownerObj === FS.by){ p._fs = FS.by; p._fsSt = FS.by._fs; if(fswOn()){ const H = fswHome(FS.by); if(!fswSee(H.x, H.y, p.x, p.y, FS.by)) p._fsVis = false; } }   // (FS WALLS: _fsVis false: thrown from a spot the holder cannot see)   // a Final Smash's shot: its hits are the Final Smash's (fsHitBy)
   // TRAPS FALL. "traps should FALL, not appear" and "traps cant fall on platforms": a trap a fighter places used
@@ -121661,6 +121712,7 @@ function applyHit(t, dmg, kbx, kby, from, opts){
   }
   // …and you cannot swing out of it either: an attack thrown from inside the zone does not land.
   if(from && from !== t && inOwnTeamZone(from)) return;
+  if(from && from !== t && from._smK != null && from._smK !== 1){ const k = smHitK(from); if(k !== 1){ dmg *= k; kbx *= k; kby *= k; } }   // HOLD TO CHARGE: a smash's hit at its charge (smHitK)
   // BOT'S GOTCHA! (DOWNSPECIALS.cheer): "Bot takes no damage while holding." Nothing that hits them lands while they hold a foe -- no
   // damage, no launch, no status -- so the hold cannot be broken by hitting the holder. (The foe they hold can be hit.)
   if(t._holdT > hazardT && from && from !== t){ for(let i=0;i<3;i++) puff(t.x, t.y - t.r, '#f0fff3', 3); return; }
@@ -146307,6 +146359,16 @@ function juiceSwoosh(c, sh, e, p, dir, t, col){
 }
 // THE GLINT of a move coming: through the end of a startup (stupK past 0.55) it grows on the body's front at head height and pops as the
 // move goes; a smash charge grows one from 40% and, full, pulses it every 24 frames. A Final Smash's coil has its own.
+// HOLD TO CHARGE (2026-12-25): as in Smash, a fighter flashes while it charges: a soft warm glow over the body that blinks, brighter as the charge
+// fills, and blinking fast once it is full and waiting (it goes by itself soon). Render only: it reads smashHold, which a guest is sent.
+function smChargeFlash(c, f){
+  const full = smashFullOf(f), past = f.smashHold >= full, on = past ? ((hazardT >> 1) & 1) : ((hazardT >> 2) & 1);
+  if(!on) return;
+  const R = (f.r || 24)*1.15, y = f.y - (f.r || 24)*0.15, a = past ? 0.5 : 0.15 + 0.3*Math.min(1, f.smashHold/full);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a;
+  const g = c.createRadialGradient(f.x, y, R*0.1, f.x, y, R); g.addColorStop(0, '#fffbe0'); g.addColorStop(0.6, '#fff0a0'); g.addColorStop(1, 'rgba(255,240,160,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(f.x, y, R, 0, 6.2832); c.fill(); c.restore();
+}
 function juiceGlints(){
   const c = ctx;
   for(let i = 0; i < fighters.length; i++){
@@ -146347,6 +146409,7 @@ function juiceAmp(f){
 // The two hooks draw() calls: under the fighters (0) and over them (1).
 function juiceDraw(pass){
   if(pass === 0){ juiceWatch(); juiceTrails(); juiceDrawPool(0); return; }
+  for(const f of fighters) if(f && !f.dead && !f.fsId && f.smashHold > 0) smChargeFlash(ctx, f);   // HOLD TO CHARGE: the Smash-style flash over a charging fighter
   juiceSwooshes(); juiceDrawPool(1); kovDrawWorld();   // (VARIED KOs: the star and the splash) (no wind-up glint: owner 2026-11-17 "THAT IS STUPID"; juiceGlints is kept unused)
 }
 
@@ -153277,6 +153340,20 @@ let SMASH_PROJ = null;
 // so the light half of the roster takes 24 like a median fighter and the heavy half still climbs to 32.
 function smashFullOf(f){ const w = (f && f.w) || 90, n = Math.max(SMASH_FULL, Math.min(32, Math.round(24 + (w - 90) * 0.16))); return (f && f._clkQk && clockOnHour(f)) ? n - CLOCK.hour.quick : (f && f._ndQk && needyIs(f)) ? n - NDY.jet.quick : n; }   // (Clock's neutral smash on the hour charges quicker: clockSmashQuick)
 function chargeK(f){ const c = (f.smashHold||0)/smashFullOf(f); return c > 1 ? 1 : c; }
+// HOLD TO CHARGE (the owner, 2026-12-25), Super Smash Bros.' numbers: a tap is 1.0x and a full charge 1.4x there, so here the full charge is the
+// smash as it was (SMASH_SPEC's dmg and kb) and a tap is lo = 1/1.4 of it. tap: the share of the full charge time a tap takes to go (the smash's
+// startup). hold: frames it waits past full before it goes by itself (Smash: about a second).
+const SM_CHG = { tap:0.5, lo:1/1.4, hold:60 };
+const SM_MV_KEYS = { nsmash:1, usmash:1, dsmash:1, npiano:1 };   // the move rows that are a smash (a neutral smash row, the up and down smash, Paper's piano)
+function smTapOf(f){ return Math.max(1, Math.round(smashFullOf(f)*SM_CHG.tap)); }
+function smChargeMul(f, hold){ const full = smashFullOf(f), tap = smTapOf(f), c = full > tap ? clamp((hold - tap)/(full - tap), 0, 1) : 1; return SM_CHG.lo + (1 - SM_CHG.lo)*c; }
+// the smash's own body is out: a hit thrown as it runs (_smSync), its cross-frame state (_sm and the hand-written ones), its wind-up (_windup.smash), its move row
+function smBodyOn(f){ return !!(f._smSync || f._sm || f._nail || f._plunge || (f._windup && f._windup.smash) || (f._mv && SM_MV_KEYS[f._mv.key])); }   // (_nail: Naily's dash, _plunge: Puffball's dive -- hand-written smashes that hit after doSmash)
+// The charge a hit of `from` lands at: a shot's own (stamped as it was thrown), else the smash's if the hit is its body's, else 1.
+function smHitK(from){
+  if(SMASH_PROJ) return (SMASH_PROJ.ownerObj === from && SMASH_PROJ._smK) || 1;
+  return smBodyOn(from) ? (from._smK || 1) : 1;
+}
 
 // ---- LAUNCH ANCHORS ---------------------------------------------------------------------------
 // WHERE a fighter's attacks come out of: Firey's mouth, Pen's nib, Match's burning head, Teardrop's
