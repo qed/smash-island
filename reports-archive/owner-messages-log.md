@@ -1170,6 +1170,7 @@ and start"
 2026-12-26 (after the changelog compress, part 1): "remove fanny's full air speed."
 2026-12-26 (box answer, which Fanny move is "full air speed"): "dont remove the flying, remove the fact that she has her full air speed during it"
 2026-12-26 (after the changelog push): "should we add stall-and-fall down airs?"
+2026-12-26 (box answers on stall-and-fall down airs): how many = "6-8 that fit (Recommended)"; off stage = "Can jump out late (Recommended)"; what the hit does = "could be any"
 
 ## Bosses, Boss Rush & secrets
 
@@ -2250,6 +2251,7 @@ and do teh same for abr"
 2026-12-26 (What's new list): "compress ridiculously long changelog entries"
 2026-12-26 (after the changelog compress, part 2): "also, remove the \"kos at about 80\" thing, and all stuff like that. because all characters got fsmashes, just say \"neutral smashes have been divided into 2 parts, fmash and nsmash\" or smth like that"
 2026-12-26 (answer to: add the two new smashes and push the changelog, Fanny and smashes): "push all of it. also, remove random entries that could be placed under \"minor bug fixes and qol improvements) or \"Minor stat changes, see here: link\""
+2026-12-26 (with a screenshot of the site's What's new page jumping from Update 13 to Update 4): "what happened to all teh other updates?"
 
 ## Status questions & check-ins
 
