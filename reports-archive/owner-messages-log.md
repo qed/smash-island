@@ -1171,6 +1171,7 @@ and start"
 2026-12-26 (box answer, which Fanny move is "full air speed"): "dont remove the flying, remove the fact that she has her full air speed during it"
 2026-12-26 (after the changelog push): "should we add stall-and-fall down airs?"
 2026-12-26 (box answers on stall-and-fall down airs): how many = "6-8 that fit (Recommended)"; off stage = "Can jump out late (Recommended)"; what the hit does = "could be any"
+2026-12-26 (question): "do we have anything that combos in really cool ways, like the down throw into thrupper kill confirm on mii brawler"
 
 ## Bosses, Boss Rush & secrets
 
