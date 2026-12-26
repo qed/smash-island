@@ -2241,6 +2241,7 @@ and do teh same for abr"
 2026-12-25 (box answers on the grab-box report + push question): push the CPU Final Smash fix and redrawn Purgatory Mansion: "Push both"
 2026-12-25 (after I asked to push up specials batch 1 and the CTF CPU changes, with open questions on Golf Ball's drone reach, the hiding shortcut, defender cut-offs, Bow's air lasso, the dash-grab slide): "push em. what are teh questions?"
 2026-12-25 (box answers on the smash-split calls): push charge + smashes + grabs + Bow together: "Push after the fixes"
+2026-12-26 (What's new list): "compress ridiculously long changelog entries"
 
 ## Status questions & check-ins
 
