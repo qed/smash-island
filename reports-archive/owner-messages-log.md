@@ -2616,6 +2616,7 @@ and do teh same for abr"
 2026-12-20 (I went quiet on a long test): "hello???"
 2026-12-26 (while the map and CTF stall jobs run): "how is it going?"
 2026-12-26 (after the cards push): "how is the purgatory mansion rebuild going?"
+2026-12-26 (after the Society mill-style and real-jail correction): "how is the society going?"
 
 ## Working rules, budget & agents
 
