@@ -1166,6 +1166,7 @@ and start"
 2026-12-25 (box answers on hold-to-charge): charge flash: "Keep, subtle (Recommended)" / tap: "Yes, as built (Recommended)" / push charge: "Wait for the new smashes (Recommended)"
 2026-12-25 (box answers after the push): Golf Ball drone reach: "Keep the longer reach" / Bow air lasso: "Ground only (Recommended)"
 2026-12-25 (box answers on the smash-split calls): MeTag 128%: "Leave it at 128%" / Tapey: "a, and fsmashes should only kill at 80% if fully charged. not a rule tho, so feel free to play around" / Ruler 94%: "OK, keep 94% (Recommended)"
+2026-12-26 (sent while I was compressing the changelog): "also, remove all sel;f buff smashes"
 
 ## Bosses, Boss Rush & secrets
 
