@@ -915,7 +915,7 @@ function whatsNewPage() {
   const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const dateWords = (d) => { const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(String(d)); return m ? (m[3] ? String(+m[3]) + ' ' : '') + M[+m[2] - 1] + ' ' + m[1] : String(d); };
   // the numbered Updates only (Update 1, 3 November 2026, onward), word for word as the game's What's new screen prints them; the older notes stay in the game
-  const ups = CHANGELOG.filter((e) => /^Update \d+$/.test(e.version || ''));
+  const ups = CHANGELOG.filter((e) => /^Updates? \d+(-\d+)?$/.test(e.version || ''));   // (also the merged 'Updates 5-12' and 'Updates 1-3' entries, which the old /^Update \d+$/ dropped)
   // a line may be { t, href }: the "Minor bug fixes..." / "Minor stat changes..." lines, linking to the entry's fixes / minor lists below it
   const slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const li = (t) => typeof t === 'object' ? `    <li>${esc(t.t)} <a href="${esc(t.href.replace(/^.*#/, '#'))}">full list</a></li>` : `    <li>${esc(t)}</li>`;
