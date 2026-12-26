@@ -805,6 +805,7 @@ and start"
 2026-12-25 (answering the Society cage question + after my smash-reach reply): "the cage is a real shared jail. also, there should be infighting in the jail, to give ppl stuff to do on purgatory mansion."
 2026-12-25 (answering whether jail infighting is in every jail or only Purgatory Mansion's): "no, the jail infighting is the sharded jail in the society, nvm, i misspoke"
 2026-12-25 (after the Society pictures; I asked fill the open ground + fix the stall first, or push as is): "WOW those ctf maps are uglyyyyy. like, buildings should be interior filled LIKE THE OLD MAP"
+2026-12-25 (after I started the CTF interiors art job): "also, for pm, i was hoping that you are fully in the mansion, and the two sides intesect each other, like new/old gnashing. and on the new side, add portal passages, and on the old you can turn a statue to send ghosts to block a passage of your choice for a time."
 
 ## Moves, smashes & Final Smashes
 
@@ -1806,6 +1807,7 @@ and do teh same for abr"
 2026-12-21 (picture: tan-capped mushroom platforms with cream spots on a dark blue cave background, CTF map): "this... looks good at big scale, but bad at small scale"
 2026-12-21 (correcting my reading of the mushroom picture as too much small detail): "no.... see the rectangles?"
 2026-12-25 (after the Purgatory Mansion report; pending: push trap fixes?, cage question): "do we have cool effects? cuz smash has them. push it"
+2026-12-25 (after I started the CTF interiors art job): "like, cmon i gave you permission to download and USE IMAGES. dont change the building style of purgatory mansion."
 
 ## Online, UI & players
 
