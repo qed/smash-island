@@ -1876,6 +1876,7 @@ and do teh same for abr"
 2026-12-25 (same message): "add a skip button to ctf tutorial. also, if you grab both flags in ctf tutorial(i did it) you should skip it"
 2026-12-26 (part 1): "also, character cards should be transparent, save for stock count and fighter name and fighter image. also, make images for each stock by character."
 2026-12-26 (sent while I was making the stocks small fighter pictures): "no, not small pictures, but like, cartoonized versions, like how character models are simplified"
+2026-12-26 (after the see-through cards were built): "push the cards now"
 
 ## Bugs & fixes
 
