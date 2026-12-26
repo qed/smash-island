@@ -2592,6 +2592,7 @@ and do teh same for abr"
 2026-12-16 (live Oak/Castle renders for the jury calibration): "have you gotten the pictures?"
 2026-12-16 (again): "how is the ice cube freeze going?"
 2026-12-20 (I went quiet on a long test): "hello???"
+2026-12-26 (while the map and CTF stall jobs run): "how is it going?"
 
 ## Working rules, budget & agents
 
