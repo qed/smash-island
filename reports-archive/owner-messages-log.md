@@ -1168,6 +1168,7 @@ and start"
 2026-12-25 (box answers on the smash-split calls): MeTag 128%: "Leave it at 128%" / Tapey: "a, and fsmashes should only kill at 80% if fully charged. not a rule tho, so feel free to play around" / Ruler 94%: "OK, keep 94% (Recommended)"
 2026-12-26 (sent while I was compressing the changelog): "also, remove all sel;f buff smashes"
 2026-12-26 (after the changelog compress, part 1): "remove fanny's full air speed."
+2026-12-26 (box answer, which Fanny move is "full air speed"): "dont remove the flying, remove the fact that she has her full air speed during it"
 
 ## Bosses, Boss Rush & secrets
 
