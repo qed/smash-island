@@ -1160,6 +1160,10 @@ and start"
 2026-12-25 (box answers: smash early-KO rows + up-special report questions): early KOs: "Keep their KO (Recommended)" / first batch: "Named five + mains (Recommended)" / left-behinds: "Everyone (Recommended)" / drone swing: "No swing (Recommended)"
 2026-12-25 (after the updated smash list: Marshmallow kept One Purchase Later as fsmash, new neutral = wet-floor sign): "marsh's nsmash should be one purchase later, and the fsmash, you choose"
 2026-12-25 (right after "marsh's nsmash should be one purchase later"): "and nsmash on marsh should only shieldbreak when later into the charge"
+2026-12-25 (box answers on the grab-box report + push question): reach from: "From the front (Recommended)" / Bow grab: "Keep standard" / dash grabs: "bow up smash tether should become her side special. find something for her up smash. and a."
+2026-12-25 (box answers on hold-to-charge): charge flash: "Keep, subtle (Recommended)" / tap: "Yes, as built (Recommended)" / push charge: "Wait for the new smashes (Recommended)"
+2026-12-25 (box answers after the push): Golf Ball drone reach: "Keep the longer reach" / Bow air lasso: "Ground only (Recommended)"
+2026-12-25 (box answers on the smash-split calls): MeTag 128%: "Leave it at 128%" / Tapey: "a, and fsmashes should only kill at 80% if fully charged. not a rule tho, so feel free to play around" / Ruler 94%: "OK, keep 94% (Recommended)"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1685,6 +1689,8 @@ and do teh same for abr"
 2026-12-25 (follow-up to "firey jr's jab kills earlier than his smash"): "firey jr's smash leads into a tech chase with his up air an up special, for 40%"
 2026-12-25 (after the Firey Jr. jab/smash notes and the up-special talk): "firey jr is the game and watch of this game, minus the up-b"
 2026-12-25 (box answers on the smash-reach report; I had said Ruby, Paintbrush, Needle, Firey Jr., Gelatin, Trophy, Money keep their smash exactly, and read "game and watch" as light/quirky): "and also, i didnt mean that when i said firey jr is like mr game and watch. i meant that he has strong specials, VERY strong up air, strong air game, and easy ways to rack up damage."
+2026-12-25 (box answers on hold-to-charge): where Firey Jr.'s jab KO'd first: "this was before teh change"
+2026-12-25 (box answers after the push): CTF hiding shortcut: "Remove it" / CTF defenders cutting off carriers (captures 63 to 57): "DUDE CTF IS PLAY AND COUNTERPLAY. A ALL THE Q|WAy"
 
 ## Art, animation & polish
 
@@ -2229,6 +2235,9 @@ and do teh same for abr"
 2026-12-25 (box: "push it" meant make effects better (job), push Purgatory Mansion + the three CTF trap fixes live, or both?): "Both"
 2026-12-25 (after the effects report, asked push or try first): "push the effects."
 2026-12-25 (asked: push the CTF practice skip button + both-flags end?): "push the ctf practice fix"
+2026-12-25 (box answers on the grab-box report + push question): push the CPU Final Smash fix and redrawn Purgatory Mansion: "Push both"
+2026-12-25 (after I asked to push up specials batch 1 and the CTF CPU changes, with open questions on Golf Ball's drone reach, the hiding shortcut, defender cut-offs, Bow's air lasso, the dash-grab slide): "push em. what are teh questions?"
+2026-12-25 (box answers on the smash-split calls): push charge + smashes + grabs + Bow together: "Push after the fixes"
 
 ## Status questions & check-ins
 
