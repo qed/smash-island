@@ -1172,6 +1172,7 @@ and start"
 2026-12-26 (after the changelog push): "should we add stall-and-fall down airs?"
 2026-12-26 (box answers on stall-and-fall down airs): how many = "6-8 that fit (Recommended)"; off stage = "Can jump out late (Recommended)"; what the hit does = "could be any"
 2026-12-26 (question): "do we have anything that combos in really cool ways, like the down throw into thrupper kill confirm on mii brawler"
+2026-12-26 (answer to: kill-confirm throws for 4 to 6 fighters?): "no, cuz most(if not all fighters not in low tier/zoners) fighters in smash have a cool kill confirm, be it brawler, swordfighter, ROB, paluteena, g&w, pikatchu, etc."
 
 ## Bosses, Boss Rush & secrets
 
