@@ -811,6 +811,7 @@ and start"
 2026-12-26 (explaining their earlier "dont change the building style of purgatory mansion"): "by that i meant that dont make it so that it is mill style"
 2026-12-26 (after I told the Society job no mill-style rooms): "uhhhh, that was only for pm. i want the society to be mill style. for a map that is appropriate, the jail should be an actual jail, where you must rescue individual members"
 2026-12-26 (on the Society round-4 picture): "yoooo the society is looking good!"
+2026-12-26 (with a cropped picture of the Society's tiled tunnel, pink band, green sign): "whats this?"
 
 ## Moves, smashes & Final Smashes
 
