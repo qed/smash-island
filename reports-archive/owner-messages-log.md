@@ -806,6 +806,7 @@ and start"
 2026-12-25 (answering whether jail infighting is in every jail or only Purgatory Mansion's): "no, the jail infighting is the sharded jail in the society, nvm, i misspoke"
 2026-12-25 (after the Society pictures; I asked fill the open ground + fix the stall first, or push as is): "WOW those ctf maps are uglyyyyy. like, buildings should be interior filled LIKE THE OLD MAP"
 2026-12-25 (after I started the CTF interiors art job): "also, for pm, i was hoping that you are fully in the mansion, and the two sides intesect each other, like new/old gnashing. and on the new side, add portal passages, and on the old you can turn a statue to send ghosts to block a passage of your choice for a time."
+2026-12-26 (on the Purgatory Mansion rebuild pictures I showed): "i didnt want same style. i wanted show similar and accurate art. and that isnt meshed"
 
 ## Moves, smashes & Final Smashes
 
