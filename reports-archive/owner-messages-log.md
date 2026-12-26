@@ -808,6 +808,7 @@ and start"
 2026-12-25 (after I started the CTF interiors art job): "also, for pm, i was hoping that you are fully in the mansion, and the two sides intesect each other, like new/old gnashing. and on the new side, add portal passages, and on the old you can turn a statue to send ghosts to block a passage of your choice for a time."
 2026-12-26 (on the Purgatory Mansion rebuild pictures I showed): "i didnt want same style. i wanted show similar and accurate art. and that isnt meshed"
 2026-12-26 (box answer, which 'meshed' for Purgatory Mansion): "Houses crashed together" (the new MePad mansion cuts into the old mansion on a slant, walls, floors and rooms overlap and break through each other in the middle, one room half old, half new)
+2026-12-26 (explaining their earlier "dont change the building style of purgatory mansion"): "by that i meant that dont make it so that it is mill style"
 
 ## Moves, smashes & Final Smashes
 
