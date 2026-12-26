@@ -1697,6 +1697,7 @@ and do teh same for abr"
 2026-12-25 (box answers on hold-to-charge): where Firey Jr.'s jab KO'd first: "this was before teh change"
 2026-12-25 (box answers after the push): CTF hiding shortcut: "Remove it" / CTF defenders cutting off carriers (captures 63 to 57): "DUDE CTF IS PLAY AND COUNTERPLAY. A ALL THE Q|WAy"
 2026-12-26 (sent while I was folding changelog entries): "goo's grab sets up all sort of bs with up c and up air"
+2026-12-26 (right after the Goo grab message): "and thats fine!"
 
 ## Art, animation & polish
 
