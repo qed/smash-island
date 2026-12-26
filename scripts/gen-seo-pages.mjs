@@ -916,10 +916,18 @@ function whatsNewPage() {
   const dateWords = (d) => { const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(String(d)); return m ? (m[3] ? String(+m[3]) + ' ' : '') + M[+m[2] - 1] + ' ' + m[1] : String(d); };
   // the numbered Updates only (Update 1, 3 November 2026, onward), word for word as the game's What's new screen prints them; the older notes stay in the game
   const ups = CHANGELOG.filter((e) => /^Update \d+$/.test(e.version || ''));
+  // a line may be { t, href }: the "Minor bug fixes..." / "Minor stat changes..." lines, linking to the entry's fixes / minor lists below it
+  const slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const li = (t) => typeof t === 'object' ? `    <li>${esc(t.t)} <a href="${esc(t.href.replace(/^.*#/, '#'))}">full list</a></li>` : `    <li>${esc(t)}</li>`;
+  const sub = (e, key, title) => (e[key] && e[key].length) ? `
+  <h3 id="${slug(e.version)}-${key}">${esc(e.version)}: ${title}</h3>
+  <ul class="cl">
+${e[key].map(li).join('\n')}
+  </ul>` : '';
   const entries = ups.map((e) => `  <h2>${esc(e.version)} <span class="small">${esc(dateWords(e.date))}</span></h2>
   <ul class="cl">
-${e.items.map((t) => `    <li>${esc(t)}</li>`).join('\n')}
-  </ul>`).join('\n');
+${e.items.map(li).join('\n')}
+  </ul>${sub(e, 'fixes', 'minor bug fixes and quality-of-life improvements')}${sub(e, 'minor', 'minor stat changes')}`).join('\n');
   const latest = CHANGELOG[0];
   infoPage('whats-new.html', titleFor("What's new: updates and patch notes"),
     clip(`Every update to ${GAME}, newest first. Latest: ${latest.version}, ${dateWords(latest.date)}. New stages, fighters, modes and balance notes for the free browser BFDI fighter.`, 160),
