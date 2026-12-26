@@ -1884,6 +1884,7 @@ and do teh same for abr"
 2026-12-26 (part 1): "also, character cards should be transparent, save for stock count and fighter name and fighter image. also, make images for each stock by character."
 2026-12-26 (sent while I was making the stocks small fighter pictures): "no, not small pictures, but like, cartoonized versions, like how character models are simplified"
 2026-12-26 (after the see-through cards were built): "push the cards now"
+2026-12-26 (answer to: put the cartoon stock icons on the cards and push?): "push the icons. they could be better(they arent very clean) but they are good enough to push"
 
 ## Bugs & fixes
 
