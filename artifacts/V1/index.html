@@ -19000,6 +19000,16 @@ function ctfSwimFly(nav, n, xa, m, free, tmax){   // the move, flown: how long i
   }
   return 0;
 }
+function ctfSwimFlyFrom(nav, x, y, vy, m, free, tmax){   // the same, from a swimmer where it is (ctfAiSwimOut): how long to stand on m, or 0
+  const c = { dir:0, jump:false, down:false }, out = {}, R = 24; let s = { x, y, vx:0, vy:vy || 0, jumps:1, g:false, jp:false, sw:0 };
+  const ctl = (t, x, y, vx, vy, jumps)=>ctfSwimCtl(nav.M, m, x, y, R, vy, jumps, s.g, s.jp, c);
+  for(let t = 1; t <= tmax; t++){
+    const r = ctfNavFly(nav, s, ctl, free, false, false, null, 1, out); if(out.dead && !r) return 0;
+    if(r && r.node === m) return t;
+    s = { x:out.x, y:out.y, vx:out.vx, vy:out.vy, jumps:out.jumps, g:!!out.g, jp:out.jp, sw:out.sw || 0, ft:0 };
+  }
+  return 0;
+}
 function* ctfNavSwimGen(nav, n){
   const R = 24, cx = (n.x0 + n.x1)/2, zs = nav.M.zones.filter(z=>z.swim && n.x1 > z.x - 170 && n.x0 < z.x + z.w + 170 && n.y > z.y - 260 && n.y < z.y + z.h + 130); if(!zs.length) return;
   const wetN = q=>!!ctfSwimAt(nav.M, (q.x0 + q.x1)/2, q.y - R), w0 = wetN(n), z0 = zs[0];
@@ -20070,12 +20080,23 @@ function ctfAiOnWetMove(f, ai, nav){
 }
 // In the water with no move under way (knocked in, dropped in by a sinkhole): out to the nearest floor by the water, on the errand's side when there is one
 function ctfAiSwimOut(f, ai, nav){
-  let best = null, bd = 1e9; const gx = ai.goal && ai.goal.x != null ? ai.goal.x : null;
+  let best = null, bd = 1e9; const gx = ai.goal && ai.goal.x != null ? ai.goal.x : null, cand = [];
+  const z0 = ctfSwimAt(nav.M, f.x, f.y), ly = z0 && ctfLOS(f.x, f.y, f.x, z0.y + 20) ? Math.min(f.y, z0.y + 20) : f.y;   // (2026-12-25, the stall bisect: what it can reach is judged from the surface over it only when it can rise straight up to it; under the Goiky Canal canyon's overhang that surface lay past the rock, so it chose the pocket over the rock, swam up into the slanted wall and stayed there 100+ s)
   for(let bk = ctfNavBucket(f.x - 1500); bk <= ctfNavBucket(f.x + 1500); bk++) for(const m of (nav.nb[bk] || [])){
     if(m.id === ai.swx || m.x1 - m.x0 < 30 || m.y < f.y - 2000 || m.y > f.y + 700) continue; const mx = (m.x0 + m.x1)/2, wet = !!ctfSwimAt(nav.M, mx, m.y - 24), z = ctfSwimAt(nav.M, f.x, f.y); if(z && m.y < z.y - 150) continue;
-    const dx = f.x < m.x0 ? m.x0 - f.x : f.x > m.x1 ? f.x - m.x1 : 0, d = dx + Math.abs(m.y - f.y)*0.6 + (wet ? 260 : 0) + (gx != null && (gx - f.x)*(mx - f.x) < 0 ? 300 : 0); if(d < bd && ctfLOS(f.x, Math.min(f.y, z ? z.y + 20 : f.y), Math.min(Math.max(f.x, m.x0), m.x1), m.y - 30)){ bd = d; best = m; } }
+    const dx = f.x < m.x0 ? m.x0 - f.x : f.x > m.x1 ? f.x - m.x1 : 0, d = dx + Math.abs(m.y - f.y)*0.6 + (wet ? 260 : 0) + (gx != null && (gx - f.x)*(mx - f.x) < 0 ? 300 : 0); if(d < bd + 900 && ctfLOS(f.x, ly, Math.min(Math.max(f.x, m.x0), m.x1), m.y - 30)){ cand.push([d, m]); if(d < bd){ bd = d; best = m; } } }
+  cand.sort((a, c)=>a[0] - c[0] || a[1].id - c[1].id);   // (2026-12-25, the stall bisect: the nearest of the floors in sight that the swim really reaches, flown from where it is with the same keys (ctfSwimFlyFrom), as the graph's own swims are; under the Goiky Canal canyon's
+  for(let i = 0; i < Math.min(6, cand.length); i++) if(ctfSwimFlyFrom(nav, f.x, f.y, f.vy, cand[i][1], f._cf < 0, 420)){ best = cand[i][1]; break; }   // overhang the nearest in sight was over the rock, and the swim to it stayed pressed under the slanted wall; none reached: the nearest, as before)
   if(!best) return;
   const e = { kind:'swim', from:-1, to:best.id, xa:f.x, dir:0, dj:0, T:400, v0:0, xb:(best.x0 + best.x1)/2, run:0, cost:400, doors:[] }; ai.path = [e]; ai.pi = 0; ai.edge = e; ai.phase = 'swim'; ai.wt = 0; ai.et = 0; ai.dj = false;
+}
+// Standing on a floor under water and getting nowhere from it (2026-12-25, the stall bisect: Goiky Canal's canyon shelf, whose one move, a drop off its end, runs into the overhang; CPUs stood
+// there 100+ s, the 2 s unstick restarting the same drop each time): walk off the floor's other end, away from the way that failed, into the water, where the swim-out (ctfAiSwimOut)
+// takes it to another floor it can see, not this one. bx: where the failed move started.
+function ctfAiSwimOff(f, ai, nav, now, bx){
+  if(!nav || !f.onground || !ctfSwimAt(nav.M, f.x, f.y)) return false;
+  const sn = ctfNavNodeOf(nav, f); if(!sn) return false;
+  ai.swx = sn.id; ai.leave = { x:Math.abs(sn.x0 - bx) > Math.abs(sn.x1 - bx) ? sn.x0 - f.r - 12 : sn.x1 + f.r + 12, until:now + 240 }; return true;
 }
 // A WALL-JUMP edge (ctfWjCtl), played back: walk to the take-off, stand, and go once a look ahead from where the fighter really is (its own numbers: stats, a flag, a boost) comes down on the
 // place it is for; then the same controller, step by step, reading the live fighter (its last wall touch, which face, whether it was kicked off already). The kick is asked for (f._aiWJ), as the
@@ -20711,7 +20732,8 @@ function ctfAiWatch(f, ai, now){
     ai.dead = ai.dead || {}; if(g.kind === 'flag') ai.dead['f' + g.id] = now + 1500; if(g.kind === 'point') ai.dead[g.pi] = now + 3600;
   }
   if(ai.edge) ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 1800;
-  ai.goal = null; ctfAiResetMove(ai); ai.fight = 12;
+  const bx = ai.edge ? ai.edge.xa : f.x; ai.goal = null; ctfAiResetMove(ai); ai.fight = 12;
+  if(ctfAiSwimOff(f, ai, CTF.nav, now, bx)) ai.fight = 0;   // (on a floor under water: off it into the water instead; ctfAiSwimOff)
 }
 function ctfAiInputRaw(f){
   const L = CTF.live; if(!L || L.over || f._jail != null) return null;
@@ -20727,6 +20749,7 @@ function ctfAiInputRaw(f){
   if(L.phase === 'fix') return inp;
   ctfAiWatch(f, ai, now); ctfAiCarryWatch(f, ai, now, L); ctfAiPadMemo(f, ai, L, now);
   if(ctfAiPuffFly(f, ai, L, nav, inp, now)) return inp;   // (Puffball's Float Boost to get away or up: ctfAiPuffFly)
+  if(ai.leave){ if(!f.onground || now > ai.leave.until) ai.leave = null; else { ctfAiWalk(f, inp, ai.leave.x, 4); return inp; } }   // (off a floor under water it is stuck on, into the water: ctfAiSwimOff)
   const lv = brainLevel(f), carrying = f._cf >= 0, runner = ctfAiRunner(f, ai, L, lv);   // (a carrier, or a raider that must not be jailed: ctfAiRunner)
   // ordinary fighting whenever a foe is close, as it always was
   if(ai.pingNow) ai.fight = 0;   // (answering a ping: it breaks off at once, ctfPingAnswer)
@@ -20777,7 +20800,8 @@ function ctfAiInputRaw(f){
   ctfAiTrapHop(f, ai, L, nav, inp, now);   // (over the other side's spike and stun pads on its floor: ctfAiTrapHop)
   if(lv >= 1 && ctfAiClear(f, ai, L, inp, now)) return inp;   // (a lifting up special on a foe in a teammate's way: ctfAiClear)
   if(runner && lv >= 1) ctfAiEscape(f, ai, L, nav, inp, now, lv); else ctfAiTech(f, ai, L, nav, inp, now, lv, false);
-  if(f.onground && Math.abs(f.x - ai.lastX) < 0.25 && (inp.left || inp.right)){ if(++ai.still > 50){ ai.still = 0; if(ai.edge) ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 900; ctfAiResetMove(ai); ai.fight = 14; } } else ai.still = 0;
+  if(f.onground && Math.abs(f.x - ai.lastX) < 0.25 && (inp.left || inp.right)){ if(++ai.still > 50){ ai.still = 0; const bx = ai.edge ? ai.edge.xa : f.x; if(ai.edge) ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 900; ctfAiResetMove(ai); ai.fight = 14;
+      if(ctfAiSwimOff(f, ai, nav, now, bx)) ai.fight = 0; } } else ai.still = 0;   // (under water: swim off instead, ctfAiSwimOff)
   ai.lastX = f.x;
   return inp;
 }
