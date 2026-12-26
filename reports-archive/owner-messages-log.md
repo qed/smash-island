@@ -1173,6 +1173,7 @@ and start"
 2026-12-26 (box answers on stall-and-fall down airs): how many = "6-8 that fit (Recommended)"; off stage = "Can jump out late (Recommended)"; what the hit does = "could be any"
 2026-12-26 (question): "do we have anything that combos in really cool ways, like the down throw into thrupper kill confirm on mii brawler"
 2026-12-26 (answer to: kill-confirm throws for 4 to 6 fighters?): "no, cuz most(if not all fighters not in low tier/zoners) fighters in smash have a cool kill confirm, be it brawler, swordfighter, ROB, paluteena, g&w, pikatchu, etc."
+2026-12-26 (part 2, on kill confirms): "and remember, some combos kill really early, meaning that fighters would have to learn the matchup(down throw into thrupper is true at 35-55)"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1873,6 +1874,7 @@ and do teh same for abr"
 2026-12-16 (screenshot of my online-fix limits list: attack-heavy mixed, new ledge grab, not tested, Teams test): "push the online fixes. start necessary jobs for these"
 2026-12-16 (box: push the second online fix?): "Full test, then push"
 2026-12-25 (same message): "add a skip button to ctf tutorial. also, if you grab both flags in ctf tutorial(i did it) you should skip it"
+2026-12-26 (part 1): "also, character cards should be transparent, save for stock count and fighter name and fighter image. also, make images for each stock by character."
 
 ## Bugs & fixes
 
