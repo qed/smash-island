@@ -2252,6 +2252,7 @@ and do teh same for abr"
 2026-12-26 (after the changelog compress, part 2): "also, remove the \"kos at about 80\" thing, and all stuff like that. because all characters got fsmashes, just say \"neutral smashes have been divided into 2 parts, fmash and nsmash\" or smth like that"
 2026-12-26 (answer to: add the two new smashes and push the changelog, Fanny and smashes): "push all of it. also, remove random entries that could be placed under \"minor bug fixes and qol improvements) or \"Minor stat changes, see here: link\""
 2026-12-26 (with a screenshot of the site's What's new page jumping from Update 13 to Update 4): "what happened to all teh other updates?"
+2026-12-26 (answer to: push the What's new page fix so Updates 5-12 and 1-3 show again): "push it"
 
 ## Status questions & check-ins
 
