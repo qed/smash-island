@@ -1167,6 +1167,7 @@ and start"
 2026-12-25 (box answers after the push): Golf Ball drone reach: "Keep the longer reach" / Bow air lasso: "Ground only (Recommended)"
 2026-12-25 (box answers on the smash-split calls): MeTag 128%: "Leave it at 128%" / Tapey: "a, and fsmashes should only kill at 80% if fully charged. not a rule tho, so feel free to play around" / Ruler 94%: "OK, keep 94% (Recommended)"
 2026-12-26 (sent while I was compressing the changelog): "also, remove all sel;f buff smashes"
+2026-12-26 (after the changelog compress, part 1): "remove fanny's full air speed."
 
 ## Bosses, Boss Rush & secrets
 
@@ -2243,6 +2244,7 @@ and do teh same for abr"
 2026-12-25 (after I asked to push up specials batch 1 and the CTF CPU changes, with open questions on Golf Ball's drone reach, the hiding shortcut, defender cut-offs, Bow's air lasso, the dash-grab slide): "push em. what are teh questions?"
 2026-12-25 (box answers on the smash-split calls): push charge + smashes + grabs + Bow together: "Push after the fixes"
 2026-12-26 (What's new list): "compress ridiculously long changelog entries"
+2026-12-26 (after the changelog compress, part 2): "also, remove the \"kos at about 80\" thing, and all stuff like that. because all characters got fsmashes, just say \"neutral smashes have been divided into 2 parts, fmash and nsmash\" or smth like that"
 
 ## Status questions & check-ins
 
