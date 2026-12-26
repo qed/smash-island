@@ -804,6 +804,7 @@ and start"
 2026-12-25 (right after "make purgatory mansion show accurate in art", while I started the art job): "it is cool tho"
 2026-12-25 (answering the Society cage question + after my smash-reach reply): "the cage is a real shared jail. also, there should be infighting in the jail, to give ppl stuff to do on purgatory mansion."
 2026-12-25 (answering whether jail infighting is in every jail or only Purgatory Mansion's): "no, the jail infighting is the sharded jail in the society, nvm, i misspoke"
+2026-12-25 (after the Society pictures; I asked fill the open ground + fix the stall first, or push as is): "WOW those ctf maps are uglyyyyy. like, buildings should be interior filled LIKE THE OLD MAP"
 
 ## Moves, smashes & Final Smashes
 
@@ -2690,6 +2691,7 @@ and do teh same for abr"
 2026-12-16: "start new jobs if needed. what were the findings for the thigns that ended"
 2026-12-17 (box: OC rework timing): "Design list now, build after (Recommended)"
 2026-12-23 (while the desert spawns / Forest fix job was finishing): "start new jobs"
+2026-12-25 (after the Society pictures; I asked fill the open ground + fix the stall first, or push as is): "auto start new jobs, tests, and juries."
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
