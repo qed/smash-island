@@ -101604,11 +101604,11 @@ function mvPushes(S, t){
 function mvStart(f, S, key, nofx){
   if(inOwnTeamZone(f) || f._mv) return false;
   const sk = S.skip || 0, total = mvTotal(S) - sk;   // (SMASH FOLLOW-UP: `skip`, a row that begins that many frames into its own timeline: see NSM_SKIP)
-  armAtk(f, Math.max(10, total + 2), S.pose || 'punch', mvId(f, key));   // a new move (_atkSeq): only a NEW move may chain onto a foe in hitstun
+  armAtk(f, Math.max(10, (S.animT ? S.animT - sk : total) + 2), S.pose || 'punch', mvId(f, key));   // (STALL-AND-FALL: a fall of any length is drawn on a swing of its own length, animT, held in its fall pose: sfAnimHold)   // a new move (_atkSeq): only a NEW move may chain onto a foe in hitstun
   beginCombo(f);
   f._mv = { s:S, key:key, t:sk, air:!f.onground, landed:false, hit:{}, boss:new Set() };
   f._lastKey = key; { const U = f._used || (f._used = {}); U[key] = (U[key] || 0) + 1; }   // (what a fighter has used, for the tests and the trainer)
-  f.atkCd = Math.max(f.atkCd, total);
+  f.atkCd = Math.max(f.atkCd, S.sf ? S.st + 4 : total);   // (STALL-AND-FALL: not its 240-frame nominal fall, which a hit or anything else that cuts the move would leave as a 4 s wait: mvTick keeps it topped up while it falls)
   f.flash = 4;
   if(S.cd) f.spCd = Math.max(f.spCd, S.cd);
   if(f._mvPinT) f._mvPinT = f._mvPinI = 0;   // (a pin of the last move: no longer drawn or sent)
@@ -101648,6 +101648,9 @@ function mvTick(f, inp){
   // began with (the movement block); the side special (off: SIDE_SPECIALS) drives its own motion and keeps both. No special / smash / grab (unless
   // `sc`), jump only to cancel.
   const done = t >= live1;
+  if(S.sf && mv.air && t >= S.sf.out && sfOffStage(f)){   // STALL-AND-FALL: off the stage, after half a second of falling, a jump or the up special gets out (a CPU lets go: its recovery takes over)
+    if(!isHumanCtrl(f) || (inp.jump && !f._jp && f.jumps > 0) || (inp.special && inp.up && !inp.attack && !f._usedAirSpecial)){ f._mv = null; f.atkCd = 0; f._atkAnim = 0; return; }
+  }
   if(!mv.air && (mv.key === 'side' || mvPushes(S, t))){ inp.left = false; inp.right = false; }
   const jcOk = S.jc && ((S.jc === 'hit' && mv.landed) || (S.jc === 'end' && done) || (S.jc === 'any' && (mv.landed || done)));
   if(jcOk && inp.jump && !f._jp && (f.jumps > 0 || f.onground)){ f._mv = null; f.atkCd = 0; f._atkAnim = 0; return; }
@@ -101670,6 +101673,7 @@ function mvTick(f, inp){
     else if(m.mode === 'dive'){ if(f.vy < m.vy) f.vy = m.vy; if(vx != null) f.vx = vx; }
     else { if(vx != null) f.vx = vx; if(m.vy != null){ f.vy = m.vy; if(m.vy < 0) f.onground = false; } }
   }
+  if(S.sf){ f.atkCd = Math.max(f.atkCd, 4); if(t >= S.st) sfAnimHold(f, S); }   // STALL-AND-FALL: the attack's wait topped up, and the fall pose held, until the landing
   if(mv.key === 'ua' && mv.air && t === S.st && f.kit && UA_LIFT[f.kit.special]) uaLiftStep(f, UA_LIFT[f.kit.special]);   // UP-AIR LIFT (uaLiftStep)
   // boxes
   if(S.boxes) for(let i = 0; i < S.boxes.length; i++){
@@ -101782,6 +101786,7 @@ function mvStrike(f, mv, b, gi){
     mv.landed = true; f._confirm = 1;
     if(b.fx) b.fx(f, t, mv);
     if(t.lastHitBy === f && t._lastHitT === hazardT && !(h0 === hazardT && p0 === t.pct)) mvTeth(f, mv, gi, t);   // MULTI-HIT TETHER: an early hit holds them for the next, the last lets go
+    if(b.sfCarry && t.lastHitBy === f && t._lastHitT === hazardT && !(h0 === hazardT && p0 === t.pct)) tethOn(f, t, { alive:(g) => g._mv === mv, pin:true, down:true });   // STALL-AND-FALL: a carry box pins whoever it hits under the faller (the tether's PINNED hold) until the landing
   }
   if(summons.length && !b.pb) damageSummons(f, bb.cx, bb.cy, bb.rad, b.dmg, null, mv.boss);
 }
@@ -101841,8 +101846,9 @@ function tethVel(t){
   let vx = f.vx || 0, vy = f.vy || 0;   // carried with the attack
   const sh = T.pin ? null : (T.nx ? T.nx(f) : null);
   if(T.pin){   // PINNED (a box with `pinHold`): kept right under the attacker, where the next stomp comes down -- not pulled, never let go for the gap (their own move below still stops them at walls and floors)
-    const later = fighters.indexOf(f) > fighters.indexOf(t), ax = f.x + (later ? vx : 0), ay = f.y + (later ? vy : 0);   // (where the attacker is after this frame's move: not yet made if it moves after them)
+    const later = fighters.indexOf(f) > fighters.indexOf(t), ax = f.x + (later ? vx : 0), ay = f.y + (later ? vy : 0), vy0 = vy;   // (where the attacker is after this frame's move: not yet made if it moves after them)
     vx = ax + (f.face < 0 ? -1 : 1)*f.r*0.25 - t.x; vy = ay + f.r + t.r*0.5 - t.y;
+    if(T.down) vy = Math.max(vy, vy0);   // (STALL-AND-FALL's carry: held under the faller and taken down with it, never yanked up to it)
     f._mvPinT = hazardT; f._mvPinI = t.idx + 1;   // (for the drawing, on the host and its guests: NET_FIGHTER_FLAGS)
   }
   if(sh){
@@ -162279,7 +162285,91 @@ function daRow(o, R){
   return row;
 }
 // frame data, written from the row (the FRAME DATA FILL's rule for a converted aerial: its row's startup, act and end); the landing burst's from its start
-function daFrames(S){ let a = 999; for(const b of S.boxes) a = Math.min(a, b.t0 == null ? S.st : b.t0); const e = S.daL ? S.daL.act + S.daL.end : S.end; return [a, S.act, e, e]; }   // (a quake: its end lag is its landing's)
+function daFrames(S){ if(S.sf) return [S.st, S.daL.act, mvTotal(S.daL), mvTotal(S.daL)]; let a = 999; for(const b of S.boxes) a = Math.min(a, b.t0 == null ? S.st : b.t0); const e = S.daL ? S.daL.act + S.daL.end : S.end; return [a, S.act, e, e]; }   // (a quake: its end lag is its landing's)
+// ---- STALL-AND-FALL DOWN AIRS (the owner, 2026-12-26: "should we add stall-and-fall down airs?" -- 6 to 8 that fit; off the stage you can jump out
+// late; the hit "could be any") ----
+// Before this no down air fell to the floor: every one was an aerial that stopped after a few frames (the quakes dived 30 frames at most, then ended
+// in the air). These seven heavy or pointy fighters now STALL a beat in the air, then FALL STRAIGHT DOWN with the hitbox on until they land, where a
+// small landing hit or shockwave goes off and they pay real landing lag (punishable on a whiff or a shield). ONE MECHANISM (sfRow): each fighter is
+// only numbers in SF_SPEC -- the stall (st), the fall speed (vy), the fall's boxes (f0/f1: frames into the fall; none = the whole fall), the landing's
+// boxes and the landing lag (lag, frames from touching down until it can act). The hit differs per fighter: a carry (sfCarry: pinned under the faller
+// by the tether's PINNED hold, then bounced off the floor by the landing), an always-on spike, an early spike that weakens, a light fall hit and a big
+// landing blast. ON THE STAGE it falls until it lands. OFF THE STAGE (no floor under it) a jump or the up special gets out once it has fallen
+// SF_OUT frames, so it is a risky edge-guard, not a self-destruct (mvTick). The fall is a steady speed (vy, set each frame, about 12 px a frame), not
+// a dive that keeps speeding up: on the small stages the bottom KO line is only 358 px under the stage's top, so half a second of a speeding dive
+// (about 500 px, measured) ended every fall begun at the stage's height in a KO before the way out came; 24 frames at the steady speed is about 300. The arrows still nudge it a little (an aerial's drift on
+// a fall held straight down). The pose: the swing is armed with a length of its own (animT) and held in its fall pose while it falls (sfAnimHold),
+// so the drawings do not stretch over a long fall. The CPU (daCpuIn) only uses it where it lands on a floor, or as an edge-guard so high above
+// the stage that it can still get out, and lets go at SF_OUT off the stage. Online: no new keys; the host runs it, and a guest's own prediction
+// knows the way out (netPredMvOut's 9th field). Needle's Sewing Drop was left as it is: her down special, Pin Drop, is already a stall-and-dive.
+const SF_OUT = 24, SF_ACT = 240;   // frames of falling before the way out (off the stage: 0.4 s, about 300 px); the fall's live frames at most (4 s)
+const SF_SPEC = {
+  barf: { n:'Sit Down', st:14, vy:12, lag:30, uHit:0.42, uHold:0.5, pose:'slam',
+    d:'gathers himself a long beat, then drops straight down to the floor; whoever is under him is carried down and squashed into the floor, and bounces off it (off the stage he can jump out after a short fall)',
+    fall:[{ s:MvC(-24, 40, 24, 40, 22), dmg:4, kb:[0.3, 4], stun:20, sfCarry:true }],
+    land:[{ s:MvO(0, 14, 34), g:'a', dmg:8, kb:[1, -9.5], stun:18, fx:msFx('poison', 50) }, { s:MvC(10, 18, 50, 18, 14), g:'a', dmg:5, kb:[5, -4], stun:14 }, { s:MvC(-10, 18, -50, 18, 14), g:'a', dmg:5, kb:[-5, -4], stun:14 }],
+    x:'4% falling, 8% as he lands', fxt:'carries them down, poisons them as he lands' },
+  pierce: { n:'Pin Drop', st:10, vy:13, lag:26, uHit:0.34, uHold:0.5, pose:'stompdn',
+    d:'turns point-down and falls straight to the floor; whoever she meets is carried down on her point and pinned to the floor as she lands (off the stage she can jump out after a short fall)',
+    fall:[{ s:MvC(0, 14, 4, 60, 11), dmg:3, kb:[0.2, 4], stun:20, sfCarry:true }],
+    land:[{ s:MvO(0, 18, 28), dmg:7, kb:[0.4, -3], stun:16, fx:msFx('root', 40) }],
+    x:'3% falling, 7% as she lands', fxt:'carries them down, roots them as she lands' },
+  ring: { n:'Bell Drop', st:12, vy:12, lag:28, uHit:0.38, uHold:0.47, pose:'slam',
+    d:'hangs a beat, then drops like a bell straight to the floor and spikes whoever is below all the way down, stunning them; he lands with a clang (off the stage he can jump out after a short fall)',
+    fall:[{ s:MvC(0, 14, 2, 56, 24), dmg:11, kb:[0.8, 9.3], stun:14, fx:msFx('stun', 24) }],
+    land:[{ s:MvC(8, 18, 50, 18, 14), g:'a', dmg:5, kb:[5, -4], stun:14 }, { s:MvC(-8, 18, -50, 18, 14), g:'a', dmg:5, kb:[-5, -4], stun:14 }],
+    x:'11% falling, 5% as he lands', fxt:'stuns them' },
+  shatter: { n:'Ice Corner', st:8, vy:12, lag:22,
+    d:'tips corner-down and falls straight to the floor: the sharp corner at the bottom spikes all the way down, the flat sides only knock away; chips fly as it lands (off the stage it can jump out after a short fall)',
+    fall:[{ s:MvO(0, 44, 11), g:'a', sweet:true, dmg:6, kb:[0.6, 8], stun:14 }, { s:MvC(0, 4, 0, 32, 22), g:'a', dmg:4.6, kb:[3.8, -3.2], stun:14 }],
+    land:[{ s:MvC(8, 16, 44, 16, 12), g:'a', dmg:3.5, kb:[4, -3.5], stun:14 }, { s:MvC(-8, 16, -44, 16, 12), g:'a', dmg:3.5, kb:[-4, -3.5], stun:14 }],
+    x:'6% at the corner (a spike), 4.6% at the sides, 3.5% as it lands' },
+  timber: { n:'Timber!', st:16, vy:12, lag:32,
+    d:'creaks over a long beat, then falls trunk first straight to the floor: early in the fall he spikes, later he only knocks away; he lands with a crash that knocks away both sides (off the stage he can jump out after a short fall)',
+    fall:[{ s:MvC(0, 12, 0, 44, 16), f0:0, f1:7, g:'a', sweet:true, dmg:12, kb:[1.2, 12.5], stun:14 }, { s:MvC(0, 12, 0, 44, 16), f0:8, g:'a', dmg:7, kb:[4.5, -3.5], stun:14 }],
+    land:[{ s:MvC(8, 18, 72, 18, 14), g:'a', dmg:9.3, kb:[8.7, -7.3], stun:16 }, { s:MvC(-8, 18, -72, 18, 14), g:'a', dmg:9.3, kb:[-8.7, -7.3], stun:16 }],
+    x:'12% early in the fall (a spike), 7% later, 9.3% as he lands' },
+  reflect: { n:'Gate Crash', st:10, vy:11, lag:26,
+    d:'topples flat like a falling gate straight to the floor, knocking aside whoever she meets, and slams the ground, knocking away both sides (off the stage she can jump out after a short fall)',
+    fall:[{ s:MvC(0, 12, 0, 40, 18), dmg:6, kb:[5.5, -2.5], stun:14 }],
+    land:[{ s:MvC(8, 18, 66, 18, 14), g:'a', dmg:9, kb:[7.5, -6.5], stun:16 }, { s:MvC(-8, 18, -66, 18, 14), g:'a', dmg:9, kb:[-7.5, -6.5], stun:16 }],
+    x:'6% falling, 9% as she lands' },
+  collide: { n:'Kaboom', st:10, vy:11, lag:28,
+    d:'lights his fuse, hangs a beat, then drops straight to the floor fuse up and blows up as he lands (about 70 px all round); the fall only nudges them down into the blast (off the stage he can jump out after a short fall)',
+    fall:[{ s:MvC(0, 12, 0, 40, 16), dmg:3, kb:[0.4, 6], stun:12 }],
+    land:[{ s:MvO(0, 4, 72), dmg:12, rad:9.5, stun:16 }],
+    x:'3% falling, 12% as he blows up' },
+};
+function sfRow(o){
+  const st = o.st, L = o.lag, live1 = st + SF_ACT - 1;
+  const fall = o.fall.map(function(b){ const c = Object.assign({}, b); c.t0 = st + (b.f0 || 0); c.t1 = b.f1 == null ? live1 : st + b.f1; delete c.f0; delete c.f1; return c; });
+  const land = { n:o.n, d:o.d, pose:'slam', st:1, act:3, end:L - 4, boxes:o.land, mv:[{ t0:0, t1:L, mode:'set', vx:0 }] };   // (the landing: 1 + 3 + end = L frames)
+  const row = { n:o.n, d:o.d, pose:o.pose || 'slam', st, act:SF_ACT, end:6, land:L, ac:999, onLand:sfLand, daL:land, cpu:[-30, 30, 20, 260], x:o.x, boxes:fall,
+    mv:[{ t0:0, t1:st - 1, mode:'stall', vy:-0.3, vx:0 }, { t0:st, t1:live1, mode:'set', vy:o.vy, vx:0 }],
+    animT:Math.max(st + 4, Math.round(st/(o.uHit || 0.5)) - 2), sf:{ out:st + SF_OUT, hold:o.uHold || 0.55, drop:o.vy*SF_OUT + 40 } };
+  if(o.fxt) row.fxt = o.fxt;
+  return row;
+}
+// the floor: always the landing row (its hit and its lag), whether or not the fall hit someone (a carried foe is bounced off the floor by it)
+function sfLand(f, mv){ f._mv = null; f.atkCd = 0; return mvStart(f, mv.s.daL, 'dal'); }
+function sfOffStage(f){ return surfaceBelow(f.x, feetY(f)) === null; }
+function sfAnimHold(f, S){ const len = f._atkLen || 0; if(len > 0) f._atkAnim = Math.max(1, Math.round(len*(1 - S.sf.hold))); }
+// the CPU: a floor under it (the fall lands), or an edge-guard near a ledge so high that the way out comes while it is still above the stage's top
+function sfCpuSafe(f, S){
+  if(!sfOffStage(f)) return true;
+  if(!(f.jumps > 0) || f._usedAirSpecial || !FLOOR_SEGS || !FLOOR_SEGS.length) return false;
+  let edge = 1e9; for(const q of FLOOR_SEGS) edge = Math.min(edge, Math.abs(f.x - q.x0), Math.abs(f.x - q.x1));
+  return edge < 200 && f.y + S.sf.drop + 80 < groundY() - f.r;
+}
+DA_FAM.sf = function(o){ return sfRow(SF_SPEC[o.k]); };   // (Ice Cube, Tree, Gaty and Bomb keep their DA_OWN drawings and timelines: f:'sf')
+function sfInstall(){   // Rocky, Pin and Bell: hand-made rows with their own animation (AR_SRC), so not through DA_OWN
+  for(const k of ['barf', 'pierce', 'ring']){
+    const ms = MOVESETS[k]; if(!ms || !ms.da) continue;
+    if(!DA_OLD[k]) DA_OLD[k] = ms.da;
+    ms.da = sfRow(SF_SPEC[k]);
+    FB_FRAME_DATA[k + '.dair'] = daFrames(ms.da);
+  }
+}
 const DA_OWN = {};
 // ---- the drawings: parts in the prop's own space (x forward, y down), moved by the family's motion; t is the move's frame (dsmFrame) ----
 // parts: ['p', [x,y, x,y ...], fill] a polygon; ['e', x, y, rx, ry, rot, fill]; ['d', x, y, r, fill]; ['l', x1, y1, x2, y2, width, colour]; ['r', x, y, rx, ry, width, colour] a ring
@@ -162328,7 +162418,7 @@ function drawDaProps(){
 const DA_TLF = {
   meteor: { r:0.1, s:1.2, a:2.4, l:-0.2, t:0 }, pogo: { r:0, s:-1, a:1.4, l:1.2, t:0 }, drill: { r:0, s:1.4, a:2.6, l:0, t:3 }, stall: { r:-0.05, s:1, a:2.2, l:0.6, t:0 },
   quake: { r:0, s:1.3, a:2.8, l:0.2, t:0 }, sweep: { r:0.5, s:0.5, a:-1.2, l:1.6, t:0 }, fall: { r:0.08, s:-0.6, a:1.2, l:0.4, t:0 }, angle: { r:0.45, s:0.9, a:-1.6, l:1, t:0 },
-  double: { r:0, s:1, a:2, l:1.3, t:0 }, spin: { r:0, s:0.4, a:1.8, l:0.5, t:2 },
+  double: { r:0, s:1, a:2, l:1.3, t:0 }, spin: { r:0, s:0.4, a:1.8, l:0.5, t:2 }, sf: { r:0, s:1.3, a:2.8, l:0.2, t:0 },
 };
 function daTL(fam, p, uh){
   const P = Object.assign({}, DA_TLF[fam], p || {}), q = (x) => Math.round(x*1000)/1000, s = P.s, r = P.r, A = P.a, Lg = P.l, T = P.t;
@@ -162356,7 +162446,7 @@ function daInstall(){   // the rows (before msWords and mvaBuildAll, so the move
 function daInstallAR(){   // the timelines (once AR is built, below)
   for(const nm in DA_OWN){
     const o = DA_OWN[nm], ms = MOVESETS[o.k], row = ms && ms.da; if(!row || !DA_OLD[o.k]) continue;
-    const tot = row.st + row.act + row.end, uh = Math.min(0.6, row.st/(tot + 2)), keys = daTL(o.f, o.tl, uh);
+    const tot = row.animT || (row.st + row.act + row.end), uh = Math.min(0.6, row.st/(tot + 2)), keys = daTL(o.f, o.tl, uh);
     if(AR_SRC[nm] && AR[nm]){
       const s = AR_SRC[nm]; s.slots.da = keys; AR[nm].slots.da = arBuild(keys, s.faces, 1, 1); if(row.daL) AR[nm].slots.dal = arBuild(daTLLand(o.tl), s.faces, 1, 1); AR[nm]._m = null;
     } else {
@@ -162369,6 +162459,7 @@ function daInstallAR(){   // the timelines (once AR is built, below)
 // every other fighter keeps the old rule (a foe more than 30 px under and within 44 px across)
 function daCpuIn(f, t, ddy){
   const ms = msOf(f), S = (f.oc && ocDaRowOf(f.oc)) || (ms && ms.da), q = S && S.cpu, adx = Math.abs(t.x - f.x);
+  if(S && S.sf && !sfCpuSafe(f, S)) return false;   // STALL-AND-FALL: never where the fall would take it off the stage
   if(!q) return ddy > 30 && adx < 44;
   const fx = (t.x - f.x)*(f.face < 0 ? -1 : 1);
   return fx >= q[0] && fx <= q[1] && ddy >= q[2] && ddy <= q[3];
@@ -162429,7 +162520,7 @@ Object.assign(DA_OWN, {
   'Basketball': { k:'dribble', f:'pogo', n:'Dribble', d:'bounces off their head like a dribbled ball and back up (jump out of it)', bv:10, r:18, tl:{ s:-1.5, a:1, l:0.4 } },
   'Bracelety':  { k:'sign', f:'spin', n:'Bangle Spin', d:'spins like a bangle on a wrist, hitting all round her lower half, then knocks them down', r:28, act:10, tl:{ t:2, a:1.4 } },
   'Fanny':      { k:'gust', f:'sweep', kk:1.12, n:'Fan Blade', d:'swings a fan blade in an arc under her, back to front, and sends them down and forward', deg:62, r1:58, tl:{ r:0.45, a:-1.8 } },
-  'Gaty':       { k:'reflect', f:'quake', kk:1.12, n:'Gate Crash', d:'drops like a falling gate (a light spike) and slams the ground, knocking away both sides', w:66, tl:{ s:1.1, a:2.4 } },
+  'Gaty':       { k:'reflect', f:'sf', n:'Gate Crash', d:SF_SPEC.reflect.d, w:66, tl:{ s:1.1, a:2.4 } },
   'Grassy':     { k:'grasstree', f:'stall', n:'Roots Down', d:'hangs and shoots his roots straight down a long way under him; they spike', reach:84, r:12, tl:{ s:0.8, a:1.4, l:1 } },
   'Lightning':  { k:'zap', f:'angle', n:'Bolt Down', d:'strikes forward and down like a lightning bolt and sends them down and away', deg:60, vx:6.5, vy:10, x2:40, y2:46, tl:{ r:0.55, a:-1.6, s:1.2 } },
   'Liy':        { k:'switch', f:'meteor', n:'Switch Off', d:'flips down: the switch at the bottom spikes, the rest only knocks away', ty:44, tr:12, tl:{ r:0.2, s:1 } },
@@ -162470,11 +162561,11 @@ Object.assign(DA_OWN, {
   'Balloony':  { k:'airleak', f:'angle', n:'Leak Dash', d:'lets a leak out and darts forward and down, sending them down and away', deg:55, vx:7, vy:8, kk:1.22, tl:{ r:0.5, a:-1, s:1.1 } },
   'Roboty':    { k:'antenna', f:'drill', n:'Drill Bit', d:'puts a drill on and drills down, hitting again and again; the last turn spikes', r:15, reach:48, kk:0.92, tl:{ t:0, s:1.2, a:2.4 } },
   'Profily':   { k:'pricetag', f:'fall', n:'Price Drop', d:'drops a price tag under it; the price falls and spikes whoever it meets', pr:14, ys:[28, 52, 76, 100], tl:{ s:-0.5, a:1.8 } },
-  'Tree':      { k:'timber', f:'quake', kk:1.3, n:'Timber!', d:'falls trunk first (a light spike) and lands with a crash, knocking away both sides', w:72, tl:{ s:1.3, a:2.2 } },
-  'Ice Cube':  { k:'shatter', f:'meteor', n:'Ice Corner', d:'drops corner first: the sharp corner at the bottom spikes, the flat sides only knock away', ty:44, tr:11, tl:{ r:0.78, s:0.6 } },
+  'Tree':      { k:'timber', f:'sf', n:'Timber!', d:SF_SPEC.timber.d, w:72, tl:{ s:1.3, a:2.2 } },
+  'Ice Cube':  { k:'shatter', f:'sf', n:'Ice Corner', d:SF_SPEC.shatter.d, ty:44, tr:11, tl:{ r:0.78, s:0.6 } },
   'Cake':      { k:'atstake', f:'pogo', kk:1.04, n:'Sponge Bounce', d:'lands spongy on their head and springs back up off it (jump out of it)', bv:8.5, r:19, reach:40, tl:{ s:-1.5, a:1.8 } },
   'Donut':     { k:'glaze', f:'sweep', n:'Glaze Swipe', d:'swipes in an arc under him, back to front, flinging glaze, sending them down and forward', deg:58, r1:58, kk:1.15, tl:{ r:0.5, a:-1.4, s:0.4 } },
-  'Bomb':      { k:'collide', f:'quake', kk:1.12, n:'Kaboom', d:'drops fuse up (a light spike) and blows up as he lands, knocking away both sides', w:70, tl:{ s:1.5, a:2.6 } },
+  'Bomb':      { k:'collide', f:'sf', n:'Kaboom', d:SF_SPEC.collide.d, w:70, tl:{ s:1.5, a:2.6 } },
   'Knife':     { k:'tricks', f:'stall', n:'Plunge', d:'hangs and plunges his blade straight down a long way under him; the point spikes', reach:80, r:12, tl:{ s:1, a:2.6, r:0.05 } },
 });
 Object.assign(DA_ART, {
@@ -162639,6 +162730,7 @@ Object.assign(DA_ART, {
 // DA-BATCHES-END
 daInstall();
 daInstallOC();
+sfInstall();   // STALL-AND-FALL: Rocky, Pin and Bell (the other four went in with daInstall)
 // ============================================================
 //  OWN AERIALS (the owner, 2026-11-27: "all the aerials are still archetype aerials"): the neutral, forward, back and up airs
 // ============================================================
@@ -179728,7 +179820,7 @@ function netPredMvOut(f){
     rows.push([m.t0 - t, t1 - t, m.vx == null ? null : q(m.vx), m.vy == null ? null : q(m.vy), m.mode === 'add' ? 1 : m.mode === 'stall' ? 2 : m.mode === 'dive' ? 3 : 0]); }
   if(mv.key === 'ua' && mv.air && t <= S.st && !f._uaL && f.kit && UA_LIFT[f.kit.special]) rows.push([S.st - t, S.st - t, null, -UA_LIFT[f.kit.special], 2]);   // UP-AIR LIFT (mvTick's uaLiftStep): a stall row on its first live frame, so the guest's own up-air lifts as the host's does
   const jc = S.jc === 'hit' ? 1 : S.jc === 'end' ? 2 : S.jc === 'any' ? 3 : 0;
-  return [total - t, (mv.air ? 1 : 0) | (S.vhold ? 2 : 0) | (S.turn ? 4 : 0) | (mv.lift ? 8 : 0), S.st + S.act - t, S.ac == null ? 999 : S.ac - t, S.land == null ? 6 : S.land, jc, S.sc ? 1 : 0, rows];
+  return [total - t, (mv.air ? 1 : 0) | (S.vhold ? 2 : 0) | (S.turn ? 4 : 0) | (mv.lift ? 8 : 0), S.st + S.act - t, S.ac == null ? 999 : S.ac - t, S.land == null ? 6 : S.land, jc, S.sc ? 1 : 0, rows, S.sf ? S.sf.out - t : null];   // (9th: STALL-AND-FALL, frames to its way out off the stage)
 }
 // GUEST RUBBER-BANDING: may a busy fighter be coasted on by its guest (its speed, gravity, friction, floors)? Not while something places it or
 // holds it up -- carried, held, swallowed, riding, hovering, gliding, hanging, teleporting, dropping through, a Final Smash, a race -- nor while it is
@@ -179810,8 +179902,8 @@ function netPredLocalMove(P, ms, me, m, m0, g, ci, k, done){
     if(t1 >= 1) rows.push([Math.max(0, r.t0 - 1), t1 - 1, r.vx == null ? null : r.vx, r.vy == null ? null : r.vy, mode]); }
   if(key === 'ua' && !gr && !P.ul && me.kit && UA_LIFT[me.kit.special]){ if(S.st >= 1) rows.push([S.st - 1, S.st - 1, null, -UA_LIFT[me.kit.special], 2]); else apply(null, -UA_LIFT[me.kit.special], 2); P.ul = true; }   // (UP-AIR LIFT)
   const jc = S.jc === 'hit' ? 1 : S.jc === 'end' ? 2 : S.jc === 'any' ? 3 : 0;
-  P.cd = total;
-  done({ n:total - 1, air:!gr, vhold:!!S.vhold, turn:!!S.turn, lift, live:S.st + S.act - 1, ac:(S.ac == null ? 999 : S.ac) - 1, land:S.land == null ? 6 : S.land, jc, sc:!!S.sc, rows, c0:ci + 1 }, false);
+  P.cd = S.sf ? S.st + 4 : total;   // (STALL-AND-FALL: as mvStart's wait)
+  done({ n:total - 1, air:!gr, vhold:!!S.vhold, turn:!!S.turn, lift, live:S.st + S.act - 1, ac:(S.ac == null ? 999 : S.ac) - 1, land:S.land == null ? 6 : S.land, jc, sc:!!S.sc, rows, c0:ci + 1, so:S.sf ? S.sf.out - 1 : null }, false);
 }
 function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage (SQUISHY TOP), from netPredict
   const N = window.NET, k = pr.k;
@@ -179823,7 +179915,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
   // landing (then its landing lag: no keys) or when a ground move walks off its floor. coastA: a coast from a press of attack alone keeps the
   // arrows -- the host's fighter walks on with them through a tilt and drifts through an aerial, where the coast with no keys stopped it dead.
   let Mv = null, lagTo = -1, endAt = -1, coastA = false;
-  if(cz && Array.isArray(cz.mv) && cz.mv.length >= 8){ const q = cz.mv; Mv = { n:+q[0] | 0, air:!!(q[1] & 1), vhold:!!(q[1] & 2), turn:!!(q[1] & 4), lift:!!(q[1] & 8), live:+q[2] | 0, ac:+q[3], land:+q[4] | 0, jc:+q[5] | 0, sc:!!q[6], rows:Array.isArray(q[7]) ? q[7].filter(r=>Array.isArray(r) && r.length >= 5) : [] }; }
+  if(cz && Array.isArray(cz.mv) && cz.mv.length >= 8){ const q = cz.mv; Mv = { n:+q[0] | 0, air:!!(q[1] & 1), vhold:!!(q[1] & 2), turn:!!(q[1] & 4), lift:!!(q[1] & 8), live:+q[2] | 0, ac:+q[3], land:+q[4] | 0, jc:+q[5] | 0, sc:!!q[6], rows:Array.isArray(q[7]) ? q[7].filter(r=>Array.isArray(r) && r.length >= 5) : [], so:Number.isFinite(q[8]) ? +q[8] : null }; }
   // GUEST SNAPS: a dash (cz.ds: frames left, speed, climb) holds its own speed through a coast, as the host's dash block does, the way it faces --
   // the arrows still turn it, and the dash with it, in the host's move block (the coast held it
   // to the run's speed: Leafy's 22 px a frame dash was drawn at 7, 80-130 px behind by its end)
@@ -179875,7 +179967,7 @@ function netPredRun(a, pr, to, team, sq, cz){   // sq: the Spongys on the stage 
     if(Mv){ const mi = ci - (Mv.c0 | 0); if(mi >= Mv.n){ Mv = null; endAt = ci; } else if(Mv.air && P.g){ const lag = mi >= Mv.ac ? 0 : Mv.land; Mv = null; if(lag > 0){ lagTo = ci + 1 + lag; endAt = lagTo; } else endAt = ci; } else if(!Mv.air && !P.g && !Mv.lift){ Mv = null; } else mvt = mi; }   // (mi: the move's own frame; c0, LOCAL MOVES ONLINE)
     const forced = ci < czN || ci < lagTo;
     if(mvt >= 0){
-      const done = mvt >= Mv.live, jcOk = (Mv.jc === 2 || Mv.jc === 3) && done;
+      const done = mvt >= Mv.live, jcOk = ((Mv.jc === 2 || Mv.jc === 3) && done) || (Mv.so != null && Mv.air && mvt >= Mv.so && surfaceBelow(P.x, P.y + P.r) === null);   // (STALL-AND-FALL: its way out off the stage)
       if(jcOk && (m & 4) && !(mp & 4) && (P.j > 0 || P.g)){ Mv = null; mvt = -1; }   // (the jump cancel: the move is gone and the jump plays this frame)
       else if(Mv.sc && done && (m & 96)){ Mv = null; mvt = -1; coast = true; }   // (a special or a smash cancels it: the host's)
       else { m &= ~4; if(!Mv.air && mvPush(mvt)) m &= ~3; keepFace = Mv.air && !Mv.turn; vh = Mv.vhold && mvPush(mvt); }
