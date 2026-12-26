@@ -1696,6 +1696,7 @@ and do teh same for abr"
 2026-12-25 (box answers on the smash-reach report; I had said Ruby, Paintbrush, Needle, Firey Jr., Gelatin, Trophy, Money keep their smash exactly, and read "game and watch" as light/quirky): "and also, i didnt mean that when i said firey jr is like mr game and watch. i meant that he has strong specials, VERY strong up air, strong air game, and easy ways to rack up damage."
 2026-12-25 (box answers on hold-to-charge): where Firey Jr.'s jab KO'd first: "this was before teh change"
 2026-12-25 (box answers after the push): CTF hiding shortcut: "Remove it" / CTF defenders cutting off carriers (captures 63 to 57): "DUDE CTF IS PLAY AND COUNTERPLAY. A ALL THE Q|WAy"
+2026-12-26 (sent while I was folding changelog entries): "goo's grab sets up all sort of bs with up c and up air"
 
 ## Art, animation & polish
 
