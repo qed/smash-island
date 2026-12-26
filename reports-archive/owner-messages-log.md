@@ -2246,6 +2246,7 @@ and do teh same for abr"
 2026-12-25 (box answers on the smash-split calls): push charge + smashes + grabs + Bow together: "Push after the fixes"
 2026-12-26 (What's new list): "compress ridiculously long changelog entries"
 2026-12-26 (after the changelog compress, part 2): "also, remove the \"kos at about 80\" thing, and all stuff like that. because all characters got fsmashes, just say \"neutral smashes have been divided into 2 parts, fmash and nsmash\" or smth like that"
+2026-12-26 (answer to: add the two new smashes and push the changelog, Fanny and smashes): "push all of it. also, remove random entries that could be placed under \"minor bug fixes and qol improvements) or \"Minor stat changes, see here: link\""
 
 ## Status questions & check-ins
 
