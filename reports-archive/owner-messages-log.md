@@ -2694,6 +2694,7 @@ and do teh same for abr"
 2026-12-17 (box: OC rework timing): "Design list now, build after (Recommended)"
 2026-12-23 (while the desert spawns / Forest fix job was finishing): "start new jobs"
 2026-12-25 (after the Society pictures; I asked fill the open ground + fix the stall first, or push as is): "auto start new jobs, tests, and juries."
+2026-12-25 (after the Society interiors and PM rebuild jobs with juries started): "remember, these juries are scoring it against what the build is aspiring to, so make the language precise and detailed for each rooms. set yourself standards, then go for them until you reach them. after that, ill tell you what to add."
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
