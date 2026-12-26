@@ -810,6 +810,7 @@ and start"
 2026-12-26 (box answer, which 'meshed' for Purgatory Mansion): "Houses crashed together" (the new MePad mansion cuts into the old mansion on a slant, walls, floors and rooms overlap and break through each other in the middle, one room half old, half new)
 2026-12-26 (explaining their earlier "dont change the building style of purgatory mansion"): "by that i meant that dont make it so that it is mill style"
 2026-12-26 (after I told the Society job no mill-style rooms): "uhhhh, that was only for pm. i want the society to be mill style. for a map that is appropriate, the jail should be an actual jail, where you must rescue individual members"
+2026-12-26 (on the Society round-4 picture): "yoooo the society is looking good!"
 
 ## Moves, smashes & Final Smashes
 
@@ -1178,6 +1179,7 @@ and start"
 2026-12-26 (question): "do we have anything that combos in really cool ways, like the down throw into thrupper kill confirm on mii brawler"
 2026-12-26 (answer to: kill-confirm throws for 4 to 6 fighters?): "no, cuz most(if not all fighters not in low tier/zoners) fighters in smash have a cool kill confirm, be it brawler, swordfighter, ROB, paluteena, g&w, pikatchu, etc."
 2026-12-26 (part 2, on kill confirms): "and remember, some combos kill really early, meaning that fighters would have to learn the matchup(down throw into thrupper is true at 35-55)"
+2026-12-26 (answer to: push the seven stall-and-fall down airs?): "push the stall and falls."
 
 ## Bosses, Boss Rush & secrets
 
