@@ -1831,6 +1831,7 @@ and do teh same for abr"
 2026-12-21 (correcting my reading of the mushroom picture as too much small detail): "no.... see the rectangles?"
 2026-12-25 (after the Purgatory Mansion report; pending: push trap fixes?, cage question): "do we have cool effects? cuz smash has them. push it"
 2026-12-25 (after I started the CTF interiors art job): "like, cmon i gave you permission to download and USE IMAGES. dont change the building style of purgatory mansion."
+2026-12-27 (while Marshmallow's up throw was being tested): "show me new art"
 
 ## Online, UI & players
 
