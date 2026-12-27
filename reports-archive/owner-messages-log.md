@@ -1183,6 +1183,7 @@ and start"
 2026-12-26 (answer to: kill-confirm throws for 4 to 6 fighters?): "no, cuz most(if not all fighters not in low tier/zoners) fighters in smash have a cool kill confirm, be it brawler, swordfighter, ROB, paluteena, g&w, pikatchu, etc."
 2026-12-26 (part 2, on kill confirms): "and remember, some combos kill really early, meaning that fighters would have to learn the matchup(down throw into thrupper is true at 35-55)"
 2026-12-26 (answer to: push the seven stall-and-fall down airs?): "push the stall and falls."
+2026-12-27 (box answers on the kill-confirm plan) Locks true at every percent, keep or change?: "b, because they need teh right percent, AND 80% is a pretty normal time for a confirm in smash, and you need the right move to connect" | Early confirms need 2.5-3x finisher launch?: "Yes, Thrupper-style finishers (Recommended)" | First batch?: "Both together" (mains + the easy 9)
 
 ## Bosses, Boss Rush & secrets
 
