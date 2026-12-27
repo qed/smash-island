@@ -1185,6 +1185,7 @@ and start"
 2026-12-26 (answer to: push the seven stall-and-fall down airs?): "push the stall and falls."
 2026-12-27 (box answers on the kill-confirm plan) Locks true at every percent, keep or change?: "b, because they need teh right percent, AND 80% is a pretty normal time for a confirm in smash, and you need the right move to connect" | Early confirms need 2.5-3x finisher launch?: "Yes, Thrupper-style finishers (Recommended)" | First batch?: "Both together" (mains + the easy 9)
 2026-12-27 (on the kill-confirm plan): "wait did you test marsh's confirm? show me"
+2026-12-27 (on Marshmallow's Wet Floor -> Launchpad confirm): "wait, is it true with up throw?"
 
 ## Bosses, Boss Rush & secrets
 
