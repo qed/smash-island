@@ -20081,13 +20081,17 @@ function ctfAiOnWetMove(f, ai, nav){
 // In the water with no move under way (knocked in, dropped in by a sinkhole): out to the nearest floor by the water, on the errand's side when there is one
 function ctfAiSwimOut(f, ai, nav){
   let best = null, bd = 1e9; const gx = ai.goal && ai.goal.x != null ? ai.goal.x : null, cand = [];
-  const z0 = ctfSwimAt(nav.M, f.x, f.y), ly = z0 && ctfLOS(f.x, f.y, f.x, z0.y + 20) ? Math.min(f.y, z0.y + 20) : f.y;   // (2026-12-25, the stall bisect: what it can reach is judged from the surface over it only when it can rise straight up to it; under the Goiky Canal canyon's overhang that surface lay past the rock, so it chose the pocket over the rock, swam up into the slanted wall and stayed there 100+ s)
+  const z0 = ctfSwimAt(nav.M, f.x, f.y), tNow = CTF.live ? CTF.live.t : 0, under = !!z0 && f.y > z0.y + 20 && !ctfLOS(f.x, f.y, f.x, z0.y + 20);   // (rock straight over the swimmer)
   for(let bk = ctfNavBucket(f.x - 1500); bk <= ctfNavBucket(f.x + 1500); bk++) for(const m of (nav.nb[bk] || [])){
-    if(m.id === ai.swx || m.x1 - m.x0 < 30 || m.y < f.y - 2000 || m.y > f.y + 700) continue; const mx = (m.x0 + m.x1)/2, wet = !!ctfSwimAt(nav.M, mx, m.y - 24), z = ctfSwimAt(nav.M, f.x, f.y); if(z && m.y < z.y - 150) continue;
-    const dx = f.x < m.x0 ? m.x0 - f.x : f.x > m.x1 ? f.x - m.x1 : 0, d = dx + Math.abs(m.y - f.y)*0.6 + (wet ? 260 : 0) + (gx != null && (gx - f.x)*(mx - f.x) < 0 ? 300 : 0); if(d < bd + 900 && ctfLOS(f.x, ly, Math.min(Math.max(f.x, m.x0), m.x1), m.y - 30)){ cand.push([d, m]); if(d < bd){ bd = d; best = m; } } }
-  cand.sort((a, c)=>a[0] - c[0] || a[1].id - c[1].id);   // (2026-12-25, the stall bisect: the nearest of the floors in sight that the swim really reaches, flown from where it is with the same keys (ctfSwimFlyFrom), as the graph's own swims are; under the Goiky Canal canyon's
-  const tNow = CTF.live ? CTF.live.t : 0;   // overhang the nearest in sight was over the rock, and the swim to it stayed pressed under the slanted wall; none reached: the nearest, as before. Only with rock over it
-  if(z0 && ly === f.y && f.y > z0.y + 20 && !(ai.swSimT > tNow - 30)){ ai.swSimT = tNow;   // (open water: the nearest, as always), and at most every half second: the swim-out runs often on the canal)
+    if(m.id === ai.swx || (ai.swBan && ai.swBan[m.id] > tNow) || m.x1 - m.x0 < 30 || m.y < f.y - 2000 || m.y > f.y + 700) continue; const mx = (m.x0 + m.x1)/2, wet = !!ctfSwimAt(nav.M, mx, m.y - 24), z = ctfSwimAt(nav.M, f.x, f.y); if(z && m.y < z.y - 150) continue;
+    const dx = f.x < m.x0 ? m.x0 - f.x : f.x > m.x1 ? f.x - m.x1 : 0, d = dx + Math.abs(m.y - f.y)*0.6 + (wet ? 260 : 0) + (gx != null && (gx - f.x)*(mx - f.x) < 0 ? 300 : 0), tx = Math.min(Math.max(f.x, m.x0), m.x1);
+    if(d < bd && ctfLOS(f.x, Math.min(f.y, z ? z.y + 20 : f.y), tx, m.y - 30)){ bd = d; best = m; }
+    if(under && ctfLOS(f.x, f.y, tx, m.y - 30)) cand.push([d, m]); }
+  // (2026-12-25, the stall bisect: under the Goiky Canal canyon's overhang the floor chosen above, judged from the surface over the swimmer, lay past the rock, and the swim to it stayed pressed
+  // under the slanted wall for 100+ s. With rock straight over it, the floors in sight of the swimmer itself are flown with the swim's own keys (ctfSwimFlyFrom), nearest first and those more than
+  // 40 px over it last (rising is what the rock stops), up to 6, and the first that gets there is taken; none: the first choice, as before. At most every half second: the swim-out runs often.)
+  if(under && cand.length && !(ai.swSimT > tNow - 30)){ ai.swSimT = tNow;
+    const k = q=>q[0] + (q[1].y < f.y - 40 ? 600 : 0); cand.sort((a, c)=>k(a) - k(c) || a[1].id - c[1].id);
     for(let i = 0; i < Math.min(6, cand.length); i++) if(ctfSwimFlyFrom(nav, f.x, f.y, f.vy, cand[i][1], f._cf < 0, 420)){ best = cand[i][1]; break; } }
   if(!best) return;
   const e = { kind:'swim', from:-1, to:best.id, xa:f.x, dir:0, dj:0, T:400, v0:0, xb:(best.x0 + best.x1)/2, run:0, cost:400, doors:[] }; ai.path = [e]; ai.pi = 0; ai.edge = e; ai.phase = 'swim'; ai.wt = 0; ai.et = 0; ai.dj = false;
@@ -20736,6 +20740,7 @@ function ctfAiWatch(f, ai, now){
     ai.dead = ai.dead || {}; if(g.kind === 'flag') ai.dead['f' + g.id] = now + 1500; if(g.kind === 'point') ai.dead[g.pi] = now + 3600;
   }
   if(ai.edge) ai.ban[ai.edge.from + '>' + ai.edge.to + ':' + Math.round(ai.edge.xa)] = now + 1800;
+  if(ai.edge && ai.edge.kind === 'swim' && ai.edge.from < 0) (ai.swBan = ai.swBan || {})[ai.edge.to] = now + 600;   // (a swim-out that got nowhere: not that floor again for 10 s, ctfAiSwimOut; 2026-12-25, the stall bisect)
   const bx = ai.edge ? ai.edge.xa : f.x; ai.goal = null; ctfAiResetMove(ai); ai.fight = 12;
   if(ctfAiSwimOff(f, ai, CTF.nav, now, bx)) ai.fight = 0;   // (on a floor under water: off it into the water instead; ctfAiSwimOff)
 }
