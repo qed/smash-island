@@ -812,6 +812,8 @@ and start"
 2026-12-26 (after I told the Society job no mill-style rooms): "uhhhh, that was only for pm. i want the society to be mill style. for a map that is appropriate, the jail should be an actual jail, where you must rescue individual members"
 2026-12-26 (on the Society round-4 picture): "yoooo the society is looking good!"
 2026-12-26 (with a cropped picture of the Society's tiled tunnel, pink band, green sign): "whats this?"
+2026-12-27 (box answer, The Society's real jail: shared cage one-per-hold vs one cell each?): "it's like how if there was a riot in the courtyard, people would be fighting, but if guards check, they are in their cells. if someone goes into the building, they go back to their cells. if not, FIGHT!"
+2026-12-27 (box answer, mill-style rooms for The Society are a big engine job, start now?): "it already exists... so a"
 
 ## Moves, smashes & Final Smashes
 
