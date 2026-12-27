@@ -814,6 +814,7 @@ and start"
 2026-12-26 (with a cropped picture of the Society's tiled tunnel, pink band, green sign): "whats this?"
 2026-12-27 (box answer, The Society's real jail: shared cage one-per-hold vs one cell each?): "it's like how if there was a riot in the courtyard, people would be fighting, but if guards check, they are in their cells. if someone goes into the building, they go back to their cells. if not, FIGHT!"
 2026-12-27 (box answer, mill-style rooms for The Society are a big engine job, start now?): "it already exists... so a"
+2026-12-27 (box answers on the finished Purgatory Mansion rebuild) What next?: "One more round, then push (Recommended)" | One Flag carry-home 1.17 vs 1.10, rebuild middle ladders?: "Leave it (Recommended)"
 
 ## Moves, smashes & Final Smashes
 
