@@ -1849,6 +1849,7 @@ and do teh same for abr"
 2026-12-25 (after I started the CTF interiors art job): "like, cmon i gave you permission to download and USE IMAGES. dont change the building style of purgatory mansion."
 2026-12-27 (while Marshmallow's up throw was being tested): "show me new art"
 2026-12-28: "also, a lot of attacks just show their hitboxes. it isnt fun"
+2026-12-28 (after the hitbox-looking attacks audit started, with Paintbrush's smash as the model): "yeah, paintbrush's smash is really a standout, taking advantage of the fact that he CAN paint, and so it's like cloud's kanji"
 
 ## Online, UI & players
 
