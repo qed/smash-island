@@ -1721,6 +1721,7 @@ and do teh same for abr"
 2026-12-26 (right after the Goo grab message): "and thats fine!"
 2026-12-27 (answer to: merge the CTF stall fix and push?): "push the stall fix"
 2026-12-28 (on the Dec 27 win rates, Marshmallow 25% -> 47%): "why did marshmallow go up 22?"
+2026-12-28 (on the Dec 27 win-rate movers, Flower +25 and Remote -25 marked unknown): "well, i think that it is because that for these, for flower, we have her down tilt, for remote, maybe one of her hardcounters got way stronger."
 
 ## Art, animation & polish
 
