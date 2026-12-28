@@ -2644,6 +2644,7 @@ and do teh same for abr"
 2026-12-27 (Purgatory Mansion last round running): "how is the purgatory mansion going?"
 2026-12-28: "how is the society going?"
 2026-12-28: "how is the society going?"
+2026-12-28 (Purgatory Mansion cooler round running): "how is the purgatory mansion going?"
 
 ## Working rules, budget & agents
 
