@@ -819,6 +819,7 @@ and start"
 2026-12-27 (box: which to add to make Purgatory Mansion cooler, multi-select): "A living crack (Recommended), Two lights, two moods (Recommended), Moving set pieces, More show moments" (all four)
 2026-12-28 (box answers on The Society's riot jail) Side jails (Calm-Down Corners): "Remove them (Recommended)" | Underground crossing through the cell block: "Keep the crossing (Recommended)" | Lock between cell openings: "Short lock, 5 s (Recommended)"
 2026-12-28 (with a crop of The Society's new closed HOOT front: grey plaster wall, a row of lit windows, brown roof): "looks not much like hoot"
+2026-12-28 (answer to the Society job's question: HOOT's sign breaks the 'no words on maps' rule, keep it?): "you can keep the words. that rule was from a time when specials always appeared on screen"
 
 ## Moves, smashes & Final Smashes
 
