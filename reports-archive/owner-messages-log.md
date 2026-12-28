@@ -1190,6 +1190,7 @@ and start"
 2026-12-27 (on the kill-confirm plan): "wait did you test marsh's confirm? show me"
 2026-12-27 (on Marshmallow's Wet Floor -> Launchpad confirm): "wait, is it true with up throw?"
 2026-12-27 (answer to: merge and push kill confirms batch 1?): "push the kill confirms. and start a win rate run"
+2026-12-28: "why does gaty have 2 reflectors?"
 
 ## Bosses, Boss Rush & secrets
 
@@ -2637,6 +2638,7 @@ and do teh same for abr"
 2026-12-26 (after the Society mill-style and real-jail correction): "how is the society going?"
 2026-12-27 (Society mill rooms + riot jail job running): "how is the society going?"
 2026-12-27 (Purgatory Mansion last round running): "how is the purgatory mansion going?"
+2026-12-28: "how is the society going?"
 
 ## Working rules, budget & agents
 
