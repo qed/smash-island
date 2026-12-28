@@ -1720,6 +1720,7 @@ and do teh same for abr"
 2026-12-26 (sent while I was folding changelog entries): "goo's grab sets up all sort of bs with up c and up air"
 2026-12-26 (right after the Goo grab message): "and thats fine!"
 2026-12-27 (answer to: merge the CTF stall fix and push?): "push the stall fix"
+2026-12-28 (on the Dec 27 win rates, Marshmallow 25% -> 47%): "why did marshmallow go up 22?"
 
 ## Art, animation & polish
 
