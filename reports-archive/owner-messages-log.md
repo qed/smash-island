@@ -821,6 +821,7 @@ and start"
 2026-12-28 (with a crop of The Society's new closed HOOT front: grey plaster wall, a row of lit windows, brown roof): "looks not much like hoot"
 2026-12-28 (answer to the Society job's question: HOOT's sign breaks the 'no words on maps' rule, keep it?): "you can keep the words. that rule was from a time when specials always appeared on screen"
 2026-12-28 (after I marked the 'no words on maps' rule retired in the Society standards and memory): "remove that rule fully"
+2026-12-28 (answer to the Society questions: HOOT's porch and an outside shot of the restaurant and radio studio): "try s4 for 1 and 2"
 
 ## Moves, smashes & Final Smashes
 
