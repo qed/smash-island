@@ -817,6 +817,7 @@ and start"
 2026-12-27 (box answers on the finished Purgatory Mansion rebuild) What next?: "One more round, then push (Recommended)" | One Flag carry-home 1.17 vs 1.10, rebuild middle ladders?: "Leave it (Recommended)"
 2026-12-27 (on the Purgatory Mansion round-4 pictures: crack through floors, cyan portals): "that's cool! but we can still make it coolER"
 2026-12-27 (box: which to add to make Purgatory Mansion cooler, multi-select): "A living crack (Recommended), Two lights, two moods (Recommended), Moving set pieces, More show moments" (all four)
+2026-12-28 (box answers on The Society's riot jail) Side jails (Calm-Down Corners): "Remove them (Recommended)" | Underground crossing through the cell block: "Keep the crossing (Recommended)" | Lock between cell openings: "Short lock, 5 s (Recommended)"
 
 ## Moves, smashes & Final Smashes
 
