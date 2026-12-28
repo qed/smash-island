@@ -1722,6 +1722,7 @@ and do teh same for abr"
 2026-12-27 (answer to: merge the CTF stall fix and push?): "push the stall fix"
 2026-12-28 (on the Dec 27 win rates, Marshmallow 25% -> 47%): "why did marshmallow go up 22?"
 2026-12-28 (on the Dec 27 win-rate movers, Flower +25 and Remote -25 marked unknown): "well, i think that it is because that for these, for flower, we have her down tilt, for remote, maybe one of her hardcounters got way stronger."
+2026-12-28 (on the Dec 27 win-rate movers, Ruler -27 marked unknown): "and for ruler, i think it was his smash might have been a combo starter, or that the x might have been used in a cycle with c"
 
 ## Art, animation & polish
 
