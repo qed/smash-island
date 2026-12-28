@@ -1848,6 +1848,7 @@ and do teh same for abr"
 2026-12-25 (after the Purgatory Mansion report; pending: push trap fixes?, cage question): "do we have cool effects? cuz smash has them. push it"
 2026-12-25 (after I started the CTF interiors art job): "like, cmon i gave you permission to download and USE IMAGES. dont change the building style of purgatory mansion."
 2026-12-27 (while Marshmallow's up throw was being tested): "show me new art"
+2026-12-28: "also, a lot of attacks just show their hitboxes. it isnt fun"
 
 ## Online, UI & players
 
@@ -2650,6 +2651,7 @@ and do teh same for abr"
 2026-12-28: "how is the society going?"
 2026-12-28 (Purgatory Mansion cooler round running): "how is the purgatory mansion going?"
 2026-12-28 (Society, PM cooler, Marshmallow bisect and Gaty Hinge Magnet jobs running): "how is the society going? and the others?"
+2026-12-28 (PM cooler round in its final checks): "how is the purgatory mansion going?"
 
 ## Working rules, budget & agents
 
