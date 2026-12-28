@@ -1191,6 +1191,7 @@ and start"
 2026-12-27 (on Marshmallow's Wet Floor -> Launchpad confirm): "wait, is it true with up throw?"
 2026-12-27 (answer to: merge and push kill confirms batch 1?): "push the kill confirms. and start a win rate run"
 2026-12-28: "why does gaty have 2 reflectors?"
+2026-12-28 (box: Gaty has two reflectors, Swing Open neutral special and Reflect Stance down special; option a was 'Swing Open just hits, Reflect Stance stays her one reflector'): "a, but let's find a different canon moment."
 
 ## Bosses, Boss Rush & secrets
 
