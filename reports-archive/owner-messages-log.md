@@ -1199,6 +1199,7 @@ and start"
 2026-12-28 (box: Gaty has two reflectors, Swing Open neutral special and Reflect Stance down special; option a was 'Swing Open just hits, Reflect Stance stays her one reflector'): "a, but let's find a different canon moment."
 2026-12-28 (box: which show moment for Gaty's new neutral special, replacing Swing Open's reflect): "Hinge Magnet" (TPOT 1: she magnetises her hinges and floats up to Saw; pulled to the nearest foe, or floats up and forward)
 2026-12-28 (after the Gaty Hinge Magnet status: float once per jump): "you can use all your specials per airtime"
+2026-12-28: "is it just me, or do pickle and firey jr both have the same up b and up air?"
 
 ## Bosses, Boss Rush & secrets
 
