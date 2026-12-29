@@ -1201,6 +1201,7 @@ and start"
 2026-12-28 (after the Gaty Hinge Magnet status: float once per jump): "you can use all your specials per airtime"
 2026-12-28: "is it just me, or do pickle and firey jr both have the same up b and up air?"
 2026-12-28 (box: Pickle and Firey Jr. look-alike up airs and up specials; 10 fighters share the multi-hit up air, 8 the carry-up up special): "Old-vs-new list for all 18"
+2026-12-28 (OC rework build just started; Trapper OCs chain traps): "limit traps to one per thing"
 
 ## Bosses, Boss Rush & secrets
 
