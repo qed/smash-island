@@ -822,6 +822,7 @@ and start"
 2026-12-28 (answer to the Society job's question: HOOT's sign breaks the 'no words on maps' rule, keep it?): "you can keep the words. that rule was from a time when specials always appeared on screen"
 2026-12-28 (after I marked the 'no words on maps' rule retired in the Society standards and memory): "remove that rule fully"
 2026-12-28 (answer to the Society questions: HOOT's porch and an outside shot of the restaurant and radio studio): "try s4 for 1 and 2"
+2026-12-28 (right after Purgatory Mansion round 5 went live): "pm has great art, but gameplay... not so much"
 
 ## Moves, smashes & Final Smashes
 
@@ -1202,6 +1203,7 @@ and start"
 2026-12-28: "is it just me, or do pickle and firey jr both have the same up b and up air?"
 2026-12-28 (box: Pickle and Firey Jr. look-alike up airs and up specials; 10 fighters share the multi-hit up air, 8 the carry-up up special): "Old-vs-new list for all 18"
 2026-12-28 (OC rework build just started; Trapper OCs chain traps): "limit traps to one per thing"
+2026-12-28 (box: what "limit traps to one per thing" means): "Every trap move, one each" (every fighter and OC: each trap move can have only one trap out at a time; setting a new one removes the old one)
 
 ## Bosses, Boss Rush & secrets
 
@@ -2298,6 +2300,8 @@ and do teh same for abr"
 2026-12-26 (answer to: push the What's new page fix so Updates 5-12 and 1-3 show again): "push it"
 2026-12-28: "have you pushed the oc's? also, what things did we plan to do that we didnt?"
 2026-12-28 (asked: push the Purgatory Mansion cooler round? and blend the walls at the crack or keep hard steps?): "push it. keep the hard steps"
+2026-12-28 (11 kill-confirm lines in Update 15's main What's new list): "remove text about kill confirms; just put them into minor stat changes"
+2026-12-28 (after I said I'd move the kill-confirm lines once the wiki push finished): "push the changelog change. also, pm has great art, but gameplay... not so much"
 
 ## Status questions & check-ins
 
