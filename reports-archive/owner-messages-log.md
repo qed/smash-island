@@ -1859,6 +1859,7 @@ and do teh same for abr"
 2026-12-27 (while Marshmallow's up throw was being tested): "show me new art"
 2026-12-28: "also, a lot of attacks just show their hitboxes. it isnt fun"
 2026-12-28 (after the hitbox-looking attacks audit started, with Paintbrush's smash as the model): "yeah, paintbrush's smash is really a standout, taking advantage of the fact that he CAN paint, and so it's like cloud's kanji"
+2026-12-28 (box after the hitbox-looking attacks audit; options were hide if the move has art / fade to an outline / training and hitbox viewer only / keep): "Hide it if the move has art (Recommended)" (moves with their own art show only that; moves without keep hit art until they get real art, batch by batch, mains first)
 
 ## Online, UI & players
 
