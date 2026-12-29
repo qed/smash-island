@@ -1207,6 +1207,7 @@ and start"
 2026-12-28 (box: Pickle and Firey Jr. look-alike up airs and up specials; 10 fighters share the multi-hit up air, 8 the carry-up up special): "Old-vs-new list for all 18"
 2026-12-28 (OC rework build just started; Trapper OCs chain traps): "limit traps to one per thing"
 2026-12-28 (box: what "limit traps to one per thing" means): "Every trap move, one each" (every fighter and OC: each trap move can have only one trap out at a time; setting a new one removes the old one)
+2026-12-28 (after the OC rework v2 went live): "why are the oc things just a copy of other things? you didnt even change daily specials"
 
 ## Bosses, Boss Rush & secrets
 
