@@ -1747,6 +1747,7 @@ and do teh same for abr"
 2026-12-28 (on the Dec 27 win-rate movers, Ruler -27 marked unknown): "and for ruler, i think it was his smash might have been a combo starter, or that the x might have been used in a cycle with c"
 2026-12-28 (Marshmallow +22 bisect testing the owner's Flower/Remote/Ruler theories): "how are the theories going? and, can we start a detailed win-rate thing that shows position, and if they are in advantage or stuff like that(not just that)"
 2026-12-28 (PB = Puffball, per the owner on 2026-11-13; her up special is Float Boost): "also, nerf pb's up-special"
+2026-12-29 (while I was starting the OC build): "oh, and start jobs that will give something interesting and more knowledge of the roster"
 
 ## Art, animation & polish
 
