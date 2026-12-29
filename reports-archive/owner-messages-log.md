@@ -1211,6 +1211,7 @@ and start"
 2026-12-29 (box: how to fix the OC copies): "Replace every copy (Recommended)" (check all 103 picks against every roster move; each copy gets a new move of the OC's own that fits its type; old-vs-new list shown before building)
 2026-12-29 (right after the OC copies box): "aaaalso, whatever happened to no skydrops? my oc has one?"
 2026-12-29 (after I offered to take Drop Trap off and push it with The Society): "yes, remove drop trap and push with the society. and the ocs dont really have a combo game, since there are no good specials that can combo, just really strong ones, and the fact that the hurtbox is always a circle will prob ban them in practice"
+2026-12-29 (boxes after the OC copies list): build: "Build the whole list (Recommended)"; combos (tone specials down to ~3-9%, one KO special a build, KO power to smashes): "a, but no \"one ko special per build\", remove labels on specials"; hurtbox: "Traced shape, roster height (Recommended)"
 
 ## Bosses, Boss Rush & secrets
 
