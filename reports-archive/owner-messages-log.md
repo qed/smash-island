@@ -2296,6 +2296,7 @@ and do teh same for abr"
 2026-12-26 (with a screenshot of the site's What's new page jumping from Update 13 to Update 4): "what happened to all teh other updates?"
 2026-12-26 (answer to: push the What's new page fix so Updates 5-12 and 1-3 show again): "push it"
 2026-12-28: "have you pushed the oc's? also, what things did we plan to do that we didnt?"
+2026-12-28 (asked: push the Purgatory Mansion cooler round? and blend the walls at the crack or keep hard steps?): "push it. keep the hard steps"
 
 ## Status questions & check-ins
 
