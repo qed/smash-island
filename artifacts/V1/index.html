@@ -24928,6 +24928,7 @@ function openLocker(){ go(LOCKER_LAST); }
 // Plain, player-facing words; menus may have text (a match may not).
 const CHANGELOG = [
   { date: '2026-12-10', version: 'Update 15', items: [
+    "OCs have new moves: each type gets three picks a slot that fit it, plus one wildcard, and a close forward smash on the arrows and V.",
     "Ledge hang: after a short safe moment, climb up, roll in (Z), jump (up), attack (X) or let go (down).",
     "Air dodge (shield in the air): press Z in the air to dodge, with an arrow for a quick burst that way. One until you land, grab a ledge or are hit.",
     "Ledges are easier to grab: you catch one from further below, while still rising, and just by touching it.",
@@ -83016,6 +83017,7 @@ function step(){
       }
       if(f._stall && --st.life<=0) f._stall=null;
     }
+    if(f.oc || f._ocGild) ocFrame(f, inp);   // OC REWORK: a hold, a charge, a flop, a feint... (and a gilded foe's heavy fall)
     if(f._rec || f._helpless) recStep(f, inp);   // RECOVERY TYPES: a charge, an aim, a glide, a hover... and the helpless fall after the far ones
     // A circle winding up (startWindup). Nothing lands until it runs out; a hit in the meantime
     // has already cleared it in applyHit.
@@ -83740,6 +83742,8 @@ function step(){
     if(pr._fxHold > hazardT) continue;   // Candle holds it midair (FINISHERS V2, batch 8): it waits where it is, and hurts nobody
     if(pr.delay>0){ pr.delay--; continue; }   // held back briefly before it starts moving (Morse bursts)
     if(pr.turret){ tickTurret(pr); continue; }   // Tennis Ball's turret shoots; it is never itself a hit
+    if(pr.ocStep && pr.ocStep(pr)) continue;   // OC REWORK: an OC's floor piece runs itself (ocStep)
+    if(pr._ocHomeTo != null) ocHome(pr);   // OC REWORK: Tagging Dart's mark draws the OC's shots a little
     // HOMING: gently curve toward the nearest valid target (used by Two's mind-read copies).
     if(pr.homing>0){
       let best=null, bd=1e9;
@@ -85775,7 +85779,7 @@ function fireSmashGo(f, inp, angle, dirMove){
   // move row -- a remade neutral smash (NSM_MV) or an up / down smash (dirSmash) -- cannot start while another move row is out (mvStart refuses), and
   // it fell through to doSmash: the kit's OLD smash, under the new name. Now its charge waits, full, until the move ends, then goes (a hit still
   // cancels it). It was Needle's rule alone (her aerials, Pin Drop's dive); it is everyone's. A neutral smash that is still its SMASH_SPEC row is unchanged.
-  if(f._mv && ((dirMove && angle) || (!f.oc && (NSM_MV[f.name] || ssPick(f))))){ f._smQ = { angle:angle || 0, t:hazardT, go:true, k:f._smK, fd:f._smFd || 0 }; if(dirMove && angle && !isHumanCtrl(f)){ f._aiSmDir = angle; f._aiSmDirT = hazardT; } f.smashHold = smashFullOf(f); return; }
+  if(f._mv && ((dirMove && angle) || ((!f.oc && NSM_MV[f.name]) || ssPick(f)))){ f._smQ = { angle:angle || 0, t:hazardT, go:true, k:f._smK, fd:f._smFd || 0 }; if(dirMove && angle && !isHumanCtrl(f)){ f._aiSmDir = angle; f._aiSmDirT = hazardT; } f.smashHold = smashFullOf(f); return; }
   const fwd = (f._smFd && !(dirMove && angle)) ? f._smFd : 0;
   if(fwd){ if(!stanceStill(f)) f.face = fwd; } else smashAim(f, inp);   // FORWARD SMASH: the way it was pressed, no turning to the nearest foe; the neutral smash turns as ever
   f._airSm = f.onground ? null : { t:hazardT, end:hazardT, falls:f._falls || 0, air:true };   // AIR SMASH LANDING LAG (above)
@@ -87009,7 +87013,7 @@ function doSmash(f){
   const tag = function(){ for(const p of projectiles) if(p.owner===f.idx && !before.has(p)){ p._slot = 'smash'; p._smK = f._smK || 1; p._smFd = f._smFh || 0; if(f._smAngle) p.smAngle = f._smAngle; } };   // shots carry the angle, and the move they came from (no taker takes a smash's: TAKE_NEVER)
   if(SMASH_SPEC[k] && SMASH_SPEC[k].uncopyable) f._noCopyT = hazardT + 150;   // Bot's THE ONE AND ONLY!: nothing may copy it (see applyHit's tape)
   f._smSync = true;   // SHIELD BREAKERS: a hit thrown by the body below is the smash's (brkSwing)
-  if(f.oc){ const o = ocOpt(f, 's'); if(o && o.smash){ ocUsed(f, 's'); ocBoostArm(f, o); runSmashSpec(f, Object.assign(smashRowAsFired(o.smash, f), { color:(OC_TYPES[f.oc.type] || OC_TYPES.zoner).color })); if(o.after) o.after(f); tag(); f._smSync = false; return; } }   // OC ENGINE: the smash pick, a SMASH_SPEC-style row
+  if(f.oc){ const o = ocOpt(f, 's'); if(o && o.smashCast){ ocUsed(f, 's'); o.smashCast(f); tag(); f._smSync = false; return; } if(o && o.smash){ ocUsed(f, 's'); ocBoostArm(f, o); runSmashSpec(f, Object.assign(smashRowAsFired(o.smash, f), { color:(OC_TYPES[f.oc.type] || OC_TYPES.zoner).color })); if(o.after) o.after(f); tag(); f._smSync = false; return; } }   // OC ENGINE: the smash pick, a SMASH_SPEC-style row
   const SR = (f._smN && nsmashRow(f)) || SMASH_SPEC[k];   // (NSMASH_SPEC: V alone, when the fighter has its own neutral smash)
   if(SR){ runSmashSpec(f, smashRowAsFired(LS && LIMIT_SMASH[k] ? LIMIT_SMASH[k](SR) : SR, f)); tag(); f._smSync = false; return; }
   if(SMASHES[k]){ SMASHES[k](f); smashCost(f, LEGACY_SMASH_COST[k]); tag(); f._smSync = false; return; }
@@ -87582,6 +87586,7 @@ function recStep(f, inp){
       const H = s.zap || { dmg:5, kb:7, eff:'burn', n:60 };
       for(const t of fighters){ if(t.dead || t === f || t.team === f.team || t.invuln > 0 || R.hit.has(t.idx)) continue; if(!bodyTouch(f, t, 10)) continue;
         R.hit.add(t.idx); applyHit(t, H.dmg, R.dx*H.kb, R.dy*H.kb - 3, f); if(H.eff && SM_FX[H.eff]) SM_FX[H.eff](t, f, H.n); }
+      if(s.bounce && R.hit.size){ f.vx = -R.dx*6; f.vy = -7.5; f._rec = null; for(let i=0;i<8;i++) puff(f.x, f.y, i%2 ? '#ffffff' : (s.color || '#f2e84b'), 4); break; }   // (OC REWORK, Cannonball: it bounces off whoever it hit, not helpless)
       if(R.t >= wind + (s.frames || 9) || (f.onground && R.t > wind + 2)){ f.vx *= 0.35; f.vy *= 0.3; recEnd(f, s.helpless); }   // (batch 2: from the ground it ended on its first frame)
       break; }
     case 'tele': {
@@ -87645,7 +87650,8 @@ function recStep(f, inp){
         if(t.dead || t === f || t.team === f.team || t._carriedBy != null) continue;
         const got = R.caught.has(t.idx);
         if(!got && (t.invuln > 0 || hurtGap(t, f.x, f.y) > rad)) continue;
-        if(!got) R.caught.set(t.idx, { dx: Math.max(-f.r, Math.min(f.r, t.x - f.x))*0.6, dy: Math.max(-f.r*1.2, Math.min(f.r*0.4, t.y - f.y)) });
+        if(!got && s.one && R.caught.size >= 1) continue;   // (OC REWORK, Rising Catch: the first foe only)
+        if(!got) R.caught.set(t.idx, s.above ? { dx:f.face*f.r*0.3, dy:-f.r*1.5 } : { dx: Math.max(-f.r, Math.min(f.r, t.x - f.x))*0.6, dy: Math.max(-f.r*1.2, Math.min(f.r*0.4, t.y - f.y)) });
         const c = R.caught.get(t.idx);
         t.x += (f.x + c.dx - t.x)*0.5; t.y += (f.y + c.dy - t.y)*0.5; t.vx = f.vx; t.vy = f.vy; t.onground = false;
         if(R.t % (s.every || 4) === 1) applyHit(t, s.tick || 1.5, 0, f.vy, f);
@@ -87734,7 +87740,7 @@ function recStep(f, inp){
       if(s.spin && R.t === wind + 1) spinAura(f, Math.ceil(fr/6)*6 + 1, SPIN_R_RISE, s.spin, s.spinDmg);   // (batch 5, Bomb: the rising spin aura rides the climb)
       f.vy = -(s.speed || 7)*recV(f); f.vx += (ax*(s.drift || 2.2) - f.vx)*0.3;
       if(hazardT % 2 === 0) puff(f.x + (cosRand()*2-1)*f.r*0.6, f.y + f.r, s.color || f.color, 3);
-      if(R.t >= wind + fr || (f.onground && R.t > wind + 2)){ f.vy = -2; f._rec = null; recSwing(f, s.top, 1); for(let i=0;i<10;i++) puff(f.x + (cosRand()*2-1)*(f.r + 8), f.y - f.r + (cosRand()*2-1)*10, i%2 ? '#ffffff' : (s.color || f.color), 4); }
+      if(R.t >= wind + fr || (f.onground && R.t > wind + 2)){ f.vy = -2; f._rec = null; recSwing(f, s.top, 1); if(s.topGrab) s.topGrab(f); for(let i=0;i<10;i++) puff(f.x + (cosRand()*2-1)*(f.r + 8), f.y - f.r + (cosRand()*2-1)*10, i%2 ? '#ffffff' : (s.color || f.color), 4); }
       break; }
     case 'topspike': {   // (batch 2) the hop rises as a plain one; at the top, the slap comes down (plungeTopSpike with the row's slap{})
       mask();
@@ -87752,6 +87758,7 @@ function recStep(f, inp){
         const x = !cpu && !!(f._rawKeys && f._rawKeys[0]), hit = x && R.xd === false; R.xd = x;
         if(hit){ f._rec = null; inp.attack = true; inp.grab = false; inp.special = false; inp.smash = false; inp.jump = false; break; }
       }
+      if(R.ph === 'rise' && s.liftZap){ const Z = s.liftZap; recTouch(f, R, 14, Z.dmg, Z.kb[0], Z.kb[1], Z.eff, Z.n); }   // (OC REWORK, Hover Battery: zaps whoever it lifts past)
       if(R.ph === 'rise'){ if(f.vy >= 0){ const want = cpu ? recCpuHover(f) : C; if(want){ R.ph = 'hover'; R.h = 0; R.ng = true; } else f._rec = null; } break; }
       const want = cpu ? recCpuHover(f) : C;
       inp.special = false; inp.smash = false; inp.jump = false; inp.up = false;
@@ -104299,7 +104306,8 @@ NSM_AI['Money'] = [0, 240, 3, 0];   // (SMASH SPLIT, 2026-12-25: capped, the far
 // The approved list: reports/moves/smash-reach-2026-12-25.md (one row a fighter). ssRow builds a row from its shape and its numbers; its drawing
 // (DSM_PROPS 'Name.fwd' / 'Name.nw', ssArt) is the shape's own in the row's colours: the motion makes the effect. Both charge like every smash (smHitK).
 const SSF = {}, SSN = {}, SS_FKO = {};   // SS_FKO: the forward smash's launch factor per fighter (applyHit), so a full charge KOs at about 80% (filled in the SSPLIT-GEN block)
-function ssRowF(f){ return (f && !f.oc && SSF[f.name]) || null; }
+const OC_FSM = {};   // OC REWORK (2026-12-28): each OC type's forward smash (filled in the OC section)
+function ssRowF(f){ return (f && (f.oc ? OC_FSM[f.oc.type] : SSF[f.name])) || null; }
 function ssRowN(f){ return (f && !f.oc && SSN[f.name]) || null; }
 function ssPick(f){ return f._smFd ? ssRowF(f) : f._smN ? ssRowN(f) : null; }   // the new row this press runs, or null: the smash as it was
 function ssStart(f){
@@ -104358,6 +104366,7 @@ function ssBlurb(f, S){ return S.n + ' — ' + S.d + '. On hit: ' + Math.round(S
 // The CPU (brainSmCharge): with a new forward smash, it fires that when the foe is close in front and the old smash (now the neutral one) otherwise;
 // with a new neutral smash, that when the foe is close all round, the old smash (now forward) otherwise. null: no new row, the old choice.
 function ssCpuFd(f, t){
+  if(f && f.oc && f._ocBK && ocSmashLands(f._ocBK, Math.abs(t.x - f.x), Math.abs(t.y - f.y)) && simRand() < 0.6) return 0;   // (OC REWORK: an OC whose smash pick lands from here uses it more often than the fixed forward smash)
   const F = ssRowF(f), N = ssRowN(f); if(!F && !N) return null;
   const dx = t.x - f.x, adx = Math.abs(dx), ady = Math.abs(t.y - f.y), toward = dx >= 0 ? 1 : -1, tr = t.r || 24;
   // NO SELF-BUFF SMASHES (2026-12-26): a fighter with BOTH rows new (Golf Ball, Teardrop) has no old smash to fall back on; the neutral one, all round, is
@@ -108624,7 +108633,11 @@ function ocDrop(f, D, spin){
 // so TELL_ADD / ENDLAG_ADD rows keyed '<optionId>.<slot word>' apply as they do to every fighter. A row may carry several parts (a rise and a shot).
 function ocRun(f, slot){
   const o = ocOpt(f, slot); if(!o) return false;
+  if(slot === 'd' && f._ocH && f._ocH.thr){ ocUsed(f, 'd'); ocThrowHeld(f); return true; }   // OC REWORK: a foe Snatch holds is thrown by the down special, whatever the pick
   ocUsed(f, slot);
+  if(f._ocIron === 'iron') f.armor = Math.max(f.armor || 0, 18);   // OC REWORK: Iron Mode's super armour on the specials
+  if(o.one) ocTrapOne(f, o.one, o.oneShape);   // OC REWORK: ONE TRAP OUT -- this move's last trap (or set) goes as the new one is set
+  const before = o.one ? new Set(projectiles) : null;
   ocBoostArm(f, o);
   const col = (OC_TYPES[f.oc.type] || OC_TYPES.zoner).color;
   if(o.mv) mvStart(f, o.mv, slot === 'n' ? 'special' : slot === 'd' ? 'down' : 'up');   // a MOVESETS-style melee or motion row
@@ -108638,6 +108651,7 @@ function ocRun(f, slot){
     f.flash = Math.max(f.flash, 8); }
   if(o.drop){ ocDrop(f, Object.assign({ color:col }, o.drop), false); f.flash = Math.max(f.flash, 8); }
   if(o.cast) o.cast(f);   // (OC MOVES V3: the row's own payoff, after its parts)
+  if(before) ocTagNew(f, o.one, before);
   if(ocLaysTrap(o)) ocTrapCap(f);   // (OC TRAPPER: at most OC_TRAP_MAX of one owner's floor pieces, none past OC_TRAP_LIFE)
   if(o.spCd) f.spCd = Math.max(f.spCd, o.spCd);
   return true;
@@ -108710,6 +108724,7 @@ function ocBrainKit(f){
     up:(U && U.hit) ? { kind:'hit', fx:U.hit.fx || 0, off:U.hit.off == null ? -14 : U.hit.off, reach:U.hit.reach || 18 } : null,
     beam:sm.kind === 'beam' ? (sm.len || 0) : 0, smStance:false, smBuff:false, uStance:false, dn:null, sig });
   K.any = K.nStance || K.down === 'stance';
+  K.mode = d.kind === 'mode'; K.bait = d.kind === 'bait'; K.orb = P.n === 'Z-N5'; K.nTrap = n.kind === 'trap';   // (OC REWORK: ocBrainRework; a floor piece on the neutral special is laid at the ledge as the roster's are)
   K.esc = ocEscapes(P); K.smBand = ocSmashBand(f, sm.kind, (OC_OPTIONS[P.s] || {}).smash);   // (OC CPU RULES)
   f._ocBK = K;
   return K;
@@ -108727,6 +108742,17 @@ function ocEscapes(P){
 }
 // Where the smash lands (centre to centre, from the row's own reach): [near, far, the most the foe may be above or below]. null: no band known (the jab's reach rules).
 function ocSmashBand(f, kind, row){
+  switch(kind){   // (OC REWORK: the smashes that run their own code)
+    case 'tile': return [30, 320, 60];
+    case 'grabsm': return [0, 70, 36];
+    case 'bait': return [70, 190, 50];
+    case 'leapgrab': return [30, 140, 70];
+    case 'snag': return [40, 210, 28];
+    case 'swap': return [140, 330, 220];
+    case 'edge': return [0, 250, 90];
+  }
+  if(!row && kind === 'beam') return [0, 360, 24];   // (Lance Beam: 400 px)
+  if(!row && kind === 'burst') return [0, 80, 44];
   if(!row) return null;
   const R = smashReach(f, row);
   switch(kind){
@@ -108747,6 +108773,7 @@ function ocSmashBand(f, kind, row){
 function ocSmashLands(K, adx, ady){ const b = K.smBand; return !!b && adx >= b[0] && adx <= b[1] && ady < b[2]; }
 function ocBrainFight(f, t, B, L, K, adx, ady, dist, toward, ready, open){
   const now = hazardT;
+  if(ocBrainRework(f, t, B, L, K, adx, ady, dist, toward, ready)) return true;   // (OC REWORK)
   if(K.esc && ready && f.onground && !(f.hitstun > 0) && !t._isBoss && ady < 60){
     // a swing seen coming at it, close: a hop back where there is floor behind it, or -- with its back to a wall -- a roll or a dash through to the far side
     if(adx < 120 && brainSwingTell(f, t, dist)){
@@ -108969,7 +108996,7 @@ function ocRefreshSel(){   // the side panel for a picked OC: its picture, its p
     const pk = (k, slot) => { const x = OC_OPTIONS[o.picks[slot]]; return x ? row(k, '<b>' + esc(x.name) + '</b><div class="mc-sub">' + esc(x.text) + '</div>', true) : ''; };
     const fz = OC_FINALS[o.type], fr = (k, a) => a ? row(k, '<b>' + esc(a[0]) + '</b><div class="mc-sub">' + esc(a[1]) + '</div>', true) : '';   // (OC VIABILITY 2)
     mc.innerHTML = '<div class="mc-head">' + esc(chosen.name) + ' — an OC, ' + esc(T.name) + '</div>' + fx('X', MS.ft) + fx('↓+X', MS.dt) + fx('↑+X', MS.ut)
-      + pk('C', 'n') + pk('↓+C', 'd') + pk('↑+C', 'u') + pk('V', 's')
+      + pk('C', 'n') + pk('↓+C', 'd') + pk('↑+C', 'u') + pk('V', 's') + fx('←/→+V', OC_FSM[o.type])
       + fr('V+C', fz && fz.fin) + fr('Final Smash', fz && fz.fs)
       + row('Z', esc(OC_Z_TEXT), true) + row('Edit', 'Pick the Your OCs tile', true);
   }
@@ -108996,36 +109023,39 @@ const OCUI = { mode:'list', sel:0, step:0, cur:0, draft:null, edit:-1, msg:'', a
 // game's own menu style, and every row and tile is clickable. The keys still work as before: the arrows choose, Enter goes on, Esc goes back, and the
 // letters of the saved list (E, U, D, S, N) are shown on their buttons as small hints. A move row is its name, its role, its real damage (what lands,
 // as the Moves list counts it: a smash x SMASH_DMG_MULT, then x the type's damage stat) and one short line; the long line is the row's tooltip.
-const OC_SHORT = {
-  'Z-N1':'Lobbed spark; a big direct hit, splashes on landing', 'Z-N2':'A growing orb drifts through foes and slows them',
-  'Z-N3':'Hop back safely, leaving a burning flare', 'Z-N4':'Charge up: your next hit is much harder',
-  'Z-D1':'Low floor arc; the far tip launches', 'Z-D2':'Three shards stick in the floor and root',
-  'G-D3':'Kick them off, then hop back safely', 'Z-D4':'Stand still and heal about 5%',
-  'Z-U1':'Fast straight rise; the tip stuns. Helpless after', 'Z-U2':'Rise, then hang and drop up to four lights',
-  'Z-U3':'Vanish and reappear where you aim', 'Z-U4':'Two steered hops that drop springs below',
-  'Z-S1':'A long beam of light that floors them', 'Z-S2':'Four hanging stars that hurt and slow',
-  'G-S3':'A high leap and a stomp; escapes corners', 'K-S4':'Two pulses, close then wide; weakens, never kills',
-  'G-N1':'A wide hook; the fist launches', 'G-N2':'A big shove all round, and a floor wave',
-  'G-N3':'Roll through them safely and trip them', 'G-N4':'Super-armoured stance; close attackers are shoved back',
-  'G-D1':'Fists into the floor; launches at your feet', 'G-D2':'Long low sweep both ways; the heel hits hardest',
-  'G-D4':'Shake off every status and heal a little', 'G-U1':'Brace to take a hit, then a rising knee',
-  'G-U2':'Hop, throw two rocks, slam down with a shockwave', 'G-U3':'Hang, aim, spring off the air. Helpless after',
-  'G-U4':'A slow super-armoured climb, a clap at the top', 'G-S1':'Rooted wind-up, then a big ring and a quake',
-  'G-S2':'Super-armoured charge that strips armour and stances', 'G-S4':'Reel the foe in and hold them; weak on purpose',
-  'T-N1':'Three tacks; the last sticks in the floor', 'T-N2':'A lobbed pod that trips and roots',
-  'T-N3':'Hop back in smoke that hides your next move', 'K-N4':'Confetti scraps that scramble their controls',
-  'T-D1':'A trap snaps ahead; its jaws launch and bleed', 'T-D2':'A seed that pops the first foe into the air',
-  'T-D3':'Hop back, leaving a trapdoor that flings chasers', 'T-U1':'Hold to wind, let go to launch up; roots',
-  'T-U2':'Float up, dropping burrs that root', 'T-U4':'A wire to the nearest ledge; leaves a snare',
-  'T-S1':'Rooted wind-up, a ring of spikes, then two more', 'T-S2':'One big mine ahead that roots; one at a time',
-  'T-S3':'Dash through and recoil back, leaving a tack', 'T-S4':'A weak wide burst and two tar blobs; all slow',
-  'K-N1':'A thrown knife that spins back; hits both ways', 'K-N2':'A drifting bubble that slows and lifts them',
-  'K-D1':'Two heel kicks: one catches, one launches', 'K-D2':'Four marbles that make foes slip and fall',
-  'K-D3':'Dart in and out; dodge a swing to power up', 'K-D4':'Your air jump back, and you run faster',
-  'K-U1':'A rising corkscrew that drags foes up and scrambles', 'K-U2':'Rise firing a dart back; hold to glide',
-  'K-U3':'Vanish in a puff and reappear where you aim', 'K-U4':'Rise, get the air jump back; the heel spikes below',
-  'K-S1':'A spinning kick that floors them; the toe launches', 'K-S2':'A fan of five cards that cut through and scramble',
-  'K-S3':'The fastest dash through; spins them the wrong way',
+const OC_SHORT = {   // (OC REWORK, 2026-12-28: one short line a move for the cards)
+  'Z-N5':'Toss an orb up; press again to strike it forward', 'Z-N6':'An arcing spark that stuns and jumps to a second foe',
+  'Z-N7':'A dart that marks them; your shots hit harder and home', 'Z-N8':'A close kick that knocks them off and pushes you back',
+  'Z-D5':'Switch Range (far, fast shots) and Power (slow, strong)', 'Z-D6':'A small turret for 5 s; one hit breaks it',
+  'Z-D7':'A flash that scrambles everyone near', 'Z-D8':'A slick patch for 5 s; foes on it slide',
+  'Z-U5':'Hold to sink and build up, let go to pop up', 'Z-U6':'Blink a long way and throw a spark at the nearest foe',
+  'Z-U7':'Rise zapping who you pass, then hover', 'Z-U8':'A tag on a string reels you to a ledge and marks foes',
+  'Z-S1':'A lance of light; the far tip launches and floors', 'Z-S5':'Four floor tiles light one at a time and launch',
+  'Z-S6':'Grab the foe in front and blast them point-blank', 'Z-S7':'Play dead; the first foe close gets a launching kick',
+  'G-N5':'Dash and grab; your down special throws them', 'G-N6':'A grab through shields: three squeezes, then a drop',
+  'G-N7':'A stomp sends a quake both ways along the floor', 'G-N1':'Hold to wind up with armour; full charge launches hard',
+  'G-D5':'Throw who you hold (forward KOs); else a quick stomp', 'G-D6':'Hop and slam flat; floors foes near you',
+  'G-D7':'Switch Iron (armoured specials, slower) and Light (faster)', 'G-D8':'Slide forward leaving a sticky, slowing trail',
+  'G-U5':'An arm hauls you to a ledge with armour, hitting along it', 'G-U4':'An armoured climb; the top grabs and throws down',
+  'G-U6':'An uppercut climb that catches a foe and flings them up', 'G-U7':'Rocket the way you aim; bounce off who you hit',
+  'G-S5':'Swing them round twice, hitting others, then fling', 'G-S6':'Leap, catch them and drive them into the floor',
+  'G-S1':'Fists into the floor, then a quake on along it', 'G-S2':'An armoured shoulder charge that strips armour',
+  'T-N5':'A weight falls where the nearest foe stands', 'T-N6':'A glob of glue that roots who it hits',
+  'T-N7':'A spill ahead; the first to run on slips, you too', 'T-N1':'Three tacks in a line; the last sticks in the floor',
+  'T-D5':'A trap that arms, waits 6 s, then clamps and launches', 'T-D6':'Fake a fall; the first foe close is tripped',
+  'T-D7':'Two pegs and a wire; crossing it trips and roots', 'T-D3':'Hop back and leave a trapdoor that flings them up',
+  'T-U4':'A wire hauls you to a ledge, leaving a snare', 'T-U5':'Up to three hops off crates that fall on foes below',
+  'T-U6':'A spring launches you up and stays as a trap', 'T-U2':'Float up shedding burrs that root',
+  'T-S5':'A long hook snags a foe and slams them', 'T-S6':'Trade places with the nearest foe',
+  'T-S1':'A ring roots them, then spikes burst up through them', 'T-S3':'Dash through and recoil back, leaving a tack',
+  'K-N5':'Throws the next trick: dart, blade, then caltrops', 'K-N6':'Gold paint: heavy and slow; hits on them speed you',
+  'K-N1':'A thrown knife that spins back; hits both ways', 'K-N7':'A slow, armoured, big slap',
+  'K-D5':'Wave, slip behind the foe in front, hit their back', 'K-D3':'Feint; attacked during it, you come out behind them',
+  'K-D6':'A hot plate for 2.5 s; foes on it hop and burn', 'K-D1':'Two heel spins: the first catches, the second launches',
+  'K-U5':'A trampoline bounces you high; anyone can use it', 'K-U3':'Vanish in a puff that pops on foes; reappear where you aim',
+  'K-U6':'Shoot off like a thrown knife; the tip hits hardest', 'K-U1':'A rising corkscrew that drags foes up and scrambles',
+  'K-S5':'Slip behind the nearest foe and shove them to the edge', 'K-S6':'Serves the next: jelly legs, a freeze, a big splat',
+  'K-S2':'Five cards in a fan that cut through and scramble', 'K-S1':'A step and a spinning kick that floors; the toe launches',
 };
 function ocShortLine(id){ const x = OC_OPTIONS[id]; if(!x) return ''; if(OC_SHORT[id]) return OC_SHORT[id]; const s = String(x.text || '').split('; ')[0]; return s.charAt(0).toUpperCase() + s.slice(1); }
 function ocRealHit(id, type){   // the % one hit lands, rounded as the Moves list rounds it; 0 for a move with no direct hit of its own
@@ -109541,7 +109571,7 @@ ocDef('G-S1', 'grappler', 's', 'Damage',  'Pile Driver',    'a rooted wind-up, t
   { smash:{ pat:'plant', wind:10, rad:52, dmg:12, kb:14, effect:'knockdown', n:30, cost:{ stun:32 }, color:OC_EMBER },
     after:(f) => ocLater(f, 10, (g) => { const col = OC_TYPES[g.oc.type].color; for(const d of [-1, 1]) spawnProj(g, { x:g.x + d*(g.r + 44), y:g.y + g.r - 10, vx:d*7, vy:0, grav:false, dmg:5, kb:5, r:10, life:14, color:col, shape:'ocquake' }); }), ai:{ kind:'plant', dmg:12 } });   // (OC CPU AND BALANCE: wind 8 -> 10, 16% -> 13%, launch 17 -> 16, whiff stun 26 -> 30: the Grappler's best build sat at 54-69% once the CPU used the smash from its band)   // (OC VIABILITY 1: a wider ring, more launch, a little less damage: the opening sat at 48, the yardstick is 36-44)   // (OC MOVES V3: see reports/oc-moves-v3-for-owner.md)
 ocDef('G-S2', 'grappler', 's', 'Zoning',  'Shoulder Rush',  'a super-armoured shoulder charge through the foe that strips armour and stances',
-  { smash:{ pat:'through', dash:10, spd:13, reach:28, dmg:13, kb:10.5, effect:'strip', n:80, cost:{ stun:22 }, color:OC_EMBER }, after:(f) => { f.armor = Math.max(f.armor || 0, 8); }, ai:{ kind:'through', dmg:13 } });   // (OCs 7: 12% / 10 -> 13% / 10.5)   // (OC MOVES V3: see reports/oc-moves-v3-for-owner.md)
+  { smash:{ pat:'through', dash:10, spd:13, reach:28, dmg:13, kb:8.6, effect:'strip', n:80, cost:{ stun:22 }, color:OC_EMBER }, after:(f) => { f.armor = Math.max(f.armor || 0, 8); }, ai:{ kind:'through', dmg:13 } });   // (OCs 7: 12% / 10 -> 13% / 10.5)   // (OC MOVES V3: see reports/oc-moves-v3-for-owner.md)
 ocDef('G-S3', 'grappler', 's', 'Escape',  'Vault Slam',     'a high leap forward that stomps them flat; the way out of a corner',
   { smash:{ pat:'leap', rise:10, fwd:6, rad:38, dmg:9, kb:7, effect:'knockdown', n:24, cost:{ stun:26 }, color:OC_EMBER }, ai:{ kind:'leap', dmg:9 } });   // (trim 4: 9% / 7)   // (trim 2: 10% / 7.5)   // (OC MOVES V2 trim 1: 12% / kb 9 / whiff stun 22 -> 11% / 8 / 26: the shared leap sat in the best build of three types)   // (OC MOVES V3: see reports/oc-moves-v3-for-owner.md)
 ocDef('G-S4', 'grappler', 's', 'Utility', 'Grip Reel',      'reels the foe in, weakened and held a beat in front of you; deliberately weak',
@@ -109860,7 +109890,7 @@ ocDef('K-U4', 'trickster', 'u', 'Utility', 'Spring Heel',    'a rise that gives 
   { rise:{ shape:'topspike', power:-13, slap:{ fx:6, dy:-2, r:30, dmg:7, kb:10, kbx:1, color:OC_MAGENTA }, self:{ jumps:1 }, drop:{ rider:'puddle', count:1, dmg:1, kb:1, r:6, vy:4, life:40, shape:'ocslick' } }, ai:{ kind:'hop', up:true } });   // (the design's leave:'puddle' is a plunge's word; a hop leaves its slick as a drop, as the Trapper's seeds)   // (OC MOVES V3: see reports/oc-moves-v3-for-owner.md)
 // NEUTRAL SMASH (SMASH_SPEC-style rows: dmg is the row's, fired at SMASH_DMG_MULT like every smash)
 ocDef('K-S1', 'trickster', 's', 'Damage',  'Pirouette Kick', 'a step and a spinning kick that floors them; the toe launches hardest',
-  { smash:{ pat:'lunge', step:5, reach:34, fx:40, dmg:12, kb:11.5, band:-0.5, effect:'knockdown', n:30, cost:{ stun:24 }, color:OC_MAGENTA }, ai:{ kind:'lunge', dmg:12 } });   // (OC RELEASE band trim: 13% / 12 -> 12% / 11.5: a Zoner with it, Heel Spin and Blink read 46% of 48; the Trickster's damage stat 0.94 -> 0.97 pays its own builds back)   // (trim 3: 14.5% / 13 / whiff stun 22 -> 13% / 12 / 24)   // (OC CPU AND BALANCE: 16% -> 14.5%)   // (the design's n:90 knockdown is past the 45 lock; a knockdown asks 30)   // (OC MOVES V3: see reports/oc-moves-v3-for-owner.md)
+  { smash:{ pat:'lunge', step:5, reach:34, fx:40, dmg:12, kb:8.6, band:-0.5, effect:'knockdown', n:30, cost:{ stun:24 }, color:OC_MAGENTA }, ai:{ kind:'lunge', dmg:12 } });   // (OC RELEASE band trim: 13% / 12 -> 12% / 11.5: a Zoner with it, Heel Spin and Blink read 46% of 48; the Trickster's damage stat 0.94 -> 0.97 pays its own builds back)   // (trim 3: 14.5% / 13 / whiff stun 22 -> 13% / 12 / 24)   // (OC CPU AND BALANCE: 16% -> 14.5%)   // (the design's n:90 knockdown is past the 45 lock; a knockdown asks 30)   // (OC MOVES V3: see reports/oc-moves-v3-for-owner.md)
 ocDef('K-S2', 'trickster', 's', 'Zoning',  'Card Spray',     'five cards in a fan that cut through every foe in line and scramble them',
   { smash:{ pat:'volley', count:5, fan:1.1, spd:10, life:20, r:6, dmg:6, kb:5, effect:'scramble', n:45, cost:{ cd:58 }, color:OC_MAGENTA, rider:{ shape:'occard', pierce:true } }, ai:{ kind:'volley', band:[30, 220], dmg:6 } });   // (SKY-DROP SMASHES removed (2026-11-11): the cards fell from the sky)   // (OC MOVES V3: see reports/oc-moves-v3-for-owner.md)
 ocDef('K-S3', 'trickster', 's', 'Escape',  'Dash Through',   'the fastest dash through the foe; it spins them round to face the wrong way',
@@ -109874,6 +109904,675 @@ ocDef('K-S4', 'trickster', 's', 'Utility', 'Hex Ring',       'a hex ring that pu
 Object.assign(TELL_ADD, { 'K-N1.neutral':6, 'K-N2.neutral':9, 'K-N4.neutral':8, 'K-D1.down':5, 'K-D2.down':8 });
 Object.assign(ENDLAG_ADD, { 'K-N1.neutral':20, 'K-N2.neutral':12, 'K-N4.neutral':14, 'K-D2.down':12, 'K-S1.smash':16, 'K-S2.smash':17, 'K-S3.smash':16, 'K-S4.smash':16 });
 
+// ============================================================
+//  OC REWORK (2026-12-28): the owner's OK'd list, reports/oc-rework-2026-12-17.md (v2). Each type has three picks a slot that play its archetype as
+//  this game's own fighters of it do, then one wildcard (the fourth). Kept moves keep their ids; every other old row is dropped from OC_OPTIONS below
+//  (ocBuildLists), and a saved OC that had one gets the slot's first pick (ocFixPicks). Build report: reports/oc-rework-build-2026-12-28.md.
+// ============================================================
+// ---- shared pieces ----
+function ocCol(f){ return (OC_TYPES[f && f.oc && f.oc.type] || OC_TYPES.zoner).color; }
+function ocFoeOk(f, t){ return !!t && !t.dead && t !== f && t.team !== f.team && !t._fsLock && !(t.invuln > 0) && t._heldBy == null && t._ocHeldBy == null; }
+function ocNearFoe(f, maxd, pred){ let b = null, bd = maxd; for(const t of fighters){ if(!ocFoeOk(f, t) || (pred && !pred(t))) continue; const d = Math.hypot(t.x - f.x, t.y - f.y); if(d < bd){ bd = d; b = t; } } return b; }
+// the nearest foe in front whose body is within `reach` px of the front of the body, and within `up` px up or down
+function ocAhead(f, reach, up){ return ocNearFoe(f, 9999, t => (t.x - f.x)*f.face > -6 && Math.abs(t.x - f.x) - f.r - t.r <= reach && Math.abs(t.y - f.y) < (up || 40)); }
+function ocLost(f, S){ return f.dead || (f._falls || 0) !== S.falls || (f.hitstun > 0 && !(f.armor > 0)) || f.frozen > 0 || f._heldBy != null; }
+function ocMask(inp, keep){ if(!inp) return; inp.attack = false; inp.smash = false; inp.jump = false; inp.up = false; inp.grab = false; inp.shield = false; inp.fin = false; if(!keep) inp.special = false; inp.left = false; inp.right = false; if(!keep) inp.down = false; }
+const ocSmD = (d) => d*SMASH_DMG_MULT;   // a smash's own damage as it lands (the rows' dmg is before the multiplier, as every smash row's)
+function ocFloorY(x, y){ const s = surfaceBelow(x, y); return s === null ? null : s; }
+function ocOnIt(t, x, y, w){ return t.onground && Math.abs(t.x - x) < w && Math.abs(feetY(t) - y) < 16; }   // standing on a floor piece at (x, y), `w` px either side
+// A floor piece or a sentry of the OC's own (drawn by its shape; ocStep runs it each frame in place of a shot's own movement and hits: true = handled).
+function ocPiece(f, o){ const p = addProj(Object.assign({ owner:f.idx, ownerObj:f, vx:0, vy:0, grav:false, dmg:0, kb:0, r:10, color:ocCol(f), noFall:true, ocPiece:true, _t:0 }, o)); p.life = o.life; return p; }
+// ONE TRAP OUT (the owner, 2026-12-28: "limit traps to one per thing"): a trap move has one trap (or one press's set) out; a new one takes the old one away with a small poof.
+function ocTrapOne(f, tag, shape){
+  let n = 0;
+  for(const p of projectiles){
+    if(p.owner !== f.idx || !(p.life > 0) || !(p._ocTrap === tag || (shape && p.shape === shape))) continue;
+    p.life = 0; n++;
+    for(let i = 0; i < 8; i++) puff(p.x + (cosRand()*2 - 1)*(p.r || 8), p.y - 4, i % 2 ? '#ffffff' : '#c8c0d8', 4);
+  }
+  return n;
+}
+function ocTagNew(f, tag, before){ for(const p of projectiles) if(p.owner === f.idx && !before.has(p) && (p.trap || p.landsTrap || p.landsPuddle || p.ocPiece || p.turret)) p._ocTrap = tag; }
+// ---- statuses ----
+SM_FX.ocmark = (t, f, n) => { t._ocMark = { by:f.idx, until:hazardT + (n || 240) }; for(let i = 0; i < 5; i++) puff(t.x, t.y - t.r - 6, i % 2 ? '#ffffff' : OC_TEAL, 3); };   // Tagging Dart, Tag Line
+SM_FX.ocgild = (t, f, n) => { t._ocGild = { by:f.idx, until:hazardT + (n || 360) }; t.slowed = Math.max(t.slowed || 0, n || 360); for(let i = 0; i < 6; i++) puff(t.x, t.y - 6, i % 2 ? '#ffe27a' : '#d8a520', 4); };   // Gilded
+SM_FX.ocroot = (t, f, n) => { SM_FX.root(t, f, n || 24); t._ocRt = { by:f.idx, t:hazardT }; };   // a root the Trapper's own trap puts on (Glue Glob does not root them again soon after)
+SM_FX.ocglue = (t, f, n) => { if(t._ocRt && t._ocRt.by === f.idx && hazardT - t._ocRt.t < 150){ SM_FX.slow(t, f, 40); return; } SM_FX.ocroot(t, f, n || 30); };
+SM_FX.occlamp = (t, f, n) => { stunFx(t, n || 12); t.onground = false; t.vy = Math.min(t.vy, -11); };   // Snap Trap: the jaws clamp, then fling
+SM_FX.ocspringup = (t, f, n) => { t.onground = false; t.vy = Math.min(t.vy, -13.5); stunFx(t, n || 14); };   // Spring Trap
+SM_FX.ocarc = (t, f, n) => {   // Arc Chain: the spark stuns its foe and jumps on to the nearest other foe within 220 px, stunning them too
+  stunFx(t, n || 18);
+  let u = null, bd = 220; for(const v of fighters){ if(v === t || !ocFoeOk(f, v)) continue; const d = Math.hypot(v.x - t.x, v.y - t.y); if(d < bd){ bd = d; u = v; } }
+  if(!u) return;
+  applyHit(u, 5, (Math.sign(u.x - t.x) || 1)*3, -4, f); stunFx(u, n || 18);
+  f._ocArcFx = { t:hazardT, x0:t.x, y0:t.y, x1:u.x, y1:u.y };
+  for(let i = 0; i <= 6; i++) puff(t.x + (u.x - t.x)*i/6, t.y + (u.y - t.y)*i/6, i % 2 ? '#ffffff' : OC_TEAL, 3);
+};
+// what a hit of an OC's is worth on a marked foe (Tagging Dart: shots 1.25x), and what a hit on a gilded foe pays the one who painted them (a little speed)
+function ocHitMod(t, from){
+  let m = 1;
+  if(t._ocMark && t._ocMark.by === from.idx && hazardT < t._ocMark.until && SMASH_PROJ && SMASH_PROJ.ownerObj === from && !SMASH_PROJ.trap){ m = 1.25; puff(t.x, t.y - t.r, OC_TEAL, 3); }
+  if(t._ocGild && t._ocGild.by === from.idx && hazardT < t._ocGild.until){ from._hasteT = Math.min(150, (from._hasteT || 0) + 35); puff(t.x, t.y - 6, '#ffe27a', 3); }
+  return m;
+}
+// a shot of an OC's as it is born: Mode Dial's mode, and a little homing on a foe they marked
+function ocShotMod(p){
+  const o = p.ownerObj;
+  if(o._ocMode === 'range'){ p.vx *= 1.25; p.vy *= 1.25; p.life = Math.round(p.life*1.3); }
+  else if(o._ocMode === 'power'){ p.vx *= 0.8; p.vy *= 0.8; p.dmg *= 1.3; p.kb *= 1.15; }
+  for(const t of fighters){ if(t.dead || t.team === o.team || !t._ocMark || t._ocMark.by !== o.idx || hazardT >= t._ocMark.until) continue; p._ocHomeTo = t.idx; break; }
+}
+function ocHome(pr){
+  const m = fighters[pr._ocHomeTo]; if(!m || m.dead || !m._ocMark || hazardT >= m._ocMark.until) return;
+  const sp = Math.hypot(pr.vx, pr.vy) || 1, cur = Math.atan2(pr.vy, pr.vx), want = Math.atan2(m.y - pr.y, m.x - pr.x);
+  const d = ((want - cur + Math.PI*3) % (Math.PI*2)) - Math.PI, na = cur + Math.max(-0.035, Math.min(0.035, d));
+  pr.vx = Math.cos(na)*sp; if(!pr.grav) pr.vy = Math.sin(na)*sp;
+}
+// ---- the hold (the command grabs): a foe pinned where pin() puts them, steps at frames, then end(). Never past LOCK.max. ----
+function ocHold(f, t, H){
+  if(t._zsOn > 0) zsGrabTake(t);   // a grab beats a shield
+  t.countering = 0; t.reflecting = 0; t.armor = 0; t._windup = null; t._sm = null; t._mv = null; t._smQ = null; t.smashHold = 0; t._smBuf = false; t._rec = null;
+  H.idx = t.idx; H.t = 0; H.n0 = t._koN || 0; H.n = Math.min(H.n || 30, LOCK.max); H.falls = f._falls || 0; H.dir = 0;
+  f._ocH = H; t._ocHeldBy = f.idx; f.vx = 0;
+  if(H.thr){ f._grabbed = t.idx; f._grabTimer = H.n + 2; f._grabbedN = H.n0; }   // (Snatch: the down special's press goes through, as Liy's hurl window)
+  for(let i = 0; i < 6; i++) puff(t.x, t.y - 8, '#ffffff', 3);
+  if(H.pin){ const p = H.pin(f, t, H); t.x = p[0]; t.y = p[1]; }
+}
+function ocHoldEnd(f, t){ const H = f._ocH; f._ocH = null; if(t && t._ocHeldBy === f.idx) t._ocHeldBy = null; if(H && H.thr && f._grabbed === (t && t.idx)){ f._grabbed = null; f._grabTimer = 0; } }
+function ocHoldTick(f, inp){
+  const H = f._ocH, t = fighters[H.idx];
+  const lost = !t || t.dead || koSince(t, H.n0) || f.dead || (f._falls || 0) !== H.falls || (f.hitstun > 0 && !(f.armor > 0) && !H.hitOk) || f.frozen > 0 || t._fsLock || t._heldBy != null
+    || (t._lastHitT === hazardT && t.lastHitBy && t.lastHitBy !== f);
+  if(lost){ ocHoldEnd(f, t); return; }
+  if(inp){ const d = (inp.right ? 1 : 0) - (inp.left ? 1 : 0); if(d) H.dir = d; ocMask(inp, !!H.thr); if(H.thr && !inp.down) inp.special = false; }
+  H.t++;
+  if(H.still !== false){ f.vx = 0; if(!f.onground) f.vy = Math.min(f.vy, 0.5); }
+  f.atkCd = Math.max(f.atkCd || 0, 2);
+  const step = H.at && H.at[H.t];
+  if(step){ step(f, t, H); if(f._ocH !== H) return; }
+  if(H.t >= H.n){ ocHoldEnd(f, t); if(H.end) H.end(f, t, H); return; }
+  const p = H.pin ? H.pin(f, t, H) : [f.x + f.face*(f.r + t.r)*0.85, f.y + f.r - t.r];
+  t.x = p[0]; t.y = p[1]; t.vx = 0; t.vy = 0; t.onground = !!H.floor; t.hitstun = Math.max(t.hitstun || 0, 2); t._stunFx = Math.max(t._stunFx || 0, 2);
+}
+const OC_PIN_FRONT = (f, t) => [f.x + f.face*(f.r + t.r)*0.85, f.y + f.r - t.r];
+// ---- the per-frame states of the moves that last (Haymaker's charge, the flops, Body Slam, Pile Driver, the feint, the wave, the snag, the swap) ----
+function ocFrame(f, inp){
+  if(f._ocGild && !f.onground && f.vy > 0 && hazardT < f._ocGild.until) f.vy += 0.14;   // gilded: heavy, falls faster
+  if(!f.oc) return;
+  if(f._ocIronSet == null) ocIronInit(f);
+  if(f._ocH) ocHoldTick(f, inp);
+  if(f._ocCh) ocChargeTick(f, inp);
+  if(f._ocDead) ocDeadTick(f, inp);
+  if(f._ocSlam) ocSlamTick(f, inp);
+  if(f._ocPD) ocPDTick(f, inp);
+  if(f._ocFeint) ocFeintTick(f, inp);
+  if(f._ocWave) ocWaveTick(f, inp);
+  if(f._ocSnag) ocSnagTick(f, inp);
+  if(f._ocSwap) ocSwapTick(f, inp);
+}
+// The throw (the Grappler's down special, or any down special while Snatch holds someone): the way the arrows hold -- forward is the KO throw, back the back throw, none a pop up.
+function ocThrowHeld(f){
+  const H = f._ocH, t = fighters[H.idx]; if(!t){ ocHoldEnd(f, t); return; }
+  const d = H.dir*f.face; ocHoldEnd(f, t);
+  if(d > 0){ armAtk(f, 18, 'throw'); applyHit(t, 9, f.face*14.5, -7.5, f); shake(6); }
+  else if(d < 0){ f.face = -f.face; t.x = f.x + f.face*(f.r + t.r)*0.8; armAtk(f, 18, 'throwb'); applyHit(t, 8, f.face*11, -6.5, f); shake(4); }
+  else { armAtk(f, 16, 'uppercut'); applyHit(t, 6, f.face*0.5, -13, f, { stun:18 }); }
+  for(let i = 0; i < 12; i++) puff(t.x, t.y, i % 2 ? OC_EMBER : '#ffffff', 5);
+  f.spCd = Math.max(f.spCd, 40); f._lag = Math.max(f._lag || 0, 14);
+}
+// ---- Haymaker (kept, stronger): hold C to wind up under armour, up to 40 frames; let go to swing; the longer, the harder ----
+const OC_HAY = { max:40 };
+function ocHayRow(q){
+  return { n:'Haymaker', d:'a wide round hook; the fist launches, the arm shoves', pose:'hook', st:3, act:3, end:24,
+    boxes:[{ s:MvC(6, -4, 20, -4, 11), dmg:6, kb:[4.5, -3], stun:18 },
+      { s:MvC(10, -4, 58, -4, 15), dmg:Math.round(11*(1 + 0.5*q)*10)/10, kb:[ssR1(8*(1 + 0.75*q)), ssR1(-6*(1 + 0.55*q))], stun:24, sweet:true, fx:(f, t) => { for(let i = 0; i < 10 + 8*q; i++) puff(t.x, t.y, i % 2 ? '#ffffff' : OC_EMBER, 5); if(q >= 1) shake(8); } }] };
+}
+function ocChargeTick(f, inp){
+  const S = f._ocCh;
+  if(ocLost(f, S)){ f._ocCh = null; return; }
+  S.t++;
+  const held = isHumanCtrl(f) ? !!(f._rawKeys ? f._rawKeys[1] : inp && inp.special) : S.t < S.cpuT;
+  ocMask(inp);
+  f.vx *= 0.6; if(!f.onground) f.vy = Math.min(f.vy, 1.5);
+  f.armor = Math.max(f.armor || 0, 2); f.atkCd = Math.max(f.atkCd || 0, 2);
+  armAtk(f, 4, 'coil');
+  if(hazardT % 3 === 0) puff(f.x + f.face*(f.r + 4), f.y - 4, S.t >= OC_HAY.max*0.75 ? '#ffd84a' : OC_EMBER, 2 + Math.round(3*S.t/OC_HAY.max));
+  if(!held || S.t >= OC_HAY.max){ f._ocCh = null; f.atkCd = 0; mvStart(f, ocHayRow(Math.min(1, S.t/OC_HAY.max)), 'special'); }
+}
+// ---- the flops: Play Dead (the Zoner's wildcard smash: a launching kick) and Fake Fall (the Trapper's down special: a trip) ----
+function ocDeadStart(f, kind, k){ f._ocDead = { kind, t:0, max:120, k:k || 1, falls:f._falls || 0 }; f.vx = 0; armAtk(f, 8, 'crouch'); for(let i = 0; i < 6; i++) puff(f.x, feetY(f) - 4, '#e3dccb', 4); }
+function ocDeadTick(f, inp){
+  const S = f._ocDead;
+  if(ocLost(f, S)){ f._ocDead = null; return; }
+  S.t++;
+  const getUp = isHumanCtrl(f) && S.t > 10 && inp && (inp.attack || inp.jump || inp.shield);
+  ocMask(inp); f.vx *= 0.5; f.atkCd = Math.max(f.atkCd || 0, 2); armAtk(f, 3, 'crouch');
+  const t = ocNearFoe(f, 999, u => hurtGap(u, f.x, f.y) < f.r + 30);
+  if(t){
+    f._ocDead = null; const sx = Math.sign(t.x - f.x) || f.face; f.face = sx;
+    if(S.kind === 'kick'){ armAtk(f, 18, 'kickup'); applyHit(t, ocSmD(10)*S.k, sx*7.98*S.k, -8.4*S.k, f); shake(6); for(let i = 0; i < 12; i++) puff(t.x, t.y, i % 2 ? '#ffffff' : OC_TEAL, 5); }
+    else { armAtk(f, 14, 'sweep'); applyHit(t, 4, sx*2, -3, f); SM_FX.knockdown(t, f, 30); for(let i = 0; i < 10; i++) puff(t.x, feetY(t) - 4, i % 2 ? '#ffffff' : OC_VIOLET, 4); }
+    f._lag = Math.max(f._lag || 0, 10); return;
+  }
+  if(getUp || S.t >= S.max){ f._ocDead = null; f._lag = Math.max(f._lag || 0, getUp ? 8 : 14); armAtk(f, 10, 'rise'); }
+}
+// ---- Body Slam: a hop, then down flat; foes on the floor near you are knocked down ----
+function ocSlamTick(f, inp){
+  const S = f._ocSlam;
+  if(ocLost(f, S)){ f._ocSlam = null; return; }
+  S.t++; if(inp){ inp.attack = false; inp.special = false; inp.smash = false; inp.grab = false; }
+  armAtk(f, 3, S.t < 10 ? 'rise' : 'stompdn'); if(S.t > 10) f.vy = Math.max(f.vy, 9);
+  if(S.t > 3 && f.onground){
+    f._ocSlam = null; shake(7); f._lag = Math.max(f._lag || 0, 14);
+    const y = feetY(f); for(const t of fighters){ if(!ocFoeOk(f, t) || !t.onground || Math.abs(t.x - f.x) > f.r + 76 || Math.abs(feetY(t) - y) > 24) continue; applyHit(t, 7, (Math.sign(t.x - f.x) || f.face)*4, -5, f); SM_FX.knockdown(t, f, 26); }
+    for(let i = 0; i < 16; i++) puff(f.x + (i - 8)*11, y - 4, i % 2 ? '#e3dccb' : OC_EMBER, 4);
+    return;
+  }
+  if(S.t > 70) f._ocSlam = null;
+}
+// ---- Pile Driver (now a grab): a leap; the first foe it meets is caught and driven into the floor ----
+function ocPDTick(f, inp){
+  const S = f._ocPD;
+  const t = S.tg != null ? fighters[S.tg] : null;
+  const drop = () => { if(t && t._ocHeldBy === f.idx) t._ocHeldBy = null; f._ocPD = null; };
+  if(ocLost(f, S) || (t && (t.dead || koSince(t, S.n0)))){ drop(); return; }
+  S.t++; ocMask(inp); f.atkCd = Math.max(f.atkCd || 0, 2);
+  if(!t){
+    armAtk(f, 3, 'rise');
+    const c = ocNearFoe(f, 999, u => hurtGap(u, f.x, f.y) < f.r + 16);
+    if(c){ if(c._zsOn > 0) zsGrabTake(c); S.tg = c.idx; S.n0 = c._koN || 0; c._ocHeldBy = f.idx; c._mv = null; c._windup = null; c._rec = null; f.vy = Math.max(f.vy, 4); for(let i = 0; i < 8; i++) puff(c.x, c.y, '#ffffff', 4); return; }
+    if(S.t > 3 && f.onground){ f._ocPD = null; f._lag = Math.max(f._lag || 0, 22); return; }   // nobody caught: a whiff
+    if(S.t > 50) f._ocPD = null;
+    return;
+  }
+  armAtk(f, 3, 'slam'); f.vx *= 0.7; f.vy = Math.max(f.vy + 1, 8);
+  t.x = f.x + f.face*4; t.y = f.y + f.r + t.r - 6; t.vx = 0; t.vy = 0; t.hitstun = Math.max(t.hitstun || 0, 2); t._stunFx = Math.max(t._stunFx || 0, 2);
+  if(f.onground || S.t > 50){
+    drop();
+    if(f.onground){ t.y = feetY(f) - t.r - 2; applyHit(t, ocSmD(13)*S.k, f.face*3*S.k, -6.5*S.k, f); SM_FX.knockdown(t, f, 34); shake(12); for(let i = 0; i < 20; i++) puff(t.x + (i - 10)*8, feetY(f) - 4, i % 3 ? OC_EMBER : '#ffffff', 6); f._lag = Math.max(f._lag || 0, 16); }
+    else { t.vy = 4; }   // still in the air (off the stage): let go, nobody dragged down
+  }
+}
+// ---- Fake-Out (kept, sharper): a feint; a foe who swings at you in it finds you behind them, your next hit powered ----
+function ocFeintTick(f, inp){
+  const S = f._ocFeint;
+  if(ocLost(f, S) || ++S.t > 16){ f._ocFeint = null; return; }
+  const u = ocNearFoe(f, 140, t => (t._atkAnim > 0 || !!t._mv || !!t._windup || !!t._sm || t.smashHold > 0) && Math.sign(f.x - t.x) === (t.face || 1));
+  if(!u) return;
+  const s = Math.sign(u.x - f.x) || f.face, nx = u.x + s*(u.r + f.r + 4);
+  f._ocFeint = null;
+  if(nx < 30 || nx > WW - 30 || (u.onground && !standAt(nx, feetY(u)))) return;
+  for(let i = 0; i < 8; i++) puff(f.x, f.y, OC_MAGENTA, 4);
+  f.x = nx; f.y = u.y; f.vx = 0; f.face = -s; f._mv = null; f.atkCd = 0; f.invuln = Math.max(f.invuln, 8);
+  f._empower = 1; f.flash = 12; for(let i = 0; i < 10; i++) puff(f.x + (cosRand()*24 - 12), f.y - 8, i % 2 ? '#ffffff' : OC_MAGENTA, 4);
+}
+// ---- Backstab: a friendly wave, then you slip behind the foe in front and hit them in the back ----
+function ocWaveTick(f, inp){
+  const S = f._ocWave;
+  if(ocLost(f, S)){ f._ocWave = null; return; }
+  S.t++; ocMask(inp); f.vx *= 0.5; f.atkCd = Math.max(f.atkCd || 0, 2); armAtk(f, 3, 'sway');
+  if(S.t < 12) return;
+  f._ocWave = null;
+  const t = ocAhead(f, 130, 50);
+  if(!t){ f._lag = Math.max(f._lag || 0, 12); return; }
+  const nx = t.x + f.face*(t.r + f.r + 2);
+  if(nx < 30 || nx > WW - 30 || (t.onground && !standAt(nx, feetY(t)))){ f._lag = Math.max(f._lag || 0, 12); return; }
+  for(let i = 0; i < 8; i++) puff(f.x, f.y, OC_MAGENTA, 4);
+  f.x = nx; f.y = t.y; f.vx = 0; f.face = -f.face; armAtk(f, 14, 'punch');
+  applyHit(t, 9, f.face*7, -6, f); f._lag = Math.max(f._lag || 0, 8);
+  for(let i = 0; i < 10; i++) puff(t.x, t.y, i % 2 ? '#ffffff' : OC_MAGENTA, 4);
+}
+// ---- Long Snag: a hook lashes straight out (200 px past the body), snags the first foe and slams them ----
+const OC_SNAG = { len:200, out:8 };
+function ocSnagTick(f, inp){
+  const S = f._ocSnag;
+  if(ocLost(f, S)){ f._ocSnag = null; return; }
+  S.t++; ocMask(inp); f.vx = 0; f.atkCd = Math.max(f.atkCd || 0, 2); armAtk(f, 3, 'throw');
+  const L = OC_SNAG.len*Math.min(1, S.t/OC_SNAG.out), y = f.y - 4; S.tip = L;
+  const t = ocNearFoe(f, 9999, u => (u.x - f.x)*f.face > 0 && Math.abs(u.x - f.x) - u.r - f.r <= L && Math.abs(u.y - y) < 32);
+  if(t){
+    f._ocSnag = null; const k = S.k, x0 = t.x;
+    ocHold(f, t, { k:'snag', n:16, pin:(g, u, H) => { const e = Math.min(1, H.t/8); return [x0 + (g.x + g.face*(g.r + u.r)*0.85 - x0)*e, g.y + g.r - u.r]; },
+      at:{ 12:(g, u) => { ocHoldEnd(g, u); armAtk(g, 18, 'slam'); applyHit(u, ocSmD(11)*k, g.face*7.45*k, -7.82*k, g); shake(9); for(let i = 0; i < 14; i++) puff(u.x, u.y + u.r, i % 2 ? OC_VIOLET : '#ffffff', 5); } } });
+    return;
+  }
+  if(S.t >= OC_SNAG.out + 3){ f._ocSnag = null; smashCost(f, { stun:30 }); }
+}
+// ---- Swap Trick: a wind-up, then you trade places with the nearest foe (any trap you set is under them now) ----
+function ocSwapTick(f, inp){
+  const S = f._ocSwap;
+  if(ocLost(f, S)){ f._ocSwap = null; return; }
+  S.t++; ocMask(inp); f.vx = 0; if(!f.onground) f.vy = Math.min(f.vy, 1); f.atkCd = Math.max(f.atkCd || 0, 2); armAtk(f, 3, 'cast');
+  if(hazardT % 2 === 0) puff(f.x + (cosRand()*2 - 1)*f.r, f.y + (cosRand()*2 - 1)*f.r, OC_VIOLET, 3);
+  if(S.t < 14) return;
+  f._ocSwap = null;
+  const t = ocNearFoe(f, 340);
+  if(!t){ smashCost(f, { stun:24 }); return; }
+  const fx = f.x, fy = f.y, fg = f.onground;
+  for(let i = 0; i < 10; i++){ puff(f.x, f.y, OC_VIOLET, 4); puff(t.x, t.y, OC_VIOLET, 4); }
+  f.x = t.x; f.y = t.y; f.onground = t.onground; f.vx = 0; f.vy = 0;
+  t.x = fx; t.y = fy; t.onground = fg; t.vx = 0; t.vy = 0; t._rec = null; t._mv = null;
+  f.face = Math.sign(t.x - f.x) || f.face;
+  applyHit(t, ocSmD(2)*S.k, 0, -2, f); stunFx(t, 14);
+  for(let i = 0; i < 10; i++){ puff(f.x, f.y, '#ffffff', 4); puff(t.x, t.y, '#ffffff', 4); }
+}
+// the nearest edge of the floor under (or nearest) t: [-1 | 1, its distance in px]
+function ocEdgeOf(t){
+  const y = feetY(t) - 2; let best = [t.face || 1, 9999];
+  for(const d of [-1, 1]){ for(let s = 10; s <= 900; s += 10){ const x = t.x + d*s; if(x < 0 || x > WW || surfaceBelow(x, y) === null){ if(s < best[1]) best = [d, s]; break; } } }
+  return best;
+}
+// ---- Iron Mode (the Grappler's down special): Iron (super armour on your specials, slower) or Light (faster, no armour); you start Light ----
+function ocIronInit(f){ f._ocIronSet = 1; if(!f.oc || (f.oc.picks || {}).d !== 'G-D7') return; f.st = Object.assign({}, f.st); f._ocSt0 = { run:f.st.run, air:f.st.air }; ocIronSet(f, 'light'); }
+function ocIronSet(f, m){ if(!f._ocSt0) return; f._ocIron = m; f.st.run = f._ocSt0.run*(m === 'iron' ? 0.85 : 1.12); f.st.air = f._ocSt0.air*(m === 'iron' ? 0.9 : 1.08); }
+// ---- the floor pieces' frames (ocStep: true = handled, the shot's own movement and hits skipped) ----
+function ocPieceFoes(pr, fn){ const o = pr.ownerObj; for(const t of fighters){ if(t.dead || t === o || t.team === o.team || t.invuln > 0) continue; fn(t, o); } }
+function ocOrbStep(pr){   // Toss and Strike's orb: up, then it hangs a moment, drifting down; it taps whoever it touches
+  pr.life--; pr._t++; pr.x += pr.vx; pr.y += pr.vy; pr.vy = Math.min(pr.vy + 0.32, 1.1); pr.vx *= 0.96;
+  ocPieceFoes(pr, (t, o) => { if(pr._hit.has(t.idx) || hurtGap(t, pr.x, pr.y) > pr.r) return; pr._hit.add(t.idx); applyHit(t, 5, (Math.sign(t.x - pr.x) || o.face)*2, -6, o, { shot:1 }); });
+  if(surfaceBelow(pr.x, pr.y) !== null && surfaceBelow(pr.x, pr.y) - pr.y < pr.r){ pr.life = 0; puff(pr.x, pr.y, pr.color, 5); }
+  return true;
+}
+function ocOrbOf(f){ return projectiles.find(p => p.owner === f.idx && p._ocOrb && p.life > 0) || null; }
+function ocStrike(f, orb){
+  orb.life = 0; const d = f.face; let ax = d, ay = 0;
+  const t = ocNearFoe(f, 520, u => (u.x - orb.x)*d > 0 && Math.abs(u.y - orb.y) < Math.abs(u.x - orb.x)*1.7);
+  if(t){ const L = Math.hypot(t.x - orb.x, t.y - orb.y) || 1; ax = (t.x - orb.x)/L; ay = (t.y - orb.y)/L; }
+  spawnProj(f, { x:orb.x, y:orb.y, vx:ax*13, vy:ay*13, grav:false, dmg:12, kb:9, r:9, life:40, color:OC_TEAL, shape:'octossorb', _struck:1 });
+  for(let i = 0; i < 10; i++) puff(orb.x, orb.y, i % 2 ? '#ffffff' : OC_TEAL, 4);
+  armAtk(f, 14, 'punch'); f.spCd = Math.max(f.spCd, 40); f._lag = Math.max(f._lag || 0, 10);
+}
+function ocSlickStep(pr){   // Slick Patch: foes on it slide (the engine's ice)
+  pr.life--; pr._t++;
+  ocPieceFoes(pr, (t, o) => { if(ocOnIt(t, pr.x, pr.y, pr.r + t.r*0.5)) SM_FX.ice(t, o, 24); });
+  return true;
+}
+function ocTileStep(pr){   // Tile Grid: each tile glows, then zaps and launches whoever stands on it
+  pr.life--; pr._t++;
+  if(pr._t === pr.at){ const o = pr.ownerObj; let n = 0; pr._lit = 1;
+    ocPieceFoes(pr, (t) => { if(!ocOnIt(t, pr.x, pr.y, 36)) return; n++; applyHit(t, ocSmD(7)*pr.k, (Math.sign(t.x - pr.x) || 1)*2, -11*pr.k, o, { shot:1 }); });
+    for(let i = 0; i < 10; i++) puff(pr.x + (cosRand()*2 - 1)*30, pr.y - 6 - cosRand()*30, i % 2 ? '#ffffff' : OC_TEAL, 4); if(n) shake(4); }
+  return true;
+}
+function ocQuakeStep(pr){   // a quake along the floor (Floor Quake, Earthsplitter): it hits only foes standing on the floor, and pops them up
+  pr.life--; pr._t++; const nx = pr.x + pr.vx;
+  if(surfaceBelow(nx, pr.y - 6) === null || Math.abs(surfaceBelow(nx, pr.y - 6) - pr.y) > 8 || nx < 10 || nx > WW - 10){ pr.life = 0; puff(pr.x, pr.y, '#e3dccb', 4); return true; }
+  pr.x = nx;
+  ocPieceFoes(pr, (t, o) => { if(pr._hit.has(t.idx) || !ocOnIt(t, pr.x, pr.y, 24)) return; pr._hit.add(t.idx); applyHit(t, pr.dmg, (Math.sign(pr.vx) || 1)*2, -pr.kb, o, { shot:1 }); });
+  if(pr._t % 3 === 0) puff(pr.x, pr.y - 4, '#e3dccb', 3);
+  return true;
+}
+function ocTrailStep(pr){   // Grip Trail: sticky; foes on it are slowed
+  pr.life--; pr._t++;
+  ocPieceFoes(pr, (t, o) => { if(t.onground && t.x > pr.x0 - 6 && t.x < pr.x1 + 6 && Math.abs(feetY(t) - pr.y) < 16) SM_FX.slow(t, o, 30); });
+  return true;
+}
+function ocDropStep(pr){   // Drop Trap: the shadow, then the weight falls on it
+  pr.life--; pr._t++;
+  if(pr._t <= pr.warnT) return true;
+  if(pr._t === pr.warnT + 1){ pr._fall = 1; pr.fy = pr.gy - 300; pr.fv = 4; }
+  pr.fv = Math.min(pr.fv + 1.6, 26); pr.fy += pr.fv;
+  const o = pr.ownerObj;
+  ocPieceFoes(pr, (t) => { if(pr._hit.has(t.idx) || hurtGap(t, pr.x, pr.fy) > 20) return; pr._hit.add(t.idx); applyHit(t, 11, (Math.sign(t.x - pr.x) || 1)*3, -8, o, { shot:1 }); SM_FX.knockdown(t, o, 24); });
+  if(pr.fy >= pr.gy - 16){ pr.life = 0; shake(4); for(let i = 0; i < 12; i++) puff(pr.x + (i - 6)*7, pr.gy - 4, i % 2 ? '#e3dccb' : '#8a8a8a', 5); }
+  return true;
+}
+function ocSpillStep(pr){   // Spill: the first to run onto it slips, the Trapper too (once they have stepped off it)
+  pr.life--; pr._t++;
+  if(pr._t < 14) return true;
+  const o = pr.ownerObj;
+  for(const t of fighters){
+    if(t.dead || t.invuln > 0) continue;
+    const on = ocOnIt(t, pr.x, pr.y, pr.r + t.r*0.4);
+    if(t === o){ if(!on) pr._off = 1; if(!pr._off || !on || Math.abs(t.vx) < 1.5) continue; SM_FX.knockdown(t, t, 24); t.vx *= 1.4; pr.life = 0; break; }
+    if(t.team === o.team || !on || Math.abs(t.vx) < 1.2) continue;
+    applyHit(t, 2, (Math.sign(t.vx) || 1)*3, -3, o, { shot:1 }); SM_FX.knockdown(t, o, 26); t.vx *= 1.3; pr.life = 0; break;
+  }
+  if(pr.life <= 0) for(let i = 0; i < 10; i++) puff(pr.x + (cosRand()*2 - 1)*pr.r, pr.y - 4, i % 2 ? '#ffffff' : '#8fd0ff', 4);
+  return true;
+}
+function ocWireStep(pr){   // Tripwire: crossing it trips and roots; then it snaps
+  pr.life--; pr._t++;
+  if(pr._t < 16) return true;
+  const o = pr.ownerObj, lo = Math.min(pr.x, pr.x2), hi = Math.max(pr.x, pr.x2);
+  ocPieceFoes(pr, (t) => { if(pr.life <= 0 || !t.onground || t.x < lo || t.x > hi || Math.abs(feetY(t) - pr.y) > 16) return;
+    applyHit(t, 3, (Math.sign(t.vx) || 1)*1, -2, o, { shot:1 }); stunFx(t, 24); SM_FX.ocroot(t, o, 24); pr.life = 0;
+    for(let i = 0; i < 10; i++) puff(lo + (hi - lo)*i/9, pr.y - 6, i % 2 ? '#ffffff' : OC_VIOLET, 3); });
+  return true;
+}
+function ocPlateStep(pr){   // Hot Plate: a foe on it hops and burns
+  pr.life--; pr._t++;
+  if(pr._t < 12) return true;
+  const o = pr.ownerObj;
+  ocPieceFoes(pr, (t) => { if(!ocOnIt(t, pr.x, pr.y, 30 + t.r*0.4) || (t._ocPlateT || 0) > hazardT) return; t._ocPlateT = hazardT + 18;
+    applyHit(t, 2, (Math.sign(t.x - pr.x) || 1)*1, -7.5, o, { shot:1 }); SM_FX.burn(t, o, 60); for(let i = 0; i < 5; i++) puff(t.x, feetY(t) - 4, i % 2 ? '#ff7a2e' : '#e8e8e8', 3); });
+  return true;
+}
+function ocTrampStep(pr){   // Cheat Spring: anyone who comes down on it bounces high, foes too
+  pr.life--; pr._t++; if(pr._sq > 0) pr._sq--;
+  for(const t of fighters){
+    if(t.dead || t.onground || !(t.vy > 0) || Math.abs(t.x - pr.x) > 38) continue;
+    const fy = feetY(t); if(fy > pr.y + 2 || fy + t.vy*1.5 + 2 < pr.y - 4) continue;
+    t.y = pr.y - t.r - 1; t.vy = -14.5; t.onground = false; pr._sq = 6;
+    for(let i = 0; i < 6; i++) puff(t.x, pr.y, i % 2 ? '#ffffff' : OC_MAGENTA, 3);
+  }
+  return true;
+}
+
+// ================= THE ZONER =================
+// NEUTRAL SPECIAL
+ocDef('Z-N5', 'zoner', 'n', 'Two-press', 'Toss and Strike', 'tosses an orb up (5%); press again to strike it forward, fast and hard (12%)',
+  { cast:(f) => { const orb = ocOrbOf(f); if(orb){ ocStrike(f, orb); return; }
+      const p = ocPiece(f, { x:f.x + f.face*16, y:f.y - f.r - 6, vx:f.face*1.4, vy:-6.5, r:10, life:90, color:OC_TEAL, shape:'octossorb', ocStep:ocOrbStep, _ocOrb:1, _hit:new Set() });
+      armAtk(f, 10, 'uppercut'); f.spCd = Math.max(f.spCd, 8); }, ai:{ kind:'shot', band:[60, 320], dmg:12 } });
+ocDef('Z-N6', 'zoner', 'n', 'Chain',     'Arc Chain',       'a spark in an arc that stuns its foe and jumps on to a second foe near them',
+  { shot:{ vx:6.5, vy:-3.5, grav:true, dmg:7, kb:5, r:7, life:60, fxTag:'ocarc', fxN:18, shape:'ocspark' }, ai:{ kind:'shot', band:[70, 220], dmg:7 } });
+ocDef('Z-N7', 'zoner', 'n', 'Mark',      'Tagging Dart',    'a dart that marks a foe for 4 s; your shots hit them harder and home in a little',
+  { shot:{ vx:12, vy:0, grav:false, dmg:3, kb:1.5, r:5, life:34, fxTag:'ocmark', fxN:240, shape:'ocdart' }, ai:{ kind:'shot', band:[60, 380], dmg:3 } });
+ocDef('Z-N8', 'zoner', 'n', 'Wildcard',  'Recoil Kick',     'a close kick that knocks them away and pushes you back, to make space',
+  { mv:{ n:'Recoil Kick', d:'a close kick; it knocks them away and pushes you back', pose:'kick', st:5, act:3, end:14,
+      mv:[{ t0:5, t1:9, mode:'set', vx:-6 }], boxes:[{ s:MvC(8, 0, 42, 0, 14), dmg:8, kb:[8.5, -3.5], stun:18, sweet:true }] }, ai:{ kind:'melee', band:[0, 56], dmg:8 } });
+// DOWN SPECIAL
+ocDef('Z-D5', 'zoner', 'd', 'Mode',      'Mode Dial',       'switches Range (shots fly farther and faster) and Power (shots slower but stronger)',
+  { stance:{ frames:8, end:4 }, spCd:30, cast:(f) => { f._ocMode = f._ocMode === 'range' ? 'power' : 'range'; f._ocModeT = hazardT; for(let i = 0; i < 10; i++) puff(f.x + (cosRand()*30 - 15), f.y - 10, f._ocMode === 'range' ? '#7ae0ff' : '#ff8a5a', 4); }, ai:{ kind:'mode' } });
+ocDef('Z-D6', 'zoner', 'd', 'Sentry',    'Turret',          'sets a small turret for 5 s that shoots at the nearest foe now and then; one hit breaks it',
+  { one:'turret', cast:(f) => { const x = f.x + f.face*30, top = ocFloorY(x, f.y - 10); const y = (top === null ? feetY(f) : top) - 12;
+      const p = addProj({ owner:f.idx, ownerObj:f, x, y, vx:0, vy:0, grav:false, dmg:0, kb:0, r:12, color:OC_TEAL, life:300, hp:1, hpMax:1, noFall:true,
+        turret:{ cd:24, every:60, shots:5, dmg:4, kb:4, range:380, aim:f.face > 0 ? 0 : Math.PI, spreadK:1 }, shape:'octurret' }); p.life = 300; p._ocTrap = 'turret';
+      armAtk(f, 12, 'crouch'); for(let i = 0; i < 6; i++) puff(x, y, OC_TEAL, 3); }, spCd:40, ai:{ kind:'trap' } });
+ocDef('Z-D7', 'zoner', 'd', 'Flash',     'Static Flash',    'a flash that scrambles the controls of everyone near',
+  { cast:(f) => { ocRing(f, f.x, f.y, f.r + 58, 3, 3, -4, 'scramble', 60, '#fffbe0'); f._ocFlashFx = hazardT; armAtk(f, 12, 'cast'); }, spCd:50, ai:{ kind:'melee', band:[0, 76], dmg:3 } });
+ocDef('Z-D8', 'zoner', 'd', 'Wildcard',  'Slick Patch',     'a slick patch at your feet for 5 s; foes on it slide',
+  { one:'slick', cast:(f) => { const top = ocFloorY(f.x, f.y - 10); if(top === null){ puff(f.x, feetY(f), '#bff4ff', 4); return; }
+      ocPiece(f, { x:f.x, y:top, r:40, life:300, color:'#bff4ff', shape:'ocslick', ocStep:ocSlickStep }); armAtk(f, 10, 'crouch'); }, spCd:40, ai:{ kind:'trap' } });
+// UP SPECIAL
+ocDef('Z-U5', 'zoner', 'u', 'Charge',    'Charge Pop',      'hold to build pressure (you sink), let go to pop up; the longer, the higher',
+  { rise:{ shape:'charge', min:-8.5, max:-16.5, full:40, sink:1.2, blast:{ off:-10, fx:0, reach:30, dmg:[4, 9], band:null, kb:[2, -9.5] } }, ai:{ kind:'hop', up:true, dmg:9 } });
+ocDef('Z-U6', 'zoner', 'u', 'Blink',     'Flicker Out',     'vanish, aim, and blink back a long way off, throwing a spark at the nearest foe; helpless after',
+  { rise:{ shape:'tele', vanish:10, dist:220, color:'#bff4ff', helpless:true, shot:{ vx:6, vy:1, homing:0.14, dmg:5, kb:4, r:6, life:40, shape:'ocspark', fxTag:'stun', fxN:12 } }, ai:{ kind:'warp', up:true, dmg:5 } });
+ocDef('Z-U7', 'zoner', 'u', 'Hover',     'Hover Battery',   'rise, zapping whoever you pass, then hold C to hover a while',
+  { rise:{ shape:'hover', power:-12, max:70, every:12, bump:{ dmg:3, kb:[3, -5] }, liftZap:{ dmg:5, kb:[2, -7], eff:'stun', n:10 }, color:'#bff4ff' }, ai:{ kind:'hop', up:true, dmg:5 } });
+ocDef('Z-U8', 'zoner', 'u', 'Wildcard',  'Tag Line',        'a tag on a string hooks the nearest ledge and reels you in; it marks whoever it whips',
+  { rise:{ shape:'tether', reach:200, reel:14, miss:-11, lash:{ dmg:4, kb:[-3, -4], eff:'ocmark', n:240 }, colors:[OC_TEAL, '#e8fbff'] }, ai:{ kind:'hop', up:true, dmg:4 } });
+// NEUTRAL SMASH
+function ocLance(f){   // Lance Beam (kept): about 400 px (the owner, 2026-12-28: roster-length beams, the Nov 22 rule); the far 100 px are the KO spot
+  const L = 400, TIP = 100, y = f.y, x0 = f.x + f.face*10, x1 = f.x + f.face*L, lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+  for(const t of fighters){
+    if(!ocFoeOk(f, t) && !(t._ocHeldBy === f.idx)) continue;
+    if(!(t.x > lo - 16 && t.x < hi + 16 && hurtGap(t, Math.max(lo, Math.min(hi, t.x)), y) < 16)) continue;
+    const tip = Math.abs(t.x - f.x) >= L - TIP;
+    if(tip){ applyHit(t, ocSmD(13), f.face*7.54, -5.22, f); SM_FX.knockdown(t, f, 24); for(let i = 0; i < 10; i++) puff(t.x, t.y, i % 2 ? '#ffffff' : OC_TEAL, 5); }
+    else applyHit(t, ocSmD(8), f.face*7.5, -5, f);
+  }
+  if(summons.length){ const once = new Set(); for(const o of summons){ if(o.team === f.team) continue; const px = Math.max(lo, Math.min(hi, o.x)); if(Math.hypot(o.x - px, o.y - y) < o.r + 16) damageSummons(f, px, y, 16, ocSmD(8), null, once); } }
+  beams.push({ x0, y, x1, face:f.face, color:OC_TEAL, life:14, owner:f.idx, w:16, look:'lance' });
+  smashCost(f, { stun:30 }); f.flash = 14;
+}
+ocDef('Z-S1', 'zoner', 's', 'Beam',      'Lance Beam',      'a lance of light about eight bodies long; the far tip launches and floors them',
+  { smashCast:ocLance, ai:{ kind:'beam', len:400, dmg:13 } });
+ocDef('Z-S5', 'zoner', 's', 'Tiles',     'Tile Grid',       'lights four floor tiles near foes, one at a time; each zaps and launches whoever stands on it',
+  { smashCast:(f) => { const k = f._smK || 1, xs = [];
+      const foes = fighters.filter(t => ocFoeOk(f, t) && Math.hypot(t.x - f.x, t.y - f.y) < 380).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y));
+      for(const t of foes) if(xs.length < 4) xs.push([t.x, t.y]);
+      const c = foes[0] || { x:f.x + f.face*120, y:f.y };
+      for(const dx of [80, -80, 160, -160, 240]) if(xs.length < 4) xs.push([c.x + dx*f.face, c.y]);
+      xs.forEach(function(p, i){ const top = ocFloorY(p[0], p[1] - 30); if(top === null || p[0] < 20 || p[0] > WW - 20) return;
+        ocPiece(f, { x:p[0], y:top, r:34, life:8 + i*12 + 14, at:8 + i*12, k, color:OC_TEAL, shape:'octile', ocStep:ocTileStep }); });
+      armAtk(f, 18, 'cast'); smashCost(f, { stun:26 }); }, ai:{ kind:'tile', dmg:7 } });
+ocDef('Z-S6', 'zoner', 's', 'Grab',      'Feedback Blast',  'grabs the foe right in front and blasts them point-blank (KO power)',
+  { smashCast:(f) => { const k = f._smK || 1, t = ocAhead(f, 26, 40);
+      if(!t){ armAtk(f, 14, 'punch'); smashCost(f, { stun:26 }); for(let i = 0; i < 6; i++) puff(f.x + f.face*(f.r + 20), f.y, '#bff4ff', 3); return; }
+      armAtk(f, 16, 'punch');
+      ocHold(f, t, { k:'fb', n:14, pin:OC_PIN_FRONT, at:{ 10:(g, u) => { ocHoldEnd(g, u); armAtk(g, 16, 'cast'); applyHit(u, ocSmD(11)*k, g.face*8.2*k, -5.7*k, g); shake(10);
+        g._ocFlashFx = hazardT; for(let i = 0; i < 16; i++) puff(u.x, u.y, i % 2 ? '#ffffff' : OC_TEAL, 6); g._lag = Math.max(g._lag || 0, 14); } } }); }, ai:{ kind:'grabsm', dmg:11 } });
+ocDef('Z-S7', 'zoner', 's', 'Wildcard',  'Play Dead',       'flop down as if knocked out for up to 2 s; the first foe who comes close gets a launching kick',
+  { smashCast:(f) => { ocDeadStart(f, 'kick', f._smK || 1); }, ai:{ kind:'bait', dmg:10 } });
+Object.assign(TELL_ADD, { 'Z-N6.neutral':8, 'Z-N7.neutral':6, 'Z-D7.down':8 });
+Object.assign(ENDLAG_ADD, { 'Z-N6.neutral':18, 'Z-N7.neutral':12, 'Z-D6.down':12, 'Z-D7.down':16 });
+
+// ================= THE GRAPPLER =================
+// NEUTRAL SPECIAL
+ocDef('G-N5', 'grappler', 'n', 'Grab',     'Snatch',          'dashes forward and grabs the foe in front, holding them; your down special then throws them',
+  { mv:{ n:'Snatch', d:'dashes in and grabs the foe in front', pose:'dash', st:3, act:8, end:16,
+      mv:[{ t0:0, t1:9, mode:'set', vx:10 }, { t0:10, t1:10, mode:'set', vx:0 }],
+      boxes:[{ t0:3, t1:10, s:MvC(6, -4, 30, -4, 16), dmg:3, kb:[0, 0], stun:6,
+        fx:(f, t) => { if(t.dead || t.team === f.team || t._ocHeldBy != null || t._heldBy != null || t._fsLock || f._ocH) return; f._mv = null; f.vx = 0;
+          ocHold(f, t, { k:'snatch', thr:true, n:45, pin:OC_PIN_FRONT, floor:t.onground, end:(g, u) => { armAtk(g, 10, 'throw'); applyHit(u, 2, g.face*4, -4, g); } }); armAtk(f, 12, 'grab'); } }] },
+    ai:{ kind:'melee', band:[30, 120], dmg:9 } });
+ocDef('G-N6', 'grappler', 'n', 'Grab',     'Bear Hug',        'a command grab that goes through shields; squeezes three times, then drops them',
+  { cast:(f) => { const t = ocAhead(f, 26, 40); armAtk(f, 14, 'grab');
+      if(!t){ f._lag = Math.max(f._lag || 0, 22); for(let i = 0; i < 5; i++) puff(f.x + f.face*(f.r + 16), f.y, '#ffe2c8', 3); return; }
+      const sq = (g, u) => { applyHit(u, 3, 0, 0, g, { stun:10 }); armAtk(g, 8, 'shake'); for(let i = 0; i < 6; i++) puff(u.x, u.y - 6, i % 2 ? '#ffffff' : OC_EMBER, 3); };
+      ocHold(f, t, { k:'hug', n:40, pin:OC_PIN_FRONT, floor:t.onground, at:{ 8:sq, 18:sq, 28:sq, 36:(g, u) => { ocHoldEnd(g, u); applyHit(u, 3, g.face*2, -3, g); SM_FX.knockdown(u, g, 30); armAtk(g, 12, 'slam'); } } }); },
+    spCd:40, ai:{ kind:'melee', band:[0, 44], dmg:12 } });
+ocDef('G-N7', 'grappler', 'n', 'Quake',    'Floor Quake',     'a stomp sends a quake along the floor both ways; it hits only foes on the floor and pops them up',
+  { mv:{ n:'Floor Quake', d:'stomps; a quake runs along the floor both ways', pose:'stompdn', st:8, act:2, end:18, boxes:[{ s:MvO(0, 14, 24), dmg:5, kb:[2, -7], stun:18 }],
+      start:(f) => ocLater(f, 8, (g) => { if(!g.onground) return; shake(5); const y = feetY(g); for(const d of [-1, 1]) ocPiece(g, { x:g.x + d*(g.r + 10), y, vx:d*7.5, r:16, life:34, dmg:6, kb:9, color:OC_EMBER, shape:'ocquake', ocStep:ocQuakeStep, _hit:new Set() }); }) },
+    spCd:46, ai:{ kind:'melee', band:[0, 220], dmg:6 } });
+ocDef('G-N1', 'grappler', 'n', 'Wildcard', 'Haymaker',        'hold C to wind up with armour; let go to swing; at full charge it launches hard',
+  { cast:(f) => { f._ocCh = { t:0, falls:f._falls || 0, cpuT:10 + Math.floor(simRand()*31) }; }, spCd:30, ai:{ kind:'melee', band:[30, 70], dmg:14 } });
+// DOWN SPECIAL
+ocDef('G-D5', 'grappler', 'd', 'Throw',    'Throw',           'with a foe held: throw them the way you hold (forward is the KO throw); nobody held: a quick stomp beside you',
+  { cast:(f) => { armAtk(f, 12, 'stomp'); ocLater(f, 5, (g) => { if(!g.onground) return; const y = feetY(g);
+      for(const t of fighters){ if(!ocFoeOk(g, t) || !t.onground || Math.abs(t.x - g.x) > g.r + t.r + 50 || Math.abs(feetY(t) - y) > 20) continue; applyHit(t, 6, (Math.sign(t.x - g.x) || g.face)*3, -6, g); }
+      for(let i = 0; i < 10; i++) puff(g.x + (i - 5)*12, y - 4, '#e3dccb', 4); }); }, spCd:30, ai:{ kind:'melee', band:[0, 60], dmg:6 } });
+ocDef('G-D6', 'grappler', 'd', 'Slam',     'Body Slam',       'hop and come down flat; foes on the floor near you are knocked down',
+  { cast:(f) => { if(f.onground){ f.vy = -8; f.onground = false; } else f.vy = Math.max(f.vy, 6); f._ocSlam = { t:0, falls:f._falls || 0 }; }, spCd:40, ai:{ kind:'melee', band:[0, 90], dmg:7 } });
+ocDef('G-D7', 'grappler', 'd', 'Mode',     'Iron Mode',       'switches Iron (super armour on your specials, slower) and Light (faster, no armour)',
+  { stance:{ frames:8, end:4 }, spCd:30, cast:(f) => { if(!f._ocSt0) ocIronInit(f); ocIronSet(f, f._ocIron === 'iron' ? 'light' : 'iron'); for(let i = 0; i < 10; i++) puff(f.x + (cosRand()*30 - 15), f.y - 6, f._ocIron === 'iron' ? '#9aa3ad' : '#ffe2c8', 4); }, ai:{ kind:'mode' } });
+ocDef('G-D8', 'grappler', 'd', 'Wildcard', 'Grip Trail',      'slide forward, leaving a sticky trail for 3 s that slows foes',
+  { one:'trail', mv:{ n:'Grip Trail', d:'a low slide that leaves a sticky trail', pose:'dash', st:2, act:12, end:12,
+      mv:[{ t0:0, t1:11, mode:'set', vx:9 }, { t0:12, t1:12, mode:'set', vx:0 }], boxes:[{ t0:2, t1:11, s:MvO(6, 8, 20), dmg:4, kb:[3, -4], stun:14 }],
+      start:(f) => { const x0 = f.x; ocLater(f, 13, (g) => { const top = ocFloorY((x0 + g.x)/2, g.y - 10); if(top === null) return; ocTrapOne(g, 'trail');
+        const p = ocPiece(g, { x:(x0 + g.x)/2, y:top, x0:Math.min(x0, g.x), x1:Math.max(x0, g.x), r:Math.max(20, Math.abs(g.x - x0)/2), life:180, color:'#c8a050', shape:'octrail', ocStep:ocTrailStep }); p._ocTrap = 'trail'; }, true); } },
+    ai:{ kind:'melee', band:[40, 140], dmg:4 } });
+// UP SPECIAL
+ocDef('G-U5', 'grappler', 'u', 'Haul',     'Ledge Haul',      'an arm reaches for the nearest ledge and hauls you up with super armour; anyone along the arm is hit',
+  { rise:{ shape:'tether', reach:230, reel:14, miss:-12, lash:{ dmg:7, kb:[-2, -8], eff:'stun', n:12 }, colors:[OC_EMBER, '#ffe2c8'], self:{ armor:30 } }, ai:{ kind:'hop', up:true, dmg:7 } });
+function ocClimbGrab(f){   // Armoured Climb's top: whoever it touches is grabbed and thrown down
+  const t = ocNearFoe(f, 999, u => hurtGap(u, f.x, f.y - 6) < f.r + 24); if(!t) return;
+  ocHold(f, t, { k:'climb', n:10, pin:(g, u) => [g.x + g.face*(g.r + u.r)*0.6, g.y - g.r*0.6], at:{ 8:(g, u) => { ocHoldEnd(g, u); armAtk(g, 14, 'slam'); applyHit(u, 7, g.face*1.5, 9.5, g); for(let i = 0; i < 10; i++) puff(u.x, u.y, i % 2 ? '#ffffff' : OC_EMBER, 4); } } });
+}
+ocDef('G-U4', 'grappler', 'u', 'Climb',    'Armoured Climb',  'a slow steered climb with super armour; whoever you touch at the top is grabbed and thrown down',
+  { rise:{ shape:'armour', wind:5, speed:7.5, frames:22, drift:3, color:OC_EMBER, topGrab:ocClimbGrab }, ai:{ kind:'hop', up:true, dmg:7 } });
+ocDef('G-U6', 'grappler', 'u', 'Catch',    'Rising Catch',    'an uppercut climb that grabs the first foe it hits and flings them up at the top',
+  { rise:{ shape:'carry', power:-14, frames:20, rad:20, every:6, tick:1, one:true, above:true, fin:{ dmg:7, kb:[1, -13.5] }, colors:[OC_EMBER, '#ffe2c8'] }, ai:{ kind:'hop', up:true, dmg:9 } });
+ocDef('G-U7', 'grappler', 'u', 'Wildcard', 'Cannonball',      'curl up and rocket the way you aim, bouncing off whoever you hit; helpless after a miss',
+  { rise:{ shape:'burst', wind:6, speed:19, frames:10, zap:{ dmg:8, kb:9, eff:null, n:0 }, bounce:true, helpless:true, color:OC_EMBER }, ai:{ kind:'hop', up:true, dmg:8 } });
+// NEUTRAL SMASH
+ocDef('G-S5', 'grappler', 's', 'Grab',     'Giant Swing',     'grabs them and swings them round twice, hitting everyone near with their body, then flings them far (KO)',
+  { smashCast:(f) => { const k = f._smK || 1, t = ocAhead(f, 34, 44);
+      if(!t){ armAtk(f, 14, 'grab'); smashCost(f, { stun:28 }); return; }
+      const hit = new Set();
+      ocHold(f, t, { k:'swing', n:34, pin:(g, u, H) => { const a = Math.PI*4*Math.min(1, H.t/28), R = g.r + u.r + 8; return [g.x + Math.cos(a)*R*g.face, g.y - 6 + Math.sin(a)*R*0.7]; },
+        at:Object.assign({}, ...Array.from({ length:28 }, (_, i) => ({ [i + 1]:(g, u) => { armAtk(g, 4, 'spin');
+          for(const v of fighters){ if(v === u || hit.has(v.idx) || !ocFoeOk(g, v) || hurtGap(v, u.x, u.y) > u.r + 18) continue; hit.add(v.idx); applyHit(v, ocSmD(6)*k, (Math.sign(v.x - g.x) || 1)*7*k, -6*k, g); } } })),
+          { 30:(g, u) => { ocHoldEnd(g, u); u.x = g.x + g.face*(g.r + u.r)*0.9; u.y = g.y + g.r - u.r; armAtk(g, 18, 'throw'); applyHit(u, ocSmD(12)*k, g.face*7.94*k, -5.0*k, g); shake(10); g._lag = Math.max(g._lag || 0, 12);
+            for(let i = 0; i < 14; i++) puff(u.x, u.y, i % 2 ? '#ffffff' : OC_EMBER, 5); } }) }); }, ai:{ kind:'grabsm', dmg:12 } });
+ocDef('G-S6', 'grappler', 's', 'Grab',     'Pile Driver',     'leaps, catches the foe and drives them into the floor (big damage, floors them)',
+  { smashCast:(f) => { f.vx = f.face*6; f.vy = -9.5; f.onground = false; f._ocPD = { t:0, k:f._smK || 1, falls:f._falls || 0, tg:null }; armAtk(f, 10, 'rise'); }, ai:{ kind:'leapgrab', dmg:13 } });
+ocDef('G-S1', 'grappler', 's', 'Quake',    'Earthsplitter',   'fists into the floor: a big ring that floors them, then a quake runs on along the floor (floor foes only)',
+  { smash:{ pat:'plant', wind:10, rad:52, dmg:12, kb:8.1, effect:'knockdown', n:30, cost:{ stun:32 }, color:OC_EMBER },
+    after:(f) => ocLater(f, 10, (g) => { if(!g.onground) return; const y = feetY(g); for(const d of [-1, 1]) ocPiece(g, { x:g.x + d*(g.r + 44), y, vx:d*7, r:16, life:20, dmg:5, kb:7, color:OC_EMBER, shape:'ocquake', ocStep:ocQuakeStep, _hit:new Set() }); }), ai:{ kind:'plant', dmg:12 } });
+OC_OPTIONS['G-S2'].role = 'Wildcard';   // Shoulder Rush, kept
+Object.assign(TELL_ADD, { 'G-N6.neutral':6, 'G-N7.neutral':0 });
+delete TELL_ADD['G-N1.neutral'];   // (Haymaker's wind-up is its own hold now)
+delete TELL_ADD['G-D1.down'];
+Object.assign(ENDLAG_ADD, { 'G-N7.neutral':10, 'G-D5.down':8, 'G-D6.down':6, 'G-S5.smash':16, 'G-S6.smash':16 });
+// ================= THE TRAPPER =================
+// NEUTRAL SPECIAL
+ocDef('T-N5', 'trapper', 'n', 'Drop',      'Drop Trap',       'a weight falls on the spot where the nearest foe stands, after a short shadow; walk out from under it',
+  { one:'drop', cast:(f) => { const t = ocNearFoe(f, 420), x = t ? t.x : f.x + f.face*140, y0 = t ? t.y : f.y, top = ocFloorY(x, y0 - 10);
+      ocPiece(f, { x, y:(top === null ? y0 + 24 : top), gy:(top === null ? y0 + 24 : top), r:18, life:70, warnT:28, color:'#8a8a8a', shape:'ocweight', ocStep:ocDropStep, _hit:new Set() });
+      armAtk(f, 12, 'cast'); }, spCd:50, ai:{ kind:'shot', band:[40, 400], dmg:11 } });
+ocDef('T-N6', 'trapper', 'n', 'Root',      'Glue Glob',       'flings a glob that roots whoever it hits (not again on a foe your traps rooted just now)',
+  { shot:{ vx:6.5, vy:-3, grav:true, dmg:4, kb:1.5, r:8, life:60, fxTag:'ocglue', fxN:30, shape:'ocglue' }, ai:{ kind:'shot', band:[60, 220], dmg:4 } });
+ocDef('T-N7', 'trapper', 'n', 'Spill',     'Spill',           'pours something slippery ahead; the first to run onto it slips, you included',
+  { one:'spill', cast:(f) => { const x = f.x + f.face*46, top = ocFloorY(x, f.y - 10); if(top === null){ puff(x, f.y, '#8fd0ff', 4); return; }
+      ocPiece(f, { x, y:top, r:34, life:240, color:'#8fd0ff', shape:'ocspill', ocStep:ocSpillStep }); armAtk(f, 12, 'throw'); }, spCd:40, ai:{ kind:'trap' } });
+OC_OPTIONS['T-N1'].role = 'Wildcard'; OC_OPTIONS['T-N1'].one = 'tack';   // Tack Volley, kept: its floor tack is the one out
+// DOWN SPECIAL
+ocDef('T-D5', 'trapper', 'd', 'Trap',      'Snap Trap',       'sets a trap just ahead that arms in half a second and waits 6 s; the first foe on it is clamped and launched',
+  { one:'snap', cast:(f) => { const p = spawnProj(f, { x:f.x + f.face*32, y:f.y, vx:0, vy:0, grav:false, trap:true, arm:30, dmg:7, kb:4, r:13, life:360, fxTag:'occlamp', fxN:12, color:OC_VIOLET, shape:'ocsnaptrap' }); if(p) p.life = 360; armAtk(f, 10, 'crouch'); }, spCd:30, ai:{ kind:'octrap', lead:[50, 190] } });
+ocDef('T-D6', 'trapper', 'd', 'Bait',      'Fake Fall',       'flop down as if hurt; the first foe who comes close is tripped',
+  { cast:(f) => { ocDeadStart(f, 'trip', 1); }, spCd:40, ai:{ kind:'bait' } });
+ocDef('T-D7', 'trapper', 'd', 'Wire',      'Tripwire',        'two pegs a step apart with a wire between for 5 s; crossing it trips and roots',
+  { one:'wire', cast:(f) => { const y0 = f.y - 10, a = f.x + f.face*24; let b = f.x + f.face*120; const top = ocFloorY(a, y0); if(top === null){ puff(a, f.y, OC_VIOLET, 4); return; }
+      while(Math.abs(b - a) > 30 && !(ocFloorY(b, y0) !== null && Math.abs(ocFloorY(b, y0) - top) < 6)) b -= f.face*10;
+      ocPiece(f, { x:a, x2:b, y:top, r:12, life:300, color:OC_VIOLET, shape:'ocwire', ocStep:ocWireStep }); armAtk(f, 12, 'crouch'); }, spCd:40, ai:{ kind:'octrap', lead:[60, 200] } });
+OC_OPTIONS['T-D3'].role = 'Wildcard'; OC_OPTIONS['T-D3'].one = 'door'; OC_OPTIONS['T-D3'].oneShape = 'octrapdoor';   // Trapdoor Hop, kept
+// UP SPECIAL
+OC_OPTIONS['T-U4'].role = 'Haul'; OC_OPTIONS['T-U4'].one = 'snare'; OC_OPTIONS['T-U4'].oneShape = 'ocsnare';   // Trap Line, kept (its snare is the one out)
+ocDef('T-U5', 'trapper', 'u', 'Hops',      'Crate Hops',      'up to three hops off crates you conjure, each a little lower; the crates fall on whoever is below',
+  { rise:{ shape:'hops', n:3, powers:[-11.5, -10.5, -9.5], gap:8, win:52, push:3.5, later:1, stepColor:'#c8a070', hopDrop:{ rider:'plain', dmg:6, kb:5, count:1, r:10, vy:6, life:34, shape:'occrate' } }, ai:{ kind:'hop', up:true, dmg:6 } });
+ocDef('T-U6', 'trapper', 'u', 'Spring',    'Spring Trap',     'a spring launches you up and stays as a trap that flings foes straight up',
+  { one:'spring', rise:{ shape:'jump', power:-15 }, cast:(f) => { const p = spawnProj(f, { x:f.x, y:f.y, vx:0, vy:0, grav:false, trap:true, arm:20, dmg:3, kb:2, r:14, life:240, fxTag:'ocspringup', fxN:14, color:OC_VIOLET, shape:'ocspringtrap' }); if(p){ p.life = 240; p._ocTrap = 'spring'; } }, ai:{ kind:'hop', up:true, dmg:3 } });
+OC_OPTIONS['T-U2'].role = 'Wildcard'; OC_OPTIONS['T-U2'].one = 'burr'; OC_OPTIONS['T-U2'].oneShape = 'ocburr';   // Seed Scatter, kept (one press's burrs are the set)
+// NEUTRAL SMASH
+ocDef('T-S5', 'trapper', 's', 'Grab',      'Long Snag',       'a hook lashes straight out a long way, snags the first foe and slams them (KO power)',
+  { smashCast:(f) => { f._ocSnag = { t:0, k:f._smK || 1, falls:f._falls || 0, tip:0 }; armAtk(f, 12, 'throw'); }, ai:{ kind:'snag', dmg:11 } });
+ocDef('T-S6', 'trapper', 's', 'Swap',      'Swap Trick',      'after a short wind-up, trade places with the nearest foe; any trap you set is under them now',
+  { smashCast:(f) => { f._ocSwap = { t:0, k:f._smK || 1, falls:f._falls || 0 }; }, ai:{ kind:'swap', dmg:2 } });
+ocDef('T-S1', 'trapper', 's', 'Spikes',    'Spike Press',     'a rooted wind-up and a ring that roots them first; then the spikes burst up through them and on ahead',
+  { smash:{ pat:'plant', wind:10, rad:44, dmg:4, kb:1, effect:'ocroot', n:26, cost:{ stun:26 }, color:OC_VIOLET },
+    after:(f) => { const k = f._smK || 1; ocLater(f, 18, (g) => { ocRing(g, g.x, g.y + 4, g.r + 46, ocSmD(11)*k, 5*k, -14*k, 'bleed', 90, OC_VIOLET); shake(8);
+      for(let i = 0; i < 2; i++) ocLater(g, 1 + i*5, (h) => spawnProj(h, { x:h.x + h.face*(h.r + 60 + i*40), y:h.y + h.r - 14, vx:0, vy:0, grav:false, pierce:true, dmg:3, kb:7, r:12, life:9, color:OC_VIOLET, shape:'ocspike' }), true); }); }, ai:{ kind:'plant', dmg:15 } });
+OC_OPTIONS['T-S3'].role = 'Wildcard'; OC_OPTIONS['T-S3'].after = (f) => ocLater(f, 8, (g) => { ocTrapOne(g, 'tack2'); const p = spawnProj(g, { x:g.x, y:g.y, vx:0, vy:0, grav:false, trap:true, arm:6, dmg:4, kb:3, r:8, life:150, color:OC_TYPES[g.oc.type].color, shape:'occaltrop' }); if(p) p._ocTrap = 'tack2'; ocTrapCap(g); }, true);   // Rebound Dash, kept: its tack is the one out
+Object.assign(TELL_ADD, { 'T-N5.neutral':6, 'T-N6.neutral':8, 'T-D5.down':6, 'T-D7.down':8 });
+Object.assign(ENDLAG_ADD, { 'T-N5.neutral':16, 'T-N6.neutral':14, 'T-N7.neutral':12, 'T-D5.down':12, 'T-D7.down':12, 'T-S5.smash':12, 'T-S6.smash':12 });
+
+// ================= THE TRICKSTER =================
+// NEUTRAL SPECIAL
+const OC_BAG = ['dart', 'blade', 'caltrops'];
+ocDef('K-N5', 'trickster', 'n', 'Cycle',     'Grab Bag',        'each use throws the next of three tricks: a stun dart, a boomerang blade, then caltrops on the floor',
+  { cast:(f) => { const i = (f._ocBag || 0) % 3; f._ocBag = i + 1; const col = OC_MAGENTA;
+      if(i === 0) spawnProj(f, { vx:f.face*11, vy:0, grav:false, dmg:4, kb:2, r:5, life:30, fxTag:'stun', fxN:20, color:col, shape:'ocdart' });
+      else if(i === 1) spawnProj(f, { vx:f.face*9, vy:0, grav:false, dmg:6, kb:5, r:7, life:34, boomerang:true, boomCurve:0.6, ownerFace:f.face, pierce:true, color:col, shape:'ocblade' });
+      else { ocTrapOne(f, 'bagcal'); for(let j = 0; j < 3; j++){ const p = spawnProj(f, { x:f.x + f.face*(18 + j*16), y:f.y - 16, vx:f.face*(1.5 + j*1.3), vy:-4, grav:true, dmg:2.5, kb:2, r:5, life:50, landsTrap:true, landArm:10, color:col, shape:'occaltrop' }); if(p) p._ocTrap = 'bagcal'; } ocTrapCap(f); }
+      armAtk(f, 10, 'throw'); f.flash = Math.max(f.flash, 8); }, ai:{ kind:'shot', band:[50, 260], dmg:6 } });
+ocDef('K-N6', 'trickster', 'n', 'Status',    'Gilded',          'flicks gold paint: a foe is heavy and slow for 6 s, but every hit you land on them gives you a little speed',
+  { shot:{ vx:9, vy:-1, grav:false, dmg:3, kb:2, r:7, life:36, fxTag:'ocgild', fxN:360, shape:'ocpaint' }, ai:{ kind:'shot', band:[50, 280], dmg:3 } });
+OC_OPTIONS['K-N1'].role = 'Boomerang';   // Trick Knife, kept
+ocDef('K-N7', 'trickster', 'n', 'Wildcard',  'Heavy Slap',      'a slow, big slap with armour (10%)',
+  { mv:{ n:'Heavy Slap', d:'winds back slowly under armour and slaps hard', pose:'hook', st:13, act:3, end:22, start:(f) => { f.armor = Math.max(f.armor || 0, 14); },
+      boxes:[{ s:MvC(8, -6, 48, -6, 16), dmg:10, kb:[8.5, -5], stun:22, sweet:true, fx:(f, t) => { for(let i = 0; i < 10; i++) puff(t.x, t.y - 6, i % 2 ? '#ffffff' : OC_MAGENTA, 5); } }] }, ai:{ kind:'melee', band:[20, 60], dmg:10 } });
+// DOWN SPECIAL
+ocDef('K-D5', 'trickster', 'd', 'Behind',    'Backstab',        'a friendly wave, then you slip behind the foe in front and hit them in the back',
+  { cast:(f) => { f._ocWave = { t:0, falls:f._falls || 0 }; }, spCd:44, ai:{ kind:'melee', band:[30, 150], dmg:9 } });
+ocDef('K-D3', 'trickster', 'd', 'Feint',     'Fake-Out',        'feint a dodge; if they attack during it, you come out behind them with your next hit powered up',
+  { mv:{ n:'Fake-Out', d:'darts back and in again, a feint', pose:'dash', st:0, act:12, end:8,
+      mv:[{ t0:0, t1:5, mode:'set', vx:-8 }, { t0:6, t1:11, mode:'set', vx:8 }, { t0:12, t1:12, mode:'set', vx:0 }],
+      start:(f) => { f.invuln = Math.max(f.invuln, 6); f._ocFeint = { t:0, falls:f._falls || 0 }; } }, ai:{ kind:'dash', dmg:0 } });
+ocDef('K-D6', 'trickster', 'd', 'Floor',     'Hot Plate',       'slaps a hot plate on the floor ahead for 2.5 s; a foe on it hops and burns',
+  { one:'plate', cast:(f) => { const x = f.x + f.face*36, top = ocFloorY(x, f.y - 10); if(top === null){ puff(x, f.y, '#ff7a2e', 4); return; }
+      ocPiece(f, { x, y:top, r:30, life:150, color:'#ff7a2e', shape:'ocplate', ocStep:ocPlateStep }); armAtk(f, 10, 'slam'); }, spCd:40, ai:{ kind:'trap' } });
+OC_OPTIONS['K-D1'].role = 'Wildcard';   // Heel Spin, kept
+// UP SPECIAL
+ocDef('K-U5', 'trickster', 'u', 'Cheat',     'Cheat Spring',    'a trampoline under you bounces you high and stays 3 s; anyone can bounce on it, foes too',
+  { one:'tramp', rise:{ shape:'jump', power:-15.5 }, cast:(f) => { ocPiece(f, { x:f.x, y:feetY(f) + 4, r:36, life:180, color:OC_MAGENTA, shape:'octramp', ocStep:ocTrampStep, _sq:6 }); }, ai:{ kind:'hop', up:true } });
+OC_OPTIONS['K-U3'].role = 'Vanish';   // Vanish, kept
+ocDef('K-U6', 'trickster', 'u', 'Line',      'Knife Throw',     'you shoot off fast and far like a thrown knife, straight up or slanted; the tip hits hardest; helpless after',
+  { rise:{ shape:'line', wind:4, speed:24, frames:12, ang:62, point:{ dmg:11, kb:[2, -11], eff:null }, helpless:true, color:'#e8e8f0' }, ai:{ kind:'hop', up:true, dmg:11 } });
+OC_OPTIONS['K-U1'].role = 'Wildcard';   // Corkscrew, kept
+// NEUTRAL SMASH
+ocDef('K-S5', 'trickster', 's', 'Shove',     'Edge Shove',      'slip behind the nearest foe and shove them toward the nearest edge (KO near the edge)',
+  { smashCast:(f) => { const t = ocNearFoe(f, 260);
+      if(!t){ smashCost(f, { stun:24 }); armAtk(f, 12, 'punch'); return; }
+      const E = ocEdgeOf(t), d = E[0], nx = t.x - d*(t.r + f.r + 4);
+      if(nx > 30 && nx < WW - 30 && (!t.onground || standAt(nx, feetY(t)))){ for(let i = 0; i < 8; i++) puff(f.x, f.y, OC_MAGENTA, 4); f.x = nx; f.y = t.y; f.vx = 0; }
+      f.face = d; armAtk(f, 16, 'punch'); const near = E[1] < 160;
+      applyHit(t, ocSmD(near ? 11 : 9), d*(near ? 13.5 : 8.5), near ? -6.5 : -5, f);
+      for(let i = 0; i < 10; i++) puff(t.x, t.y, i % 2 ? '#ffffff' : OC_MAGENTA, 5); smashCost(f, { stun:18 }); }, ai:{ kind:'edge', dmg:11 } });
+const OC_DAY = ['jelly', 'freeze', 'splat'];
+ocDef('K-S6', 'trickster', 's', 'Cycle',     'Daily Special',   'each use serves the next of three: jelly legs (they slide as on ice), a freeze, then a big launching splat',
+  { smashCast:(f) => { const i = (f._ocDay || 0) % 3; f._ocDay = i + 1; const x = f.x + f.face*(f.r + 26), y = f.y - 4;
+      if(i === 0) ocRing(f, x, y, 44, ocSmD(5), 4, -4, 'ice', 150, '#9fe8a0');
+      else if(i === 1){ hitArt(f, 'ocring', { kind:'circle', x, y, r:44 }, { color:'#bfe8ff', world:true, fade:8 });
+        for(const t of fighters){ if(!ocFoeOk(f, t) || hurtGap(t, x, y) > 44) continue; applyHit(t, ocSmD(5), f.face*3, -3, f); if(t.pct > freezePct(f)) SM_FX.freeze(t, f); else stunFx(t, 18); }
+        for(let k = 0; k < 10; k++) puff(x + (cosRand()*2 - 1)*40, y + (cosRand()*2 - 1)*30, k % 2 ? '#ffffff' : '#bfe8ff', 4); }
+      else { ocRing(f, x, y, 50, ocSmD(12), 12, -10, null, 0, '#ff9ad8'); shake(8); }
+      armAtk(f, 16, 'throw'); smashCost(f, { stun:24 }); }, ai:{ kind:'burst', dmg:12 } });
+OC_OPTIONS['K-S2'].role = 'Cards'; OC_OPTIONS['K-S2'].smash = Object.assign({}, OC_OPTIONS['K-S2'].smash, { life:17 });   // Card Spray, kept: its cards now stop about five bodies out (the roster's neutral-smash reach)
+OC_OPTIONS['K-S1'].role = 'Wildcard';   // Pirouette Kick, kept
+Object.assign(TELL_ADD, { 'K-N5.neutral':6, 'K-N6.neutral':8, 'K-D6.down':6 });
+Object.assign(ENDLAG_ADD, { 'K-N5.neutral':16, 'K-N6.neutral':14, 'K-D5.down':10, 'K-D6.down':12, 'K-S5.smash':14, 'K-S6.smash':16 });
+
+// ---- THE FORWARD SMASHES (SMASH SPLIT, the roster's rule since 2026-12-25: ←/→ + V is a close Smash-style forward smash, hold to charge; V alone is the pick) ----
+// One a type, fixed (as the aerials are), built as the roster's are (ssRow); a full charge KOs about 80% from the middle of the stage.
+OC_FSM.zoner = ssRow('swing', { n:'Lamp Swing', d:'swings a lit lamp hard in front of them (about 95 px); the lamp end hits hardest', R:96, dmg:15, kb:[9.42, -8.55], p:'thin', c1:OC_TEAL, c2:'#fff6c0' });
+OC_FSM.grappler = ssRow('punch', { n:'Clothesline', d:'a running clothesline arm (it runs about 30 px; the arm reaches about 95 px)', R:66, dmg:17, kb:[9.06, -8.18], lunge:30, c1:OC_EMBER, c2:'#ffe2c8' });
+OC_FSM.trapper = ssRow('whip', { n:'Snare Snap', d:'snaps a wire snare out in front (about 100 px); the loop at the end hits hardest', R:100, dmg:15, kb:[9.27, -8.42], c1:'#c8ccd4', c2:OC_VIOLET });
+OC_FSM.trickster = ssRow('kick', { n:'Spin Heel', d:'a spinning heel kick just in front (about 90 px); the heel hits hardest', R:90, dmg:15, kb:[9.27, -8.42], c1:OC_MAGENTA, c2:'#ffd0f4' });
+// ---- THE CPU for the reworked moves (ocBrainFight calls this first): a throw from a hold, the orb's strike, a mode switch, a bait laid ----
+function ocBrainRework(f, t, B, L, K, adx, ady, dist, toward, ready){
+  const now = hazardT;
+  if(f._ocH && f._ocH.thr){
+    if(f._ocH.t < 4) return true;
+    const fwd = t.pct >= 95 || simRand() < 0.5, keys = { special:true, down:true };
+    if(fwd) keys[f.face > 0 ? 'right' : 'left'] = true;
+    brainTap(B, keys, 3); return true;
+  }
+  if(f._ocH || f._ocDead || f._ocCh || f._ocSnag || f._ocSwap) return true;   // in one of its own moves: nothing else to press
+  if(K.orb && ocOrbOf(f) && f.spCd <= 0 && ady < 80 && adx < 340 && f.face === toward && simRand() < 0.6){ brainTap(B, { special:true }, 2); return true; }
+  if(K.mode && ready && f.onground && dist > 220 && simRand() < 0.03*L.kit){ brainTap(B, { special:true, down:true }, 3); B.specAt = now + brainSpecGap(f, L); return true; }
+  { const F = OC_FSM[f.oc.type]; if(F && f.onground && f.smCd <= 0 && !f._smQ && !(f.smashHold > 0) && adx <= F._reach + (t.r || 24) && ady < 50 && simRand() < L.smash*0.15*L.kit){ brainTap(B, brainSmash(f, t, toward), 3); B.st = 'smash'; B.until = now + 75; return true; } }   // the fixed forward smash, for a foe close in front (ssCpuFd picks it or the pick)
+  if(K.nTrap && ready && f.onground && adx > 90 && adx < 230 && ady < 50 && (t.vx || 0)*toward < -0.5 && simRand() < 0.15*L.kit){ brainTap(B, brainFace({ special:true }, toward), 3); B.specAt = now + brainSpecGap(f, L); return true; }   // a floor piece in the path of a foe coming in
+  if(K.bait && ready && f.onground && !t._isBoss && adx > 70 && adx < 190 && ady < 50 && (t.vx || 0)*toward < -0.5 && simRand() < 0.2*L.kit){ brainTap(B, { special:true, down:true }, 3); B.specAt = now + brainSpecGap(f, L); return true; }
+  return false;
+}
+// ---- THE PICTURES (render only): the marks, the modes, the holds, the flops, the hook ----
+function ocDrawFx(f){
+  const c = ctx; c.save();
+  try {
+    if(f._ocMark && hazardT < f._ocMark.until){   // a teal price-tag on a string over the head
+      const x = f.x + 10, y = f.y - f.r - 22 + Math.sin(hazardT*0.12)*2;
+      c.strokeStyle = OC_INK; c.lineWidth = 1.5; c.beginPath(); c.moveTo(f.x, f.y - f.r - 6); c.lineTo(x - 6, y); c.stroke();
+      c.fillStyle = OC_TEAL; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 8, y); c.lineTo(x, y - 7); c.lineTo(x + 12, y - 7); c.lineTo(x + 12, y + 7); c.lineTo(x, y + 7); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x - 2, y, 2, 0, 7); c.fill();
+    }
+    if(f._ocGild && hazardT < f._ocGild.until){   // gold paint: a sheen and drips
+      c.globalAlpha = 0.35; c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(f.x, f.y, f.r + 3, 0, 7); c.fill(); c.globalAlpha = 1;
+      for(let i = 0; i < 3; i++){ const a = hazardT*0.05 + i*2.1; ocStarPath(c, 4, 4, 1.5); c.save(); c.restore(); c.fillStyle = '#fff6b0'; c.beginPath(); c.arc(f.x + Math.cos(a)*(f.r + 4), f.y + Math.sin(a)*(f.r + 4), 2.2, 0, 7); c.fill(); }
+    }
+    if(!f.oc) return;
+    const P = f.oc.picks || {}, top = f.y - f.r - 16;
+    if(P.d === 'Z-D5' && f._ocMode){   // the dial over the head: its needle on R or P
+      const x = f.x - 18, y = top, a = f._ocMode === 'range' ? -2.3 : -0.8;
+      c.fillStyle = '#f4f4f4'; c.strokeStyle = OC_INK; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = f._ocMode === 'range' ? '#2a9ad8' : '#e0502a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a)*7, y + Math.sin(a)*7); c.stroke();
+    }
+    if(P.d === 'G-D7' && f._ocIron === 'iron'){   // iron plates round the body
+      c.strokeStyle = '#9aa3ad'; c.lineWidth = 4; c.globalAlpha = 0.8; c.beginPath(); c.arc(f.x, f.y, f.r + 4, 0, 7); c.stroke();
+      c.strokeStyle = OC_INK; c.lineWidth = 1.5; c.stroke(); c.globalAlpha = 1;
+      for(let i = 0; i < 4; i++){ const a = i*Math.PI/2 + 0.4; c.fillStyle = '#c8ccd4'; c.beginPath(); c.arc(f.x + Math.cos(a)*(f.r + 4), f.y + Math.sin(a)*(f.r + 4), 2.5, 0, 7); c.fill(); }
+    } else if(P.d === 'G-D7' && f._ocIron === 'light' && hazardT % 6 === 0) puff(f.x - f.face*f.r, f.y + f.r*0.5, '#ffe2c8', 2);
+    if(P.n === 'K-N5' || P.s === 'K-S6'){   // what comes next out of the bag / on the menu, small, over the head
+      const x = f.x + 18, y = top;
+      if(P.n === 'K-N5'){ const n = (f._ocBag || 0) % 3; c.fillStyle = ['#ffe27a', '#c8ccd4', '#8a8a8a'][n]; c.strokeStyle = OC_INK; c.lineWidth = 1.5;
+        if(n === 0){ c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x + 6, y - 2); c.lineTo(x + 6, y + 2); c.closePath(); c.fill(); c.stroke(); }
+        else if(n === 1){ c.beginPath(); c.arc(x, y, 6, 0.3, Math.PI*1.4); c.lineWidth = 3; c.strokeStyle = '#c8ccd4'; c.stroke(); }
+        else { ocStarPath(c, 3, 5, 2, -Math.PI/2); c.save(); c.translate(x, y); ocStarPath(c, 3, 5, 2, -Math.PI/2); c.fill(); c.stroke(); c.restore(); } }
+      if(P.s === 'K-S6'){ const n = (f._ocDay || 0) % 3, x2 = f.x + (P.n === 'K-N5' ? 32 : 18); c.fillStyle = ['#9fe8a0', '#bfe8ff', '#ff9ad8'][n]; c.strokeStyle = OC_INK; c.lineWidth = 1.5;
+        c.beginPath(); c.ellipse(x2, y + 3, 8, 3, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(x2, y, 4, Math.PI, 0); c.fill(); c.stroke(); }
+    }
+    if(f._ocCh){ const q = Math.min(1, f._ocCh.t/OC_HAY.max), x = f.x - f.face*(f.r + 4), y = f.y - 6;   // the fist drawn back, glowing as it winds
+      c.globalAlpha = 0.35 + 0.5*q; c.fillStyle = q >= 1 ? '#ffd84a' : OC_EMBER; c.beginPath(); c.arc(x, y, 6 + 6*q, 0, 7); c.fill(); c.globalAlpha = 1; c.strokeStyle = OC_INK; c.lineWidth = 2; c.stroke(); }
+    if(f._ocDead){ for(let i = 0; i < 3; i++){ const a = hazardT*0.15 + i*2.1; c.save(); c.translate(f.x + Math.cos(a)*14, f.y - f.r - 8 + Math.sin(a)*4); c.fillStyle = '#ffe27a'; c.strokeStyle = OC_INK; c.lineWidth = 1.5; ocStarPath(c, 5, 5, 2.2); c.fill(); c.stroke(); c.restore(); } }
+    if(f._ocWave){ const x = f.x + f.face*(f.r + 6), y = f.y - f.r - 2, a = Math.sin(hazardT*0.6)*0.6;   // the friendly wave: an open hand
+      c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#ffffff'; c.strokeStyle = OC_INK; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 6, 8, 0, 0, 7); c.fill(); c.stroke();
+      for(let i = -2; i <= 2; i++){ c.beginPath(); c.moveTo(i*2.4, -6); c.lineTo(i*3, -12); c.stroke(); } c.restore(); }
+    if(f._ocSnag){ const x1 = f.x + f.face*(f.r + f._ocSnag.tip), y = f.y - 4;   // the line and the hook
+      c.strokeStyle = '#c8ccd4'; c.lineWidth = 3; c.beginPath(); c.moveTo(f.x + f.face*f.r, y); c.lineTo(x1, y); c.stroke(); c.strokeStyle = OC_INK; c.lineWidth = 1; c.stroke();
+      c.strokeStyle = OC_VIOLET; c.lineWidth = 3; c.beginPath(); c.arc(x1, y + 5, 6, -Math.PI/2, f.face > 0 ? Math.PI*0.8 : Math.PI*0.2, f.face < 0); c.stroke(); }
+    if(f._ocH && f._ocH.k === 'snag'){ const t = fighters[f._ocH.idx]; if(t){ c.strokeStyle = '#c8ccd4'; c.lineWidth = 3; c.beginPath(); c.moveTo(f.x + f.face*f.r, f.y - 4); c.lineTo(t.x, t.y - 4); c.stroke(); } }
+    if(f._ocH && f._ocH.k === 'swing'){ c.globalAlpha = 0.35; c.strokeStyle = OC_EMBER; c.lineWidth = 6; c.beginPath(); c.arc(f.x, f.y - 6, f.r + 34, 0, 7); c.stroke(); c.globalAlpha = 1; }
+    if(f._ocSwap){ const q = f._ocSwap.t/14; c.globalAlpha = 0.6; c.strokeStyle = OC_VIOLET; c.lineWidth = 3; for(let i = 0; i < 2; i++){ c.beginPath(); c.arc(f.x, f.y, f.r + 6 + i*6, hazardT*0.3 + i*3, hazardT*0.3 + i*3 + Math.PI*(0.6 + q)); c.stroke(); } c.globalAlpha = 1; }
+    if(f._ocArcFx && hazardT - f._ocArcFx.t < 10){ const A = f._ocArcFx; c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.moveTo(A.x0, A.y0);
+      for(let i = 1; i < 6; i++){ const u = i/6; c.lineTo(A.x0 + (A.x1 - A.x0)*u + (i % 2 ? 8 : -8), A.y0 + (A.y1 - A.y0)*u + (i % 2 ? -6 : 6)); } c.lineTo(A.x1, A.y1); c.stroke(); c.strokeStyle = OC_TEAL; c.lineWidth = 1.5; c.stroke(); }
+    if(f._ocFlashFx != null && hazardT - f._ocFlashFx < 10){ const u = (hazardT - f._ocFlashFx)/10; c.globalAlpha = 0.6*(1 - u); c.fillStyle = '#fffbe0'; c.beginPath(); c.arc(f.x, f.y, f.r + 20 + 50*u, 0, 7); c.fill(); c.globalAlpha = 1; }
+  } catch(e){} finally { c.restore(); }
+}
+
 // ------------------------------------------------------------
 //  OC MOVES V2 (2026-11-10, OC job 4; reports/oc-moves-v2.md, owner-approved): the shared pool, CORE + TYPE MOVES
 // ------------------------------------------------------------
@@ -109883,37 +110582,38 @@ Object.assign(ENDLAG_ADD, { 'K-N1.neutral':20, 'K-N2.neutral':12, 'K-N4.neutral'
 // OC MOVES V3 (the owner, 2026-11-22: "4 per slot, by type"): each type offers exactly four moves a slot -- its own best four, one of each role, in the
 // order Damage, Zoning, Escape, Utility (the first is the type's default) -- in place of OC MOVES V2's shared pool of 7-9. A move is on two types' lists
 // where it fits them both (Back Vault, Vault Slam, Hex Ring, Recharge, Confetti, Blink, Roll-Through); every row is still on some type's list.
+// OC REWORK (2026-12-28, the owner's list, reports/oc-rework-2026-12-17.md): each type has exactly four picks a slot, the first the default, the fourth its wildcard.
 const OC_TYPE_MOVES = {
-  zoner:     { n:['Z-N1', 'Z-N2', 'Z-N3', 'Z-N4'], d:['Z-D1', 'Z-D2', 'G-D3', 'Z-D4'], u:['Z-U1', 'Z-U2', 'Z-U3', 'Z-U4'], s:['Z-S1', 'Z-S2', 'G-S3', 'K-S4'] },
-  grappler:  { n:['G-N1', 'G-N2', 'G-N3', 'G-N4'], d:['G-D1', 'G-D2', 'G-D3', 'G-D4'], u:['G-U1', 'G-U2', 'G-U3', 'G-U4'], s:['G-S1', 'G-S2', 'G-S3', 'G-S4'] },
-  trapper:   { n:['T-N1', 'T-N2', 'T-N3', 'K-N4'], d:['T-D1', 'T-D2', 'T-D3', 'Z-D4'], u:['T-U1', 'T-U2', 'Z-U3', 'T-U4'], s:['T-S1', 'T-S2', 'T-S3', 'T-S4'] },
-  trickster: { n:['K-N1', 'K-N2', 'G-N3', 'K-N4'], d:['K-D1', 'K-D2', 'K-D3', 'K-D4'], u:['K-U1', 'K-U2', 'K-U3', 'K-U4'], s:['K-S1', 'K-S2', 'K-S3', 'K-S4'] },
+  zoner:     { n:['Z-N5', 'Z-N6', 'Z-N7', 'Z-N8'], d:['Z-D5', 'Z-D6', 'Z-D7', 'Z-D8'], u:['Z-U5', 'Z-U6', 'Z-U7', 'Z-U8'], s:['Z-S1', 'Z-S5', 'Z-S6', 'Z-S7'] },
+  grappler:  { n:['G-N5', 'G-N6', 'G-N7', 'G-N1'], d:['G-D5', 'G-D6', 'G-D7', 'G-D8'], u:['G-U5', 'G-U4', 'G-U6', 'G-U7'], s:['G-S5', 'G-S6', 'G-S1', 'G-S2'] },
+  trapper:   { n:['T-N5', 'T-N6', 'T-N7', 'T-N1'], d:['T-D5', 'T-D6', 'T-D7', 'T-D3'], u:['T-U4', 'T-U5', 'T-U6', 'T-U2'], s:['T-S5', 'T-S6', 'T-S1', 'T-S3'] },
+  trickster: { n:['K-N5', 'K-N6', 'K-N1', 'K-N7'], d:['K-D5', 'K-D3', 'K-D6', 'K-D1'], u:['K-U5', 'K-U3', 'K-U6', 'K-U1'], s:['K-S5', 'K-S6', 'K-S2', 'K-S1'] },
 };
-const OC_ROLES = ['Damage', 'Zoning', 'Escape', 'Utility'];
-const OC_ID_MAP = { 'K-N3':'G-N3', 'Z-D3':'G-D3', 'T-U3':'Z-U3', 'Z-S3':'G-S3', 'Z-S4':'K-S4', 'T-N4':'T-N3', 'T-D4':'Z-D4' };   // merged (Switch Hop, Light Hop, Cable Warp, Light Leap, Dimmer) and dropped (Caltrop Patch, Lie Low) -> what replaces them
-const OC_DEFAULT = {   // the build a type starts from, and the one a bad pick falls back to
-  zoner:{ n:'Z-N1', d:'Z-D1', u:'Z-U1', s:'Z-S1' }, grappler:{ n:'G-N1', d:'G-D1', u:'G-U1', s:'G-S1' },
-  trapper:{ n:'T-N1', d:'T-D1', u:'T-U1', s:'T-S1' }, trickster:{ n:'K-N1', d:'K-D1', u:'K-U1', s:'K-S1' } };
+const OC_ROLES = ['Wildcard'];   // (OC REWORK: each move has its own one-word role now; the fourth of every list is the wildcard)
+const OC_ID_MAP = {};   // (OC REWORK: a removed pick becomes the slot's first pick, ocFixPicks)
+const OC_DEFAULT = {   // the build a type starts from: the first pick of each slot
+  zoner:{ n:'Z-N5', d:'Z-D5', u:'Z-U5', s:'Z-S1' }, grappler:{ n:'G-N5', d:'G-D5', u:'G-U5', s:'G-S5' },
+  trapper:{ n:'T-N5', d:'T-D5', u:'T-U4', s:'T-S5' }, trickster:{ n:'K-N5', d:'K-D5', u:'K-U5', s:'K-S5' } };
 function ocBuildLists(){
   for(const T in OC_LISTS) for(const s of OC_SLOTS){
     const L = OC_TYPE_MOVES[T][s];
-    L.forEach(function(id, i){ const o = OC_OPTIONS[id]; if(!o || o.slot !== s || o.role !== OC_ROLES[i]) throw new Error('OC lists: ' + T + ' ' + id); });
+    L.forEach(function(id, i){ const o = OC_OPTIONS[id]; if(!o || o.slot !== s || (i === 3) !== (o.role === 'Wildcard')) throw new Error('OC lists: ' + T + ' ' + id); });
     if(L.length !== 4) throw new Error('OC lists: ' + T + ' ' + s);
     OC_LISTS[T][s] = L.slice();
   }
-  for(const id in OC_OPTIONS){ const o = OC_OPTIONS[id]; o.types = Object.keys(OC_LISTS).filter(T => OC_LISTS[T][o.slot].indexOf(id) >= 0); o.core = o.types.length === 4; if(!o.types.length) throw new Error('OC lists: no type offers ' + id); }
+  for(const id in OC_OPTIONS){ const o = OC_OPTIONS[id]; o.types = Object.keys(OC_LISTS).filter(T => OC_LISTS[T][o.slot].indexOf(id) >= 0); o.core = o.types.length === 4; if(!o.types.length) delete OC_OPTIONS[id]; }   // (OC REWORK: the old moves no type offers now are dropped)
 }
 ocBuildLists();
 // The guardrails (the doc's section 4), as data the editor, the host and the balance pass all read. Nothing here is shown as a label.
 const OC_FLAG = {
-  kill:new Set(['G-N1', 'Z-S1', 'G-S1', 'T-S1', 'K-S1']),     // one a build -- except the Grappler's own pair Haymaker + Pile Driver (the owner: it keeps both)
-  root:new Set(['T-N2', 'Z-D2', 'T-U2', 'T-U1', 'T-S2']),     // one a build
-  scr:new Set(['K-N4', 'K-U1', 'K-S2']),                      // one a build
-  slow:new Set(['Z-N2', 'K-N2', 'Z-S2', 'T-S4', 'K-U4']),     // two at most
+  kill:new Set(['G-N1', 'Z-S1', 'Z-S6', 'G-S5', 'G-S6', 'G-S1', 'T-S5', 'T-S1', 'K-S5', 'K-S1']),   // one a build -- except the Grappler's Haymaker with a grab smash (the owner kept Haymaker + Pile Driver)
+  root:new Set(['T-N6', 'T-D7', 'T-U2', 'T-S1']),     // one a build
+  scr:new Set(['Z-D7', 'K-U1', 'K-S2']),              // one a build
+  slow:new Set(['K-N6', 'G-D8']),                     // two at most
 };
-const OC_STAND = { 'Z-N4':10, 'G-N4':24, 'Z-D4':20, 'G-D4':20, 'K-D4':14 };   // frames the move stands still (two or more: a warning)
-const OC_FLOOR = { 'T-N2':1, 'T-D2':1, 'T-U2':3, 'T-U4':1, 'T-S2':1, 'T-N1':1, 'Z-D2':3, 'T-D3':1, 'T-S3':1, 'T-S4':2 };   // (OC MOVES V3: the caltrop, the shards, the trapdoor, the turn tack, the tar)       // floor pieces it lays
-function ocPairOk(a, b){ return (a === 'G-N1' && b === 'G-S1') || (a === 'G-S1' && b === 'G-N1'); }
+const OC_STAND = { 'Z-D5':8, 'G-D7':8, 'T-D6':30, 'Z-S7':30 };   // frames the move stands still (two or more: a warning)
+const OC_FLOOR = { 'Z-D6':1, 'Z-D8':1, 'G-D8':1, 'T-N5':1, 'T-N7':1, 'T-N1':1, 'T-D5':1, 'T-D7':1, 'T-D3':1, 'T-U6':1, 'T-U2':3, 'T-U4':1, 'T-S3':1, 'K-N5':3, 'K-D6':1, 'K-U5':1 };   // floor pieces it lays (one out a move)
+function ocPairOk(a, b){ const G = (x) => x === 'G-S6' || x === 'G-S1' || x === 'G-S5'; return (a === 'G-N1' && G(b)) || (b === 'G-N1' && G(a)); }
 // '' when `id` may stand in `slot` beside the other slots' picks, else the plain sentence for the greyed row.
 function ocConflict(picks, slot, id){
   const nm = x => (OC_OPTIONS[x] || {}).name, others = OC_SLOTS.filter(s => s !== slot && picks && picks[s]).map(s => picks[s]);
@@ -110016,10 +110716,7 @@ function ocFixPicks(T, p){
     let id = p && typeof p === 'object' ? p[s] : null;
     if(typeof id === 'string' && Object.prototype.hasOwnProperty.call(OC_ID_MAP, id)) id = OC_ID_MAP[id];
     if(!(typeof id === 'string' && L[s].indexOf(id) >= 0 && !ocConflict(out, s, id))){
-      const was = (typeof id === 'string' && Object.prototype.hasOwnProperty.call(OC_OPTIONS, id)) ? OC_OPTIONS[id] : null;   // (OC MOVES V3: a pick this type no longer offers becomes its move of the same role in that slot)
-      const same = (was && was.slot === s) ? L[s].find(x => OC_OPTIONS[x].role === was.role) : null;
-      if(same && !ocConflict(out, s, same)) id = same;
-      else { id = D[s]; if(ocConflict(out, s, id)) id = L[s].find(x => !ocConflict(out, s, x)) || D[s]; }
+      id = L[s][0]; if(ocConflict(out, s, id)) id = L[s].find(x => !ocConflict(out, s, x)) || L[s][0];   // (OC REWORK: a pick this type no longer offers becomes the slot's first pick)
     }
     out[s] = id;
   }
@@ -113403,6 +114100,7 @@ function trapOneOut(f, key){ for(const q of projectiles) if(q._t1 === key && q.o
 function brainTrapStillOut(f, k){ const q = trapOneOut(f, 'd:' + k); return !!q && Math.abs(q.x - f.x) < 260; }
 function addProj(p){
   if(p && p.life) p.life = Math.round(p.life * PROJ_LIFE);
+  if(p && p.ownerObj && p.ownerObj.oc && !p.trap && !p.turret && !p.ocStep && (p.dmg || 0) > 0) ocShotMod(p);   // OC REWORK: Mode Dial, Tagging Dart
   if(p && p._smK == null && p.ownerObj && p.ownerObj._smK != null && smBodyOn(p.ownerObj)){ p._smK = p.ownerObj._smK; p._smFd = p.ownerObj._smFh || 0; }   // HOLD TO CHARGE: a smash's shot hits at its charge (and knows if it is the forward smash's: SS_FKO)
   if(p && p.ownerObj && p.ownerObj._limOn !== undefined && !p._lim && limOn(p.ownerObj)) limShot(p);   // LIMIT: a powered move's shot, scaled once as it is born
   if(p && FS.by && p.ownerObj === FS.by){ p._fs = FS.by; p._fsSt = FS.by._fs; if(fswOn()){ const H = fswHome(FS.by); if(!fswSee(H.x, H.y, p.x, p.y, FS.by)) p._fsVis = false; } }   // (FS WALLS: _fsVis false: thrown from a spot the holder cannot see)   // a Final Smash's shot: its hits are the Final Smash's (fsHitBy)
@@ -123564,6 +124262,7 @@ function applyHit(t, dmg, kbx, kby, from, opts){
   if(from && from !== t && inOwnTeamZone(from)) return;
   if(from && from !== t && from._smK != null && from._smK !== 1){ const k = smHitK(from); if(k !== 1){ dmg *= k; kbx *= k; kby *= k; } }   // HOLD TO CHARGE: a smash's hit at its charge (smHitK)
   if(from && from !== t && !from.oc && SS_FKO[from.name] && (SMASH_PROJ ? (SMASH_PROJ.ownerObj === from && SMASH_PROJ._smFd) : (from._smFh && smBodyOn(from)))){ const q = SS_FKO[from.name]; kbx *= q; kby *= q; }   // FORWARD SMASH KO (the owner, 2026-12-25: "fsmashes should only kill at 80% if fully charged"): the forward smash's launch x SS_FKO
+  if(from && from !== t && from.idx != null && (t._ocMark || t._ocGild)){ const m = ocHitMod(t, from); if(m !== 1) dmg *= m; }   // OC REWORK: a marked foe takes more from the OC's shots; a gilded one pays its painter speed
   // BOT'S GOTCHA! (DOWNSPECIALS.cheer): "Bot takes no damage while holding." Nothing that hits them lands while they hold a foe -- no
   // damage, no launch, no status -- so the hold cannot be broken by hitting the holder. (The foe they hold can be hit.)
   if(t._holdT > hazardT && from && from !== t){ for(let i=0;i<3;i++) puff(t.x, t.y - t.r, '#f0fff3', 3); return; }
@@ -153800,6 +154499,7 @@ function drawKitFxOf(f, layer){
     if(layer !== 'under' && f._attractFx){ if(hazardT < f._attractFx.until) drawAttractFx(f); else f._attractFx = null; }
     if(layer !== 'under' && f._repelFx){ const age = hazardT - f._repelFx.t; if(age >= 0 && age < MAG_FX_FRAMES) drawRepelFx(f, age); else f._repelFx = null; }
     if(layer !== 'under' && f._mtCrushFx){ const age = hazardT - f._mtCrushFx.t; if(age >= 0 && age < MT_FX_FRAMES) drawCrushFx(f._mtCrushFx, age); else f._mtCrushFx = null; }
+    if(layer !== 'under' && (f.oc || f._ocMark || f._ocGild)) ocDrawFx(f);   // OC REWORK: marks, modes, holds, flops
     if(f._tpT > 0) drawTeleportFx(f, layer);   // Bow's Teleport: a pink glow closing in behind her, sparkles drawn in over her as she fades
     if(f._jyLp || f._jyJam > hazardT || f._tlid || f._tlidPop) jmyDrawFx(f, layer);   // Jammy's lid off her, a jammed foe's feet, LIDS ON's lids and their pop (EVENT FIGHTERS: JAMMY)
     // ---- Steve Cobs's prize: begin ----
@@ -174423,6 +175123,77 @@ Object.assign(PROJ_SHAPE, {
   occonfetti: { spin:true, draw(c, r, pr){   // Confetti: a scrap of party paper, each in its own colour
     const C = ['#ff5a7a', '#ffd24a', '#5ad0ff', '#8ae05a', '#d14fc9', '#ffffff'], k = Math.abs(Math.round(((pr && pr.vy) || 0)*7 + ((pr && pr.r) || 0))) % C.length;
     c.fillStyle = C[k]; c.strokeStyle = OC_INK; c.lineWidth = 1.5; c.beginPath(); c.rect(-r*1.1, -r*0.55, r*2.2, r*1.1); c.fill(); c.stroke(); } },
+});
+// OC REWORK (2026-12-28): the new pieces' looks (render only). The floor pieces sit with their middle on the floor line (pr.y) and are drawn up from it.
+Object.assign(PROJ_SHAPE, {
+  octossorb: { draw(c, r, pr){   // Toss and Strike: a lantern orb with a fuse of light; struck, it streaks
+    ocUpright(c, pr); if(pr && pr._struck){ c.globalAlpha = 0.45; c.fillStyle = '#e8fbff'; c.beginPath(); c.ellipse(-(pr.vx > 0 ? 1 : -1)*r*1.6, 0, r*1.8, r*0.7, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
+    c.fillStyle = pr.color; c.strokeStyle = OC_INK; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#fff3a0'; c.beginPath(); c.arc(0, 0, r*0.45, 0, 7); c.fill();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; for(let i = 0; i < 4; i++){ const a = ocT()*0.2 + i*Math.PI/2; c.beginPath(); c.moveTo(Math.cos(a)*r*1.1, Math.sin(a)*r*1.1); c.lineTo(Math.cos(a)*r*1.5, Math.sin(a)*r*1.5); c.stroke(); }
+    ocGlint(c, -r*0.4, -r*0.4, r*0.25); } },
+  ocdart: { draw(c, r, pr){   // a dart: a needle, a little flight at the back
+    c.strokeStyle = '#c8ccd4'; c.lineWidth = Math.max(2, r*0.45); c.lineCap = 'round'; c.beginPath(); c.moveTo(-r*1.4, 0); c.lineTo(r*1.6, 0); c.stroke();
+    c.fillStyle = pr.color; c.strokeStyle = OC_INK; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-r*1.4, 0); c.lineTo(-r*2.4, -r*1.1); c.lineTo(-r*2.0, 0); c.lineTo(-r*2.4, r*1.1); c.closePath(); c.fill(); c.stroke(); } },
+  octurret: { draw(c, r, pr){   // Turret: a lamp on a tripod, its lens turned to where it last fired
+    ocUpright(c, pr); const aim = (pr && pr.turret) ? pr.turret.aim : 0;
+    c.strokeStyle = OC_INK; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(-r, r); c.moveTo(0, 0); c.lineTo(r, r); c.moveTo(0, 0); c.lineTo(0, r); c.stroke();
+    c.save(); c.rotate(aim); c.fillStyle = '#5a5f68'; c.fillRect(0, -r*0.28, r*1.4, r*0.56); c.strokeRect(0, -r*0.28, r*1.4, r*0.56); c.fillStyle = '#fff3a0'; c.beginPath(); c.arc(r*1.4, 0, r*0.3, 0, 7); c.fill(); c.restore();
+    c.fillStyle = pr.color; c.beginPath(); c.arc(0, 0, r*0.75, 0, 7); c.fill(); c.stroke(); ocGlint(c, -r*0.25, -r*0.3, r*0.2);
+    if(pr && pr._hitFlash > 0){ c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); } } },
+  ocslick: { draw(c, r, pr){   // Slick Patch: a sheet of ice on the floor, glinting
+    ocUpright(c, pr); c.globalAlpha = 0.75; c.fillStyle = '#d8f6ff'; c.strokeStyle = '#4ec9e0'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -2, r, 5, 0, 0, 7); c.fill(); c.stroke(); c.globalAlpha = 1;
+    if(ocT() % 24 < 6){ c.fillStyle = '#ffffff'; ocStarPath(c, 4, 5, 1.5, 0); c.save(); c.translate(r*0.4, -4); ocStarPath(c, 4, 5, 1.5, 0); c.fill(); c.restore(); } } },
+  octile: { draw(c, r, pr){   // Tile Grid: a floor tile of light, dim while it waits, a column of light when it fires
+    ocUpright(c, pr); const lit = pr && pr._lit, warm = pr ? Math.min(1, pr._t/Math.max(1, pr.at)) : 1;
+    c.fillStyle = lit ? '#fffbe0' : 'rgba(78,201,224,' + (0.25 + 0.5*warm).toFixed(2) + ')'; c.strokeStyle = OC_INK; c.lineWidth = 2; c.beginPath(); c.rect(-r, -6, r*2, 8); c.fill(); c.stroke();
+    if(lit){ c.globalAlpha = 0.5; c.fillStyle = '#e8fbff'; c.fillRect(-r*0.8, -70, r*1.6, 64); c.globalAlpha = 1; } } },
+  ocglue: { spin:true, draw(c, r, pr){   // Glue Glob: a blob of glue, stringy
+    c.fillStyle = '#f4f0e0'; c.strokeStyle = OC_INK; c.lineWidth = 2; c.beginPath(); c.moveTo(r, 0); for(let i = 1; i <= 8; i++){ const a = i*Math.PI/4, q = i % 2 ? r*0.8 : r*1.15; c.quadraticCurveTo(Math.cos(a - 0.4)*q*1.1, Math.sin(a - 0.4)*q*1.1, Math.cos(a)*q, Math.sin(a)*q); } c.fill(); c.stroke();
+    c.fillStyle = pr.color; c.beginPath(); c.arc(r*0.2, -r*0.1, r*0.3, 0, 7); c.fill(); } },
+  ocweight: { draw(c, r, pr){   // Drop Trap: the shadow on the floor, then the weight coming down on it
+    ocUpright(c, pr); const k = pr ? Math.min(1, pr._t/Math.max(1, pr.warnT)) : 1;
+    c.globalAlpha = 0.25 + 0.35*k; c.fillStyle = '#000000'; c.beginPath(); c.ellipse(0, -2, r*(0.6 + 0.6*k), 5, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+    if(pr && pr._fall){ c.save(); c.translate(0, pr.fy - pr.y); c.fillStyle = '#6a6e78'; c.strokeStyle = OC_INK; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(-r*0.9, r*0.8); c.lineTo(-r*0.6, -r*0.6); c.lineTo(r*0.6, -r*0.6); c.lineTo(r*0.9, r*0.8); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.arc(0, -r*0.85, r*0.35, Math.PI, 0); c.stroke(); c.fillStyle = '#ffffff'; c.font = 'bold ' + Math.round(r*0.6) + 'px sans-serif'; c.textAlign = 'center'; c.restore(); } } },
+  ocspill: { draw(c, r, pr){   // Spill: a puddle of something slippery, spreading as it is poured
+    ocUpright(c, pr); const k = pr ? Math.min(1, pr._t/14) : 1; c.globalAlpha = 0.85; c.fillStyle = '#8fd0ff'; c.strokeStyle = '#2a6f9c'; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(0, -2, r*k, 5*k + 1, 0, 0, 7); c.fill(); c.stroke(); c.globalAlpha = 1; c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(-r*0.3*k, -3, 5*k, 1.5, 0, 0, 7); c.fill(); } },
+  ocsnaptrap: { draw(c, r, pr){   // Snap Trap: steel jaws open on the floor, the teeth up; its lamp blinks once it is armed
+    ocUpright(c, pr); c.strokeStyle = '#9aa3ad'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, 0, r, r*0.35, 0, 0, 7); c.stroke(); c.strokeStyle = OC_INK; c.lineWidth = 1.2; c.stroke();
+    c.fillStyle = '#c8ccd4'; for(let i = -3; i <= 3; i++){ c.beginPath(); c.moveTo(i*r*0.28 - 3, -r*0.2); c.lineTo(i*r*0.28, -r*0.75); c.lineTo(i*r*0.28 + 3, -r*0.2); c.closePath(); c.fill(); }
+    c.fillStyle = ocArmed(pr) ? (ocT() % 20 < 10 ? '#ff3a3a' : pr.color) : '#5a4a7a'; c.beginPath(); c.arc(0, r*0.1, r*0.22, 0, 7); c.fill(); c.strokeStyle = OC_INK; c.stroke(); } },
+  ocwire: { draw(c, r, pr){   // Tripwire: two pegs and the wire between them
+    ocUpright(c, pr); const L = pr ? pr.x2 - pr.x : 80, armed = pr && pr._t >= 16;
+    c.strokeStyle = armed ? '#e8e0f8' : 'rgba(232,224,248,0.4)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -8); c.lineTo(L, -8); c.stroke();
+    for(const x of [0, L]){ c.fillStyle = pr.color; c.strokeStyle = OC_INK; c.lineWidth = 2; c.beginPath(); c.rect(x - 3, -14, 6, 14); c.fill(); c.stroke(); c.beginPath(); c.arc(x, -14, 3.5, 0, 7); c.fill(); c.stroke(); } } },
+  occrate: { spin:true, draw(c, r, pr){   // Crate Hops: a little wooden crate
+    c.fillStyle = '#c8a070'; c.strokeStyle = OC_INK; c.lineWidth = 2; c.beginPath(); c.rect(-r, -r, r*2, r*2); c.fill(); c.stroke();
+    c.strokeStyle = '#8a6a3a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-r, -r); c.lineTo(r, r); c.moveTo(-r, -r*0.3); c.lineTo(r, -r*0.3); c.moveTo(-r, r*0.3); c.lineTo(r, r*0.3); c.stroke(); } },
+  ocspringtrap: { draw(c, r, pr){   // Spring Trap: a big coil spring on a plate, squashed and waiting
+    ocUpright(c, pr); c.fillStyle = pr.color; c.strokeStyle = OC_INK; c.lineWidth = 2; c.fillRect(-r, -3, r*2, 5); c.strokeRect(-r, -3, r*2, 5);
+    c.strokeStyle = '#c8ccd4'; c.lineWidth = 3; c.beginPath(); for(let i = 0; i <= 6; i++){ const y = -3 - i*3, x = i % 2 ? r*0.7 : -r*0.7; if(i === 0) c.moveTo(0, y); else c.lineTo(x, y); } c.stroke();
+    c.fillStyle = ocArmed(pr) ? '#ffe27a' : '#b8b0c8'; c.strokeStyle = OC_INK; c.lineWidth = 2; c.fillRect(-r*0.8, -24, r*1.6, 4); c.strokeRect(-r*0.8, -24, r*1.6, 4); } },
+  ocblade: { spin:true, draw(c, r, pr){   // Grab Bag's boomerang blade: a crescent of steel
+    c.fillStyle = '#d8dce4'; c.strokeStyle = OC_INK; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r*1.3, 0.2, Math.PI - 0.2); c.arc(0, -r*0.4, r*0.9, Math.PI - 0.3, 0.3, true); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = pr.color; c.beginPath(); c.arc(0, r*0.4, r*0.25, 0, 7); c.fill(); } },
+  ocpaint: { draw(c, r, pr){   // Gilded: a flick of gold paint
+    c.fillStyle = '#ffd23f'; c.strokeStyle = '#8a6a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(r*1.2, 0); c.quadraticCurveTo(0, -r, -r*1.6, -r*0.2); c.quadraticCurveTo(-r*0.6, 0, -r*1.6, r*0.3); c.quadraticCurveTo(0, r, r*1.2, 0); c.fill(); c.stroke();
+    c.fillStyle = '#fff6b0'; c.beginPath(); c.arc(r*0.3, -r*0.2, r*0.25, 0, 7); c.fill(); } },
+  ocplate: { draw(c, r, pr){   // Hot Plate: an iron griddle, glowing red when it is hot, steam over it
+    ocUpright(c, pr); const hot = pr && pr._t >= 12; c.fillStyle = hot ? '#c0402a' : '#5a5f68'; c.strokeStyle = OC_INK; c.lineWidth = 2; c.beginPath(); c.rect(-r, -6, r*2, 6); c.fill(); c.stroke();
+    c.strokeStyle = hot ? '#ffb02e' : '#7a808c'; c.lineWidth = 1.5; c.beginPath(); for(let i = -2; i <= 2; i++){ c.moveTo(i*r*0.35, -6); c.lineTo(i*r*0.35, 0); } c.stroke();
+    if(hot){ c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 2; for(let i = -1; i <= 1; i++){ const y0 = -10 - ((ocT() + i*7) % 18); c.beginPath(); c.moveTo(i*r*0.5, y0); c.quadraticCurveTo(i*r*0.5 + 4, y0 - 4, i*r*0.5, y0 - 8); c.stroke(); } } } },
+  octramp: { draw(c, r, pr){   // Cheat Spring: a little trampoline, the mat dipping when someone bounces
+    ocUpright(c, pr); const dip = pr && pr._sq > 0 ? pr._sq*1.2 : 0;
+    c.strokeStyle = OC_INK; c.lineWidth = 2; for(const x of [-r*0.8, r*0.8]){ c.beginPath(); c.moveTo(x, -2); c.lineTo(x*1.1, 8); c.stroke(); }
+    c.fillStyle = pr.color; c.beginPath(); c.moveTo(-r, -4); c.quadraticCurveTo(0, -4 + dip*2, r, -4); c.lineTo(r, 0); c.quadraticCurveTo(0, dip*2, -r, 0); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#ffd0f4'; c.beginPath(); c.arc(0, -2 + dip, 3, 0, 7); c.fill(); } },
+  octrail: { draw(c, r, pr){   // Grip Trail: a sticky smear along the floor
+    ocUpright(c, pr); const L = pr ? (pr.x1 - pr.x0)/2 : r; c.globalAlpha = 0.7; c.fillStyle = '#c8a050'; c.strokeStyle = '#7a5a20'; c.lineWidth = 1.5;
+    c.beginPath(); c.ellipse(0, -2, Math.max(8, L), 4, 0, 0, 7); c.fill(); c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = '#e8c878'; for(let i = -2; i <= 2; i++){ c.beginPath(); c.arc(i*L*0.4, -3, 1.5, 0, 7); c.fill(); } } },
 });
 // The Lance Beam (OC MOVES V3): a shaft of lamp light, white-hot at its core, a lens flare at its tip and rings where it leaves the lamp.
 const OC_BEAM_LOOK = {
