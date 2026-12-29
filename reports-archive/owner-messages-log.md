@@ -1978,6 +1978,7 @@ and do teh same for abr"
 2026-12-25 (asked: CPUs or you, which fighters, for the Final Smash chain): "its cpus. i saw it on barf bag"
 2026-12-28 (right after asking to nerf Puffball's up special): "oh, and pb's power drain copy is still known as spit"
 2026-12-28 (asked where "spit" shows up for Puffball's power drain copy): "it's from before, when we removed x being a projectile; pb's neutral special before was a strengthen of that"
+2026-12-28 (after the one-trap-each report and the push question): "edge cases are an issue with ledges and grapple up cs"
 
 ## Updates, pushes & process
 
