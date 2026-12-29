@@ -1209,6 +1209,7 @@ and start"
 2026-12-28 (box: what "limit traps to one per thing" means): "Every trap move, one each" (every fighter and OC: each trap move can have only one trap out at a time; setting a new one removes the old one)
 2026-12-28 (after the OC rework v2 went live): "why are the oc things just a copy of other things? you didnt even change daily specials"
 2026-12-29 (box: how to fix the OC copies): "Replace every copy (Recommended)" (check all 103 picks against every roster move; each copy gets a new move of the OC's own that fits its type; old-vs-new list shown before building)
+2026-12-29 (right after the OC copies box): "aaaalso, whatever happened to no skydrops? my oc has one?"
 
 ## Bosses, Boss Rush & secrets
 
