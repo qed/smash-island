@@ -2321,6 +2321,7 @@ and do teh same for abr"
 2026-12-28 (after I said I'd move the kill-confirm lines once the wiki push finished): "push the changelog change. also, pm has great art, but gameplay... not so much"
 2026-12-28 (boxes after the OC rework report): Lance Beam length: "About 400 px"; OC forward smash: "One per type (as built)"; push: "Push those three" (trap rule, Puffball Float Boost nerf, Mind Read copy fix; OCs wait)
 2026-12-28 (after the OC rework Lance Beam fix): "push the oc rework"
+2026-12-29: "push the hit art and grapple fix"
 
 ## Status questions & check-ins
 
