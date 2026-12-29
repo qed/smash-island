@@ -1200,6 +1200,7 @@ and start"
 2026-12-28 (box: which show moment for Gaty's new neutral special, replacing Swing Open's reflect): "Hinge Magnet" (TPOT 1: she magnetises her hinges and floats up to Saw; pulled to the nearest foe, or floats up and forward)
 2026-12-28 (after the Gaty Hinge Magnet status: float once per jump): "you can use all your specials per airtime"
 2026-12-28: "is it just me, or do pickle and firey jr both have the same up b and up air?"
+2026-12-28 (box: Pickle and Firey Jr. look-alike up airs and up specials; 10 fighters share the multi-hit up air, 8 the carry-up up special): "Old-vs-new list for all 18"
 
 ## Bosses, Boss Rush & secrets
 
