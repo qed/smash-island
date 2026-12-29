@@ -822,6 +822,9 @@ and start"
 2026-12-28 (answer to the Society job's question: HOOT's sign breaks the 'no words on maps' rule, keep it?): "you can keep the words. that rule was from a time when specials always appeared on screen"
 2026-12-28 (after I marked the 'no words on maps' rule retired in the Society standards and memory): "remove that rule fully"
 2026-12-28 (answer to the Society questions: HOOT's porch and an outside shot of the restaurant and radio studio): "try s4 for 1 and 2"
+2026-12-28 (right after Purgatory Mansion round 5 went live): "pm has great art, but gameplay... not so much"
+2026-12-28 (box: what feels wrong in Purgatory Mansion's gameplay; picked Cramped fights and Too much travel, and typed): "nothing diverse. i think we can have towers which give extra projectile reach, or stuff like that."
+2026-12-28 (boxes on the Purgatory Mansion gameplay design): Crash Hall: "Yes, build it (Recommended)"; tower boost (options were 1.5x far / 1.5x far and 1.25x faster / height only): "2x"; shortcuts: "Both (Recommended)"; extras: "Crush crawl,Swinging chandelier"
 
 ## Moves, smashes & Final Smashes
 
@@ -1201,6 +1204,8 @@ and start"
 2026-12-28 (after the Gaty Hinge Magnet status: float once per jump): "you can use all your specials per airtime"
 2026-12-28: "is it just me, or do pickle and firey jr both have the same up b and up air?"
 2026-12-28 (box: Pickle and Firey Jr. look-alike up airs and up specials; 10 fighters share the multi-hit up air, 8 the carry-up up special): "Old-vs-new list for all 18"
+2026-12-28 (OC rework build just started; Trapper OCs chain traps): "limit traps to one per thing"
+2026-12-28 (box: what "limit traps to one per thing" means): "Every trap move, one each" (every fighter and OC: each trap move can have only one trap out at a time; setting a new one removes the old one)
 
 ## Bosses, Boss Rush & secrets
 
@@ -1735,6 +1740,7 @@ and do teh same for abr"
 2026-12-28 (on the Dec 27 win-rate movers, Flower +25 and Remote -25 marked unknown): "well, i think that it is because that for these, for flower, we have her down tilt, for remote, maybe one of her hardcounters got way stronger."
 2026-12-28 (on the Dec 27 win-rate movers, Ruler -27 marked unknown): "and for ruler, i think it was his smash might have been a combo starter, or that the x might have been used in a cycle with c"
 2026-12-28 (Marshmallow +22 bisect testing the owner's Flower/Remote/Ruler theories): "how are the theories going? and, can we start a detailed win-rate thing that shows position, and if they are in advantage or stuff like that(not just that)"
+2026-12-28 (PB = Puffball, per the owner on 2026-11-13; her up special is Float Boost): "also, nerf pb's up-special"
 
 ## Art, animation & polish
 
@@ -1971,6 +1977,10 @@ and do teh same for abr"
 2026-12-21 (same message): "last stand is broken, you cant hide again after the first round"
 2026-12-25: "some fighters can infinatly chain final smashes even if they miss"
 2026-12-25 (asked: CPUs or you, which fighters, for the Final Smash chain): "its cpus. i saw it on barf bag"
+2026-12-28 (right after asking to nerf Puffball's up special): "oh, and pb's power drain copy is still known as spit"
+2026-12-28 (asked where "spit" shows up for Puffball's power drain copy): "it's from before, when we removed x being a projectile; pb's neutral special before was a strengthen of that"
+2026-12-28 (after the one-trap-each report and the push question): "edge cases are an issue with ledges and grapple up cs"
+2026-12-28 (box: which grapple up special ledge problems; picked Goes through the stage, and typed): "problems in teams maps"
 
 ## Updates, pushes & process
 
@@ -2296,6 +2306,10 @@ and do teh same for abr"
 2026-12-26 (with a screenshot of the site's What's new page jumping from Update 13 to Update 4): "what happened to all teh other updates?"
 2026-12-26 (answer to: push the What's new page fix so Updates 5-12 and 1-3 show again): "push it"
 2026-12-28: "have you pushed the oc's? also, what things did we plan to do that we didnt?"
+2026-12-28 (asked: push the Purgatory Mansion cooler round? and blend the walls at the crack or keep hard steps?): "push it. keep the hard steps"
+2026-12-28 (11 kill-confirm lines in Update 15's main What's new list): "remove text about kill confirms; just put them into minor stat changes"
+2026-12-28 (after I said I'd move the kill-confirm lines once the wiki push finished): "push the changelog change. also, pm has great art, but gameplay... not so much"
+2026-12-28 (boxes after the OC rework report): Lance Beam length: "About 400 px"; OC forward smash: "One per type (as built)"; push: "Push those three" (trap rule, Puffball Float Boost nerf, Mind Read copy fix; OCs wait)
 
 ## Status questions & check-ins
 
