@@ -38895,6 +38895,7 @@ function haMoveId(f){
   if(f._atkAnim > 0 && f._atkMove) return f._atkMove;
   if(f._mv && f._mv.key) return 'mv:' + f._mv.key;
   if(f._finT0 != null) return 'fin';   // a finisher still going (FINISHER ARMOUR's _finT0: its records, its traps, its holds)
+  for(const o of FINX) if(!o.dead && o.o === f.idx) return 'fin';   // (or one of its records still out after the armour ends: its jets, its bubble, its whirl)
   return '';   // (between moves: a hit with no move of its own keeps its hit art)
 }
 function haOwnArt(f){
@@ -38902,6 +38903,15 @@ function haOwnArt(f){
   const q = HA_OWN[f.idx] || (HA_OWN[f.idx] = { t:-1, mv:'' }); q.t = hazardT; q.mv = mv;
 }
 // For art that can outlast its move (a neutral smash's prop, a finisher's record, a kit effect): counted only if it began in the current move.
+// Art that is drawn from a fighter's state for a move listed here (HA_ART_MOVES: its own drawing is the hit, checked in pictures, 2026-12-29)
+// counts too. `run` names the drawing; it counts from the frame it began to be drawn without a break, so art left from an earlier move does not count.
+const HA_ART_MOVES = new Set(['Rose|thorn.special', 'Jammy|jammy.special', 'Spongy|wringout.up']);
+const HA_FX_RUN = new Map(), HA_FX_RUN_W = new WeakMap();   // (a shot is its own key, weakly held)
+function haOwnArtListed(f, run){
+  if(!f || !(f.idx >= 0) || !HA_ART_MOVES.has(f.name + '|' + haMoveId(f))) return;
+  const M = typeof run === 'object' ? HA_FX_RUN_W : HA_FX_RUN, q = M.get(run); if(!q || q.last < hazardT - 1 || q.last > hazardT) M.set(run, { t0:hazardT, last:hazardT }); else q.last = hazardT;
+  haOwnArtSince(f, M.get(run).t0);
+}
 function haOwnArtSince(f, t0){
   if(!f || !Number.isFinite(t0)) return;
   const inAtk = f._atkAnim > 0 && t0 >= hazardT - ((f._atkLen || 0) - f._atkAnim) - 1, inMv = f._mv && f._mv.t != null && t0 >= hazardT - f._mv.t - 1, inFin = f._finT0 != null && t0 >= f._finT0 - 1;
@@ -90080,7 +90090,7 @@ function finxDraw(layer){
   for(const o of FINX){
     const fn = D[o.k], f = fighters[o.o];
     if(!fn || !f) continue;
-    haOwnArtSince(f, o.t0); ctx.save(); try { mcFinxDraw(o, f, fn, layer); } finally { ctx.restore(); }   // (MOON CAVES: in the record's own chart; elsewhere fn(o, f, layer))
+    if(haMoveId(f) === 'fin') haOwnArt(f); else haOwnArtSince(f, o.t0); ctx.save(); try { mcFinxDraw(o, f, fn, layer); } finally { ctx.restore(); }   // (MOON CAVES: in the record's own chart; elsewhere fn(o, f, layer))
   }
   if(layer === 'over') for(const t of fighters){
     if(t.dead) continue;
@@ -105683,6 +105693,14 @@ function maSeven(c, x, y, s, col){   // a 7: a top bar and a stroke down to the 
   const w = s*0.6, h = s/2, th = Math.max(3, s*0.2); c.beginPath(); c.moveTo(x - w/2, y - h); c.lineTo(x + w/2, y - h); c.lineTo(x - w*0.12, y + h);
   c.lineJoin = 'miter'; c.lineCap = 'butt'; c.strokeStyle = MA_INK; c.lineWidth = th + 3; c.stroke(); c.strokeStyle = col; c.lineWidth = th; c.stroke(); c.lineJoin = 'round'; c.lineCap = 'round';
 }
+function maPuff(c, x, y, r, col){   // a soft puff: three round lobes with a thin dark edge (fuzz, dust)
+  c.beginPath(); c.arc(x - r*0.45, y + r*0.15, r*0.62, 0, 7); c.arc(x + r*0.4, y + r*0.2, r*0.58, 0, 7); c.arc(x, y - r*0.3, r*0.66, 0, 7);
+  c.lineWidth = 3; c.strokeStyle = MA_INK; c.stroke(); c.fillStyle = col; c.fill();
+}
+function maStep(c, x, y, w){   // her Platform Technique's step, as the game draws it: a red slab, a white top, a dark-red underside (with the show's dark edge)
+  c.beginPath(); c.rect(x, y, w, 8); c.lineWidth = 2.5; c.strokeStyle = MA_INK; c.stroke(); c.fillStyle = '#e84a3a'; c.fill();
+  c.fillStyle = '#ffffff'; c.fillRect(x, y, w, 2.5); c.fillStyle = '#a8281e'; c.fillRect(x, y + 6, w, 2);
+}
 function maHalf(c, x, y, rx, ry, side, rot){   // half an apple: red skin round the outside, the cream cut face toward `side`, two seeds
   c.save(); c.translate(x, y); if(rot) c.rotate(rot); c.scale(side, 1);
   c.beginPath(); c.ellipse(0, 0, rx, ry, 0, Math.PI/2, Math.PI*1.5); c.closePath(); dpFill(c, MA_RED);
@@ -105697,13 +105715,14 @@ const MOVE_ART = {
   // Attack: a tap of her point -- it rings out ("tink"): three short steel streaks fan out to the tap's reach, a bright star on the end of the middle one
   'Naily|spike.jab': function(c, t, H){
     const h = H.find((q)=>q.sh.kind === 'fan'); if(!h) return false;
-    const s = h.sh, m = (s.a0 + s.a1)/2, ag = h.age, out = ag === 0 ? 1 : Math.max(0.4, 1 - ag*0.2), tip = s.r0 + (s.r1 - 4 - s.r0)*out, base = s.r0 + 18;
-    const ux = Math.cos(m), uy = Math.sin(m), nx = -uy, ny = ux, bx = s.cx + ux*base, by = s.cy + uy*base, tx = s.cx + ux*tip, ty = s.cy + uy*tip, hw = Math.sin((s.a1 - s.a0)/2)*s.r1*0.8;
-    c.save(); c.globalAlpha *= Math.min(1, h.k*1.5);
-    for(const o of [-1, 1]){ const a = m + o*(s.a1 - s.a0)*0.36, r1 = s.r0 + (s.r1 - 6 - s.r0)*out; dpLine(c, s.cx + Math.cos(a)*(s.r0 + 22), s.cy + Math.sin(a)*(s.r0 + 22), s.cx + Math.cos(a)*r1, s.cy + Math.sin(a)*r1, 2.5, '#ffffff'); }   // the thrust, filling the jab's height
-    dpPoly(c, [bx + nx*hw*0.45, by + ny*hw*0.45, tx, ty, bx - nx*hw*0.45, by - ny*hw*0.45], MA_STEEL);   // her point, driven out to the reach
-    dpLine(c, bx + nx*3 + ux*4, by + ny*3 + uy*4, tx - ux*10, ty - uy*10, 1.6, MA_STEEL2);
-    const sr = 11 + ag*4; dpStar(c, tx + ux*4, ty + uy*4, sr, sr*0.4, 4, '#fff6b0');   // the tink, on the tip
+    const s = h.sh, ag = h.age, out = ag === 0 ? 0.45 : ag === 1 ? 1 : Math.max(0.4, 1 - (ag - 1)*0.25), tip = s.r0 + (s.r1 + 2 - s.r0)*out;   // her own point, lunging out to the reach and back
+    c.save(); c.globalAlpha *= Math.min(1, h.k*1.6);
+    for(const y of [-9, 0, 9]) dpLine(c, -58 - Math.abs(y)*0.6, y, -34, y, 1.8, '#ffffff');   // the lunge's speed lines, behind her head
+    const fr = s.r0 + (s.r1 - s.r0)*Math.max(out, 0.8);
+    for(let i = 0; i < 7; i++){ const v = i/6, a = s.a0 + (s.a1 - s.a0)*v, r0 = s.r0 + 8 + (fr - s.r0)*0.35*Math.abs(v - 0.5)*2;   // the thrust's smear, fanned out over the whole poke, edge to edge, to its front
+      dpLine(c, s.cx + Math.cos(a)*r0, s.cy + Math.sin(a)*r0, s.cx + Math.cos(a)*(fr - 2), s.cy + Math.sin(a)*(fr - 2), i % 3 === 0 ? 2.6 : 1.8, i % 2 ? '#c9ced6' : '#ffffff'); }
+    dpPoly(c, [2, -12, tip, 0, 2, 12], '#5d6168'); dpLine(c, 6, -5, tip - 12, -1, 1.6, '#aeb4bc');   // the point, in her own steel
+    dpStar(c, tip + 5, 0, 10 + ag*4, 4, 4, '#fff6b0');   // the tink
     c.restore(); return true; },
   // Nail Point: her point driven straight up -- the show's nail, point first, over the whole reach, and two curls of steel peeling off the tip
   'Naily|spike.ut': function(c, t, H){
@@ -105742,12 +105761,13 @@ const MOVE_ART = {
   'Naily|spike.da': function(c, t, H){
     if(t < 3 || t > 16) return false;
     const h = H.find((q)=>q.sh.kind === 'circle' || q.sh.kind === 'capsule'), x = h ? (h.sh.x != null ? h.sh.x : h.sh.x1) : 0, y = h ? (h.sh.y != null ? h.sh.y : h.sh.y1) : 48, r = h ? h.sh.r : 14;
-    const g = maEase((t - 3)/4), k = t <= 13 ? 1 : Math.max(0, 1 - (t - 13)/3), bot = y + r - 1, topY = 6, tipY = topY + (bot - topY)*g;
+    const g = maEase((t - 3)/4), k = t <= 13 ? 1 : Math.max(0, 1 - (t - 13)/3), bot = y + r - 1, topY = 6, tipY = topY + (bot - 8 - topY)*g, hw = Math.max(9, r*0.85);
     c.save(); c.globalAlpha *= k;
-    dpPoly(c, [x - 9, topY, x + 9, topY, x, tipY], MA_STEEL);   // her own point, aimed down to the bottom of the reach
+    for(const sd of [-1, 1]) dpLine(c, x + sd*(hw + 3), y - r - 18*g, x + sd*(hw + 1), tipY - 6, 1.6, '#ffffff');   // the drop's smear, as wide as the reach
+    dpPoly(c, [x - hw, topY, x + hw, topY, x, tipY], MA_STEEL);   // her own point, aimed down into the reach
     dpLine(c, x - 2, topY + 4, x - 0.5, tipY - 8, 1.4, MA_STEEL2);
-    if(g > 0.5){ dpPoly(c, [x - 2, tipY - 2, x + 2, tipY - 2, x, tipY + 7], MA_STEEL2); dpEll(c, x, tipY - 3, 8, 3, 0, '#e0b040'); }   // the tack she drops on, riding her point
-    if(h && h.age <= 2) dpStar(c, x, tipY + 7, 9 + h.age*3, 4, 4, '#fff6b0');
+    if(g > 0.5){ dpPoly(c, [x - 3, tipY - 2, x + 3, tipY - 2, x, tipY + 7], MA_STEEL2); dpEll(c, x, tipY - 3, hw, 4, 0, '#e0b040'); }   // the tack she drops on, riding her point: its tip at the bottom of the reach
+    if(h && h.age <= 2) dpStar(c, x, y + 2, 8 + h.age*3, 4, 4, '#fff6b0');
     c.restore(); return true; },
   // Neutral smash: her hammer comes down on her own head and drives her like a nail -- the floor cracks out both ways as far as the blow reaches,
   // and chips of it jump up along the cracks
@@ -105767,12 +105787,11 @@ const MOVE_ART = {
   // Attack: a quick bump, and tufts of his yellow-green felt puff off across the bump's reach
   'Tennis Ball|serve.jab': function(c, t, H){
     const h = H.find((q)=>q.sh.kind === 'fan'); if(!h) return false;
-    const s = h.sh, ag = h.age, g = Math.min(1, (ag + 1)/3);   // ragged wisps of his felt fly off his face, out to the bump's reach
-    c.save(); c.globalAlpha *= Math.min(1, h.k*1.4);
-    for(let i = 0; i < 7; i++){ const a = s.a0 + (s.a1 - s.a0)*(0.04 + 0.92*i/6), r0 = s.r0 + 6 + (s.r1 - s.r0)*0.25*g, r1 = s.r0 + (s.r1 - 2 - s.r0)*(0.55 + 0.45*g)*(i % 2 ? 0.88 : 1), bend = (i % 2 ? 1 : -1)*0.12;
-      const x0 = s.cx + Math.cos(a)*r0, y0 = s.cy + Math.sin(a)*r0, x1 = s.cx + Math.cos(a)*r1, y1 = s.cy + Math.sin(a)*r1, mx = s.cx + Math.cos(a + bend)*(r0 + r1)/2, my = s.cy + Math.sin(a + bend)*(r0 + r1)/2;
-      c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.strokeStyle = MA_INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = i % 2 ? MA_FELT2 : MA_FELT; c.lineWidth = 4.5; c.stroke();
-      dpLine(c, x1, y1, x1 + Math.cos(a + 0.5)*4, y1 + Math.sin(a + 0.5)*4, 1.5, MA_FELT); dpLine(c, x1, y1, x1 + Math.cos(a - 0.5)*4, y1 + Math.sin(a - 0.5)*4, 1.5, MA_FELT); }
+    const s = h.sh, ag = h.age, g = Math.min(1, (ag + 1)/3);   // puffs of his fuzz knocked off by the bump, flying out across its reach
+    c.save(); c.globalAlpha *= Math.min(1, h.k*1.5);
+    for(let i = 0; i < 5; i++){ const a = s.a0 + (s.a1 - s.a0)*(0.1 + 0.8*i/4), r = s.r0 + (s.r1 - s.r0)*(0.45 + 0.45*g)*(i % 2 ? 0.86 : 1), x = s.cx + Math.cos(a)*r, y = s.cy + Math.sin(a)*r, rr = 6 + 2*g;
+      for(let j = 0; j < 3; j++){ const b = a + (j - 1)*0.5; dpLine(c, x - Math.cos(a)*rr*0.6, y - Math.sin(a)*rr*0.6, x - Math.cos(b)*(rr + 7), y - Math.sin(b)*(rr + 7), 1.2, MA_FELT2); }   // loose fibres trailing
+      maPuff(c, x, y, rr, i % 2 ? MA_FELT2 : MA_FELT); }
     c.restore(); return true; },
   // Overhead Lob: he squashes on the floor and springs up and over -- his path is a band of his felt with its white seam, and a scuff of the bounce is left on the floor
   'Tennis Ball|serve.ut': function(c, t, H){
@@ -105789,30 +105808,34 @@ const MOVE_ART = {
   // Net Cord: a strip of tennis net pops up out of the floor under their feet (posts, mesh and its white cord), and wobbles as he clips its top
   'Tennis Ball|serve.dt': function(c, t, H){
     if(t > 13) return false;
-    const h = H.find((q)=>q.sh.kind === 'capsule'), x0 = h ? Math.min(h.sh.x1, h.sh.x2) - 2 : 10, x1 = h ? Math.max(h.sh.x1, h.sh.x2) + 6 : 66, fl = 24;
-    if(t < 1) return true;
-    const sweep = maEase((t - 1)/3), rise = maEase((t - 2)/2.5), xe = x0 + (x1 - x0)*sweep, k = t <= 9 ? 1 : Math.max(0, 1 - (t - 9)/4), wob = t >= 4 ? Math.sin((t - 4)*1.9)*5*Math.max(0, 1 - (t - 4)/7) : 0;
+    const h = H.find((q)=>q.sh.kind === 'capsule'), x0 = h ? Math.min(h.sh.x1, h.sh.x2) - 4 : 8, x1 = h ? Math.max(h.sh.x1, h.sh.x2) + 8 : 68, fl = 24;
+    if(t < 2){ dpLine(c, x0, fl, x1, fl, 2, '#5a4632'); for(const x of [x0, x1]) maPuff(c, x, fl - 3, 5, '#a08a6a'); if(t < 1) return true; }
+    const rise = maEase((t - 2)/4), k = t <= 9 ? 1 : Math.max(0, 1 - (t - 9)/4), H0 = 26*rise, sag = t >= 4 ? Math.sin((t - 4)*1.6)*7*Math.max(0, 1 - (t - 4)/6) : 0, lean = sag*0.5;   // it comes up out of the floor, he clips its tape, it shakes
     c.save(); c.globalAlpha *= k;
-    const hAt = (x)=>{ const v = Math.max(0, Math.min(1, (xe - x)/18 + 0.15)); return 20*rise*maEase(v); };   // it rises from flat, left to right, as the sweep passes
-    c.beginPath(); c.moveTo(x0, fl); for(let x = x0; x <= xe; x += 3) c.lineTo(x + wob*(1 - (fl - (fl - hAt(x)))/30)*0, fl - hAt(x)); c.lineTo(xe, fl); c.closePath(); c.fillStyle = 'rgba(40,40,40,0.2)'; c.fill();
-    c.beginPath(); for(let x = x0 + 5; x < xe; x += 5){ const hh = hAt(x); c.moveTo(x + wob*0.3, fl - hh + 2); c.lineTo(x, fl); } for(let y = 4; y < 20; y += 5){ c.moveTo(x0, fl - y); for(let x = x0; x <= xe; x += 4) if(hAt(x) > y) c.lineTo(x + wob*0.3*(y/20), fl - y); }
-    c.strokeStyle = '#3a3a3a'; c.lineWidth = 1.1; c.stroke();
-    dpLine(c, x0, fl, x0 + wob*0.2, fl - hAt(x0) - 3, 2.5, '#6b6f78'); if(sweep > 0.95) dpLine(c, x1, fl, x1 + wob*0.4, fl - hAt(x1) - 3, 2.5, '#6b6f78');
-    c.beginPath(); for(let x = x0; x <= xe; x += 3){ const yy = fl - hAt(x) + Math.sin((x - x0)/(x1 - x0)*Math.PI)*wob; if(x === x0) c.moveTo(x, yy); else c.lineTo(x, yy); }
-    c.strokeStyle = MA_INK; c.lineWidth = 6; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 3.5; c.stroke();
-    if(t <= 6) for(let i = 0; i < 6; i++){ const x = x0 + (x1 - x0)*(i + 0.5)/6, up = (t - 1)*2.2 - ((i*7) % 5); dpDisc(c, x, fl - Math.max(0, up), 2, '#a08a6a'); }   // floor crumbs as it comes up
+    if(H0 > 1){
+      const top = (x)=>fl - H0 + Math.sin((x - x0)/(x1 - x0)*Math.PI)*sag, lx = (x)=>x + lean*(1 - (x - x0)/(x1 - x0));
+      c.beginPath(); c.moveTo(x0, fl); for(let x = x0; x <= x1; x += 4) c.lineTo(lx(x), top(x)); c.lineTo(x1, fl); c.closePath(); c.fillStyle = 'rgba(30,30,30,0.22)'; c.fill();
+      c.save(); c.clip(); c.beginPath(); for(let x = x0 - 30; x < x1 + 30; x += 6){ c.moveTo(x, fl); c.lineTo(x + 30, fl - 30); c.moveTo(x, fl); c.lineTo(x - 30, fl - 30); } c.strokeStyle = '#2a2a2a'; c.lineWidth = 1.2; c.stroke(); c.restore();   // the mesh
+      dpLine(c, x0, fl, lx(x0), top(x0) - 3, 3, '#6b6f78'); dpLine(c, x1, fl, x1, top(x1) - 3, 3, '#6b6f78');   // the posts
+      if(rise < 0.98) for(const x of [x0, x1]) for(const sd of [-5, 5]) dpLine(c, x + sd, fl - 2, x + sd, fl - 4 - 14*(1 - rise), 1.6, '#ffffff');   // rise lines at the posts
+      c.beginPath(); for(let x = x0; x <= x1; x += 3){ if(x === x0) c.moveTo(lx(x), top(x)); else c.lineTo(lx(x), top(x)); } c.strokeStyle = MA_INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 4.5; c.stroke(); }   // the white tape
+    if(t <= 6) for(let i = 0; i < 7; i++){ const x = x0 + (x1 - x0)*(i + 0.5)/7, up = (t - 1)*3 - ((i*7) % 5); if(up > 0) dpDisc(c, x + (i % 2 ? 3 : -3)*(t - 1)*0.4, fl - up, 2.2, '#a08a6a'); }   // floor crumbs thrown up
     c.restore(); return true; },
   // Hop: each hop is his bounce -- a streak of felt from where he pushed off to where he is (the hop's own line), the seam down it, a puff
   // of fuzz where he bounced; a hop off his parts throws a ring of fuzz out to the ring that hits
   'Tennis Ball|serve.up': function(c, t, H){
     if(!H.length) return false;
     c.save();
-    for(const h of H){ const s = h.sh; c.globalAlpha = h.k;
-      if(s.kind === 'capsule'){ const top = Math.min(s.y1, s.y2), bot = Math.max(s.y1, s.y2) + s.r*0.6, x = (s.x1 + s.x2)/2, end = Math.max(top, 14), n = 6;
-        for(let i = 0; i < n; i++){ const u = i/(n - 1), y = end + (bot - end)*u, w = s.r*(1 - 0.7*u), L = (bot - end)/n*0.62;   // broken strips of his felt behind him, tapering away from his underside, his seam down them
-          dpEll(c, x, y, Math.max(2, w), Math.max(2.5, L), 0, MA_FELT); c.beginPath(); c.moveTo(x - w*0.3, y - L*0.8); c.quadraticCurveTo(x + w*0.35, y, x - w*0.2, y + L*0.8); c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.stroke(); }
-        dpEll(c, x, Math.max(s.y1, s.y2) + s.r + 2, s.r*1.3, 3.5, 0, '#c9b98a'); }   // the scuff where he pushed off
-      else if(s.kind === 'circle'){ const n = 10; for(let i = 0; i < n; i++){ const a = i/n*Math.PI*2 + t*0.08, r = s.r - 6; maTuft(c, s.x + Math.cos(a)*r, s.y + Math.sin(a)*r, 6, i % 2 ? MA_FELT2 : MA_FELT); } } }
+    for(const h of H){ const s = h.sh, k = h.k; c.globalAlpha = k;
+      if(s.kind === 'capsule'){ const top = Math.min(s.y1, s.y2), bot = Math.max(s.y1, s.y2), x = (s.x1 + s.x2)/2, r = s.r*0.9;   // after-images of the ball, from where he bounced up to him
+        dpEll(c, x, bot + s.r + 2, s.r*1.4, 3.5, 0, '#c9b98a');   // the scuff where he pushed off
+        for(let i = 3; i >= 1; i--){ const y = top + 18 + (bot - top - 6)*i/3.2, rr = r*(1 - 0.12*i); c.globalAlpha = k*(1 - 0.22*i);
+          dpDisc(c, x, y, rr, MA_FELT); c.beginPath(); c.arc(x - rr*1.1, y, rr*0.9, -0.9, 0.9); c.strokeStyle = '#ffffff'; c.lineWidth = 2.5; c.stroke(); c.beginPath(); c.arc(x + rr*1.1, y, rr*0.9, Math.PI - 0.9, Math.PI + 0.9); c.stroke();
+          for(const sd of [-1, 1]) dpLine(c, x + sd*(rr + 3), y - rr*0.2, x + sd*(rr + 3), y + rr*0.9, 1.4, '#ffffff'); }
+        c.globalAlpha = k; }
+      else if(s.kind === 'circle'){ const n = 12, u = h.age === 0 ? 0 : h.age === 1 ? 0.75 : 1; for(let i = 0; i < n; i++){ const a = i/n*Math.PI*2 + 0.2, r = s.r*(0.9 + 0.1*u), x = s.x + Math.cos(a)*r, y = s.y + Math.sin(a)*r;
+          const f0 = 0.2 + 0.55*u; dpLine(c, s.x + Math.cos(a)*r*f0, s.y + Math.sin(a)*r*f0, x - Math.cos(a)*7, y - Math.sin(a)*7, 1.4, MA_FELT2);   // fibres streaming out behind each puff, leaving him
+          maPuff(c, x, y, 9, i % 2 ? MA_FELT2 : MA_FELT); } } }   // a hop off his parts: a ring of his fuzz out to the ring that hits
     c.restore(); return true; },
   // Up smash: he serves himself straight up -- the racket comes up under him and strikes, and his felt flies off in a ring as far as the hit reaches
   'Tennis Ball|serve.usmash': function(c, t, H){
@@ -105853,22 +105876,23 @@ const MOVE_ART = {
   // Platform Kick: one of her small platforms (the Platform Technique's own step) slides out at their feet like a skateboard and trips them
   'Apple|split.dt': function(c, t, H){
     if(t > 12) return false;
-    const h = H.find((q)=>q.sh.kind === 'capsule'), x1 = h ? Math.max(h.sh.x1, h.sh.x2) + h.sh.r*0.6 : 70, y = h ? (h.sh.y1 + h.sh.y2)/2 : 22;
-    const w = 52, u = maEase(t/5), x = -2 + (x1 - w + 2)*u, k = t <= 8 ? 1 : Math.max(0, 1 - (t - 8)/4);   // it starts at her feet and slides out to the far end of the kick
+    const h = H.find((q)=>q.sh.kind === 'capsule'), x1 = h ? Math.max(h.sh.x1, h.sh.x2) + h.sh.r*0.7 : 70, y = h ? (h.sh.y1 + h.sh.y2)/2 : 22;
+    const w = 56, u = maEase(t/5), x = -14 + (x1 - w + 14)*u, k = t <= 8 ? 1 : Math.max(0, 1 - (t - 8)/4);   // her step, kicked out from under her foot along the floor
     c.save(); c.globalAlpha *= k;
-    for(let i = 0; i < 3; i++) dpLine(c, x - 5 - i*2, y - 6 + i*5, x - 5 - i*2 - 16*u, y - 6 + i*5, 1.5, '#ffffff');   // the slide
-    dpPoly(c, [x + 3, y - 6, x + w + 3, y - 6, x + w, y - 2, x, y - 2], '#ffffff');   // its top: a long thin step
-    c.beginPath(); c.rect(x, y - 2, w, 5); dpFill(c, '#e84a3a');   // its red edge
+    for(let i = 0; i < 2; i++) dpLine(c, x - 4, y - 2 + i*6, x - 4 - 18*u, y - 2 + i*6, 1.5, '#ffffff');
+    maStep(c, x, y - 4, w);
     c.restore(); return true; },
   // Platform Technique: each hop kicks off a step of hers -- the kick bursts out round her as far as the hop's hit reaches, in the step's red
   'Apple|split.up': function(c, t, H){
     const F = H.filter((q)=>q.sh.kind === 'fan' || q.sh.kind === 'circle'); if(!F.length) return false;
     c.save();
-    for(const h of F){ const s = h.sh, x = s.cx != null ? s.cx : s.x, y = s.cy != null ? s.cy : s.y, R = s.r1 != null ? s.r1 : s.r, u = Math.min(1, 0.85 + 0.075*h.age); c.globalAlpha = h.k;
-      // the step she kicks off (a white slab with a red edge, left under her as she rises), and the kick's streaks shooting out from it to the hit's reach
-      const sy = y + 18;
-      for(let i = 0; i < 10; i++){ const a = i/10*Math.PI*2 + 0.3, r0 = R*0.55*u, r1 = R*u - 2; dpLine(c, x + Math.cos(a)*r0, y + 4 + Math.sin(a)*r0, x + Math.cos(a)*r1, y + 4 + Math.sin(a)*r1, 2.5, i % 2 ? '#ffffff' : '#e84a3a'); }
-      dpPoly(c, [x - 26, sy - 5, x + 30, sy - 5, x + 26, sy + 1, x - 30, sy + 1], '#ffffff'); c.beginPath(); c.rect(x - 30, sy + 1, 56, 6); dpFill(c, '#e84a3a'); }
+    for(const h of F){ const s = h.sh, x = s.cx != null ? s.cx : s.x, y = s.cy != null ? s.cy : s.y, R = s.r1 != null ? s.r1 : s.r, u = maEase(Math.min(1, (h.age + 1)/3)); c.globalAlpha = h.k;
+      // she kicks off her step (the step the game draws, big under her feet), and the kick bursts splinters of it out to the edge of the reach
+      const v = h.age === 0 ? 0 : h.age === 1 ? 0.75 : 1, rr = R*(0.9 + 0.1*v);
+      for(let i = 0; i < 10; i++){ const a = i/10*Math.PI*2 + 0.31, px = x + Math.cos(a)*rr, py = y + Math.sin(a)*rr;
+        const f0 = 0.3 + 0.5*v; dpLine(c, x + Math.cos(a)*rr*f0, y + Math.sin(a)*rr*f0, px - Math.cos(a)*9, py - Math.sin(a)*9, 1.6, '#ffffff');
+        c.save(); c.translate(px, py); c.rotate(a + i*0.7); maStep(c, -8, -3, 16); c.restore(); }
+      maStep(c, x - 36, y + 16, 72); }
     c.restore(); return true; },
   // Lucky Number 7: she guesses -- her number pops up over her and rings out round her to the reach of the hit; a seven is gold and twice as far
   'Apple|split.down': function(c, t, H){
@@ -105895,13 +105919,16 @@ const MOVE_ART = {
     if(t < 2 || t > 19) return false;
     const F = H.filter((q)=>q.sh.kind === 'fan'), C = H.find((q)=>q.sh.kind === 'capsule'), k = t <= 15 ? 1 : Math.max(0, 1 - (t - 15)/4);
     c.save(); c.globalAlpha *= k;
-    const s = F.length ? F[0].sh : { cx:-6, cy:0, r0:20, r1:112 }, aS = -1.05, aE = -2.0, g = maEase((t - 2)/8), a = aS + (aE - aS)*g, r = 18 + (s.r1 - 36 - 18)*Math.min(1, g*1.6);   // from low by her, out and up the swing
+    // her half swung up through the whole sweep: it follows the newest part of the hit, from low in front round over her head
+    const s = F.length ? F[0].sh : { cx:-6, cy:0, r0:20, r1:112 }, aS = -0.9, nw = F.length ? F.reduce((m, q)=>q.age < m.age ? q : m) : null;
+    const a = nw ? (nw.sh.a0 + nw.sh.a1)/2 - 0.137*Math.min(1, nw.age) : aS + 0.25, rM = (s.r0 + s.r1)/2 + 6;
     if(!C || C.age < 2){
-      c.beginPath(); for(let i = 0; i <= 16; i++){ const v = i/16, aa = aS + (a - aS)*v, rv = 18 + (r - 18)*Math.min(1, (v*g)*1.4/Math.max(0.01, g)); const x = s.cx + Math.cos(aa)*rv, y = s.cy + Math.sin(aa)*rv; if(i) c.lineTo(x, y); else c.moveTo(x, y); }
-      c.strokeStyle = 'rgba(246,231,166,0.9)'; c.lineWidth = 5; c.stroke();   // the juice behind it
-      for(let i = 1; i < 7; i++){ const aa = aS + (a - aS)*i/7, rv = r*(0.6 + 0.4*i/7) + ((i*13) % 11) - 5, x = s.cx + Math.cos(aa)*rv, y = s.cy + Math.sin(aa)*rv + 5, q = 2.5 + (i % 3);
-        dpPoly(c, [x - q, y, x - q*0.3, y - q*1.1, x + q, y - q*0.2, x + q*0.4, y + q], '#f6e7a6'); }   // splashes
-      maHalf(c, s.cx + Math.cos(a)*r, s.cy + Math.sin(a)*r, 22, 32, 1, a + Math.PI/2); }
+      if(a < aS - 0.2) for(let j = 0; j < 4; j++){ const rr = s.r0 + 18 + (s.r1 - s.r0 - 24)*j/3, a0 = aS - 0.02*j, a1 = Math.min(a0 - 0.02, a + 0.14 + 0.04*j); if(a1 >= a0) continue; c.beginPath(); c.arc(s.cx, s.cy, rr, a0, a1, true);   // streaks of juice flung along the whole sweep
+        c.lineCap = 'round'; c.strokeStyle = MA_INK; c.lineWidth = 7 - j; c.stroke(); c.strokeStyle = '#fbf3cf'; c.lineWidth = 4.5 - j; c.stroke(); }
+      if(a < aS - 0.05) for(let i = 0; i < 7; i++){ const aa = aS + (a - aS)*(i + 0.5)/7, rv = s.r0 + 26 + ((i*37) % 66); dpDisc(c, s.cx + Math.cos(aa)*rv, s.cy + Math.sin(aa)*rv, 2.6 + (i % 2), '#fbf3cf'); }
+      if(nw) for(const off of [-0.06, 0.06]){ const aa = a + off; c.beginPath(); c.moveTo(s.cx + Math.cos(aa)*(s.r0 + 4), s.cy + Math.sin(aa)*(s.r0 + 4)); c.lineTo(s.cx + Math.cos(aa)*(rM - 14), s.cy + Math.sin(aa)*(rM - 14));   // the juice it trails, flung out of her to the half
+        c.lineCap = 'round'; c.strokeStyle = MA_INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#fbf3cf'; c.lineWidth = 4.5; c.stroke(); }
+      maHalf(c, s.cx + Math.cos(a)*rM, s.cy + Math.sin(a)*rM, 22, 34, 1, a + Math.PI/2); }
     if(C){ const q = C.sh, x0 = Math.min(q.x1, q.x2), x1 = Math.max(q.x1, q.x2), y = (q.y1 + q.y2)/2, u = 1 - C.k;
       c.save(); c.translate((x0 + x1)/2, y + 4); c.rotate(-Math.PI/2); maHalf(c, 0, 0, 14, (x1 - x0)/2 + 8, -1, 0); c.restore();
       for(const sd of [-1, 1]) for(let i = 0; i < 3; i++) dpDisc(c, (sd < 0 ? x0 - 4 : x1 + 4) + sd*(6 + i*7)*(0.4 + u), y + 6 - (10 - i*3)*(0.6 + u), 3, '#fbf3cf'); }
@@ -105909,15 +105936,24 @@ const MOVE_ART = {
   // ---- BOW ----
   // Down smash: her chair (the show's chair) swings low both ways, legs first -- in front along the first hit, then behind along the second
   'Bow|chair.dsmash': function(c, t, H){
-    if(t < 3 || t > 16) return false;
-    const k = t <= 12 ? 1 : Math.max(0, 1 - (t - 12)/4), ex = 66, ey = 32, oy = -10;   // a low, flat swing: in front along the floor, round under her, and up behind
-    const th = t <= 6 ? -0.5 + 0.8*maEase((t - 3)/3) : t <= 8 ? 0.3 + 0.2*(t - 6)/2 : 0.5 + 3.2*maEase((t - 8)/3), P = (q)=>[Math.cos(q)*ex, oy + Math.sin(q)*ey];
+    if(t < 3 || t > 22) return false;
+    const fr = H.find((q)=>q.sh.kind === 'capsule' && q.sh.x2 > 0), bk = H.find((q)=>q.sh.kind === 'capsule' && q.sh.x2 < 0), k = t <= 18 ? 1 : Math.max(0, 1 - (t - 18)/4);
+    const chair = (x, y, sz, rot)=>{ if(!fsPic(c, 'chair', x, y, sz, rot)){ c.save(); c.translate(x, y); c.rotate(rot); c.scale(sz/46, sz/46); cpChair(c); c.restore(); } };
+    const wood = (pts)=>{ c.beginPath(); pts.forEach((p, i)=>i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = MA_INK; c.lineWidth = 12; c.stroke(); c.strokeStyle = '#e8c08a'; c.lineWidth = 9; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.stroke(); };
     c.save(); c.globalAlpha *= k;
-    const t0 = Math.max(-0.5, th - 1.6); c.beginPath(); for(let i = 0; i <= 12; i++){ const q = t0 + (th - t0)*i/12, p = P(q); c.lineTo(p[0], p[1]); } c.strokeStyle = MA_INK; c.lineWidth = 9; c.stroke(); c.strokeStyle = '#e8c08a'; c.lineWidth = 6; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke();   // the swing's path, in her chair's wood
-    const p = P(th), tg = Math.atan2(Math.cos(th)*ey, -Math.sin(th)*ex);   // the direction it travels: legs first
-    if(!fsPic(c, 'chair', p[0], p[1], 50, tg - Math.PI/2)){ c.save(); c.translate(p[0], p[1]); c.rotate(tg - Math.PI/2); c.scale(50/46, 50/46); cpChair(c); c.restore(); }
+    if(bk){ const q = bk.sh, u = maEase(Math.min(1, (bk.age + 1)/2.5)), px = q.x1 + (q.x2 - q.x1)*u, py = q.y1 + (q.y2 - q.y1)*u;   // round under her and up behind
+      const P = []; for(let i = 0; i <= 12; i++){ const v = i/12, a = Math.PI*0.05 + Math.PI*0.95*v; P.push([Math.cos(a)*40*(1 - v) + px*v, 14*Math.sin(a)*(1 - v) + py*v]); } wood(P);
+      chair(px, py, 60, Math.atan2(q.y2 - q.y1, q.x2 - q.x1) - Math.PI/2); }
+    else if(fr && fr.age <= 4){ const q = fr.sh, u = maEase(Math.min(1, (fr.age + 1)/2.5)), px = q.x1 + (q.x2 - q.x1)*u, py = (q.y1 + q.y2)/2 + 2;   // the hit: down in front of her and along the floor, legs first
+      const P = []; for(let i = 0; i <= 10; i++){ const v = i/10, x = -8 + (px + 8)*v, y = -34 + (py + 34)*Math.sin(v*Math.PI/2); P.push([x, y]); } wood(P);   // the swing's path, from over her shoulder down to it
+      for(const [d, al] of [[0.45, 0.3], [0.72, 0.5]]){ const p = P[Math.round(d*10)]; c.save(); c.globalAlpha *= al; chair(p[0], p[1], 54, -Math.PI/2 + (1 - d)*0.9); c.restore(); }   // after-images
+      const ex = q.x2 + q.r*0.8; if(ex > px + 10) for(let j = 0; j < 3; j++){ const yy = py - 8 + j*8; c.beginPath(); c.moveTo(px + 14, yy); c.lineTo(ex - j*6, yy + 2); c.lineCap = 'round'; c.strokeStyle = MA_INK; c.lineWidth = 6; c.stroke(); c.strokeStyle = j === 1 ? '#e8c08a' : '#c8955a'; c.lineWidth = 3.5; c.stroke(); }   // a low smear off its legs, out to the far end of the reach
+      chair(px, py, 60, -Math.PI/2); }
+    else { const th = t <= 6 ? -0.9 + 1.2*maEase((t - 3)/3) : 0.3 + 3.2*maEase((t - 8)/6), ex = 60, ey = 26, p = [Math.cos(th)*ex, -6 + Math.sin(th)*ey];   // the wind-up, and between the two hits: low round under her
+      chair(p[0], p[1], 56, Math.atan2(Math.cos(th)*ey, -Math.sin(th)*ex) - Math.PI/2); }
     c.restore(); return true; },
 };
+const MA_HIT = {};   // a fighter's smash: when its move began and when it first hit
 const MA_START = { 'Naily|spike.usmash':7, 'Naily|spike.nwsmash':9, 'Tennis Ball|serve.usmash':6, 'Apple|split.usmash':6, 'Bow|chair.dsmash':6 };   // the smashes' first live frame, uncharged
 function drawMoveArt(){
   if(!fighters.length) return;
@@ -105929,7 +105965,10 @@ function drawMoveArt(){
     ctx.save(); ctx.globalAlpha = 1; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     try { const H = maLive(f, mv); let t = dsmFrame(f);
       // (a smash can be held: its frame count runs on while it charges. The art waits at the frame before it hits, then runs from its first hit)
-      const S = MA_START[key]; if(S != null) t = H.length ? S + Math.max.apply(null, H.map((q)=>q.age)) : Math.min(t, S - 1);
+      // (and once it has hit, it counts on from that first hit, through the frames between its hits)
+      const S = MA_START[key]; if(S != null){ const m0 = hazardT - t, M = MA_HIT[f.idx];
+        if(H.length && !(M && M.m0 === m0 && M.key === key)) MA_HIT[f.idx] = { m0, key, t0:hazardT - Math.max.apply(null, H.map((q)=>q.age)) };
+        const N = MA_HIT[f.idx]; t = (N && N.m0 === m0 && N.key === key) ? S + hazardT - N.t0 : Math.min(t, S - 1); }
       ctx.translate(f.x, f.y); ctx.scale(d*z, z); if(fn(ctx, t, H, f)) haOwnArt(f); } catch(e){} finally { ctx.restore(); }
   }
 }
@@ -152770,6 +152809,7 @@ function drawLaunchingProjectiles(){
 }
 // A drop grows in over its first DROP_GROW frames (dropProj); everything else is drawn as it always was.
 function drawProjectile(pr){
+  if(pr.owner >= 0 && fighters[pr.owner]) haOwnArtListed(fighters[pr.owner], pr);   // (HIT ART: a listed move's shot is its own art; keyed by the shot itself)
   const ga = pr._dropAt != null ? hazardT - pr._dropAt : DROP_GROW;
   if(ga >= DROP_GROW) return drawProjectileBody(pr);
   const k = Math.max(0.08, (ga + 1)/DROP_GROW);
@@ -154864,7 +154904,7 @@ function drawKitFxOf(f, layer){
   {
     if(layer !== 'over' && f._heatFx != null){ const age = hazardT - f._heatFx; if(age >= 0 && age < HEAT_FX_FRAMES){ haOwnArtSince(f, f._heatFx); drawHeatFx(f, age); } }
     if(layer !== 'under' && f._hookFx){ const age = hazardT - f._hookFx.t; if(age >= 0 && age < HOOK_FX_FRAMES){ haOwnArtSince(f, f._hookFx.t); drawHookFx(f, age); } }
-    if(layer !== 'under' && (f._vine || (f._windup && f._windup.thorn))) drawThornVine(f);
+    if(layer !== 'under' && (f._vine || (f._windup && f._windup.thorn))){ haOwnArtListed(f, f.idx + ':vine'); drawThornVine(f); }
     if(layer !== 'under' && ((f._windup && f._windup.tdChg != null) || f._tdFx || f._tdStore > 0)) drawTdShot(f);   // Teardrop's charge shot: her fingertip, the gun, the flash (TD_SHOT)   // Rose's Thorn Lash: the vine, or the glint as she winds up
     if(layer !== 'under' && f._jamFx){ const age = hazardT - f._jamFx.t; if(age >= 0 && age < REMOTE_JAM_FX){ haOwnArtSince(f, f._jamFx.t); drawJamFx(f, age); } else if(age >= REMOTE_JAM_FX) f._jamFx = null; }   // Remote Jam
     // MeTag's Enforcer (metagCuff, DOWNSPECIALS.barrier, metagWallStep): the cuffs on a held foe, the reticle and the lit logo of a lock, the crush.
@@ -154876,7 +154916,7 @@ function drawKitFxOf(f, layer){
     if(layer !== 'under' && f._mtCrushFx){ const age = hazardT - f._mtCrushFx.t; if(age >= 0 && age < MT_FX_FRAMES){ haOwnArtSince(f, f._mtCrushFx.t); drawCrushFx(f._mtCrushFx, age); } else f._mtCrushFx = null; }
     if(layer !== 'under' && (f.oc || f._ocMark || f._ocGild)) ocDrawFx(f);   // OC REWORK: marks, modes, holds, flops
     if(f._tpT > 0) drawTeleportFx(f, layer);   // Bow's Teleport: a pink glow closing in behind her, sparkles drawn in over her as she fades
-    if(f._jyLp || f._jyJam > hazardT || f._tlid || f._tlidPop) jmyDrawFx(f, layer);   // Jammy's lid off her, a jammed foe's feet, LIDS ON's lids and their pop (EVENT FIGHTERS: JAMMY)
+    if(f._jyLp || f._jyJam > hazardT || f._tlid || f._tlidPop){ haOwnArtListed(f, f.idx + ':jmy'); jmyDrawFx(f, layer); }   // Jammy's lid off her, a jammed foe's feet, LIDS ON's lids and their pop (EVENT FIGHTERS: JAMMY)
     // ---- Steve Cobs's prize: begin ----
     if(layer !== 'under' && f._onFile > hazardT) drawOnFileFx(f);   // prize C's mark: a small folder over whoever is on file
     // ---- Steve Cobs's prize: end ----
