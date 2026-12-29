@@ -25037,6 +25037,7 @@ const CHANGELOG = [
     "Pie: Long Leg (down tilt) pops foes up less than half as high, so Contortion (up tilt) follows it for a KO at about 135-155% on medium fighters.",
     "Stapy: Base Scoot (down tilt) pops foes up less than half as high, so Top Pop (up tilt) follows it for a KO at about 140-150% on medium fighters.",
   ], fixes: [
+    "Fixed grapple up specials hooking ledges through floors and walls on team maps, and pulling fighters through them.",
     "Fixed CPUs getting stuck on the main hall balcony in Purgatory Mansion.",
     "Fixed Two's Mind Read copying Puffball's old spit shot: it now throws her Band Snatch band.",
     "Fixed a crash in One Flag on some maps.",
@@ -87373,20 +87374,92 @@ function recCpuChargeT(f, s){
   }
   return bestT;
 }
-// The ledge corner the whip can reach (a floor's end, a platform's corner), nearest first; null if none.
+// GRAPPLES AND WALLS (2026-12-28, the owner: "edge cases are an issue with ledges and grapple up cs", "problems in teams maps", "goes through the
+// stage"). The whip took the nearest ledge corner in reach with no look at what was between, and the reel set the body along a straight line: on a
+// map of walls, floors and rooms (Capture the Flag, the Teams maps) it hooked a corner through a floor or a wall, or in another room, and pulled the
+// fighter through the solid to it. Now a corner counts only when recGrabOk says so: the whip's line from the hand to it is clear of solids, there is
+// room to stand on it, it is in the same room (a Capture the Flag interior), and the reel gets the body there without crossing a solid -- played
+// out first as the step plays it (recReelSim: the body set on the line, the solids pushing it out), the straight reel as before, or, where that
+// would cross one, up to just off the corner and then onto it (the corner's via). No such corner in reach: the move's own miss. The reel stops at
+// a door that shuts in its way, the whip of a miss stops at the first solid, and Golf Ball's drone stops at a wall and is not reeled to through one.
+// Where there are no solids near (most stages) nothing changes.
+const REC_SKIM = 6;   // how far (px) the middle of the body may skim into a solid's edge on a drone's reel
+function recSolidStops(f, p){ return !!p.solid && !p.rot && !(p.dref !== undefined && p.dref && p.dref.op && f && p.dref.op[f.team]) && !(p.lhLid && f && p.lhLid[f.idx]); }   // (a door open for her team is no wall for her, as in the step)
+function recSolids(f){ const S = []; for(const p of platRects()) if(recSolidStops(f, p)) S.push(p); return S; }
+// How far along the line from (ax, ay) to (bx, by) it first goes into a solid of S (each taken `pad` px in from its sides): 0..1, 1 when it never does.
+function recLineT(S, ax, ay, bx, by, pad){
+  const dx = bx - ax, dy = by - ay; let first = 1;
+  for(const q of S){
+    const x0 = q.x + pad, x1 = q.x + q.w - pad, y0 = q.y + pad, y1 = q.y + (q.h || 16) - pad; if(x1 <= x0 || y1 <= y0) continue;
+    const P = [-dx, dx, -dy, dy], Q = [ax - x0, x1 - ax, ay - y0, y1 - ay]; let t0 = 0, t1 = 1, out = false;
+    for(let i = 0; i < 4 && !out; i++){
+      if(P[i] === 0){ if(Q[i] <= 0) out = true; continue; }
+      const r = Q[i]/P[i];
+      if(P[i] < 0){ if(r > t1) out = true; else if(r > t0) t0 = r; } else { if(r < t0) out = true; else if(r < t1) t1 = r; }
+    }
+    if(!out && t0 < t1 && t0 < first) first = t0;
+  }
+  return first;
+}
+function recLineOk(S, ax, ay, bx, by, pad){ return recLineT(S, ax, ay, bx, by, pad) >= 1; }
+function recBoxOk(S, x, y, h){ for(const q of S) if(x + h > q.x && x - h < q.x + q.w && y + h > q.y && y - h < q.y + (q.h || 16)) return false; return true; }
+// The reel played out as the step plays it: each frame recStep sets the body on the line (straight, or by way of `via`), then the solids push it
+// out (the fighter loop's own rule: the smaller way out, a slope's step or a cliff top's lip lifts it). True when it never jumps across a solid
+// from one frame to the next and its middle does not end inside one.
+function recReelSim(f, x0, y0, tx, ty, via, dur, S){
+  const h = f.r, a = via ? Math.hypot(via[0] - x0, via[1] - y0) : 0, b = via ? Math.hypot(tx - via[0], ty - via[1]) : 0, LIP = typeof CTF_LIP === 'number' ? CTF_LIP : 48;
+  let px = x0, py = y0;
+  for(let k = 1; k <= dur; k++){
+    const u = Math.min(1, k/dur), e = u*u*(3 - 2*u); let x, y;
+    if(via){ const q = e*(a + b); if(q <= a){ const m = a > 0 ? q/a : 1; x = x0 + (via[0] - x0)*m; y = y0 + (via[1] - y0)*m; } else { const m = b > 0 ? (q - a)/b : 1; x = via[0] + (tx - via[0])*m; y = via[1] + (ty - via[1])*m; } }
+    else { x = x0 + (tx - x0)*e; y = y0 + (ty - y0)*e; }
+    for(const p of S){
+      const ph = p.h || 16; if(!(x + h > p.x && x - h < p.x + p.w && y + h > p.y && y - h < p.y + ph)) continue;
+      const fl = p.x - (x + h), fr = (p.x + p.w) - (x - h), ft = p.y - (y + h), fb = (p.y + ph) - (y - h);
+      const ax = Math.abs(fl) < Math.abs(fr) ? fl : fr, ay = Math.abs(ft) < Math.abs(fb) ? ft : fb;
+      const up = ((p.ramp === true || p.step === true) && ft < 0 && ft >= -28) || (p.lip === true && ft < 0 && ft >= -LIP);
+      if(Math.abs(ax) < Math.abs(ay) && !up) x += ax; else y += ay;
+    }
+    if(recLineT(S, px, py, x, y, 3) < 1) return false;   // from one side of a solid to the other: through it
+    px = x; py = y;
+  }
+  for(const q of S) if(px > q.x && px < q.x + q.w && py > q.y && py < q.y + (q.h || 16)) return false;
+  return true;
+}
+// Can the whip take corner c ([x, y, side]) from where f is? null: no. []: yes, the straight reel. [x, y]: yes, by way of that point (just off the corner).
+function recGrabOk(f, c, S, dur){
+  const x = c[0], y = c[1], sd = c[2], ox = x - sd*2, oy = y - 2;   // (o: the corner, a hair out into the open)
+  if(SETTINGS.mode === 'ctf' && CTF.map && typeof ctfInteriorAt === 'function' && ctfInteriorAt(CTF.map, f.x, f.y) !== ctfInteriorAt(CTF.map, ox, oy - 2)) return null;   // another room
+  const tx = x + sd*(f.r + 4), ty = y - f.r - 1, vx = x - sd*(f.r + 2), vy = y - f.r - 2, m = f.r + 8;
+  const x0 = Math.min(f.x, tx, vx) - m, x1 = Math.max(f.x, tx, vx) + m, y0 = Math.min(f.y, ty, vy) - m, y1 = Math.max(f.y, ty, vy) + m;
+  const N = []; for(const q of S) if(q.x < x1 && q.x + q.w > x0 && q.y < y1 && q.y + (q.h || 16) > y0) N.push(q);   // (only the solids near)
+  if(!N.length) return [];
+  if(!recLineOk(N, f.x, f.y - f.r*0.3, ox, oy, 1)) return null;   // the whip's own line (as recLash draws it) goes through a floor or a wall
+  if(!recBoxOk(N, tx, ty, f.r - 2)) return null;   // no room on top of it (a wall or a block there: a seam, not a ledge)
+  if(recReelSim(f, f.x, f.y, tx, ty, null, dur, N)) return [];   // the reel as it always was
+  if(recBoxOk(N, vx, vy, f.r - 2) && recReelSim(f, f.x, f.y, tx, ty, [vx, vy], dur, N)) return [vx, vy];   // up beside the corner first, then onto it
+  return null;
+}
+// The ledge corner the whip can reach (a floor's end, a platform's corner), nearest first; null if none. [x, y, side, via] (via: recGrabOk's).
 function recTetherFind(f, s, dir){
   const reach = (s.reach || 190)*recK(f), gy = groundY(), cands = [];
   if(FLOOR_SEGS) for(const q of FLOOR_SEGS){ cands.push([q.x0, gy, 1]); cands.push([q.x1, gy, -1]); }
   for(const p of platRects()){ if(p.rot) continue; cands.push([p.x, p.y, 1]); cands.push([p.x + p.w, p.y, -1]); }
-  let best = null, bd = Infinity;
+  let best = null, bd = Infinity, S = null;
   for(const c of cands){
     const dx = c[0] - f.x, dy = c[1] - f.y, d = Math.hypot(dx, dy);
     if(d > reach || dy > 40 || dy < -reach) continue;            // never a corner far below her; one above her or level with her
     if(Math.abs(dx) < f.r && dy > -f.r) continue;               // not the one she is standing at
     if(dir && Math.sign(dx) !== dir && Math.abs(dx) > f.r) continue;   // held a way: that way only
-    if(d < bd){ bd = d; best = c; }
+    if(d < bd){ if(!S) S = recSolids(f); const v = recGrabOk(f, c, S, s.reel || 14); if(!v) continue; bd = d; best = [c[0], c[1], c[2], v]; }   // GRAPPLES AND WALLS: only one it can reach in a clear line
   }
   return best;
+}
+// The whip of a miss (or Bot's legs) stops at the first solid on its way (recLash hits whoever is on the line).
+function recLashClip(f, R){
+  const S = recSolids(f); if(!S.length) return;
+  const x0 = f.x, y0 = f.y - f.r*0.3, t = recLineT(S, x0, y0, R.lx, R.ly, 0); if(t >= 1) return;
+  R.lx = x0 + (R.lx - x0)*t; R.ly = y0 + (R.ly - y0)*t;
 }
 // THE CPU'S TETHER: it lashes once a corner is in reach, or as a last try once it has sunk well under the ledge (a person drifts in first, too).
 // OC MOVES V3: a CPU OC does not spend a helpless up special (Blink, Vanish, Spark Pillar, Wall Spring) climbing to a foe above it on the stage when the
@@ -87418,12 +87491,14 @@ function recTetherStart(f, s, R, dir){
   let foe = null;
   R.ng = true; R.hold = true;
   if(best){ R.tx = best[0] + best[2]*(f.r + 4); R.ty = best[1] - f.r - 1; R.x0 = f.x; R.y0 = f.y; R.dur = s.reel || 14; R.ph = 'reel'; R.lx = best[0]; R.ly = best[1];
+    R.via = best[3] && best[3].length ? best[3] : null;   // GRAPPLES AND WALLS: up to just off the corner first, where the straight line cuts a solid
     f.face = best[0] >= f.x ? 1 : -1; f.vx = 0; f.vy = 0; }
   else if((foe = recTetherFoe(f, s, dir))){ R.ph = 'reel'; R.foe = foe.idx; R.side = foe.x >= f.x ? 1 : -1; R.x0 = f.x; R.y0 = f.y; R.dur = s.reel || 14; recTetherFoeAim(f, R, foe); f.face = R.side; f.vx = 0; f.vy = 0; }   // GOO: no ledge, a foe: the arm takes them
   else if(s.missPlunge){ const M = s.missPlunge; R.ph = 'miss'; R.ng = false; R.hold = false; const wasAir = !f.onground;   // (batch 8, Bot: nothing in reach, the legs go straight up as stilts and snap back as the stomp)
     upLaunch(f, (M.power == null ? -14 : M.power)*recV(f)); R.lx = f.x; R.ly = f.y - reach*0.75;
     f._stall = { phase:'rise', hang:M.hang||6, rad:M.rad||40, dmg:M.dmg||9, kb:M.kb||[4,9], leave:M.leave||null, ram:0, life:90, fall:null, off:null, air:wasAir, fHit:new Set(), top:null, fallMax:M.fallMax||0, ft:0, pick:0 }; }
   else { R.ph = 'miss'; R.ng = false; R.hold = false; upLaunch(f, (s.miss || -9)*recV(f)); const a = (dir || f.face); R.lx = f.x + a*reach*0.55; R.ly = f.y - reach*0.75; }
+  if(R.ph === 'miss') recLashClip(f, R);   // GRAPPLES AND WALLS: a miss's whip stops at a wall or a floor
   recLash(f, s, R);
   if(foe && R.hit.has(foe.idx) && !foe.dead && foe.hitstun > 0){ foe.vx = 0; foe.vy = 0; stunFx(foe, Math.min(LOCK.max, R.dur + 18)); }   // CAUGHT: held where the arm took them, stunned until he is there and a moment after
 }
@@ -87479,7 +87554,8 @@ function recDroneStep(f, s, R, inp, C, cpu, mask){
     mask(); if(!f.onground){ inp.left = inp.right = false; f.vx *= 0.9; f.vy = Math.min(f.vy, s.fallCap || 4); }   // (she hangs on the line: no steering in the air, so the drone is where the distance comes from)
     if(!o || o.ph === 'away'){ f._rec = null; return; }
     const want = cpu ? (o.ph === 'hover' || o.ph === 'down') : freshC;
-    if(want && o.ph === 'down'){ f._rec = null; upLaunch(f, (s.pop || -7)*recV(f)); for(let i=0;i<5;i++) puff(f.x, f.y + f.r, '#dcdcdc', 3); return; }   // nothing to reel to: a small pop
+    const walled = want && o.ph !== 'down' && ((S)=>S.length && !recLineOk(S, f.x, f.y, o.x, o.y + f.r*0.7, REC_SKIM))(recSolids(f));   // GRAPPLES AND WALLS: a wall or a floor between her and it
+    if(want && (o.ph === 'down' || walled)){ f._rec = null; upLaunch(f, (s.pop || -7)*recV(f)); for(let i=0;i<5;i++) puff(f.x, f.y + f.r, '#dcdcdc', 3); return; }   // nothing to reel to: a small pop
     if(want){ R.ph = 'reel'; R.r0 = R.t; R.lj = true; R.ng = true; R.hold = true; try { tone(520, 0.06, 'square', 0.04, 0, 900); } catch(e) {} }
     return;
   }
@@ -87490,6 +87566,7 @@ function recDroneStep(f, s, R, inp, C, cpu, mask){
   if(o.ph === 'down'){ f._rec = null; upLaunch(f, (s.pop || -7)*recV(f)); return; }   // knocked down under her as she reels: a small pop
   if(jumpNew){ f._rec = null; o.ph = 'away'; o.dt = hazardT; o.vy = -1; return; }   // let go: the speed is kept
   const tx = o.x, ty = o.y + f.r*0.7, dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy), sp = (s.reel || 16)*recV(f);
+  if(d > sp && R.t - R.r0 < 40 && ((S)=>S.length && !recLineOk(S, f.x, f.y, f.x + dx/d*sp, f.y + dy/d*sp, REC_SKIM))(recSolids(f))){ f._rec = null; o.ph = 'away'; o.dt = hazardT; o.vy = -1; f.vx = 0; f.vy = 0; return; }   // GRAPPLES AND WALLS: a solid in the way stops the reel (she lets go)
   if(d > sp && R.t - R.r0 < 40){ f.vx = dx/d*sp; f.vy = dy/d*sp; f.onground = false; if(hazardT % 2 === 0) puff(f.x - dx/d*f.r, f.y - dy/d*f.r, '#dcdcdc', 3); return; }
   f.x = tx; f.y = ty; o.dead = true; f._rec = null; f.onground = false;
   if(dn && s.drop){ const D = s.drop; f.vx = 0; f.vy = 0;   // the old Water Hazard, from up here: the hang, the drop, the landing
@@ -87601,7 +87678,14 @@ function recStep(f, inp){
         mask(); inp.left = inp.right = inp.down = false;
         if(R.foe != null){ const t = fighters[R.foe]; if(t && !t.dead && R.hit && R.hit.has(t.idx) && t.hitstun > 0) recTetherFoeAim(f, R, t); }   // (Goo's arm: on the foe it holds)
         const u = Math.min(1, R.t/R.dur), e = u*u*(3 - 2*u);
-        f.x = R.x0 + (R.tx - R.x0)*e; f.y = R.y0 + (R.ty - R.y0)*e; f.vx = 0; f.vy = 0;
+        let nx, ny;
+        if(R.via){ const V = R.via, a = Math.hypot(V[0] - R.x0, V[1] - R.y0), b = Math.hypot(R.tx - V[0], R.ty - V[1]), q = e*(a + b);   // GRAPPLES AND WALLS: two legs, the same time
+          if(q <= a){ const k = a > 0 ? q/a : 1; nx = R.x0 + (V[0] - R.x0)*k; ny = R.y0 + (V[1] - R.y0)*k; } else { const k = b > 0 ? (q - a)/b : 1; nx = V[0] + (R.tx - V[0])*k; ny = V[1] + (R.ty - V[1])*k; } }
+        else { nx = R.x0 + (R.tx - R.x0)*e; ny = R.y0 + (R.ty - R.y0)*e; }
+        if(SETTINGS.mode === 'ctf'){ const D = ctfDynSolids().filter(p => recSolidStops(f, p)), px = R.px == null ? R.x0 : R.px, py = R.py == null ? R.y0 : R.py;
+          if(D.length && !recLineOk(D, px, py, nx, ny, 3)){ f.vx = 0; f.vy = 0; f._rec = null; break; }   // a door shut in the way: the reel stops there
+          R.px = nx; R.py = ny; }
+        f.x = nx; f.y = ny; f.vx = 0; f.vy = 0;
         if(R.t % 2 === 0){ const n = 5; for(let i=1;i<=n;i++) puff(f.x + (R.lx - f.x)*i/n, f.y - f.r*0.3 + (R.ly - f.y + f.r*0.3)*i/n, (s.colors && s.colors[0]) || '#7a3a2a', 2); }
         if(u >= 1){ f.vy = 1; f._rec = null; }
       } else if(f.onground || R.t > 40) f._rec = null;
@@ -90799,7 +90883,10 @@ Object.assign(FINX_DRAW_OVER, { serum:fxDrawSerum, skillet:fxDrawSkillet });
 const GB_DRONE_R = 13;   // how near a shot or a swing must come to knock it down
 function fxGbDroneStep(o, f){
   const age = hazardT - o.t0;
-  if(o.ph === 'fly'){ o.x += o.vx; o.y += o.vy; if(age >= o._fly){ o.ph = 'hover'; o.ht = hazardT; } }
+  if(o.ph === 'fly'){
+    const S = recSolids(f), t = S.length ? recLineT(S, o.x, o.y, o.x + o.vx, o.y + o.vy, 0) : 1;   // GRAPPLES AND WALLS: it flies up to a wall or a floor and hovers there
+    if(t < 1){ const L = Math.hypot(o.vx, o.vy) || 1, k = Math.max(0, t*L - GB_DRONE_R)/L; o.x += o.vx*k; o.y += o.vy*k; o.ph = 'hover'; o.ht = hazardT; }
+    else { o.x += o.vx; o.y += o.vy; if(age >= o._fly){ o.ph = 'hover'; o.ht = hazardT; } } }
   else if(o.ph === 'hover'){ o.y += Math.sin(age*0.35)*0.4; if(hazardT - o.ht >= o._hov){ o.ph = 'away'; o.dt = hazardT; o.vy = -1; o.vx = 0; } }
   else { o.vy = Math.min((o.vy || 0) + 0.45, 9); o.y += o.vy; o.x += (o.vx || 0)*0.3; if(hazardT - (o.dt || o.t0) > 45) o.dead = true; }
 }
@@ -111666,8 +111753,9 @@ function tbRecStep(f, inp, R, C, cpu, mask){   // recStep, shape 'tb'
 }
 // STICKY GLIDE: the first ledge corner near him takes him; it pulls him up onto it as a tether's reel does
 function tbStickLedge(f, s, R){
-  const c = recTetherFind(f, { reach:s.stick }, 0); if(!c) return false;
+  const c = recTetherFind(f, { reach:s.stick, reel:8 }, 0); if(!c) return false;
   R.k = 'tether'; R.ph = 'reel'; R.ng = R.hold = true; R.t = 0; R.x0 = f.x; R.y0 = f.y; R.lx = c[0]; R.ly = c[1]; R.tx = c[0] + c[2]*(f.r + 4); R.ty = c[1] - f.r - 1; R.dur = 8; f.vx = f.vy = 0;
+  R.via = c[3] && c[3].length ? c[3] : null; R.px = null; R.py = null;   // (GRAPPLES AND WALLS)
   for(let i = 0; i < 5; i++) puff(c[0], c[1], '#f4f1dc', 3); return true;
 }
 // How far a hop gets him, for a CPU's judgement (recWayBack): [up, across, frames in the air], measured
