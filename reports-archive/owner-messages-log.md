@@ -825,6 +825,7 @@ and start"
 2026-12-28 (right after Purgatory Mansion round 5 went live): "pm has great art, but gameplay... not so much"
 2026-12-28 (box: what feels wrong in Purgatory Mansion's gameplay; picked Cramped fights and Too much travel, and typed): "nothing diverse. i think we can have towers which give extra projectile reach, or stuff like that."
 2026-12-28 (boxes on the Purgatory Mansion gameplay design): Crash Hall: "Yes, build it (Recommended)"; tower boost (options were 1.5x far / 1.5x far and 1.25x faster / height only): "2x"; shortcuts: "Both (Recommended)"; extras: "Crush crawl,Swinging chandelier"
+2026-12-28 (boxes after The Society S4 round): hospital: "Keep the shape"; HOOT roof wing: "Keep it"; Society: "Merge it"
 
 ## Moves, smashes & Final Smashes
 
