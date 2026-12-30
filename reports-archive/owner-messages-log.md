@@ -1904,6 +1904,7 @@ and do teh same for abr"
 2026-12-30 (voice lines, right after the Fanny note): "black hole talks about death prevention"
 2026-12-30 (voice lines, after the Black Hole note): "and needle says \"dont call me needy\""
 2026-12-30 (box: roll out the attack animation pilot to every fighter?): "Roll out to all"
+2026-12-30 (evening, after playing the local sound build at localhost:5193): "the voicelines feel a bit clanky"
 
 ## Online, UI & players
 
