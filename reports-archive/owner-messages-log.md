@@ -1229,6 +1229,7 @@ and start"
 2026-12-30 (box: Lightning's new neutral special replacing Chain Bolt -- Static Charge / Ball Lightning / Ground Current / Supercharge): "Static Charge"
 2026-12-30 (boxes: replacements for the removed finishers): Pen's Cap Sentry -> "Signature Slash"; Cake's Wheel Out the Cake Tosser (options Frosting Swirl / Sprinkle Burst / Layer Drop) -> "let's get a bit away from \"she's cake! that's all.\""
 2026-12-30 (boxes after the roster build): Cake's new finisher: "Get Us Outta Here!"; up-KO ~200% for 8 fighters: "200% is right"
+2026-12-30 (after I said Fanny's Helicopter Kick would be rebuilt as a sideways recovery): "no, i meant heli kick as an example of one. i didnt mean for it to be added"
 
 ## Bosses, Boss Rush & secrets
 
