@@ -1228,6 +1228,7 @@ and start"
 2026-12-30: "any characters with truly bad recoveries"
 2026-12-30 (box: Lightning's new neutral special replacing Chain Bolt -- Static Charge / Ball Lightning / Ground Current / Supercharge): "Static Charge"
 2026-12-30 (boxes: replacements for the removed finishers): Pen's Cap Sentry -> "Signature Slash"; Cake's Wheel Out the Cake Tosser (options Frosting Swirl / Sprinkle Burst / Layer Drop) -> "let's get a bit away from \"she's cake! that's all.\""
+2026-12-30 (boxes after the roster build): Cake's new finisher: "Get Us Outta Here!"; up-KO ~200% for 8 fighters: "200% is right"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1900,6 +1901,7 @@ and do teh same for abr"
 2026-12-30 (on the voice demos, after I said Fanny's speaker was doubtful): "for fanny, if you hear \"I Hate you\" then that's him"
 2026-12-30 (voice lines, right after the Fanny note): "black hole talks about death prevention"
 2026-12-30 (voice lines, after the Black Hole note): "and needle says \"dont call me needy\""
+2026-12-30 (box: roll out the attack animation pilot to every fighter?): "Roll out to all"
 
 ## Online, UI & players
 
@@ -2356,6 +2358,7 @@ and do teh same for abr"
 2026-12-28 (after the OC rework Lance Beam fix): "push the oc rework"
 2026-12-29: "push the hit art and grapple fix"
 2026-12-30 (after I asked to push the new OCs once the Trapper trim passes): "yes, push the ocs when the trim passes."
+2026-12-30 (box: what to push of the roster build -- Lightning + Pen now / all after the Ruler fix / wait; the box listed Fanny's Helicopter Kick, built as a 162 px vertical rise): "no, i meant helicopter kick as an example of something that gives horizontal recovery as an up special in smash. and a"
 
 ## Status questions & check-ins
 
