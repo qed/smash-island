@@ -1889,6 +1889,7 @@ and do teh same for abr"
 2026-12-30 (boxes on sound): voices: "do the voicelines, but adapt them to a fighting game, so take the pitch and intones and stuff, and then adapt them using a tool you will build. so a, but adapt(kinda)"; sfx: "Free pack + show (Recommended)"; line types: "oh! have we made the victory anims yet?,Attack grunts,Hurt and KO,Special callouts"
 2026-12-30 (after I said every fighter has had their own victory animation since Dec 15): "the victory anim is nothing like smash's"
 2026-12-30 (box: which sound downloads -- small 16 MB batch / full list about 55 MB / full + speech-to-text about 102 MB / wait): "b, but also s3e1, and anything needed. after that, remove them once done."
+2026-12-30 (on the voice demos, after I said Fanny's speaker was doubtful): "for fanny, if you hear \"I Hate you\" then that's him"
 
 ## Online, UI & players
 
