@@ -2716,6 +2716,7 @@ and do teh same for abr"
 2026-12-28 (Society, PM cooler, Marshmallow bisect and Gaty Hinge Magnet jobs running): "how is the society going? and the others?"
 2026-12-28 (PM cooler round in its final checks): "how is the purgatory mansion going?"
 2026-12-29: "how are the matchups going?"
+2026-12-30 (evening): "how are the matchups going?"
 
 ## Working rules, budget & agents
 
