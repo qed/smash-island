@@ -1220,6 +1220,7 @@ and start"
 2026-12-30 (box: the new OC per-special cooldowns made a Trapper Hang Snare/Bola ladder, 13-23 hits to ~90%, plus shorter precise Zoner/Grappler ladders; I called ladders against the rules): "dude, that isnt a rule for the ladders. i just dont want them to be op like sm4sh bayo."
 2026-12-30 (same message, on the roster diversity / disjoints plan): "oh, and disjoints arent just the things we should change. some characters could have strong specials, but weak airs and tilts, or stuff like that(not just that, be creative)"
 2026-12-30 (box: take KO power out of some fighters' up tilts and up airs?): "we dont have things like helicopter kick, or things like feint jump which can be used as things to edgeguard ppl with on last stock, so if a, then maybe replace them."
+2026-12-30 (on the roster diversity build, up tilts): "oh, and for up tilts something for ONE of them(only one character, note) could be that they flip themselves to do a kick(something like brawler's)"
 
 ## Bosses, Boss Rush & secrets
 
