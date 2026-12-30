@@ -1222,6 +1222,7 @@ and start"
 2026-12-30 (box: take KO power out of some fighters' up tilts and up airs?): "we dont have things like helicopter kick, or things like feint jump which can be used as things to edgeguard ppl with on last stock, so if a, then maybe replace them."
 2026-12-30 (on the roster diversity build, up tilts): "oh, and for up tilts something for ONE of them(only one character, note) could be that they flip themselves to do a kick(something like brawler's)"
 2026-12-30: "do we have any mostly-horizontal recoveries?"
+2026-12-30 (after I said there are no Smash-style sideways recoveries, only Bow's Teleport and Foldy's glide, and asked whether to add sideways recoveries for 3-4 fighters to the kit-shapes batch): "oh, and then there is helicompter kick"
 
 ## Bosses, Boss Rush & secrets
 
