@@ -1219,6 +1219,7 @@ and start"
 2026-12-30 (same message): "also, we need to diversify the roster. so many things are still the same, and we dont have fighters with disjoints or anything."
 2026-12-30 (box: the new OC per-special cooldowns made a Trapper Hang Snare/Bola ladder, 13-23 hits to ~90%, plus shorter precise Zoner/Grappler ladders; I called ladders against the rules): "dude, that isnt a rule for the ladders. i just dont want them to be op like sm4sh bayo."
 2026-12-30 (same message, on the roster diversity / disjoints plan): "oh, and disjoints arent just the things we should change. some characters could have strong specials, but weak airs and tilts, or stuff like that(not just that, be creative)"
+2026-12-30 (box: take KO power out of some fighters' up tilts and up airs?): "we dont have things like helicopter kick, or things like feint jump which can be used as things to edgeguard ppl with on last stock, so if a, then maybe replace them."
 
 ## Bosses, Boss Rush & secrets
 
@@ -1756,6 +1757,7 @@ and do teh same for abr"
 2026-12-28 (PB = Puffball, per the owner on 2026-11-13; her up special is Float Boost): "also, nerf pb's up-special"
 2026-12-29 (while I was starting the OC build): "oh, and start jobs that will give something interesting and more knowledge of the roster"
 2026-12-29 (after I said the matchup chart job does each of the mains vs every fighter): "do the same for all charcters, then show me the most interesting ones. and make the \"first official tier list\""
+2026-12-30 (boxes on the roster diversity plan): same-frame hits (first-listed fighter wins 95%): "Bigger hit wins"; disjoints as a trait (body hits extend the hurtbox, weapons don't) + ground clank/air trade: "Yes, both (Recommended)"; first build batch (mains / kit shapes for 20 / the 18 look-alike moves): "a,b,c"
 
 ## Art, animation & polish
 
@@ -1876,6 +1878,7 @@ and do teh same for abr"
 2026-12-28 (after the hitbox-looking attacks audit started, with Paintbrush's smash as the model): "yeah, paintbrush's smash is really a standout, taking advantage of the fact that he CAN paint, and so it's like cloud's kanji"
 2026-12-28 (box after the hitbox-looking attacks audit; options were hide if the move has art / fade to an outline / training and hitbox viewer only / keep): "Hide it if the move has art (Recommended)" (moves with their own art show only that; moves without keep hit art until they get real art, batch by batch, mains first)
 2026-12-30 (with a crop of PM round 2 where the new Crash Hall's flat red timber-grid wall meets the round-5 show-cut rooms): "artstyle shift? whyy?"
+2026-12-30 (same box answer): "also, tilts and airs dont feel like im doing them, they feel like a magical force is attacking, and damage take anims are bad, and so are tilt attack anims. like for pin, we should at least see her push her pin during her up tilt. come on!"
 
 ## Online, UI & players
 
