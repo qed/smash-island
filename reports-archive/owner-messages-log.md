@@ -1223,6 +1223,7 @@ and start"
 2026-12-30 (on the roster diversity build, up tilts): "oh, and for up tilts something for ONE of them(only one character, note) could be that they flip themselves to do a kick(something like brawler's)"
 2026-12-30: "do we have any mostly-horizontal recoveries?"
 2026-12-30 (after I said there are no Smash-style sideways recoveries, only Bow's Teleport and Foldy's glide, and asked whether to add sideways recoveries for 3-4 fighters to the kit-shapes batch): "oh, and then there is helicompter kick"
+2026-12-30: "also, why doesnt each fighter have individual recoveries"
 
 ## Bosses, Boss Rush & secrets
 
