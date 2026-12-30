@@ -829,6 +829,7 @@ and start"
 2026-12-29 (boxes after the PM gameplay round, trips 3-17% longer): travel: "Bridge across the hall,Stairs to the landings"; towers (options CPUs use them / fixed 2x for all): "CPUs use them"; art: "Yes, art pass first (Recommended)"
 2026-12-30 (boxes after PM round 2): towers: "Shots angle down"; hall stairs: "One hop up (as built)"; ghost ways moved to floor 2: "Revert it"
 2026-12-30 (with a crop of PM round 2's MePad-side lookout tower top: a MePad screen with a face on a white frame): "what is this ahh thing?"
+2026-12-30 (boxes on Purgatory Mansion round 3): ghost doorways back on S1/S2 make one side's carry 1.40x slower: "well, it is an asymetric map, so give the other side the bonus"; towers CPU-less: "Player-only is fine"; art 8/10: "Fix the rest, then push"
 
 ## Moves, smashes & Final Smashes
 
