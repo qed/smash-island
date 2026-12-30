@@ -1891,6 +1891,7 @@ and do teh same for abr"
 2026-12-30 (box: which sound downloads -- small 16 MB batch / full list about 55 MB / full + speech-to-text about 102 MB / wait): "b, but also s3e1, and anything needed. after that, remove them once done."
 2026-12-30 (on the voice demos, after I said Fanny's speaker was doubtful): "for fanny, if you hear \"I Hate you\" then that's him"
 2026-12-30 (voice lines, right after the Fanny note): "black hole talks about death prevention"
+2026-12-30 (voice lines, after the Black Hole note): "and needle says \"dont call me needy\""
 
 ## Online, UI & players
 
