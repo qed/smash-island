@@ -1763,6 +1763,7 @@ and do teh same for abr"
 2026-12-29 (while I was starting the OC build): "oh, and start jobs that will give something interesting and more knowledge of the roster"
 2026-12-29 (after I said the matchup chart job does each of the mains vs every fighter): "do the same for all charcters, then show me the most interesting ones. and make the \"first official tier list\""
 2026-12-30 (boxes on the roster diversity plan): same-frame hits (first-listed fighter wins 95%): "Bigger hit wins"; disjoints as a trait (body hits extend the hurtbox, weapons don't) + ground clank/air trade: "Yes, both (Recommended)"; first build batch (mains / kit shapes for 20 / the 18 look-alike moves): "a,b,c"
+2026-12-30 (after I offered a 64-spot recovery test for all 117 fighters, run when a job slot frees): "yes, queue the recovery test"
 
 ## Art, animation & polish
 
