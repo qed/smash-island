@@ -26137,6 +26137,9 @@ const CHANGELOG = [
     "Pie: Long Leg (down tilt) pops foes up less than half as high, so Contortion (up tilt) follows it for a KO at about 135-155% on medium fighters.",
     "Stapy: Base Scoot (down tilt) pops foes up less than half as high, so Top Pop (up tilt) follows it for a KO at about 140-150% on medium fighters.",
   ], fixes: [
+    "Fixed Bow's Chair Slam, Naily's Hit It on the Head and Bonesaw's No Prob- still landing after they were hit on the way down. A hit stops them now. Gaty's Slam Shut keeps its super armour.",
+    "Fixed Donut's Glaze Roll rolling on and hitting while he was being hit.",
+    "Fixed Beach Ball's Spike! taking a finisher's armour: a hit during the toss stops it now.",
     "Fixed grapple up specials hooking ledges through floors and walls on team maps, and pulling fighters through them.",
     "Fixed CPUs getting stuck on the main hall balcony in Purgatory Mansion.",
     "Fixed Two's Mind Read copying Puffball's old spit shot: it now throws her Band Snatch band.",
@@ -90431,7 +90434,8 @@ const ATKSPECIALS = {
   copycat(f){ return finKnock(f); },   // Dough -- Knockoff of a Knockoff
 };
 const FIN_FLOOR_TELL = new Set(['bomb', 'serve']);   // (floor finishers with a TELL_ADD wind-up: see doAttackSpecial)
-function doAttackSpecial(f){
+function doAttackSpecial(f){ FIN_CTX++; try { return doAttackSpecialRun(f); } finally { FIN_CTX--; } }   // (FIN_CTX: the records it makes are a finisher's: finxAdd)
+function doAttackSpecialRun(f){
   const seq0 = f._atkSeq, was = [f._atkKind, f._atkMove, f._atkAnim, f._atkLen, f._atkPhase, f._atkProg];
   f._atkSeq = (f._atkSeq||0) + 1;   // a new move (see chainOpen: only a NEW move may chain, never the same hitbox re-landing)
   // No attacking out of your own team zone — it is a place to recover, not a fort to hold.
@@ -90526,7 +90530,12 @@ function fxOwner(o){ const f = fighters[o.o]; return (f && !f.dead) ? f : null; 
 function fxFoe(i){ const t = (i != null && i >= 0) ? fighters[i] : null; return (t && !t.dead && t._jail == null) ? t : null; }   // (Capture the Flag: a jailed fighter is out of it)
 // A foe this finisher holds: still in the match and still marked as held by it. A KO, a jail or a trip home lets go (finxDrop clears the mark).
 function fxHeld(o, i){ const t = fxFoe(i); return (t && t._fxBy === o.id) ? t : null; }
-function finxAdd(f, k, o){ o.k = k; o.o = f.idx; o.id = ++FINX_SEQ; o.t0 = hazardT; o.face = f.face < 0 ? -1 : 1; mcAnchor(o); FINX.push(o); return o; }   // (MOON CAVES: mcAnchor)
+// FINISHER ARMOUR only for a finisher's own records (o.fin): made while the finisher runs (FIN_CTX: doAttackSpecial, a finisher record's own step), or while its user
+// is still in it. A special, smash or recovery that keeps its own record here (Beach Ball's Spike!, Ruby's sisters, Needy's moves...) is NOT a finisher: it used to
+// pick up the finisher's super armour through finArmTick ('committed again'), so a hit could not stop it (2026-12-30, interrupt audit).
+let FIN_CTX = 0;
+function finxOwnFin(f){ return f._finT0 != null && !!((f._mv && f._mv.key === 'finisher') || (f._windup && f._windup._fin) || (f._sm && f._sm._fin) || FINX.some(function(r){ return r.fin && !r.dead && r.o === f.idx; })); }
+function finxAdd(f, k, o){ o.k = k; o.o = f.idx; o.fin = FIN_CTX > 0 || finxOwnFin(f); o.id = ++FINX_SEQ; o.t0 = hazardT; o.face = f.face < 0 ? -1 : 1; mcAnchor(o); FINX.push(o); return o; }   // (MOON CAVES: mcAnchor)
 function fxLock(f, n){ f._fxLock = Math.max(f._fxLock || 0, hazardT + n); }
 // May this finisher land on t: a living foe no finisher holds, protected by nothing but the grace this same finisher's own hits opened.
 function fxCanHit(f, t, o){
@@ -91167,7 +91176,8 @@ function finxStep(){
     if(!f || !run){ o.dead = true; continue; }
     if(o.t0 > hazardT + 30){ o.dead = true; continue; }   /* made before the clock restarted: left over from an earlier match, so it ends (an online guest's clock may run a few frames behind the host's, hence the 30) */
     HITSTOP_FIN.f = f; HITSTOP_FIN.o = o; HITSTOP_FIN.pre = (f._fxLock || 0) >= hazardT && f._fxBy == null;   // HIT FREEZE: whose finisher lands what it lands, and whether they are still in it (hitStopFin)
-    mcEnter(f, o); try { run(o, f); } finally { HITSTOP_FIN.f = null; HITSTOP_FIN.o = null; mcExit(); }   // (MOON CAVES: in the chart the record was made in, mcAnchor)
+    const fc0 = FIN_CTX; FIN_CTX = o.fin ? 1 : 0;   // (a finisher record's step makes finisher records; any other record's, none: finxAdd)
+    mcEnter(f, o); try { run(o, f); } finally { HITSTOP_FIN.f = null; HITSTOP_FIN.o = null; mcExit(); FIN_CTX = fc0; }   // (MOON CAVES: in the chart the record was made in, mcAnchor)
     if(o.dead && f.hitstun > 0) f._fxLock = 0;   // a hit cancelled it: the hitstun is the only wait (the tell's lock used to run on past it, free frames for the attacker)
   }
   if(FINX.some(function(o){ return o.dead; })){ for(const o of FINX) if(o.dead) fxRelease(o); FINX = FINX.filter(function(o){ return !o.dead; }); }
@@ -91213,19 +91223,19 @@ function finxLetGo(f, all){
 const FIN_ARM = { light:5, gap:22, cap:480 };
 function finArmBusy(f){
   if(f._finT0 == null || f.dead) return false;
-  if((f._fxLock || 0) > hazardT && f._fxBy == null && FINX.some(function(o){ return !o.dead && o.o === f.idx && o.t0 >= f._finT0 && !(o.k === 'updraft' && o.ph === 'drop'); })) return true;   // (Fanny dropping to the floor for her tornado is not armoured: a long fall is no armoured escape)
+  if((f._fxLock || 0) > hazardT && f._fxBy == null && FINX.some(function(o){ return !o.dead && o.fin && o.o === f.idx && o.t0 >= f._finT0 && !(o.k === 'updraft' && o.ph === 'drop'); })) return true;   // (Fanny dropping to the floor for her tornado is not armoured: a long fall is no armoured escape)
   return !!((f._mv && f._mv.key === 'finisher') || (f._windup && f._windup._fin) || (f._sm && f._sm._fin));
 }
 function finArmConn(f){
   if(f._finCon != null && hazardT - f._finCon <= FIN_ARM.gap) return true;
-  for(const o of FINX){ if(o.dead || o.o !== f.idx || o.t0 < f._finT0) continue; for(const g of fighters) if(g._fxBy === o.id) return true; }
+  for(const o of FINX){ if(o.dead || !o.fin || o.o !== f.idx || o.t0 < f._finT0) continue; for(const g of fighters) if(g._fxBy === o.id) return true; }
   return false;
 }
 // Once a step (step, the host): who is in a finisher still, and how they are armoured (0 none, 1 light, 2 heavy) -- what the drawing and the CPUs read.
 function finArmTick(){
   for(const g of fighters){
     if(g._finT0 == null && (g._fxLock || 0) > hazardT && g._fxBy == null && !g.dead){   // committed again by a record of its own that has not hit yet: a new startup
-      let t0 = null; for(const o of FINX) if(!o.dead && o.o === g.idx && !o._finHit && (t0 == null || o.t0 < t0)) t0 = o.t0;
+      let t0 = null; for(const o of FINX) if(!o.dead && o.fin && o.o === g.idx && !o._finHit && (t0 == null || o.t0 < t0)) t0 = o.t0;   // (o.fin: a finisher's own record, finxAdd)
       if(t0 != null){ g._finT0 = t0; g._finCon = null; g._finArmBy = null; }
     }
     if(g._finT0 == null){ if(g._faS) g._faS = 0; continue; }
@@ -127152,9 +127162,13 @@ function applyHit(t, dmg, kbx, kby, from, opts){
   // A circle still winding up is lost to any hit that connects first -- the counterplay that turns
   // a ring from an answer to everything into a read (see CIRCLE_WINDUP).
   if(t._windup) t._windup=null;
+  const stall0 = t._stall;   // INTERRUPT AUDIT (2026-12-30): a plunge recovery (UPSPEC shape 'plunge': Bow's Chair Slam, Naily's Hit It on the Head, Bonesaw's No Prob-...) is lost to a hit
+  if(!isTick && from && from !== t && t._stall) t._stall = null;   // as a wind-up is: it used to keep falling through the hitstun and its landing still hit. Armour keeps it (below)
+  const saw0 = t._sawing || 0;   // ...and so is a spin (spinAura: the spin recoveries, Donut's Glaze Roll): it used to keep hitting all through the hitstun
+  if(!isTick && from && from !== t && saw0 > 0) t._sawing = 0;
   if(!isTick && from && from !== t && t._eLag){ t._eLag = null; if(t._lag > 0) t._lag = 0; }   // FRAME BUDGET: a hit taken in end lag -- the hitstun takes over
   if(!isTick && t._sm && t._sm.drive) t._sm = null;   // a lunge / dash / hop is lost to a hit (the dash's i-frames mostly spare it)
-  if(hdKeep) hdKeepMove(t, hdKeep);   // (HOT DOG: and what it was winding up or doing)
+  if(hdKeep){ hdKeepMove(t, hdKeep); if(stall0) t._stall = stall0; if(saw0 > 0) t._sawing = saw0; }   // (HOT DOG: and what it was winding up or doing; SUPER ARMOUR keeps a plunge too: Gaty's Slam Shut)
   t._hurtAnim = (hdKeep && (hdKeep.fin || hdKeep.tough)) ? 0 : HURT_ANIM;   // (SUPER ARMOUR too: fin is set on its keep)   // (FINISHER ARMOUR: a hit taken on the armour does not flinch, so no hurt pose)   // render-only: the one unambiguous "was HIT" signal (see wasHit)
   t._hurt=90;   // any hit suppresses heal-over-time (Fern) for ~1.5s so aggression can break through
   if(LKF && from && from._lkFam) lkTouch(from, t);   // 8-BALL'S CONTEST: a contest assist's landed hit gives its family's touch (lkTouch)
