@@ -1771,6 +1771,7 @@ and do teh same for abr"
 2026-12-30 (box: nerf Lightning's Chain Bolt -- instant, homing, 260 px, through walls, 8% + two arcs; options wind-up / clear line / shorter reach / leave it): "get rid of it"
 2026-12-30: "also, did we nerf cake tosser? and get rid of both cap sentry and cake tosser"
 2026-12-30 (box: push the hit rules -- review tags then push / push now / let me try it first): "Review tags, then push (Recommended)"
+2026-12-30 (boxes after the recovery test: nobody hopeless, all 117 get back from every spot with jumps; weak ones only once jumps are used -- keep weak with power / buff the weakest / mix): "we need to fix the fact that they can all easilly get back from anywhere."; CPU recovering worse than best use (Pickle -20, Bow -14, ...): "Yes, fix the CPU"
 
 ## Art, animation & polish
 
