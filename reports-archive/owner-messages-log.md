@@ -1217,6 +1217,7 @@ and start"
 2026-12-29 (boxes after the OC copies list): build: "Build the whole list (Recommended)"; combos (tone specials down to ~3-9%, one KO special a build, KO power to smashes): "a, but no \"one ko special per build\", remove labels on specials"; hurtbox: "Traced shape, roster height (Recommended)"
 2026-12-30 (boxes after the new OC build): cooldown: "Own cooldown each"; specials above 9% (Range Bolt 13, Charge Pod 13, Mat Grab 12, Air Catch 12, Shot Put 10): "Keep them"; push: "Push after your answers"
 2026-12-30 (same message): "also, we need to diversify the roster. so many things are still the same, and we dont have fighters with disjoints or anything."
+2026-12-30 (box: the new OC per-special cooldowns made a Trapper Hang Snare/Bola ladder, 13-23 hits to ~90%, plus shorter precise Zoner/Grappler ladders; I called ladders against the rules): "dude, that isnt a rule for the ladders. i just dont want them to be op like sm4sh bayo."
 
 ## Bosses, Boss Rush & secrets
 
