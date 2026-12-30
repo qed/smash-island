@@ -2361,6 +2361,7 @@ and do teh same for abr"
 2026-12-29: "push the hit art and grapple fix"
 2026-12-30 (after I asked to push the new OCs once the Trapper trim passes): "yes, push the ocs when the trim passes."
 2026-12-30 (box: what to push of the roster build -- Lightning + Pen now / all after the Ruler fix / wait; the box listed Fanny's Helicopter Kick, built as a 162 px vertical rise): "no, i meant helicopter kick as an example of something that gives horizontal recovery as an up special in smash. and a"
+2026-12-30 (box: sound built into the game on g-sound, not live -- play it first / push now / wait for listening notes): "Let me play it first"
 
 ## Status questions & check-ins
 
