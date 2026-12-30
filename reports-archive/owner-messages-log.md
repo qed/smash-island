@@ -1226,6 +1226,7 @@ and start"
 2026-12-30: "also, why doesnt each fighter have individual recoveries"
 2026-12-30: "any characters with truly bad recoveries"
 2026-12-30 (box: Lightning's new neutral special replacing Chain Bolt -- Static Charge / Ball Lightning / Ground Current / Supercharge): "Static Charge"
+2026-12-30 (boxes: replacements for the removed finishers): Pen's Cap Sentry -> "Signature Slash"; Cake's Wheel Out the Cake Tosser (options Frosting Swirl / Sprinkle Burst / Layer Drop) -> "let's get a bit away from \"she's cake! that's all.\""
 
 ## Bosses, Boss Rush & secrets
 
