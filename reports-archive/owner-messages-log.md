@@ -826,6 +826,7 @@ and start"
 2026-12-28 (box: what feels wrong in Purgatory Mansion's gameplay; picked Cramped fights and Too much travel, and typed): "nothing diverse. i think we can have towers which give extra projectile reach, or stuff like that."
 2026-12-28 (boxes on the Purgatory Mansion gameplay design): Crash Hall: "Yes, build it (Recommended)"; tower boost (options were 1.5x far / 1.5x far and 1.25x faster / height only): "2x"; shortcuts: "Both (Recommended)"; extras: "Crush crawl,Swinging chandelier"
 2026-12-28 (boxes after The Society S4 round): hospital: "Keep the shape"; HOOT roof wing: "Keep it"; Society: "Merge it"
+2026-12-29 (boxes after the PM gameplay round, trips 3-17% longer): travel: "Bridge across the hall,Stairs to the landings"; towers (options CPUs use them / fixed 2x for all): "CPUs use them"; art: "Yes, art pass first (Recommended)"
 
 ## Moves, smashes & Final Smashes
 
@@ -1212,6 +1213,7 @@ and start"
 2026-12-29 (right after the OC copies box): "aaaalso, whatever happened to no skydrops? my oc has one?"
 2026-12-29 (after I offered to take Drop Trap off and push it with The Society): "yes, remove drop trap and push with the society. and the ocs dont really have a combo game, since there are no good specials that can combo, just really strong ones, and the fact that the hurtbox is always a circle will prob ban them in practice"
 2026-12-29 (boxes after the OC copies list): build: "Build the whole list (Recommended)"; combos (tone specials down to ~3-9%, one KO special a build, KO power to smashes): "a, but no \"one ko special per build\", remove labels on specials"; hurtbox: "Traced shape, roster height (Recommended)"
+2026-12-30 (boxes after the new OC build): cooldown: "Own cooldown each"; specials above 9% (Range Bolt 13, Charge Pod 13, Mat Grab 12, Air Catch 12, Shot Put 10): "Keep them"; push: "Push after your answers"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1748,6 +1750,7 @@ and do teh same for abr"
 2026-12-28 (Marshmallow +22 bisect testing the owner's Flower/Remote/Ruler theories): "how are the theories going? and, can we start a detailed win-rate thing that shows position, and if they are in advantage or stuff like that(not just that)"
 2026-12-28 (PB = Puffball, per the owner on 2026-11-13; her up special is Float Boost): "also, nerf pb's up-special"
 2026-12-29 (while I was starting the OC build): "oh, and start jobs that will give something interesting and more knowledge of the roster"
+2026-12-29 (after I said the matchup chart job does each of the mains vs every fighter): "do the same for all charcters, then show me the most interesting ones. and make the \"first official tier list\""
 
 ## Art, animation & polish
 
@@ -2319,6 +2322,7 @@ and do teh same for abr"
 2026-12-28 (after I said I'd move the kill-confirm lines once the wiki push finished): "push the changelog change. also, pm has great art, but gameplay... not so much"
 2026-12-28 (boxes after the OC rework report): Lance Beam length: "About 400 px"; OC forward smash: "One per type (as built)"; push: "Push those three" (trap rule, Puffball Float Boost nerf, Mind Read copy fix; OCs wait)
 2026-12-28 (after the OC rework Lance Beam fix): "push the oc rework"
+2026-12-29: "push the hit art and grapple fix"
 
 ## Status questions & check-ins
 
@@ -2680,6 +2684,7 @@ and do teh same for abr"
 2026-12-28 (Purgatory Mansion cooler round running): "how is the purgatory mansion going?"
 2026-12-28 (Society, PM cooler, Marshmallow bisect and Gaty Hinge Magnet jobs running): "how is the society going? and the others?"
 2026-12-28 (PM cooler round in its final checks): "how is the purgatory mansion going?"
+2026-12-29: "how are the matchups going?"
 
 ## Working rules, budget & agents
 
