@@ -26014,6 +26014,7 @@ const CHANGELOG = [
     "OCs have all-new moves of their own: every special and smash is new (only Lance Beam and Heel Spin stay), and each forward smash has a twist.",
     "OC specials are quicker, smaller hits that start combos now. The big KO hits are the smashes.",
     "OCs are hit on the shape of their body now, at the roster's height, not on a small circle.",
+    "Each OC special has its own cooldown now, so one special can lead into another.",
     "Ledge hang: after a short safe moment, climb up, roll in (Z), jump (up), attack (X) or let go (down).",
     "Air dodge (shield in the air): press Z in the air to dodge, with an arrow for a quick burst that way. One until you land, grab a ledge or are hit.",
     "Ledges are easier to grab: you catch one from further below, while still rising, and just by touching it.",
@@ -108739,9 +108740,12 @@ function mtAirDashOk(f){
 function fireSpecial(f, inp){
   if(f.spCd>0 && !(inp && inp.down && f._grabbed!=null && f._grabTimer>0)) return;   // Liy's hurl is the grab's finish, inside its window
   if(specialPressEaten(f, inp)) return;   // ONE PRESS, ONE SPECIAL (2026-11-27): a press in a pending wind-up is eaten
+  const ocSl = f.oc ? ocSpSlot(inp) : null;   // OC OWN COOLDOWNS (ocSlotReady)
+  if(ocSl && !ocSlotReady(f, ocSl)) return;
   const before = f.spCd;
   fireSpecialInner(f, inp);
   if(f.spCd > before) f.spCd = Math.max(1, Math.round(f.spCd * SPECIAL_CD_SCALE));
+  if(ocSl) ocSlotTake(f, ocSl, before);
 }
 // ONE PRESS, ONE SPECIAL (the owner, 2026-11-27: "Fix and push"). A special pressed again while a wind-up of the same fighter is still pending
 // (startWindup: its own tell, a dash tell, a smash's or a carry's) is eaten, as a press in a cooldown is. It used to go through whenever the
@@ -111733,7 +111737,7 @@ function ocBallRoll(pr){   // the iron ball on the floor: rolls to a stop, stays
   pr.x += pr.vx; pr.vx *= 0.95; pr.spin = (pr.spin || 0) + pr.vx/pr.r;
   if(pr.y > WH + 200){ pr.life = 0; return true; }
   if(Math.abs(pr.vx) > 3) for(const t of fighters){ if(!ocFoeOk(o, t) || (pr._hitS && pr._hitS.has(t.idx)) || hurtGap(t, pr.x, pr.y) > pr.r) continue; (pr._hitS || (pr._hitS = new Set())).add(t.idx); ocHitT(o, t, 5, Math.sign(pr.vx)*3, -3, { stun:14, shot:1 }, '#8a9098'); }
-  if(pr._t > 20 && o && !o.dead && o.onground && Math.abs(o.x - pr.x) < o.r + pr.r && Math.abs(feetY(o) - (pr.y + pr.r)) < 18){ pr.life = 0; o.spCd = 0; o._ocBallT = hazardT + 240; for(let i = 0; i < 5; i++) puff(pr.x, pr.y, '#c8c0d8', 3); }
+  if(pr._t > 20 && o && !o.dead && o.onground && Math.abs(o.x - pr.x) < o.r + pr.r && Math.abs(feetY(o) - (pr.y + pr.r)) < 18){ pr.life = 0; o._ocCdN = 0; o._ocBallT = hazardT + 240; for(let i = 0; i < 5; i++) puff(pr.x, pr.y, '#c8c0d8', 3); }
   return true;
 }
 ocDef('G-N14', 'grappler', 'n', 'Wildcard', 'Shot Put', 'throws an iron ball low and flat (10%); it rolls and stays 3 s; walk over it to pick it up and throw it again at once',
@@ -111770,13 +111774,13 @@ ocDef('G-D13', 'grappler', 'd', 'Toss', 'Reversal Hip Toss', 'held or grabbed: p
     ai:{ kind:'melee', band:[0, 40], dmg:7 } });
 // the reversal: read before the held keys are masked (ocPreInput)
 function ocReversal(f, inp){
-  const o = ocOpt(f, 'd'); if(!o || o.id !== 'G-D13' || !(inp.special && inp.down) || f.spCd > 0) return false;
+  const o = ocOpt(f, 'd'); if(!o || o.id !== 'G-D13' || !(inp.special && inp.down) || !ocSlotReady(f, 'd')) return false;
   let h = null;
   if(f._heldBy != null){ h = fighters[f._heldBy]; if(!h || !h._hold || h._hold.idx !== f.idx) return false; holdRelease(h, f, 0); }
   else if(f._ocHeldBy != null){ h = fighters[f._ocHeldBy]; if(!h) return false; ocHoldEnd(h, f); }
   else return false;
   f.hitstun = 0; f._stunFx = 0; f.face = Math.sign(h.x - f.x) || f.face; h._lag = 0;
-  ocHipToss(f, h, 8); f.spCd = Math.max(f.spCd || 0, 60); ocUsed(f, 'd'); for(let i = 0; i < 10; i++) puff(f.x, f.y - 6, i % 2 ? '#ffffff' : OC_EMBER, 4);
+  ocHipToss(f, h, 8); ocSlotSet(f, 'd', 60); ocUsed(f, 'd'); for(let i = 0; i < 10; i++) puff(f.x, f.y - 6, i % 2 ? '#ffffff' : OC_EMBER, 4);
   return true;
 }
 ocDef('G-D14', 'grappler', 'd', 'Wildcard', 'Chest Out', 'for 2 s shots bounce off your chest while you walk and fight as normal (hits still land)',
@@ -112266,7 +112270,7 @@ function ocBrainRework(f, t, B, L, K, adx, ady, dist, toward, ready){
   { const F = OC_FSM[f.oc.type]; if(F && f.onground && f.smCd <= 0 && !f._smQ && !(f.smashHold > 0) && adx <= F._reach + (t.r || 24) && ady < 50 && simRand() < L.smash*0.15*L.kit){ brainTap(B, brainSmash(f, t, toward), 3); B.st = 'smash'; B.until = now + 75; return true; } }
   { const p = ocKey(f, 's') === 'Z-S12' && ocPieces(f, 'flare')[0]; if(p && p._t > 6 && hurtGap(t, p.x, p.y) < 50){ brainTap(B, { smash:true }, 2); return true; } }   // Flare Shell: burst it on a foe beside it
   if(ready && !(f.spCd > 0) && !t._isBoss){
-    for(const sl of ['d', 'n']){ const o = ocOpt(f, sl), a = o && o.ai; if(!a || !a.when) continue;
+    for(const sl of ['d', 'n']){ const o = ocOpt(f, sl), a = o && o.ai; if(!a || !a.when || !ocSlotReady(f, sl)) continue;
       let ok = false; try{ ok = !!a.when(f, t, adx, ady, toward, dist); }catch(e){ ok = false; }
       if(ok && simRand() < 0.3*L.kit){ brainTap(B, brainFace(sl === 'd' ? { special:true, down:true } : { special:true }, toward), 3); B.specAt = now + brainSpecGap(f, L); return true; } }
   }
@@ -112280,9 +112284,19 @@ function ocPreInput(f, inp){   // before a stun, a hold or end lag hides the key
   ocQuickChange(f, inp);
   ocChestAi(f, inp);
 }
+// OC OWN COOLDOWNS (the owner, 2026-12-30: "Own cooldown each"). An OC's neutral, down and up specials each wait out their own cooldown, of the
+// same length as before (the value the move sets, x SPECIAL_CD_SCALE), so one special can follow another. spCd stays the lock that others put
+// on (a hush, a Gotcha, a stun's lock): it still stops every special. A special cannot start while one of the OC's own moves runs (_ocS, a hold).
+// Plain numbers on the fighter (the frame each slot is ready again), so a saved state keeps them.
+const OC_CD_KEY = { n:'_ocCdN', d:'_ocCdD', u:'_ocCdU' };
+function ocSpSlot(inp){ return inp && inp.up ? 'u' : inp && inp.down ? 'd' : 'n'; }
+function ocSlotLeft(f, sl){ return Math.max(0, (f[OC_CD_KEY[sl]] || 0) - hazardT); }
+function ocSlotReady(f, sl){ return !(f.spCd > 0) && ocSlotLeft(f, sl) <= 0 && !f._ocS && !f._ocH; }
+function ocSlotSet(f, sl, n){ f[OC_CD_KEY[sl]] = Math.max(f[OC_CD_KEY[sl]] || 0, hazardT + n); }
+function ocSlotTake(f, sl, before){ if(f.spCd > before){ ocSlotSet(f, sl, f.spCd - Math.max(0, before)); f.spCd = before; } }
 // Chest Out for a CPU: a shot is gone before its next decision, so it reacts the frame a foe's shot heads at it (a reaction chance a frame, by level, as a shield)
 function ocChestAi(f, inp){
-  if(isHumanCtrl(f) || !inp || (f.oc.picks || {}).d !== 'G-D14' || f.spCd > 0 || f._ocS || f._ocH || f.hitstun > 0 || f._ocChestT > hazardT || f.atkCd > 0) return;
+  if(isHumanCtrl(f) || !inp || (f.oc.picks || {}).d !== 'G-D14' || !ocSlotReady(f, 'd') || f._ocS || f._ocH || f.hitstun > 0 || f._ocChestT > hazardT || f.atkCd > 0) return;
   const lv = brainLevel(f);   // 0..3: an Easy CPU never does it
   if(!projectiles.some(p => p.life > 0 && !p.ocPiece && p.ownerObj && p.ownerObj !== f && p.ownerObj.team !== f.team && Math.abs(p.y - f.y) < 50 && Math.abs(p.x - f.x) < 200 && Math.sign(f.x - p.x) === Math.sign(p.vx))) return;
   if(simRand() < 0.04*lv){ inp.special = true; inp.down = true; inp.left = inp.right = inp.up = false; }
