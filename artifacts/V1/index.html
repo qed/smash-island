@@ -26066,6 +26066,9 @@ const CHANGELOG = [
     "Capture the Flag: Crystal Deeps and Coral Deep is now Goiky Canal, Goiky Beach against Yoyle City across the canal, with crystal caves underneath.",
     "Goiky Canal: the mech fish bucks riders off and the fish monster bites in the canyon, each with a 1 s warning. The drain pulls swimmers down.",
     "Hits feel heavier: a strong hit freezes both fighters a moment longer, the one hit shakes, and the sound is bigger.",
+    "Same-frame hits: when two attacks land on the same frame, the bigger hit wins, and about equal hits trade. Who comes first in the player list no longer decides it.",
+    "Clank: two ground attacks that meet both bounce off, unless one hits more than 9% harder. Air attacks never clank. A swing breaks a shot that is not much stronger.",
+    "Disjoints: punches, kicks, headbutts and body slams can be hit on the limb while it is out; swords, mops, chairs, bats and other held things cannot. The hitbox view (B) shows the limb part dashed.",
     "New Capture the Flag map: Purgatory Mansion, replacing Cloud City and the Airship Fleet. Jab the right bookshelf to open a secret way for 10 s.",
     "New Capture the Flag map: The Society, in place of Yoyleland Works and Neon City. The HOOT faces Salt and Pepper's hospital across the water, with Idiotic Island in the middle. Up in the Fist on either beach throws you across, even with a flag.",
     "The Society's cage on Idiotic Island is now its only jail, for both teams: wherever you are caught, the Fist punches you in. The Calm-Down Corners are plain rooms now. Prisoners of both teams can fight in the cage, but no one gets out or is KO'd there.",
@@ -39805,11 +39808,281 @@ function polyGap(poly, px, py){
 // for a traced outline it is the distance to the nearest edge of the polygon.
 function hurtGap(t, x, y){
   if(t._ocLowT > hazardT && y < t.y - 4) return 99;   // OC COPIES: Rail Slide -- low along the floor, nothing above the waist reaches them
+  const g = hurtGapBase(t, x, y);
+  return t._hrXT === hazardT && t._hrX ? Math.min(g, hrExtGap(t, x, y)) : g;   // HIT RULES: a body move's hitting part is hurtbox too while it is out (hrBegin)
+}
+function hurtGapBase(t, x, y){   // the fighter's own outline, with nothing a move adds (hurtGap)
   if(t.hurt && t.hurt.poly) return polyGap(t.hurt.poly, (x - t.x) * hurtMirror(t), y - t.y);
   const dx = x - t.x, dy = y - hurtCY(t), d = Math.hypot(dx, dy);
   if(!t.hurt) return d - t.r;
   const k = Math.hypot(dx/t.hurt.rx, dy/t.hurt.ry);   // exactly 1 on the edge
   return k < 1e-9 ? -Math.min(t.hurt.rx, t.hurt.ry) : d * (1 - 1/k);
+}
+
+// ============================================================
+//  HIT RULES (the owner, 2026-12-30: "Bigger hit wins"; disjoints and clank: "Yes, both")
+// ============================================================
+// SAME-FRAME HITS. Fighters take their frames one after another (step's fighter loop), and a hit used to land the moment it was found, so when
+// two fighters' hits met on the same frame the one earlier in the list landed first, stunned the other, and the other's swing never came out
+// (measured 2026-12-30: the first in the list won 95% of same-frame meetings; in Training that is always the person). Now a fighter's hit on a
+// foe whose frame is still to come this step (and who could still hit back on it) is HELD until the step's fighters are all done (HR_PEND,
+// hrFlush). If that foe's frame then hits back, the two hits met on the same frame and are judged together (hrDecide):
+//   both on the ground, damage within HR.clank (9%)  -> CLANK: neither lands, both rebound (hrRecoil)
+//   damage more than HR.trade apart                   -> the bigger hit lands, the smaller is cancelled
+//   about equal (damage within HR.trade, launch within HR.kbTrade) -> a TRADE: both land
+// Air attacks never clank. A hit on a foe who cannot act this frame (in hitstun, frozen, held, in a hit freeze, shielding) lands at once, as before.
+// CLANK BY HITBOXES. Every swing a fighter tests in its own frame (hitShape, hitCircle, a move row's box: mvStrike) is kept for the frame
+// (HR_SW). Two ground swings of different teams whose hitboxes touch on the same frame clank when their damage is within HR.clank; a swing more
+// than HR.clank stronger goes on and the other rebounds. Order-free: the later of the two is the one that finds the earlier.
+// DISJOINTS. Every move is tagged w (weapon: a held thing or a blade, point or edge the fighter is), b (body: they hit with themselves),
+// s (a shot or an effect apart from the body) or - (no hit): HR_TAGS, one letter per slot (HR_SLOTS), from the move's own words and a hand
+// check (reports/hit-rules-tags-2026-12-30.csv). While a BODY move's hitbox is out -- from HR.lead frames before its live frames to HR.linger
+// after -- the hitting part joins the attacker's hurtbox (f._hrX, built at the start of each step so the order does not matter: hrBegin), so
+// a punch can be hit on the fist. A weapon's or a shot's hitbox never joins it (disjoint). The B overlay draws the extension (f._hrXd).
+// SHOTS AND SWINGS (the Smash rule): a swing that meets a flying shot destroys it when the swing does at least the shot's damage less
+// HR.shot (9%); a stronger shot flies on. The swinger never rebounds off a shot. Reflectors, erasers, shields and traps are untouched.
+// ONLINE: all of it runs in the host's step; a guest sees the result as it sees any hit. The spark and the sound of a clank come from _clkT,
+// and the overlay's extension from _hrXd (NET_FIGHTER_FLAGS).
+const HR = { on:true, clank:9, trade:1, kbTrade:0.1, recoil:12, push:3.5, lead:2, linger:3, shot:9 };
+const HR_SLOTS = ['jab','ut','dt','na','fa','ba','ua','da','ns','us','ds','nsm','fsm','usm','dsm','fin','gr'];
+const HR_KEY = { jab:'jab', ut:'ut', dt:'dt', ft:'jab', na:'na', fa:'fa', ba:'ba', ua:'ua', da:'da', dal:'da', special:'ns', neutral:'ns', side:'ns', up:'us', down:'ds',
+  pdive:'ds', pland:'ds', nsmash:'nsm', npiano:'nsm', fsmash:'fsm', nwsmash:'fsm', usmash:'usm', dsmash:'dsm', finisher:'fin', grab:'gr' };
+const HR_OCP = { ns:'n', ds:'d', us:'u', nsm:'s', fsm:'s', usm:'s', dsm:'s' };
+// The tags: one letter a slot in HR_SLOTS order (w weapon, b body, s shot or effect, - no hit). Read from each move's own words, then checked by hand
+// (the full table with the words and the reason for each: reports/hit-rules-tags-2026-12-30.csv). Change a letter here to retag a move.
+const HR_TAGS = {
+  "Firey":'bssssssbssssbbbsb', "Leafy":'bbbbbbbbb--sbsbsb', "Needle":'wwwwwbww-wwwwbwwb', "Pin":'wwwwwbwwwwbwsbwwb', "Snowball":'bsbbssbbbb-bbsbbb', "Bomby":'bssssssssbsswsbbb',
+  "Bubble":'bsbswssbbsbsbssbb', "Teardrop":'bsssbbsbb-ssssssb', "Flower":'bssswbbbb-bsbssbb', "Tennis Ball":'bbbwwwbbsb-sbbsbb', "Blocky":'bbsbbbssbbsbbsbsb', "Coiny":'bbbbbbbbbbsbsbbbb',
+  "Pen":'wwwwwwwwsw-swsbsb', "Pencil":'wwwwwwswws-bbbwwb', "Golf Ball":'bbbbwwswss-swsssb', "Rocky":'bsssbssbsbssbsbsb', "Book":'bbbbbbbbbswbbbbbb', "Fries":'wwwwwsswswswwswwb',
+  "Gelatin":'wwwbwbwbsbbsbbbsb', "Nickel":'bbbbbbbsbb-sbbbbb', "Puffball":'bbbbbbbbb-sbbssbb', "Ruby":'bbbbbbsbbbssbbbsb', "Yellow Face":'bbbsssbssbbssbbbb', "Barf Bag":'bssbbsssssssbbbsb',
+  "Basketball":'bbbbsbsbbbsbbbbbb', "Bell":'bssswbsbswsswwbwb', "Bracelety":'bwbbbbsbsb-sbbwbb', "Fanny":'wsswswwwsw-wwwbsb', "Gaty":'bbbbbbbbbb-bbbssb', "Grassy":'wwwwbwws-wwwwwwwb',
+  "Lightning":'bsbsssbswbssbswsb', "Liy":'bbbbbbbbbssbbbsbb', "Lollipop":'bsbbbwbbsbsbswbbb', "Loser":'bbsbbbbbsbbbwssbb', "Marker":'wwsbwwwwswswwwwsb', "Money":'bwssbssbsb-sssssb',
+  "Naily":'wwwwwwswswswwswwb', "Pillow":'bbbbbbssbbbsbbsbb', "Remote":'bbbbbbsssbbsbbbbb', "Rose":'bbbsbbbbbwsbbbssb', "Saw":'wwwwwwwwwwwswwwwb', "Taco":'bsbbbbsbsbsbbbbbb',
+  "TV":'bbwsbbbsbbsbbsbbb', "Woody":'bsbbbbbbss-sbwbwb', "Toothpaste":'bswbsbsbsbsssbsbb', "Dora":'bsbbbbssbbsssbssb', "Match":'bwswbsbbswsssswsb', "David":'bbbbbbbbsbbbbbbbb',
+  "Firey Jr.":'bbssbssbssssbsbbb', "Fern":'bbbsbbbbwwsbwsbbb', "Ruler":'bwwwwwwwsw-wwwwwb', "Sidewalky":'bbbbbbsbbb-bbbbbb', "Balloony":'bbbbbsbbbs-bbbbbb', "Roboty":'bbbbbssbbb-bbbsbb',
+  "Profily":'bsbbbbssbb-sbbbbb', "Tree":'bbbbbwsbwbbswbbwb', "Ice Cube":'bsbsbbbbsbbbbbbbb', "Cake":'bbbbwssbsbbbbbbbb', "Donut":'bbbbbbsbbbsbbbssb', "Balloon":'bsbbbbbbbbsbbbbbb',
+  "Bomb":'bbbbbsbbbb-sssssb', "Knife":'wwwwwwwwwwwswwwwb', "Lightbulb":'bbwssbbbsb-sssbsb', "Paintbrush":'wwwwwswwswswwsswb', "Taco (II)":'bbbbbssbsbssbbssb', "Bow":'wwwwwwwwswswwwbwb',
+  "Marshmallow":'wwwwwwbbsssswwwsb', "Apple":'bwbbbbsbsbbsbbssb', "Baseball":'bbbbwwsb-bsbwwbbb', "Pickle":'bbbbbbbbbb-bbbbbb', "Nickel (II)":'sbbbbsbbbb-sbssbb', "Paper":'bbbbbbsbss-bsbbbb',
+  "Microphone":'bwwbswssss-bbsssb', "Salt":'bbbbsbbbbbbsbsbbb', "Test Tube":'bbbsbsbbsb-sbswsb', "Box":'sbbbbsbbsbbbbbsbb', "Trophy":'bbwbwbbb-bbbbbbsb', "Goo":'bwbbbbbsbbbsbwsbb',
+  "Lifering":'bswbwwsbbswbssbsb', "Bonesaw":'bwwwwwwwww-wwwwwb', "Spikey":'wwwswwswwwwswwwwb', "Candle":'bbbsbssbs--bssbbb', "Cammy":'bswbbbsbbbbbbwbbb', "Cheesy":'bbbbbwbbbb-bbbbbb',
+  "Dough":'bbbbbbbbb-bsbbbsb', "Fan":'wsswwwsww--swwswb', "Soap":'bbwbssbbsbssbbssb', "Tissues":'bsbsssbsbbbswswbb', "Yin-Yang":'bbbbbbsbbb-bbbbbb', "Starfruit":'bbbbbbsbs--bbsbsb',
+  "Blueberry":'bbbwbbbsbb-swbbbb', "Cherries":'bsbbbbsbbbbsbbbsb', "Clover":'bsbbbbbbb--ssbbbb', "Jack":'bbbbbbbbsb-bbbbsb', "Magnet":'bwbbwwwbbswwwbbbb', "MeTag":'bbbbbbbbbbsbbswbb',
+  "Poppy":'bwwssssbwbwsbbsbb', "Silver Spoon":'bbwwwwwww-wswwwsb', "Tapey":'bbbbbswbsw-bwsbbb', "Tea Kettle":'bsbssbsbbsbssbbbb', "Teddy Bear":'bbwbsbsbbbbbbsssb', "Bot":'bbssbbbb-bbbbsbsb',
+  "Eraser":'bbbbbbbbsb-bbsbbb', "Spongy":'bbbbbbssbbsbbbsbb', "8-Ball":'bbbbbbbbsbbsbbbsb', "Black Hole":'ssbbssbbbs-sbbsbb', "Clock":'sbbbbbbbbbssbbbbb', "Cloudy":'bbbbssbsbb-swsbbb',
+  "Pie":'bbbbbbsbwb-sbbswb', "Stapy":'bbbbbbsbsbbsbsbbb', "Foldy":'bbbbbbbbbb-sbbsbb', "Beach Ball":'bbbbbbbbbbsbbbwbb', "Hot Dog":'bbbbbbswbsbbbbbsb', "Bottle":'bbbbbbbbbbbbbsbbb',
+  "Sticker":'bbssbwbwsbbbwbwbb', "Needy":'bbbbbbbbbsbbbwssb', "Jammy":'sbbbbbsbbsbbbsssb',
+};
+const HR_OC_NORM = {oc_zoner:"bbsswssswwwwwwwwb",oc_grappler:"bbbbbbbbwwwwwwwwb",oc_trapper:"bbwwwwwswwwwwwwwb",oc_trickster:"bbbbbbbbwwwwwwwwb"};   // the OC kits' normals (their specials and smashes are their picks: HR_OC_OPT)
+const HR_OC_OPT = {"Z-S1":"w","K-D1":"b","Z-N11":"b","Z-N12":"s","Z-N13":"s","Z-N14":"b","Z-D11":"s","Z-D12":"s","Z-D13":"b","Z-D14":"b","Z-U11":"b","Z-U12":"s","Z-U13":"s","Z-U14":"s","Z-S11":"s","Z-S12":"s","Z-S13":"s","G-N11":"b","G-N12":"b","G-N13":"b","G-N14":"s","G-D11":"s","G-D12":"b","G-D13":"b","G-D14":"b","G-U11":"b","G-U12":"b","G-U13":"b","G-U14":"b","G-S11":"b","G-S12":"b","G-S13":"b","G-S14":"b","T-N11":"b","T-N12":"s","T-N13":"b","T-N14":"s","T-D11":"b","T-D12":"w","T-D13":"s","T-D14":"w","T-U11":"b","T-U12":"b","T-U13":"w","T-U14":"s","T-S11":"s","T-S12":"s","T-S13":"b","T-S14":"w","K-N11":"b","K-N12":"b","K-N13":"s","K-N14":"b","K-D11":"b","K-D12":"b","K-D13":"b","K-U11":"w","K-U12":"b","K-U13":"b","K-U14":"s","K-S11":"-","K-S12":"b","K-S13":"b","K-S14":"b"};
+let HR_LOOP = false, HR_RES = false, HR_PEND = [], HR_SW = [], HR_PEND_LAST = null;
+const HR_PAIR = new Map();
+function hrPk(a, b){ return a.idx < b.idx ? a.idx * 4096 + b.idx : b.idx * 4096 + a.idx; }
+function hrSlot(f){
+  const mv = f._mv;
+  if(mv && mv.key) return HR_KEY[mv.key] || null;
+  if(!(f._atkAnim > 0) || !f._atkMove) return null;
+  const k = String(f._atkMove).slice(String(f._atkMove).lastIndexOf('.') + 1);
+  if(k === 'smash') return f._smFd ? 'fsm' : 'nsm';
+  return HR_KEY[k] || null;
+}
+// The kind of the move a fighter has out: 'b' body, 'w' weapon, 's' shot or effect, '-' no hit. Anything untagged (a boss, an assist) is 'w': as before.
+function hrKind(f){
+  const sl = hrSlot(f); if(!sl) return 'w';
+  const i = HR_SLOTS.indexOf(sl);
+  if(f.oc){ const ps = HR_OCP[sl]; if(ps){ const id = ocKey(f, ps); return HR_OC_OPT[id] || 'w'; } const s = HR_OC_NORM[f.kit && f.kit.special]; return s ? (s[i] || 'w') : 'w'; }
+  const s = HR_TAGS[f.name]; return s ? (s[i] || 'w') : 'w';
+}
+function hrAir(f){ return f._mv ? !!f._mv.air : !f.onground; }
+function hrFree(t){ return !(t.hitstun > 0) && !(t.frozen > 0) && t._heldBy == null && t._ocHeldBy == null && !(t._hitStop > 0 && t._hsAt !== hazardT) && !(t._zsOn > 0) && !t._fsLock && !t.dead; }
+// ---- shapes: how far a point is from a hit shape (negative inside), for the clank test and the extended hurtbox ----
+function hrShapeGap(sh, x, y){
+  if(sh.kind === 'circle') return Math.hypot(x - sh.x, y - sh.y) - sh.r;
+  if(sh.kind === 'capsule'){ const vx = sh.x2 - sh.x1, vy = sh.y2 - sh.y1, L = vx*vx + vy*vy, u = L > 0 ? Math.max(0, Math.min(1, ((x - sh.x1)*vx + (y - sh.y1)*vy)/L)) : 0;
+    return Math.hypot(sh.x1 + vx*u - x, sh.y1 + vy*u - y) - sh.r; }
+  if(sh.kind === 'fan'){ const m = sh.face || 1, dx = (x - sh.cx)*m, dy = y - sh.cy, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const ac = Math.max(sh.a0, Math.min(sh.a1, a)), rc = Math.max(sh.r0, Math.min(sh.r1, d));
+    if(ac === a && rc === d) return -1;
+    return Math.hypot(Math.cos(ac)*rc - dx, Math.sin(ac)*rc - dy) - HIT_FAN_PAD; }
+  if(sh.kind === 'body' && sh.f) return hurtGapBase(sh.f, x, y) - (sh.margin || 0);
+  const b = shapeBounds(sh); return Math.hypot(x - b.cx, y - b.cy) - b.rad;
+}
+function hrPts(sh){
+  if(sh.kind === 'circle'){ const out = [sh.x, sh.y]; for(let i = 0; i < 12; i++){ const a = i/12*Math.PI*2; out.push(sh.x + Math.cos(a)*sh.r, sh.y + Math.sin(a)*sh.r); } return out; }
+  if(sh.kind === 'fan' || sh.kind === 'capsule' || sh.kind === 'body') return shapePts(sh);
+  const b = shapeBounds(sh); return [b.cx, b.cy];
+}
+function hrShapesMeet(a, b){
+  const ba = shapeBounds(a), bb = shapeBounds(b);
+  if(Math.hypot(ba.cx - bb.cx, ba.cy - bb.cy) > ba.rad + bb.rad + 6) return false;
+  const P = hrPts(a); for(let i = 0; i < P.length; i += 2) if(hrShapeGap(b, P[i], P[i+1]) <= 0) return true;
+  const Q = hrPts(b); for(let i = 0; i < Q.length; i += 2) if(hrShapeGap(a, Q[i], Q[i+1]) <= 0) return true;
+  return false;
+}
+// ---- the start of a step: every body move's extended hurtbox, from the state everyone is in before anyone moves ----
+function hrBegin(){
+  HR_LOOP = HR.on; HR_PEND = []; HR_SW = []; HR_PAIR.clear(); HR_PEND_LAST = null;
+  for(const f of fighters){ f._hrXT = 0; f._hrX = null; f._hrXd = null; if(!HR.on || f.dead) continue; hrExtBuild(f); }
+}
+function hrExtBuild(f){
+  const out = [];
+  const R = f._hrRec;   // a hand-written body move (a jab, a smash, a special): what it swung on its last frames, while the same move is out
+  if(R && R.length){
+    for(let i = R.length - 1; i >= 0; i--){ const r = R[i]; if(hazardT - r.t > HR.linger + 1 || r.seq !== f._atkSeq || f.hitstun > 0 || !(f._atkAnim > 0)) R.splice(i, 1); else out.push(r.x); }
+  }
+  const mv = f._mv;   // a move row: its boxes live from HR.linger frames ago to HR.lead frames ahead, where the fighter is now
+  if(mv && mv.s && mv.s.boxes && !(f.hitstun > 0) && hrKind(f) === 'b'){
+    const S = mv.s, kit = ocKitKey(f, mv.key);
+    for(const b of S.boxes){
+      if(b.pb || !b.s || b.s.k === 'b') continue;
+      if(b.when){ try { if(!b.when(f)) continue; } catch(e){ continue; } }
+      let last = null;
+      for(let k = -HR.linger; k <= HR.lead; k++){ const tt = mv.t + k; if(tt < 0) continue; const sh = swShapeAt(f, kit, mv.key, S, b, tt);
+        if(sh && sh.kind !== 'body' && !(last && haSame(haShape(last), haShape(sh)))){ out.push({ sh:sh, ax:f.x, ay:f.y }); last = sh; } }
+    }
+  }
+  if(!out.length) return;
+  let R0 = 0; const d = [];
+  for(const e of out){ const b = shapeBounds(e.sh); R0 = Math.max(R0, Math.hypot(b.cx - e.ax, b.cy - e.ay) + b.rad); d.push(hrDrawOf(e.sh, e.ax, e.ay)); }
+  f._hrX = out; f._hrXT = hazardT; f._hrXR = R0; f._hrXd = d.filter(Boolean);
+}
+// the overlay's copy of an extension shape, about the fighter and in whole numbers (it rides the snapshot: NET_FIGHTER_FLAGS)
+function hrDrawOf(sh, ax, ay){
+  const r = Math.round;
+  if(sh.kind === 'fan') return [0, r(sh.cx - ax), r(sh.cy - ay), r(sh.r0), r(sh.r1), r(sh.a0*100), r(sh.a1*100), sh.face < 0 ? -1 : 1];
+  if(sh.kind === 'capsule') return [1, r(sh.x1 - ax), r(sh.y1 - ay), r(sh.x2 - ax), r(sh.y2 - ay), r(sh.r)];
+  if(sh.kind === 'circle') return [2, r(sh.x - ax), r(sh.y - ay), r(sh.r)];
+  return null;
+}
+function hrExtGap(t, x, y){
+  let g = 1e9;
+  for(const e of t._hrX){ const v = hrShapeGap(e.sh, x - (t.x - e.ax), y - (t.y - e.ay)); if(v < g) g = v; }
+  return g;
+}
+// ---- a swing tested in its fighter's own frame (hitShape, hitCircle, mvStrike). True: it must not hit (clanked or beaten) ----
+function hrSwing(f, sh, dmg, kbx, kby, air){
+  if(!HR_LOOP || !f || STEP_F !== f || f.idx == null || fighters[f.idx] !== f || f.dead || !sh) return false;
+  if(f._hrBeat === hazardT) return true;   // clanked or beaten earlier this frame: nothing more of it lands
+  const e = { f:f, sh:sh, dmg:+dmg || 0, kb:Math.hypot(kbx || 0, kby || 0), air:air == null ? hrAir(f) : !!air };
+  for(const o of HR_SW){
+    if(o.f === f || o.f.team === f.team || o.f._hrBeat === hazardT || o.f.dead) continue;
+    if(e.air || o.air) continue;   // AIR ATTACKS NEVER CLANK
+    if(HR_PAIR.has(hrPk(f, o.f))) continue;   // already judged this frame
+    if(!hrShapesMeet(e.sh, o.sh)) continue;
+    const d = e.dmg - o.dmg;
+    if(Math.abs(d) <= HR.clank){ hrClank(f, o.f); return true; }
+    if(d > 0){ hrBeaten(o.f, f); continue; }
+    hrBeaten(f, o.f); return true;
+  }
+  HR_SW.push(e);
+  if(!f._mv && hrKind(f) === 'b' && sh.kind !== 'body'){ const R = f._hrRec || (f._hrRec = []); R.push({ t:hazardT, seq:f._atkSeq, x:{ sh:sh, ax:f.x, ay:f.y } }); if(R.length > 24) R.shift(); }
+  return false;
+}
+function hrDrop(a, b){ for(const e of HR_PEND) if(!e.dead && ((e.from === a && e.t === b) || (e.from === b && e.t === a))) e.dead = true; }
+function hrRecoil(f, dir){
+  f._hrBeat = hazardT;
+  f._mv = null; f._sm = null; f._windup = null; f._eLag = null;
+  f._lag = Math.max(f._lag || 0, HR.recoil); f.atkCd = Math.max(f.atkCd || 0, HR.recoil); f._atkAnim = Math.min(f._atkAnim || 0, 2);
+  if(f.onground) f.vx = dir * HR.push;
+  f._clkT = hazardT;   // the spark and the sound (juiceWatch -> hrClankFx), here and on every guest
+}
+function hrClank(a, b){
+  HR_PAIR.set(hrPk(a, b), 'clank'); hrDrop(a, b);
+  const d = Math.sign(a.x - b.x) || 1; hrRecoil(a, d); hrRecoil(b, -d);
+  HR_STATS.clank++;
+}
+function hrBeaten(loser, winner){
+  HR_PAIR.set(hrPk(loser, winner), winner.idx);
+  for(const e of HR_PEND) if(!e.dead && e.from === loser && e.t === winner) e.dead = true;
+  hrRecoil(loser, Math.sign(loser.x - winner.x) || 1);
+  HR_STATS.beat++;
+}
+// ---- applyHit's gate. True: the hit is held (HR_PEND) or dropped; false: it lands now ----
+function hrDefer(t, dmg, kbx, kby, from, opts){
+  if(!from || !t || from === t || STEP_F !== from || from.idx == null || t.idx == null) return false;
+  if(fighters[from.idx] !== from || fighters[t.idx] !== t || t.dead || from.team === t.team) return false;
+  if(opts && (opts.shot || opts.tick || opts.reflected || opts.selfRebound || opts.bossAtk != null)) return false;
+  if(SMASH_PROJ || FS.by === from || from.fsId || t._fsLock || from._fsLock) return false;
+  const v = HR_PAIR.get(hrPk(from, t));
+  if(v === 'clank') return true;
+  if(v === 'trade') return false;
+  if(v != null) return v !== from.idx;   // the winner's hits land; the loser's are gone
+  const back = HR_PEND.filter(e => !e.dead && e.from === t && e.t === from);
+  if(back.length) return hrDecide(from, t, dmg, kbx, kby, back);
+  if(t.idx > from.idx && hrFree(t)){
+    const e = { t:t, dmg:dmg, kbx:kbx, kby:kby, from:from, opts:opts, air:hrAir(from), inv0:t.invuln || 0, g:[JUICE_SW, JAB_BY, JAB_FEEL_K, HIT_CAST, NDY_SW] };
+    HR_PEND.push(e); HR_PEND_LAST = e; return true;
+  }
+  return false;
+}
+// `from` (its frame now) hits `t`, whose hits on `from` this same frame are held in `back`
+function hrDecide(from, t, dmg, kbx, kby, back){
+  let dB = -1, kB = 0; for(const e of back){ if(e.dmg > dB){ dB = e.dmg; kB = Math.hypot(e.kbx, e.kby); } }
+  const kA = Math.hypot(kbx, kby), dd = dmg - dB, ground = !hrAir(from) && !back[0].air;
+  let w;
+  if(ground && Math.abs(dd) <= HR.clank) w = 'clank';
+  else if(Math.abs(dd) > HR.trade) w = dd > 0 ? from.idx : t.idx;
+  else { const kk = (kA - kB)/Math.max(kA, kB, 1e-6); w = Math.abs(kk) <= HR.kbTrade ? 'trade' : (kk > 0 ? from.idx : t.idx); }
+  if(w === 'clank'){ hrClank(from, t); return true; }
+  HR_PAIR.set(hrPk(from, t), w);
+  if(w === 'trade'){ HR_STATS.trade++; return false; }
+  HR_STATS.bigger++;
+  if(w === from.idx){ for(const e of back) e.dead = true; return false; }
+  from._hrBeat = hazardT; return true;
+}
+// ---- the end of the fighters' frames: the held hits land, in the list's order, each as it would have in its own frame ----
+function hrFlush(){
+  HR_LOOP = false;
+  if(!HR_PEND.length) return;
+  const L = HR_PEND; HR_PEND = [];
+  HR_RES = true;
+  try { for(const e of L){ if(e.dead || e.t.dead) continue; if(e.t.invuln > 0 && !(e.inv0 > 0) && !chainOpen(e.t, e.from)) continue;   // (made untouchable in its own frame -- a dodge, a blink -- or a hit's grace: as the swing's own target check would have skipped them)
+    hrApply(e); } } finally { HR_RES = false; }
+}
+function hrApply(e){
+  const G = e.g, sv = [STEP_F, JUICE_SW, JAB_BY, JAB_FEEL_K, HIT_CAST, NDY_SW];
+  STEP_F = e.from; JUICE_SW = G[0]; JAB_BY = G[1]; JAB_FEEL_K = G[2]; HIT_CAST = G[3]; NDY_SW = G[4];
+  try { applyHit(e.t, e.dmg, e.kbx, e.kby, e.from, e.opts); if(e.after) e.after(); }
+  finally { STEP_F = sv[0]; JUICE_SW = sv[1]; JAB_BY = sv[2]; JAB_FEEL_K = sv[3]; HIT_CAST = sv[4]; NDY_SW = sv[5]; }
+}
+// a held hit's follow-up (a multi-hit's tether): run once it has landed
+function hrAfter(e, fn){ if(!e) return false; const p = e.after; e.after = p ? function(){ p(); fn(); } : fn; return true; }
+// ---- a flying shot that meets a swing this frame (the shot loop) ----
+function hrShotClash(pr){
+  if(!HR.on || !HR_SW.length || !(pr.dmg > 0) || pr.life <= 0 || pr.trap || pr.turret || pr.unbreakable || pr.orbit || pr._stuck || pr.ocStep || pr.rollOnly || pr.aimBoom || pr.bossAtk != null) return false;
+  const own = pr.ownerObj;
+  if(!own || fighters[own.idx] !== own) return false;
+  for(const o of HR_SW){
+    if(o.f === own || o.f.team === own.team || o.f.dead || o.f._hrBeat === hazardT) continue;
+    if(o.dmg < pr.dmg - HR.shot) continue;
+    if(hrShapeGap(o.sh, pr.x, pr.y) > (pr.r || 6)) continue;
+    pr.life = 0; o.f._clkT = hazardT; HR_STATS.shot++;
+    return true;
+  }
+  return false;
+}
+const HR_STATS = { clank:0, beat:0, trade:0, bigger:0, shot:0 };   // (read by the tests only)
+// the clank's spark and sound: drawn from _clkT where the drawing notices it (juiceWatch), on the host and on a guest
+function hrClankFx(f){
+  const x = f.x + (f.face || 1)*(f.r || 20)*0.9, y = f.y - 6;
+  for(let i = 0; i < 6; i++) hitPuff(x, y, i % 2 ? '#ffffff' : '#ffe27a', 3);
+  if(SND.on) zsSfx('block');
+}
+// the B overlay: the extended hurtbox of a body move, yellow and dashed
+function hrDrawExt(f){
+  const D = f._hrXd; if(!D || !D.length) return;
+  ctx.save(); ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
+  for(const s of D){
+    ctx.beginPath();
+    if(s[0] === 0){ const cx = f.x + s[1], cy = f.y + s[2], m = s[7], a0 = s[5]/100, a1 = s[6]/100;
+      ctx.moveTo(cx + Math.cos(a0)*s[3]*m, cy + Math.sin(a0)*s[3]);
+      for(let j = 0; j <= 10; j++){ const a = a0 + (a1 - a0)*j/10; ctx.lineTo(cx + Math.cos(a)*s[4]*m, cy + Math.sin(a)*s[4]); }
+      for(let j = 10; j >= 0; j--){ const a = a0 + (a1 - a0)*j/10; ctx.lineTo(cx + Math.cos(a)*s[3]*m, cy + Math.sin(a)*s[3]); }
+      ctx.closePath(); }
+    else if(s[0] === 1){ ctx.lineWidth = Math.max(2, s[5]*2); ctx.globalAlpha = 0.35; ctx.lineCap = 'round'; ctx.moveTo(f.x + s[1], f.y + s[2]); ctx.lineTo(f.x + s[3], f.y + s[4]); ctx.stroke(); ctx.lineWidth = 2; ctx.globalAlpha = 0.85; ctx.lineCap = 'butt'; continue; }
+    else if(s[0] === 2) ctx.arc(f.x + s[1], f.y + s[2], s[3], 0, 7);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // HITBOX OVERLAY -- press B (unless a player has B bound). Yellow: each fighter's hurtbox, the thing that
@@ -39828,6 +40101,7 @@ function drawHitboxOverlay(){
       for(let i=0;i<p.length;i+=2){ const x = f.x + p[i]*m, y = f.y + p[i+1]; if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
       ctx.closePath(); ctx.stroke(); }
     else { ctx.beginPath(); ctx.ellipse(f.x, hurtCY(f), hurtRX(f), hurtRY(f), 0, 0, 7); ctx.stroke(); }
+    hrDrawExt(f);   // HIT RULES: a body move's hitting part, part of the hurtbox while it is out (dashed)
     ctx.globalAlpha = 0.5; ctx.strokeStyle = '#9aa7b0'; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.stroke(); ctx.setLineDash([]);
   }
@@ -83916,6 +84190,7 @@ function step(){
 
   cpuSeeRecord();   // what every fighter, shot and summon looks like as this frame begins: what a CPU sees, late (CPU_HUMAN)
   if(MCAVE && MCAVE.on) mcThinkPass();   // MOON CAVES (M7): the CPUs think first, sharing their eyes (mcThinkPass)
+  hrBegin();   // HIT RULES: this step's extended hurtboxes; hits on a foe still to take their frame are held until all have (hrFlush)
   for(const f of fighters){
     if(f.dead){ f._hitStop = 0; f._hsV = 0; f._hsBuf = null; continue; }
     if(f._saT != null) saSettle(f);   // SUPER ARMOUR: a hit taken on the armour this step adds no stun
@@ -84911,6 +85186,7 @@ function step(){
   }
 
   STEP_F = null;
+  hrFlush();   // HIT RULES: the held hits land now, each judged against the other's if they met on the same frame
   // DROPS CARRY: whoever a plunging fighter falls into goes down with them (see updateDropCarry).
   for(const f of fighters) if(f._hsHeld !== hazardT){
     if(MCAVE && MCAVE.on && (f.dead || !((f._carrying && f._carrying.length) || isDropping(f)))) continue;   // (MOON CAVES, M7: no frame for nothing)
@@ -85152,6 +85428,7 @@ function step(){
     if(pr.rollOnly && pr.phase !== 'drive') continue;   // (it hurts nobody until it rolls: Cloudy's Earth, dropping)
     if(FINX.length && finxShotHit(pr)) continue;   // the corkboard stops it, the propped mirror turns it back, a hard one pops the bubble (FINISHERS V2)
     // (_edgeT, below: Profily edge-on mid-glide -- shots pass through him: FINISHERS V2, batch 6)
+    if(HR_SW.length && hrShotClash(pr)){ for(let i=0;i<5;i++) puff(pr.x, pr.y, '#ffffff', 3); continue; }   // HIT RULES: a swing this frame broke it (hrShotClash)
     if(liveTurrets.length && shotHitsTurret(pr, liveTurrets)) continue;   // it broke on a turret (see damageTurret)
     for(const f of fighters){ if(f.dead||f.idx===pr.owner||f._edgeT > hazardT||fsVolleyLanded(f, pr)||(f.invuln>0 && !fsVolleyThrough(f, pr) && !castThrough(f, pr.ownerObj, pr))||jabShotLocked(f, pr))continue;   // (a Final Smash's volleys on the foe it caught: fsVolleyThrough, fsVolleyLanded; a volley through the grace its own cast opened: castThrough; a jab's shot: THE JAB LOCK, 2026-10-28)
       // a shot marked `noStunHit` -- a patch of fire lying on the floor -- never lands on a fighter still reeling from a hit: knocked
@@ -87266,9 +87543,16 @@ function smashFx(f, list, fx, n){
 // damage and its effect; the band only decides how HARD they are launched (SMASH_SOUR_KB off the sweet spot).
 const SMASH_SOUR_KB = 0.55;
 function smashSwing(f, cx, cy, rad, dmg, kb, band, fx, fxN, up, shape){
-  const list = shape ? shapeTargets(f, shape) : smashTargets(f, cx, cy, rad);
+  const list = shape ? shapeTargets(f, shape) : smashTargets(f, cx, cy, rad), p0 = HR_PEND.length;
   const n = shape ? hitShape(f, shape, dmg, dmg, f.face*kb, up==null?-kb*0.55:up, band, SMASH_SOUR_KB)
                   : hitCircle(f, cx, cy, rad, dmg, dmg, f.face*kb, up==null?-kb*0.55:up, band, SMASH_SOUR_KB);
+  if(HR_LOOP){   // HIT RULES: a clanked or beaten swing gives no effect; a hit held to the end of the frame gives it when it lands
+    if(f._hrBeat === hazardT) return n;
+    const held = HR_PEND.slice(p0).filter(function(e){ return e.from === f; });
+    smashFx(f, list.filter(function(t){ return !held.some(function(e){ return e.t === t; }); }), fx, fxN);
+    for(const e of held){ const t = e.t; if(list.indexOf(t) >= 0) hrAfter(e, function(){ if(t.lastHitBy === f && t._lastHitT === hazardT) smashFx(f, [t], fx, fxN); }); }
+    return n;
+  }
   smashFx(f, list, fx, fxN);
   return n;
 }
@@ -103544,6 +103828,7 @@ function mvStrike(f, mv, b, gi){
   if(BEACH && !b.pb) beachNote(f, b.dmg, f.face*(b.kb || [4, -3])[0], (b.kb || [4, -3])[1]);   // BEACH BALL'S CONTEST: this box's own damage and knockback, for the ball
   if(!b.pb) hitTurrets(f, bb.cx, bb.cy, bb.rad, b.dmg);
   if(FINX.length && f.kit && !b.pb) fx8DoughRec(f, sh, b.dmg, f.face*(b.kb || [4, -3])[0], (b.kb || [4, -3])[1], key, b.rehit, mv.t);   // Dough's copy throws it again a beat later (FINISHERS V2, batch 8)
+  if(HR_LOOP && !b.pb && hrSwing(f, sh, b.dmg, f.face*(b.kb || [4, -3])[0], (b.kb || [4, -3])[1], mv.air)) return;   // HIT RULES: clanked, or beaten
   const hs = mv.hit[key] || (mv.hit[key] = new Map());
   if(b.chain) f._combo = true;   // `chain`: a later step of ONE move lands through the hit-grace its own earlier step opened (graceBlocks: the same attacker, the same move)
   const fresh = shapeTargets(f, sh).filter(t => !hs.has(t.idx) && (!b.pb || usmPbOk(f, mv, b, t)));
@@ -103561,10 +103846,14 @@ function mvStrike(f, mv, b, gi){
     }
     if(b.sweet) JUICE_SW = true;   // (`sweet`: a move row's sweet-spot box, for the move effects' clean spark, as a band's sweet spot does; Jammy's rows and the SWEET-SPOT PASS rows set it)
     const h0 = t._lastHitT, p0 = t.pct;   // (MULTI-HIT TETHER: did this hit land? see mvTeth)
+    HR_PEND_LAST = null;
     applyHit(t, b.dmgFn ? b.dmgFn(f, t) : b.dmg, kx, ky, f, { stun: b.stun || 0, mvKey: mv.key });   // (dmgFn: UNIQUE MOVES 3)
+    const hrE = HR_PEND_LAST; HR_PEND_LAST = null;   // (HIT RULES: held to the end of the frame -- the tether waits for it to land)
     JUICE_SW = false;
     mv.landed = true; f._confirm = 1;
-    if(b.fx) b.fx(f, t, mv);
+    if(b.fx && hrE) hrAfter(hrE, function(){ if(t.lastHitBy === f && t._lastHitT === hazardT) b.fx(f, t, mv); });   // (HIT RULES: its effect waits for the held hit)
+    else if(b.fx) b.fx(f, t, mv);
+    if(hrE){ hrAfter(hrE, function(){ if(t.lastHitBy === f && t._lastHitT === hazardT){ mvTeth(f, mv, gi, t); if(b.sfCarry) tethOn(f, t, { alive:(g) => g._mv === mv, pin:true, down:true }); } }); continue; }
     if(t.lastHitBy === f && t._lastHitT === hazardT && !(h0 === hazardT && p0 === t.pct)) mvTeth(f, mv, gi, t);   // MULTI-HIT TETHER: an early hit holds them for the next, the last lets go
     if(b.sfCarry && t.lastHitBy === f && t._lastHitT === hazardT && !(h0 === hazardT && p0 === t.pct)) tethOn(f, t, { alive:(g) => g._mv === mv, pin:true, down:true });   // STALL-AND-FALL: a carry box pins whoever it hits under the faller (the tether's PINNED hold) until the landing
   }
@@ -103605,6 +103894,7 @@ function tethLet(f, t){ if(t && t._teth && t._teth.by === f.idx) t._teth = null;
 // After a hand-written multi-hit site's hit this frame: hold whoever it just hit (`more`: the attack has another hit coming) or let them go (its last).
 // T: { nx(f) -> the next hit's shape (shapeHits) or null, alive(f) -> the attack is still out, due(f) -> frames to the next hit (optional) }
 function tethAfter(f, more, T){
+  for(const e of HR_PEND) if(!e.dead && e.from === f && !e._teth){ e._teth = 1; const t = e.t, T2 = Object.assign({}, T); hrAfter(e, function(){ if(t.lastHitBy === f && t._lastHitT === hazardT){ if(more) tethOn(f, t, T2); else tethLet(f, t); } }); }   // (HIT RULES: a hit held to the end of the frame)
   for(const t of fighters){
     if(t === f || t.dead || t.lastHitBy !== f || t._lastHitT !== hazardT) continue;
     if(more) tethOn(f, t, Object.assign({}, T)); else tethLet(f, t);
@@ -116713,6 +117003,7 @@ function hitCircle(f,cx,cy,rad,dmgLow,dmgHigh,kbx,kby,band,sourKb,once){
   hitTurrets(f, cx, cy, rad, dmgHigh);   // Tennis Ball's turret can be broken (see damageTurret)
   if(FINX.length) finxSwingHit(f, null, cx, cy, rad, dmgHigh);   // a hard swing pops a foe's bubble; one on Teardrop's puddle breaks the ambush (FINISHERS V2)
   if(FINX.length && f && f.kit) fx8DoughRec(f, { kind:'circle', x:cx, y:cy, r:rad }, dmgHigh, kbx, kby);   // Dough's copy throws it again a beat later (FINISHERS V2, batch 8)
+  if(HR_LOOP && hrSwing(f, { kind:'circle', x:cx, y:cy, r:rad }, dmgHigh, kbx, kby)) return 0;   // HIT RULES: clanked, or beaten
   let landed = 0;
   const b = band==null ? 1 : Math.abs(band), tip = band!=null && band<0;
   for(const t of fighters){
@@ -116800,6 +117091,7 @@ function shapePts(sh){
 function hurtReach(t){   // a circle about (t.x, t.y) that holds the whole hurtbox and the outline bodyPts walks
   let R = t.r || 0;
   if(t.hurt){ const h = t.hurt; R = Math.max(R, Math.hypot(Math.abs(h.cx || 0) + h.rx, Math.abs(h.oy || 0) + h.ry)); }
+  if(t._hrXT === hazardT && t._hrXR > R) R = t._hrXR;   // HIT RULES: a body move's extended hurtbox (hrBegin)
   return R;
 }
 function fanMisses(sh, t, thick){
@@ -116857,6 +117149,7 @@ function hitShape(f, sh, dmgLow, dmgHigh, kbx, kby, band, sourKb, once){
   hitTurrets(f, bb.cx, bb.cy, bb.rad, dmgHigh);
   if(FINX.length) finxSwingHit(f, sh, bb.cx, bb.cy, bb.rad, dmgHigh);   // (FINISHERS V2, as in hitCircle)
   if(FINX.length && f && f.kit) fx8DoughRec(f, sh, dmgHigh, kbx, kby);   // (FINISHERS V2, batch 8, as in hitCircle)
+  if(HR_LOOP && hrSwing(f, sh, dmgHigh, kbx, kby)) return 0;   // HIT RULES: clanked, or beaten by a stronger swing it met
   let landed = 0;
   const b = band==null ? 1 : Math.abs(band), tip = band!=null && band<0;
   // sweet and sour are judged on the circle the move was AUTHORED with (bx, by, br: the swing's centre and reach),
@@ -126563,6 +126856,7 @@ function bossTakeHit(s, dmg, from){
   return d;
 }
 function applyHit(t, dmg, kbx, kby, from, opts){
+  if(HR_LOOP && !HR_RES && hrDefer(t, dmg, kbx, kby, from, opts)) return;   // HIT RULES: held to the end of the fighters' frames, or lost to a bigger same-frame hit (hrDefer)
   if(t && t._ocH && from) t = ocShieldRedirect(t, from);   // OC COPIES: Human Shield -- a hit from in front lands on the foe held there
   if(t && t._ocNoSpikeT > hazardT && kby > 0) kby = -1;   // OC COPIES: Iron Leap -- a downward hit cannot spike them (the damage still lands)
   if(RACE.active && t && t.you && !RACE.over && dmg > 0){ RACE.lossWhy = 'hit'; endRace(false, 'hit'); return; }   // RUNNING!: one hit ends the run (raceBump)
@@ -150611,7 +150905,7 @@ function juiceWatch(){
     const f = fighters[i]; if(!f) continue;
     let w = JW[i];
     if(!w || w.name !== f.name){   // (by slot and name, not the object: a guest's fighters are new objects every snapshot)
-      w = JW[i] = { name:f.name, jh:f._jHit || 0, jk:f._jKo || 0, hx:new Float32Array(JW_LEN), hy:new Float32Array(JW_LEN), hn:0, sm:-1e9 };
+      w = JW[i] = { name:f.name, jh:f._jHit || 0, jk:f._jKo || 0, hx:new Float32Array(JW_LEN), hy:new Float32Array(JW_LEN), hn:0, sm:-1e9, ck:f._clkT || 0 };
       for(let k = 0; k < JW_LEN; k++){ w.hx[k] = f.x; w.hy[k] = f.y; }
       continue;
     }
@@ -150619,6 +150913,8 @@ function juiceWatch(){
     w.hx[w.hn % JW_LEN] = f.x; w.hy[w.hn % JW_LEN] = f.y; w.hn++;
     const h = f._jHit || 0;
     if(h !== w.jh){ w.jh = h; if(h > 0 && !f.dead && hazardT - Math.floor(h/16384) <= 6){ w.tn = w.hn - 1; w.tk = ((Math.floor(h/16) % 16) & 4) !== 0; juiceHit(f, h); } }   // (LAUNCH TRAILS: the trail starts at the sample where the blow landed; tk: a KO-level launch)
+    const ck = f._clkT || 0;   // HIT RULES: a clank, or a shot broken by a swing (hrClankFx)
+    if(ck !== w.ck){ w.ck = ck; if(ck > 0 && !f.dead && hazardT - ck <= 6) hrClankFx(f); }
     const ko = f._jKo || 0;
     if(ko !== w.jk){ w.jk = ko; if(ko > 0 && hazardT - Math.floor(ko/268435456) <= 6){ KOV_P.x = lx; KOV_P.y = ly; KOV_P.t = lt != null ? lt : -1; juiceKo(f, ko); } }
     if(!f.dead && f.hitstun > 0 && !(f._fsLock)){
@@ -182638,6 +182934,7 @@ function worldGeoKey(){
 // every check on these reads the same way (truthiness and `> 0` tests).
 const NET_FIGHTER_FLAGS = ['flash','invuln','cloud','frozen','armor','countering','flying','smashHold','burn',
   '_hsV',   // (FEEL PASS 1: the frames left of a hard hit's freeze on whoever took it -- the body shakes)
+  '_clkT', '_hrXd',   // (HIT RULES: the frame of a clank, for its spark and sound; a body move's extended hurtbox, for the B overlay)
   '_jHit', '_jKo',   // (MOVE JUICE: the last hit taken and the last KO, each one packed number -- the drawing plays them: juiceWatch)
   '_kovK', '_kowT',   // (VARIED KOs: the last KO's frame*4 + its kind, decided by the step; the frame a star or a screen KO comes back in on, 0 when not waiting)
   '_mvPinT', '_mvPinI',   // (PINNED, the multi-hit tether: the frame an attacker last held a foe pinned under it, and that foe's idx + 1 -- the guest draws the pin: Beach Ball's Double Bounce)
