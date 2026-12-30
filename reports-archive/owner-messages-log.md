@@ -2005,6 +2005,7 @@ and do teh same for abr"
 2026-12-28 (asked where "spit" shows up for Puffball's power drain copy): "it's from before, when we removed x being a projectile; pb's neutral special before was a strengthen of that"
 2026-12-28 (after the one-trap-each report and the push question): "edge cases are an issue with ledges and grapple up cs"
 2026-12-28 (box: which grapple up special ledge problems; picked Goes through the stage, and typed): "problems in teams maps"
+2026-12-30 (screenshot of the live result screen: Firey Jr. wins on Goiky Field, ELIMINATION CEREMONY / YOU WIN!, Firey Jr. standing still in a spotlight with two sparkles, quip "Just like my dad!", no scene): "and they dont exist"
 
 ## Updates, pushes & process
 
