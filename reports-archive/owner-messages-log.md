@@ -1218,6 +1218,7 @@ and start"
 2026-12-30 (boxes after the new OC build): cooldown: "Own cooldown each"; specials above 9% (Range Bolt 13, Charge Pod 13, Mat Grab 12, Air Catch 12, Shot Put 10): "Keep them"; push: "Push after your answers"
 2026-12-30 (same message): "also, we need to diversify the roster. so many things are still the same, and we dont have fighters with disjoints or anything."
 2026-12-30 (box: the new OC per-special cooldowns made a Trapper Hang Snare/Bola ladder, 13-23 hits to ~90%, plus shorter precise Zoner/Grappler ladders; I called ladders against the rules): "dude, that isnt a rule for the ladders. i just dont want them to be op like sm4sh bayo."
+2026-12-30 (same message, on the roster diversity / disjoints plan): "oh, and disjoints arent just the things we should change. some characters could have strong specials, but weak airs and tilts, or stuff like that(not just that, be creative)"
 
 ## Bosses, Boss Rush & secrets
 
@@ -2328,6 +2329,7 @@ and do teh same for abr"
 2026-12-28 (boxes after the OC rework report): Lance Beam length: "About 400 px"; OC forward smash: "One per type (as built)"; push: "Push those three" (trap rule, Puffball Float Boost nerf, Mind Read copy fix; OCs wait)
 2026-12-28 (after the OC rework Lance Beam fix): "push the oc rework"
 2026-12-29: "push the hit art and grapple fix"
+2026-12-30 (after I asked to push the new OCs once the Trapper trim passes): "yes, push the ocs when the trim passes."
 
 ## Status questions & check-ins
 
