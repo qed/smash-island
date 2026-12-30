@@ -1881,6 +1881,7 @@ and do teh same for abr"
 2026-12-30 (with a crop of PM round 2 where the new Crash Hall's flat red timber-grid wall meets the round-5 show-cut rooms): "artstyle shift? whyy?"
 2026-12-30 (same box answer): "also, tilts and airs dont feel like im doing them, they feel like a magical force is attacking, and damage take anims are bad, and so are tilt attack anims. like for pin, we should at least see her push her pin during her up tilt. come on!"
 2026-12-30: "also, remember that we need good sfx and voicelines. we need the voicelines and sfx BADLY"
+2026-12-30 (boxes on sound): voices: "do the voicelines, but adapt them to a fighting game, so take the pitch and intones and stuff, and then adapt them using a tool you will build. so a, but adapt(kinda)"; sfx: "Free pack + show (Recommended)"; line types: "oh! have we made the victory anims yet?,Attack grunts,Hurt and KO,Special callouts"
 
 ## Online, UI & players
 
