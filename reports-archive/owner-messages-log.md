@@ -1880,6 +1880,7 @@ and do teh same for abr"
 2026-12-28 (box after the hitbox-looking attacks audit; options were hide if the move has art / fade to an outline / training and hitbox viewer only / keep): "Hide it if the move has art (Recommended)" (moves with their own art show only that; moves without keep hit art until they get real art, batch by batch, mains first)
 2026-12-30 (with a crop of PM round 2 where the new Crash Hall's flat red timber-grid wall meets the round-5 show-cut rooms): "artstyle shift? whyy?"
 2026-12-30 (same box answer): "also, tilts and airs dont feel like im doing them, they feel like a magical force is attacking, and damage take anims are bad, and so are tilt attack anims. like for pin, we should at least see her push her pin during her up tilt. come on!"
+2026-12-30: "also, remember that we need good sfx and voicelines. we need the voicelines and sfx BADLY"
 
 ## Online, UI & players
 
