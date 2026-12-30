@@ -107156,6 +107156,7 @@ function drawMoveArt(){
     if(f.dead || f.oc || haHidden(f)) continue;
     const mv = haMoveId(f); if(!mv) continue;
     const fn = MOVE_ART[f.name + '|' + mv]; if(!fn) continue;
+    if(STRK.on && strkHidesMA(f)) continue;   // (STRIKE POSES: the body draws this part itself)
     const d = f.face < 0 ? -1 : 1, z = sizeOf(f) || 1, key = f.name + '|' + mv;
     ctx.save(); ctx.globalAlpha = 1; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     try { const H = maLive(f, mv); let t = dsmFrame(f);
@@ -162658,7 +162659,7 @@ function spriteRig(f, R, sp, anim){
     // on the gather, the lunge on the strike, a settle with a little overshoot after. Bespoke
     // choreography layers on top of it through FIGHTER_ANIM, it never replaces it.
     // A fighter whose swing is a set of pictures (Puffball's spit) brings its own drive: a spit is not one lunge. Every other swing is the shared one.
-    if(arb !== 1){
+    if(arb !== 1 && !strkOn(f)){   // (STRIKE POSES: a row fighter's body is posed by strkAtkXf)
     const d = (anim && anim.atkDrive && f._atkKind === 'spit') ? anim.atkDrive(f) : atkDrive(f), m = d < 0 ? -d : d;
     // Was 0.34 — about 8px of travel on a 67px-tall sprite, which measured as "working" and read
     // as nothing at all in play. The swipe arc does most of the work now; this carries the body.
@@ -162687,7 +162688,7 @@ function spriteRig(f, R, sp, anim){
   //      clipped mid-swing should read as the hit landing, not as the swing continuing. ----
   const hk = hurtK(f);
   if(hk > 0){
-    const j = hk*22;   // was 12 — a hit has to move the body, not just tint it
+    const j = strkHurtOn(f) ? 0 : hk*22;   // (STRIKE POSES: a row fighter's hit is posed by strkHurtXf, not shaken here)   // was 12 — a hit has to move the body, not just tint it
     lunge += Math.sin(hazardT*1.9 + ph)*j*0.55;
     bob   += Math.cos(hazardT*2.3 + ph)*j*0.35;
     rock  += Math.sin(hazardT*2.7 + ph)*j*0.012;
@@ -174444,6 +174445,7 @@ function drawSpriteBody(f, sp, anim){
   // THE FRAME LAYER (a fighter with a row in FRAME_DATA, and a picture to put in a pose): which frame this is, then the passes below lay it on.
   const fd = (im && FRAME_ON) ? FRAME_DATA[f.name] : null;
   if(fd) frPose(f, fd, sp);
+  if(fd && STRK.on) strkFrFix(f, fd);   // (STRIKE POSES: the body is posed once)
   // A character RENDER is the whole character — arms, legs and face already drawn. The shared
   // stub limbs and shared BFDI face exist for the VECTOR art, which deliberately omits them, so
   // both are suppressed while an image is live or the fighter grows a second set of each.
@@ -174459,8 +174461,8 @@ function drawSpriteBody(f, sp, anim){
   // spear, Blocky toppling like felled timber, Ice Cube tipping onto an edge — without giving up
   // the render the way a full `body` replacement does.
   const arb = arBody(f);   // ANIMATION REDRAWS: one of the pilot five in a swing or a held smash -- its timeline's body, in place of its own deform
-  if(anim && anim.deform && (!arb || anim.arKeep)) anim.deform(f, ctx, R);   // (arKeep: his own deform stays under the timeline -- ANIMATION BATCH 3, Black Hole)
-  if(arb) arDeform(ctx, R, f);
+  if(anim && anim.deform && (!arb || anim.arKeep) && !strkOn(f)) anim.deform(f, ctx, R);   // (arKeep: his own deform stays under the timeline -- ANIMATION BATCH 3, Black Hole)
+  if(arb && !strkOn(f)) arDeform(ctx, R, f);
   if(f.fsLk > 0) fsaR_profCaught(f, ctx, R);   // (a foe Profily's cactus holds: flat and edge-on, from the wire flag fsLk: FSA lane r)
   if(f.fsLk > 0) fsaR_loseCaught(f, ctx, R);   // (a foe Loser's chamber holds: shoved a little away from him with each blow, from the wire flag fsLk: FSA lane r)
   if(f.fsLk > 0) fsaR_dgCaught(f, ctx, R);   // (a foe Dough's room holds: jolted with each of its five kinds, from the wire flag fsLk: FSA lane r)
@@ -176085,6 +176087,325 @@ function nameTagFlush(again){
     for(const e of q){ ctx.save(); ctx.setTransform((e.dx || e.dy) ? new DOMMatrix([e.m.a, e.m.b, e.m.c, e.m.d, e.m.e + e.dx, e.m.f + e.dy]) : e.m); ctx.globalAlpha = e.a; try{ drawNameTagRow(e.f, e.lift || 0); }finally{ ctx.restore(); } }
   } finally { ctx.restore(); }
 }
+/* STRIKE-POSES-BEGIN */
+// ============================================================
+//  THE FIGHTER DOES THE HIT (STRIKE POSES), PILOT 2026-12-30
+// ============================================================
+// The owner, 2026-12-30: "tilts and airs dont feel like im doing them, they feel like a magical force is attacking, and damage take anims are bad,
+// and so are tilt attack anims. like for pin, we should at least see her push her pin during her up tilt." What was wrong, from frame strips of
+// the game's own drawing (reports/attack-anim-2026-12-30): the body's pose in a tilt or an aerial (the shared rig's lunge, the frame layer's
+// strips, the redraw timelines) moves the picture a few pixels and leans it a little, while the live box reaches 40 to 90 px past the picture,
+// and the see-through hit shape was the only thing drawn where the hit was. So here the part of the fighter that hits (Pin's point, Naily's
+// point, Rocky's front, a fist) is put ON the hit:
+//   STARTUP     the body winds back, away from the hit, deeper as the hit comes
+//   LIVE        on the move's first live frame the body turns, stretches and thrusts so that part's tip is at the far end of the box live on that
+//               frame (a swing's slice moves, and the part with it), and holds it through the live frames
+//   END LAG     it eases back to standing, as long as the move's own end lag
+// What the body cannot reach (a long poke) the motion covers: a smear in the part's own colours from where the part was to the end of the box,
+// the way a fast thrust smears. Nothing is a new picture: it is the fighter's own art (render, show picture, prop), turned, stretched and moved.
+// With the part on the hit the move draws its own art (haOwnArt), so the see-through hit shape is not drawn over it (the hit-art rule).
+// A HIT TAKEN (strkHurtXf): squashed against the blow for the impact, leaning away from it (the hurt face is the frame layer's) for the whole
+// hitstun and easing back at its end, and when launched hard, stretched along the line of flight and turning end over end, faster for a harder
+// launch, so which way they fly reads. The pose is scaled by how hard the hit was (the hitstun it gave).
+// PILOT: only the fighters with a row in STRK_ROWS (Pin, the owner's five mains and four others); every other fighter is drawn exactly as before.
+// RENDER-ONLY. Read from what a netcode client is shipped (swing, swingLen, swingMove, face, vx, vy, hitstun, hurtT, onground): nothing here writes
+// a field the sim reads or spends randomness. The rows are pose data a hit-rules pass can read too: strkPartAt(f) is where the hitting part's tip is
+// this frame (world x, y, its radius) and whether it is a body part (b) or a weapon (w).
+const STRK = { on:true, wind:0.9, ease:0.65 };
+// A row: pts, the fighter's hitting parts as [forward, down] fractions of their picture's box (forward: -0.5 back .. 0.5 front, as they face;
+// down: 0 the top .. 1 the feet); col, the smear's two colours (the part's own); w, the parts that are a weapon, not the body (the hurtbox does
+// not stretch over those); mv, per move: '<part> <pivot> <turn>' then options:
+//   pivot  f the feet (a ground tilt: they stay standing on them), c the middle of the body (an aerial, a dive, a body turned right over)
+//   turn   how far the body may turn to aim the part (radians)       d=  how far it may move (in radii; default 0.9)      s=  how far it may stretch (1.25)
+//   spin=  whole turns through the live frames instead of aiming (a pinwheel)         lean=  extra turn into the blow at the hit (radians)
+const STRK_ROWS = {
+  // PIN: her point does it -- the pin on her head prods ahead, skewers up, pricks along the floor, and she drops point first.
+  // (Pinwheel, Point First, Head Back and her up-air already have her own pin drawn in her hands: left as they are.)
+  Pin: { pts:{ pt:[0.02, 0.0] }, col:['#d4d8de', '#e04b6a'], w:'',
+    mv:{ jab:'pt c 1.6 d=0.5', ut:'pt f 0.35 d=1.1 s=1.35', dt:'pt c 2.0 d=0.9', da:'pt c 3.1 d=1.2' } },
+  // MARSHMALLOW: the jab is the mop brought down on them (it rides her hands, so the body bends forward over her feet and the mop comes with it).
+  Marshmallow: { pts:{ mop:[0.1, -0.45] }, col:['#ffffff', '#c9f26a'], w:'mop',
+    mv:{ jab:'mop f 1.3 d=0.4 nosm' } },
+  // NAILY: Nail Point is her own point, turned straight up into it (the point that floated above her is not drawn: she is the nail).
+  Naily: { pts:{ pt:[0.5, 0.62] }, col:['#c8ccd2', '#8a8f96'], w:'pt',
+    mv:{ ut:'pt c 1.7 d=0.9 hidema' } },
+  // TENNIS BALL: a ball hits with the ball -- Drop Shot and Smash Up are all of him.
+  'Tennis Ball': { pts:{}, col:['#d8ef3a', '#ffffff'], w:'',
+    mv:{ fa:'e c 0.4 d=1.0', ua:'e c 0.3 d=1.0' } },
+  // BOW: her jab is her, bumping into them.
+  Bow: { pts:{}, col:['#f07ad0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.3 d=1.0' } },
+  // APPLE: Apple Roll is her rolling.
+  Apple: { pts:{}, col:['#d8282a', '#ff8a7a'], w:'',
+    mv:{ na:'e c 0 spin=1' } },
+  // KNIFE: the blade does them -- turned to slash ahead, flip up, slash low and lunge point first.
+  Knife: { pts:{ bl:[0.0, 0.0] }, col:['#e8ecef', '#9aa3ab'], w:'bl',
+    mv:{ jab:'bl c 1.6 d=0.6', ut:'bl f 0.6 d=1.0', dt:'bl c 2.0 d=0.8', fa:'bl c 1.7 d=1.0' } },
+  // ROCKY: no arms. He swings and sits with all of him; for Pebble Scatter he rears back and turns his mouth into it (the barf is
+  // drawn as before). Barf Geyser, Barf Column and Barf Burst are left as they were (their own picture already turns him).
+  Rocky: { pts:{ mo:[0.3, 0.62] }, col:['#9a9a9a', '#c8c8c8'], w:'',
+    mv:{ jab:'e c 0.3 d=0.9', dt:'mo f 0.6 d=0.4 nosm nomark', fa:'e c 0.8 d=1.0', da:'e c 0.2 d=1.0' } },
+  // COINY: slaps with all of himself, and skids on his edge.
+  Coiny: { pts:{}, col:['#f2c14a', '#fff1b8'], w:'',
+    mv:{ jab:'e c 0.4 d=0.6 s=1', ut:'e f 0.6 d=0.8', dt:'e f 0.6 d=0.9', ua:'e c 0.4 d=0.8' } },
+  // BUBBLE: her round self boops, and skids along the floor.
+  Bubble: { pts:{}, col:['#cfeeff', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.3 d=0.8', dt:'e f 0.5 d=0.9' } },
+};
+const STRK_REST = { a:0, s:1, ax:0, ay:0, dx:0, dy:0, ox:0, oy:0, k:0 };
+// the box of the picture this fighter is drawn in (drawSpriteBody's fit of their own render): into STRK_B
+const STRK_B = { dw:0, dh:0, feet:0 };
+function strkBox(f, name){
+  const R = f.r || SIZE_R, sp = (typeof SPRITES !== 'undefined') && SPRITES[name], im = sp && spriteImage(sp);
+  let dh = 2.8*R, dw = 2.0*R;
+  if(im && im.naturalWidth){ const ar = im.naturalWidth/im.naturalHeight; dh = Math.min((sp.imgH || 2.8)*R, ((sp.imgW || 2.3)*R)/ar); dw = dh*ar; }
+  STRK_B.dw = dw; STRK_B.dh = dh; STRK_B.feet = R + 12;
+}
+// the fighter's row name: a picture drawn under another name (a pose set's Object.create) is its own fighter's
+function strkName(f){
+  if(!f) return null;
+  if(STRK_ROWS[f.name]) return f.name;
+  const p = Object.getPrototypeOf(f); return (p && p.name && STRK_ROWS[p.name]) ? p.name : null;
+}
+// parsed move specs, once
+const STRK_SPEC = {};
+function strkSpec(name, slot){
+  const key = name + '|' + slot; let o = STRK_SPEC[key];
+  if(o !== undefined) return o;
+  const row = STRK_ROWS[name], s = row && row.mv[slot];
+  if(!s){ STRK_SPEC[key] = null; return null; }
+  const t = s.split(' '); o = { pt:t[0], piv:t[1], turn:parseFloat(t[2]) || 0, d:0.9, s:1.25, spin:0, lean:0, nosm:false, nomark:false, hidema:false, w:(' ' + row.w + ' ').indexOf(' ' + t[0] + ' ') >= 0 };
+  for(let i = 3; i < t.length; i++){ const q = t[i].split('='); if(q.length === 2 && q[0] in o) o[q[0]] = parseFloat(q[1]); else if(q.length === 1 && q[0] in o) o[q[0]] = true; }
+  STRK_SPEC[key] = o; return o;
+}
+// THE MOVE UNDER WAY for a row fighter: { name, slot, S (its row: st, act, end, boxes), spec, mt (the move's own frame) } in STRK_M, or null.
+// The move's own frame is worked out from the swing timer every client has (len - left: the frame the move ran this step; both stop in a hit's freeze).
+const STRK_M = { name:null, slot:null, S:null, spec:null, mt:0, jab:false };
+const STRK_JAB_S = { st:0, act:1, end:8, boxes:null };   // (end: a jab's pose eases back over 5 frames)
+function strkMove(f){
+  if(!STRK.on || !(f._atkAnim > 0) || !f._atkMove || f.fsId || f.oc || f.dead) return null;
+  const name = strkName(f); if(!name) return null;
+  const m = f._atkMove, i = m.lastIndexOf('.'), slot = i < 0 ? m : m.slice(i + 1), kit = i < 0 ? '' : m.slice(0, i);
+  if(!f.kit || kit !== f.kit.special) return null;
+  const spec = strkSpec(name, slot); if(!spec) return null;
+  let S = null;
+  if(slot === 'jab'){ S = STRK_JAB_S; const P = typeof rangeProfile === 'function' ? rangeProfile(f) : null; S.act = (P && P.multi) ? P.multi.hits*P.multi.every : 2; }
+  else { const ms = MOVESETS[kit]; S = ms && ms[slot]; if(!S || !S.boxes) return null; }
+  const len = f._atkLen || ATK_ANIM, e = len - f._atkAnim;
+  STRK_M.name = name; STRK_M.slot = slot; STRK_M.S = S; STRK_M.spec = spec; STRK_M.mt = e; STRK_M.jab = slot === 'jab';
+  return STRK_M;
+}
+function strkOn(f){ return !!strkMove(f); }
+// THE TARGET: the far end of the box live on move frame t (before the first live frame, the first one's; after the last, the last one's), in the
+// fighter's own space facing right, from its middle (x forward, y down), into STRK_T. A ring round the body has no far end: STRK_T.ring.
+const STRK_T = { x:0, y:0, r:0, ring:false };
+const STRK_G = { x:0, y:0, face:1, size:1, r:24 };
+function strkTarget(f, M){
+  const S = M.S, R = f.r || SIZE_R;
+  STRK_T.ring = false;
+  if(M.jab){
+    const P = rangeProfile(f), extra = P ? P.reach : 0, sp = f.kit && f.kit.special, reach = (R + 26 + extra)*((typeof JAB_REACH_UP !== 'undefined' && JAB_REACH_UP[sp]) || 1);
+    STRK_T.x = Math.cos(-0.05)*reach*0.9; STRK_T.y = Math.sin(-0.05)*reach*0.9; STRK_T.r = 8; return STRK_T;
+  }
+  let best = null;
+  for(const b of S.boxes) if(!best || (b.dmg || 0) > (best.dmg || 0)) best = b;
+  if(!best || !best.s) { STRK_T.x = R; STRK_T.y = 0; STRK_T.r = 8; return STRK_T; }
+  const b0 = best.t0 == null ? S.st : best.t0, b1 = swLive1(S, best), t = M.mt < b0 ? b0 : (M.mt > b1 ? b1 : M.mt);
+  STRK_G.size = sizeOf(f); STRK_G.r = R;
+  const kit = f.kit.special, sh = swShapeAt(STRK_G, kit, M.slot, S, best, t) || mvShape(STRK_G, best.s);
+  if(!sh || (sh.kind !== 'fan' && sh.kind !== 'capsule')){ STRK_T.ring = true; STRK_T.x = 0; STRK_T.y = 0; STRK_T.r = R; return STRK_T; }
+  if(sh.kind === 'fan'){
+    const a = (sh.a0 + sh.a1)/2; STRK_T.x = sh.cx + Math.cos(a)*sh.r1*0.92; STRK_T.y = sh.cy + Math.sin(a)*sh.r1*0.92; STRK_T.r = (sh.r1 - sh.r0)*0.3;
+  } else {
+    const d1 = sh.x1*sh.x1 + sh.y1*sh.y1, d2 = sh.x2*sh.x2 + sh.y2*sh.y2;
+    let fx = d2 >= d1 ? sh.x2 : sh.x1, fy = d2 >= d1 ? sh.y2 : sh.y1;
+    if(sh.x1*sh.x2 < 0 && Math.min(Math.abs(sh.x1), Math.abs(sh.x2)) > R*0.3){ fx = (sh.x1 + sh.x2)/2; fy = Math.abs(sh.y1) > Math.abs(sh.y2) ? sh.y1 : sh.y2; }   // (a box laid across the body, under or over it: its middle)
+    const L = Math.sqrt(fx*fx + fy*fy);
+    if(L < R*0.5){ STRK_T.ring = true; STRK_T.x = 0; STRK_T.y = 0; STRK_T.r = sh.r; return STRK_T; }
+    STRK_T.x = fx + fx/L*sh.r*0.55; STRK_T.y = fy + fy/L*sh.r*0.55; STRK_T.r = sh.r;
+  }
+  return STRK_T;
+}
+// THE SOLVE: the turn (about the pivot), stretch (along the line from the pivot to the part) and shove that take the part's tip to the target,
+// each within the move's limits, into STRK_S. Local space facing right, origin the fighter's middle (f.x, f.y), y down.
+const STRK_S = { a:0, s:1, ax:1, ay:0, dx:0, dy:0, ox:0, oy:0, px:0, py:0, tx:0, ty:0, gap:0, p0x:0, p0y:0 };
+function strkSolve(f, M, T){
+  const R = f.r || SIZE_R, P = STRK_S, cy = STRK_B.feet - STRK_B.dh*0.5;
+  let px, py;
+  if(M.spec.pt === 'e'){ const th = Math.atan2(T.y - cy, T.x); px = Math.cos(th)*STRK_B.dw*0.42; py = cy + Math.sin(th)*STRK_B.dh*0.42; }   // (e: the edge of the body that faces the hit)
+  else { const sp = STRK_ROWS[M.name].pts[M.spec.pt] || [0, 0.5]; px = sp[0]*STRK_B.dw; py = STRK_B.feet - STRK_B.dh + sp[1]*STRK_B.dh; }
+  const ox = 0, oy = M.spec.piv === 'f' ? STRK_B.feet : STRK_B.feet - STRK_B.dh*0.5;
+  P.ox = ox; P.oy = oy; P.p0x = px; P.p0y = py; P.tx = T.x; P.ty = T.y;
+  let a = Math.atan2(T.y - oy, T.x - ox) - Math.atan2(py - oy, px - ox);
+  while(a > Math.PI) a -= 2*Math.PI; while(a < -Math.PI) a += 2*Math.PI;
+  const lim = M.spec.turn; if(a > lim) a = lim; else if(a < -lim) a = -lim;
+  const c = Math.cos(a), s = Math.sin(a), rx = px - ox, ry = py - oy;
+  let x1 = ox + rx*c - ry*s, y1 = oy + rx*s + ry*c;
+  const L1 = Math.sqrt((x1 - ox)*(x1 - ox) + (y1 - oy)*(y1 - oy)) || 1, ax = (x1 - ox)/L1, ay = (y1 - oy)/L1;
+  const along = (T.x - ox)*ax + (T.y - oy)*ay;   // how far out the target is along the part's line
+  let st = along > L1 ? along/L1 : 1; if(st > M.spec.s) st = M.spec.s;
+  x1 = ox + ax*L1*st; y1 = oy + ay*L1*st;
+  let dx = T.x - x1, dy = T.y - y1; const dl = Math.sqrt(dx*dx + dy*dy), dm = M.spec.d*R;
+  if(dl > dm){ dx *= dm/dl; dy *= dm/dl; }
+  if(M.spec.pt === 'e'){ const tl = Math.sqrt((T.x - x1)*(T.x - x1) + (T.y - y1)*(T.y - y1)) || 1, mn = Math.min(dm, R*0.4), cur = Math.sqrt(dx*dx + dy*dy); if(cur < mn){ dx = (T.x - x1)/tl*mn; dy = (T.y - y1)/tl*mn; } }   // (a body hit always lunges in a little)
+  P.a = a; P.s = st; P.ax = ax; P.ay = ay; P.dx = dx; P.dy = dy; P.px = x1 + dx; P.py = y1 + dy;
+  P.gap = Math.sqrt((T.x - P.px)*(T.x - P.px) + (T.y - P.py)*(T.y - P.py));
+  return P;
+}
+// HOW FAR INTO THE HIT, by the move's own frame: -1 fully wound back (the last startup frame) .. 1 on the hit (every live frame) .. 0 standing again
+function strkK(M){
+  const S = M.S, t = M.mt, st = S.st, live = st + S.act;
+  if(t < st){ const q = (t + 1)/(st + 1); return -STRK.wind*q*(2 - q); }   // (eased in fast: the wind-up shows from the first frame)
+  if(t < live) return (t === st + 1 && S.act > 2) ? 1.06 : 1;
+  const n = Math.max(3, Math.round(S.end*STRK.ease)), q = (t - live + 1)/n;
+  if(q >= 1) return 0;
+  return 1 - q*q*(3 - 2*q);
+}
+// The transform this frame (drawFighter, round whichever body it draws): wound back, on the hit or easing back, as a turn about the pivot, a
+// stretch along the part's line and a shove. Returns true when it laid one. With `paint` (strkPaint, before the body) it lays nothing and draws
+// the smear (behind the body) and sets the own-art mark instead.
+const STRK_PART = { o:-1, t:-1, x:0, y:0, r:0, w:false };
+function strkAtkXf(f, paint){
+  const M = strkMove(f); if(!M) return (!paint && STRK.on && !(f.hitstun > 0) && strkName(f)) ? strkRelease(f) : false;
+  strkBox(f, M.name);
+  const k = strkK(M), face = f.face < 0 ? -1 : 1, R = f.r || SIZE_R;
+  ctx.scale(face, 1);
+  if(M.spec.spin){   // a pinwheel: whole turns about the middle through the live frames, wound back the other way first
+    const S = M.S, oy = STRK_B.feet - STRK_B.dh*0.5, t = M.mt, live = S.st + S.act;
+    let a = 0;
+    if(t < S.st) a = -0.5*((t + 1)/(S.st + 1));
+    else if(t < live) a = (t - S.st + 1)/S.act*M.spec.spin*2*Math.PI;
+    if(paint){ if(t >= S.st && t < live){ if(M.spec.nomark) strkPart(f, 0, oy, R*1.4, false); else strkMark(f, M, 0, oy, R*1.4, false); } ctx.scale(face, 1); return true; }
+    ctx.translate(0, oy); ctx.rotate(a); ctx.translate(0, -oy);
+    ctx.scale(face, 1);
+    return true;
+  }
+  const T = strkTarget(f, M);
+  if(T.ring){ ctx.scale(face, 1); return false; }
+  const P = strkSolve(f, M, T);
+  const kk = k < 0 ? 0 : k, wk = k < 0 ? -k : 0;
+  // the smear: from where the part was to the box's end, on the live frames, behind the body (drawn before the turn)
+  const S = M.S, live = M.mt >= S.st && M.mt < S.st + S.act;
+  if(paint){
+    if(live && P.gap > R*0.3 && !M.spec.nosm){ const g = strkLiveAge(f, M); if(g < 3) strkSmear(f, M, P, g/3); }
+    if(live){ if(!M.spec.nomark) strkMark(f, M, T.x, T.y, T.r, M.spec.w); else strkPart(f, P.px, P.py, T.r, M.spec.w); }
+    ctx.scale(face, 1); return true;
+  }
+  // the turn and stretch about the pivot, then the shove (wound back: the other way, a third as far, pulled back from the hit and crouched)
+  const a = P.a*kk - Math.sign(P.a || 1)*Math.min(0.4, Math.abs(P.a)*0.35 + 0.14)*wk + (M.spec.lean || 0)*kk;
+  const st = 1 + (P.s - 1)*kk - 0.08*wk, th = Math.atan2(P.ay, P.ax) - a;
+  const L = STRK_LAST[f.idx] || (STRK_LAST[f.idx] = { t:-9, rel:-99, k:0, a:0, st:1, th:0, tx:0, ty:0, ox:0, oy:0, cs:0 });
+  L.t = hazardT; L.k = k; L.a = a; L.st = st; L.th = th; L.tx = P.dx*kk - P.ax*R*0.35*wk; L.ty = P.dy*kk - P.ay*R*0.35*wk; L.ox = P.ox; L.oy = P.oy; L.cs = 0.12*wk;
+  strkLay(L, 1);
+  ctx.scale(face, 1);
+  return true;
+}
+// lays a stored pose, scaled by u (1 the whole pose): the shove, the turn about the pivot, the stretch along the part's line, the wind-up's crouch
+function strkLay(L, u){
+  ctx.translate(L.tx*u, L.ty*u);
+  ctx.translate(L.ox, L.oy);
+  if(L.a) ctx.rotate(L.a*u);
+  const st = 1 + (L.st - 1)*u, cs = L.cs*u;
+  if(st !== 1){ const th = L.th + L.a*(1 - u); ctx.rotate(th); ctx.scale(st, 1/Math.sqrt(st)); ctx.rotate(-th); }
+  ctx.translate(-L.ox, -L.oy);
+  if(cs){ const F = STRK_B.feet; ctx.translate(0, F); ctx.scale(1 + cs*0.7, 1 - cs); ctx.translate(0, -F); }
+}
+// A MOVE CUT SHORT (an aerial that lands, a move cancelled): the pose it was in eases out over 6 frames instead of snapping back
+const STRK_LAST = [];
+function strkRelease(f){
+  const L = STRK_LAST[f.idx]; if(!L || f.dead) return false;
+  if(L.t === hazardT - 1 && Math.abs(L.k) > 0.25 && L.rel < L.t) L.rel = hazardT;
+  const age = hazardT - L.rel; if(age < 0 || age >= 6) return false;
+  const q = 1 - age/6, u = q*q*(3 - 2*q), face = f.face < 0 ? -1 : 1;
+  strkBox(f, strkName(f) || f.name);
+  ctx.scale(face, 1); strkLay(L, u); ctx.scale(face, 1);
+  return true;
+}
+function strkPaint(f){ ctx.save(); try { strkAtkXf(f, true); } finally { ctx.restore(); } }
+// where the hitting part is, for the hit-art rule and for a hit-rules pass (strkPartAt)
+function strkPart(f, x, y, r, w){
+  const face = f.face < 0 ? -1 : 1;
+  STRK_PART.o = f.idx; STRK_PART.t = hazardT; STRK_PART.x = f.x + x*face; STRK_PART.y = f.y + y; STRK_PART.r = r; STRK_PART.w = !!w;
+}
+function strkMark(f, M, x, y, r, w){ strkPart(f, x, y, r, w); if(typeof haOwnArt === 'function') haOwnArt(f); }
+function strkPartAt(f){ return (f && STRK_PART.o === f.idx && STRK_PART.t === hazardT) ? STRK_PART : null; }
+// THE SMEAR of a fast thrust: a band in the part's own colours from where its tip started to the box's end, broad at the body and narrowing to a
+// point, with the show's dark edge; it thins and fades over the live frames. In the fighter's own space facing right (ctx already mirrored).
+function strkSmear(f, M, P, u){
+  const C = STRK_ROWS[M.name].col, R = f.r || SIZE_R, x0 = P.px, y0 = P.py, x1 = P.tx, y1 = P.ty;   // (from the part's tip where the pose puts it, so it starts at the body)
+  const dx = x1 - x0, dy = y1 - y0, L = Math.sqrt(dx*dx + dy*dy); if(L < 4) return;
+  const nx = -dy/L, ny = dx/L, w = R*0.32*(1 - u*0.6), a0 = drawAlpha*(1 - u*0.7);
+  ctx.save(); ctx.globalAlpha = a0; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x0 + nx*w, y0 + ny*w); ctx.lineTo(x1, y1); ctx.lineTo(x0 - nx*w, y0 - ny*w); ctx.closePath();
+  ctx.fillStyle = C[0]; ctx.fill(); ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0 + nx*w*0.35, y0 + ny*w*0.35); ctx.lineTo(x0 + dx*0.8, y0 + dy*0.8); ctx.lineTo(x0 - nx*w*0.35, y0 - ny*w*0.35); ctx.closePath();
+  ctx.fillStyle = C[1]; ctx.fill();
+  ctx.globalAlpha = a0*0.8; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.beginPath();
+  for(const q of [-0.7, 0.7]){ ctx.moveTo(x0 + nx*w*q - dx*0.15, y0 + ny*w*q - dy*0.15); ctx.lineTo(x0 + nx*w*q*0.4 + dx*0.55, y0 + ny*w*q*0.4 + dy*0.55); }
+  ctx.stroke(); ctx.restore();
+}
+// A HIT TAKEN: for a row fighter in hitstun. Impact (the first frames of the reaction): squashed along the blow. Then leaning away from it, eased
+// out over the last frames of the hitstun. Launched hard: stretched along the flight and turning over, faster the harder. Returns true when it laid one.
+function strkHurtOn(f){ return STRK.on && !!strkName(f) && !f.fsId && !f.oc && !f.dead && (f.hitstun > 0 || f._hurtAnim > 0); }
+function strkHurtXf(f){
+  if(!strkHurtOn(f) || strkMove(f)) return false;
+  strkBox(f, strkName(f));
+  const R = f.r || SIZE_R, vx = f.vx || 0, vy = f.vy || 0, v = Math.sqrt(vx*vx + vy*vy), hs = f.hitstun > 0 ? f.hitstun : 0;
+  const face = f.face < 0 ? -1 : 1, away = Math.abs(vx) > 0.5 ? (vx < 0 ? -1 : 1) : -face;
+  const age = strkHitAge(f), q0 = STRK_HIT[f.idx], I = Math.max(0.15, Math.min(1, (q0 ? q0.hs0 : hs - 8)/25));   // how hard: the hitstun the hit gave (light 0.15 .. hard 1)
+  const cy = STRK_B.feet - STRK_B.dh*0.5, ha = f._hurtAnim > 0 ? f._hurtAnim : 0, imp = age < 4 ? 1 : (age < 8 ? 1 - (age - 4)/4 : 0), frozen = f._hsV > 0;
+  if(hs > 0 && v > 7.5 && !frozen && age >= 4 && f.onground === false){   // (_hsV is the host's; a client sees the age)   // LAUNCHED: stretched along the line of flight and turning over, faster the harder
+    const th = Math.atan2(vy, vx), st = 1 + Math.min(0.3, (v - 7.5)*0.025), sp = Math.max(0, age - 3);
+    const spin = (vx < 0 ? -1 : 1)*sp*(0.12 + Math.min(0.3, v*0.012));
+    ctx.translate(0, cy); ctx.rotate(th); ctx.scale(st, 1/st); ctx.rotate(-th); ctx.rotate(spin); ctx.translate(0, -cy);
+    return true;
+  }
+  // the flinch: the top thrown back away from the blow (about the feet on the ground, the middle in the air), squashed against it on the impact,
+  // eased out over the last 6 frames of the hitstun
+  const fade = hs > 0 ? Math.min(1, hs/6) : ha/HURT_ANIM, py = (f.onground !== false || frozen || age < 6) ? STRK_B.feet : cy;   // (about the feet while the freeze holds them on the floor)
+  const lean = away*(0.24 + 0.36*I)*fade, sq = imp*(0.14 + 0.14*I);
+  ctx.translate(away*R*(0.1 + 0.25*I)*fade, 0);
+  ctx.translate(0, py); ctx.rotate(lean);
+  if(sq) ctx.scale(1 - sq*0.6, 1 + sq*0.25);
+  ctx.translate(0, -py);
+  return true;
+}
+// The frame layer's body (its lean, squash, shove and spin) gives way to the pose above for a row fighter in a move or a hit, so the body is not
+// moved twice; its face, arms and legs stay. Through the rest of the hitstun the hurt face stays on too (the frame layer's lasts 10 frames).
+function strkFrFix(f, fd){
+  const P = _FP, atk = strkOn(f), hurt = !atk && strkHurtOn(f);
+  if(!atk && !hurt) return;
+  P.rot = 0; P.sx = 1; P.sy = 1; P.dx = 0; P.dy = 0; P.spin = 0; P.smear = 0;
+  if(hurt && f.hitstun > 0 && P.mom !== FM_TUMBLE && fd.hurt){ if(P.mom !== FM_HURT){ P.mom = FM_HURT; P.arm = FA_RAISE; P.amt = 0.9; P.leg = FL_TUCK; P.lamt = 0.2; } if(P.fi > 1) P.fi = 1; P.eye = fd.hurt[0]; P.mouth = fd.hurt[1]; }   // (the hurt face for the whole hitstun)
+}
+// A move drawn here whose MOVE_ART drew the hitting part apart from the body (Naily's point over her head): that picture is not drawn (drawMoveArt).
+function strkHidesMA(f){ const M = strkMove(f); return !!(M && M.spec.hidema); }
+// HOW LONG SINCE THE HIT, in drawn frames (a hit's freeze stops the hurt timer, not this): a note kept by the drawing only, per fighter slot.
+const STRK_HIT = [];
+function strkHitAge(f){
+  const q = STRK_HIT[f.idx] || (STRK_HIT[f.idx] = { t0:-99, last:0, hs0:0 }), h = f._hurtAnim > 0 ? f._hurtAnim : 0;
+  if(h > q.last || (h === HURT_ANIM && hazardT - q.t0 > 60)){ q.t0 = hazardT; q.hs0 = (f.hitstun > 0 ? f.hitstun : 0) - 8; }
+  q.last = h;
+  return hazardT - q.t0;
+}
+// THE WHITE FLASH, on a row fighter: a hit taken keeps it for the impact's first 3 frames only (it washed the body out for the whole freeze, and the
+// hurt pose with it), and a move drawn here has none (a jab flashed its swinger white, over the very pose that shows the hit). The flash is laid
+// back as it was after the drawing (render-only; the sim and the wire never see the change).
+function strkDrawFighter(f){
+  if(!STRK.on || !(f.flash > 0)) return strkDrawFighter0(f);
+  const hurt = f._hurtAnim > 0 && strkHurtOn(f) && strkHitAge(f) >= 3;
+  if(!hurt && !strkOn(f)) return strkDrawFighter0(f);
+  const fl = f.flash; f.flash = 0;
+  try { return strkDrawFighter0(f); } finally { f.flash = fl; }
+}
+// drawn frames since this move's first live frame was drawn (hit freeze stops the move's own frame, not this): for the smear's fade
+const STRK_LIVE = [];
+function strkLiveAge(f, M){
+  const q = STRK_LIVE[f.idx] || (STRK_LIVE[f.idx] = { seq:-1, t0:0 }), seq = f._atkSeq || 0;
+  if(q.seq !== seq){ q.seq = seq; q.t0 = hazardT; }
+  return hazardT - q.t0;
+}
+/* STRIKE-POSES-END */
 function drawFighter(f){
   if(f._ldgD && !LDG_DRAW){ ldgDrawFighter(f); return; }   // LEDGE HANG: hanging, climbing or rolling up, drawn round the body (ldgDrawFighter)
   if((f._rec && f._rec.hide) || f._recHide) return;   // RECOVERY TYPES: a teleport's vanish (the host's state; a guest's picture carries it as rh: netRecOut)
@@ -176112,8 +176433,9 @@ function drawFighter(f){
   const blink=f.invuln>0 && !fading && (f.invuln%8<4);
   const dkK = darkOn() ? darkSeeK(f) : 1;   // LIGHTS OUT (an event twist): a fighter far from you is faint (darkSeeK); its name tag is not (below)
   const ghostA = (f._oneGhost ? 0.55 : 1) * (fading ? Math.max(0.1, f._tpT/TP.vanish) : 1) * (FINX.length ? ootpFade(f) : 1) * dkK * dsmBodyK(f) * bottleSeenK(f);   // One's ghost fighter is a ghost: you can see through it (and a foe Eraser is rubbing out fades: ootpFade)
-  ctx.globalAlpha=(blink?0.4:1)*ghostA;
-  drawAlpha=(blink?0.4:1)*ghostA;   // sprites composite against this instead of reading back ctx.globalAlpha
+  const blinkA = (blink && STRK.on && f.hitstun > 0 && strkHurtOn(f)) ? 0.75 : 0.4;   // (STRIKE POSES: a row fighter's hit-grace blink is fainter while the hit is shown, so the hurt pose reads)
+  ctx.globalAlpha=(blink?blinkA:1)*ghostA;
+  drawAlpha=(blink?blinkA:1)*ghostA;   // sprites composite against this instead of reading back ctx.globalAlpha
   if(f.onground && !FS_TURN && !(MCAVE && MCAVE.on)){ ctx.save(); ctx.globalAlpha *= 0.2; ctx.fillStyle = '#10200c'; ctx.beginPath(); ctx.ellipse(0, f.r - 1, f.r*0.85, 4, 0, 0, 7); ctx.fill(); ctx.restore(); }   // JURY 2: a soft contact shadow, so a small fighter on grass is anchored to it
   // IFRAME INDICATOR. Invulnerability used to show only as the sprite blinking translucent, which is
   // hard to read at a glance and easy to mistake for a rendering glitch. A bubble now sits around
@@ -176180,8 +176502,9 @@ function drawFighter(f){
   // does a batch-2 row's (`cosHook`): its hook runs for the swaps it drew before the batch, and poseKey gives it no picture of the set.
   // SKINS KEEP THE MOVE'S POSE (the owner, 2026-12-08): a costume is worn over the move's picture (COS_POSE), a picture skin is drawn in its place (skinPoseBody).
   const _hatN = COS_HAT_N;
-  if(anim && anim.body && !skinLive){ const cst = cosCostume(skin, f.name), cp = COS_POSE; COS_POSE = cst ? { f:f, name:f.name, art:cst } : null; ctx.save(); try{ handled = (anim.body(f, ctx) === true); } finally { ctx.restore(); COS_POSE = cp; } }
-  else if(skinLive && !f.oc){ ctx.save(); try{ handled = skinPoseBody(f, anim, skin, skinSp); } finally { ctx.restore(); } }
+  if(STRK.on) strkPaint(f);   // (STRIKE POSES: the smear of the hit, behind the body)
+  if(anim && anim.body && !skinLive){ const cst = cosCostume(skin, f.name), cp = COS_POSE; COS_POSE = cst ? { f:f, name:f.name, art:cst } : null; ctx.save(); if(STRK.on && !strkAtkXf(f)) strkHurtXf(f); try{ handled = (anim.body(f, ctx) === true); } finally { ctx.restore(); COS_POSE = cp; } }
+  else if(skinLive && !f.oc){ ctx.save(); if(STRK.on && !strkAtkXf(f)) strkHurtXf(f); try{ handled = skinPoseBody(f, anim, skin, skinSp); } finally { ctx.restore(); } }
   // A body that replaces the default one keeps the hat too, on top of it and facing the same way -- unless that body drew it already (a body made of
   // the fighter's own pictures goes through drawSpriteBody, which puts the hat on: Marshmallow, Naily and Pillow wore two, one floating over the other).
   if(handled && cos && cos.hat && COS_HAT_N === _hatN){ ctx.save(); ctx.scale(visualFace(f),1); try{ drawCosHat(ctx, cos.hat, f.r/24, -f.r, -f.r*0.2); }catch(e){ cosDrawFail(e); } ctx.restore(); }
@@ -176213,6 +176536,7 @@ function drawFighter(f){
 
     if(anim && anim.under){ ctx.save(); anim.under(f, ctx); ctx.restore(); }   // behind the body (8-Ball's pocketed balls: 8-BALL REMADE)
     ctx.save();
+    if(STRK.on && !strkAtkXf(f)) strkHurtXf(f);   // THE FIGHTER DOES THE HIT (pilot): the body onto the hit, or the hit taken (strkAtkXf, strkHurtXf)
     if((sx!==1||sy!==1||shear) && !bowpOn(f) && !leafpOn(f)){   // (Bow's and Leafy's puppets draw their own squash and stretch)
       ctx.translate(0,f.r); ctx.scale(sx,sy); if(shear) ctx.transform(1,0,shear,1,0,0); ctx.translate(0,-f.r);
     }
@@ -176273,7 +176597,7 @@ function drawFighter(f){
   if(f.onground !== false && Math.abs(f.vx||0) > 4){ ctx.save(); drawRunDust(f); ctx.restore(); }
   if(hurtK(f) > 0){ ctx.save(); drawHitSpark(f); ctx.restore(); }
   // POST-BODY pass: overlays/effects (trails, afterimages, glows) in unscaled space
-  if(anim && anim.over){ ctx.save(); anim.over(f, ctx); ctx.restore(); }
+  if(anim && anim.over){ ctx.save(); if(STRK.on && !strkAtkXf(f)) strkHurtXf(f); anim.over(f, ctx); ctx.restore(); }   // (STRIKE POSES: a row fighter's overlay -- Bubble's shine -- moves with the posed body)
   { ctx.save(); arFx(f, ctx); ctx.restore(); }   // ANIMATION BATCH 1: the reason for an effect, drawn (arFx)
   { ctx.save(); ar2Fx(f, ctx); ctx.restore(); }   // ANIMATION BATCH 2: the reason for an effect, drawn (ar2Fx)
   { ctx.save(); ar3Fx(f, ctx); ctx.restore(); }   // ANIMATION BATCH 3: the reason for an effect, drawn (ar3Fx)
@@ -176294,6 +176618,7 @@ function drawFighter(f){
   if(f.kit && f.kit.special === 'serve') tbDrawRack(f);   // Tennis Ball's parts on his back, what he is making or riding, and his menu (TENNIS BALL'S PARTS)
   ctx.restore();
 }
+const strkDrawFighter0 = drawFighter; drawFighter = strkDrawFighter;   // (STRIKE POSES: the white of a hit, kept to the impact on a row fighter)
 // ---- WHICH WAY A FIGHTER IS DRAWN ------------------------------------------------------------
 // `f.face` is INTENT — the way a fighter is aiming, set by input and by the AI turning toward its
 // target. It is not the way they are travelling, and the two disagree constantly: measured in real
