@@ -825,6 +825,11 @@ and start"
 2026-12-28 (right after Purgatory Mansion round 5 went live): "pm has great art, but gameplay... not so much"
 2026-12-28 (box: what feels wrong in Purgatory Mansion's gameplay; picked Cramped fights and Too much travel, and typed): "nothing diverse. i think we can have towers which give extra projectile reach, or stuff like that."
 2026-12-28 (boxes on the Purgatory Mansion gameplay design): Crash Hall: "Yes, build it (Recommended)"; tower boost (options were 1.5x far / 1.5x far and 1.25x faster / height only): "2x"; shortcuts: "Both (Recommended)"; extras: "Crush crawl,Swinging chandelier"
+2026-12-28 (boxes after The Society S4 round): hospital: "Keep the shape"; HOOT roof wing: "Keep it"; Society: "Merge it"
+2026-12-29 (boxes after the PM gameplay round, trips 3-17% longer): travel: "Bridge across the hall,Stairs to the landings"; towers (options CPUs use them / fixed 2x for all): "CPUs use them"; art: "Yes, art pass first (Recommended)"
+2026-12-30 (boxes after PM round 2): towers: "Shots angle down"; hall stairs: "One hop up (as built)"; ghost ways moved to floor 2: "Revert it"
+2026-12-30 (with a crop of PM round 2's MePad-side lookout tower top: a MePad screen with a face on a white frame): "what is this ahh thing?"
+2026-12-30 (boxes on Purgatory Mansion round 3): ghost doorways back on S1/S2 make one side's carry 1.40x slower: "well, it is an asymetric map, so give the other side the bonus"; towers CPU-less: "Player-only is fine"; art 8/10: "Fix the rest, then push"
 
 ## Moves, smashes & Final Smashes
 
@@ -1206,6 +1211,23 @@ and start"
 2026-12-28 (box: Pickle and Firey Jr. look-alike up airs and up specials; 10 fighters share the multi-hit up air, 8 the carry-up up special): "Old-vs-new list for all 18"
 2026-12-28 (OC rework build just started; Trapper OCs chain traps): "limit traps to one per thing"
 2026-12-28 (box: what "limit traps to one per thing" means): "Every trap move, one each" (every fighter and OC: each trap move can have only one trap out at a time; setting a new one removes the old one)
+2026-12-28 (after the OC rework v2 went live): "why are the oc things just a copy of other things? you didnt even change daily specials"
+2026-12-29 (box: how to fix the OC copies): "Replace every copy (Recommended)" (check all 103 picks against every roster move; each copy gets a new move of the OC's own that fits its type; old-vs-new list shown before building)
+2026-12-29 (right after the OC copies box): "aaaalso, whatever happened to no skydrops? my oc has one?"
+2026-12-29 (after I offered to take Drop Trap off and push it with The Society): "yes, remove drop trap and push with the society. and the ocs dont really have a combo game, since there are no good specials that can combo, just really strong ones, and the fact that the hurtbox is always a circle will prob ban them in practice"
+2026-12-29 (boxes after the OC copies list): build: "Build the whole list (Recommended)"; combos (tone specials down to ~3-9%, one KO special a build, KO power to smashes): "a, but no \"one ko special per build\", remove labels on specials"; hurtbox: "Traced shape, roster height (Recommended)"
+2026-12-30 (boxes after the new OC build): cooldown: "Own cooldown each"; specials above 9% (Range Bolt 13, Charge Pod 13, Mat Grab 12, Air Catch 12, Shot Put 10): "Keep them"; push: "Push after your answers"
+2026-12-30 (same message): "also, we need to diversify the roster. so many things are still the same, and we dont have fighters with disjoints or anything."
+2026-12-30 (box: the new OC per-special cooldowns made a Trapper Hang Snare/Bola ladder, 13-23 hits to ~90%, plus shorter precise Zoner/Grappler ladders; I called ladders against the rules): "dude, that isnt a rule for the ladders. i just dont want them to be op like sm4sh bayo."
+2026-12-30 (same message, on the roster diversity / disjoints plan): "oh, and disjoints arent just the things we should change. some characters could have strong specials, but weak airs and tilts, or stuff like that(not just that, be creative)"
+2026-12-30 (box: take KO power out of some fighters' up tilts and up airs?): "we dont have things like helicopter kick, or things like feint jump which can be used as things to edgeguard ppl with on last stock, so if a, then maybe replace them."
+2026-12-30 (on the roster diversity build, up tilts): "oh, and for up tilts something for ONE of them(only one character, note) could be that they flip themselves to do a kick(something like brawler's)"
+2026-12-30: "do we have any mostly-horizontal recoveries?"
+2026-12-30 (after I said there are no Smash-style sideways recoveries, only Bow's Teleport and Foldy's glide, and asked whether to add sideways recoveries for 3-4 fighters to the kit-shapes batch): "oh, and then there is helicompter kick"
+2026-12-30: "also, why doesnt each fighter have individual recoveries"
+2026-12-30: "any characters with truly bad recoveries"
+2026-12-30 (box: Lightning's new neutral special replacing Chain Bolt -- Static Charge / Ball Lightning / Ground Current / Supercharge): "Static Charge"
+2026-12-30 (boxes: replacements for the removed finishers): Pen's Cap Sentry -> "Signature Slash"; Cake's Wheel Out the Cake Tosser (options Frosting Swirl / Sprinkle Burst / Layer Drop) -> "let's get a bit away from \"she's cake! that's all.\""
 
 ## Bosses, Boss Rush & secrets
 
@@ -1741,6 +1763,14 @@ and do teh same for abr"
 2026-12-28 (on the Dec 27 win-rate movers, Ruler -27 marked unknown): "and for ruler, i think it was his smash might have been a combo starter, or that the x might have been used in a cycle with c"
 2026-12-28 (Marshmallow +22 bisect testing the owner's Flower/Remote/Ruler theories): "how are the theories going? and, can we start a detailed win-rate thing that shows position, and if they are in advantage or stuff like that(not just that)"
 2026-12-28 (PB = Puffball, per the owner on 2026-11-13; her up special is Float Boost): "also, nerf pb's up-special"
+2026-12-29 (while I was starting the OC build): "oh, and start jobs that will give something interesting and more knowledge of the roster"
+2026-12-29 (after I said the matchup chart job does each of the mains vs every fighter): "do the same for all charcters, then show me the most interesting ones. and make the \"first official tier list\""
+2026-12-30 (boxes on the roster diversity plan): same-frame hits (first-listed fighter wins 95%): "Bigger hit wins"; disjoints as a trait (body hits extend the hurtbox, weapons don't) + ground clank/air trade: "Yes, both (Recommended)"; first build batch (mains / kit shapes for 20 / the 18 look-alike moves): "a,b,c"
+2026-12-30 (after I offered a 64-spot recovery test for all 117 fighters, run when a job slot frees): "yes, queue the recovery test"
+2026-12-30: "also, should lightnings neutral special be nerfed?"
+2026-12-30 (box: nerf Lightning's Chain Bolt -- instant, homing, 260 px, through walls, 8% + two arcs; options wind-up / clear line / shorter reach / leave it): "get rid of it"
+2026-12-30: "also, did we nerf cake tosser? and get rid of both cap sentry and cake tosser"
+2026-12-30 (box: push the hit rules -- review tags then push / push now / let me try it first): "Review tags, then push (Recommended)"
 
 ## Art, animation & polish
 
@@ -1859,6 +1889,16 @@ and do teh same for abr"
 2026-12-27 (while Marshmallow's up throw was being tested): "show me new art"
 2026-12-28: "also, a lot of attacks just show their hitboxes. it isnt fun"
 2026-12-28 (after the hitbox-looking attacks audit started, with Paintbrush's smash as the model): "yeah, paintbrush's smash is really a standout, taking advantage of the fact that he CAN paint, and so it's like cloud's kanji"
+2026-12-28 (box after the hitbox-looking attacks audit; options were hide if the move has art / fade to an outline / training and hitbox viewer only / keep): "Hide it if the move has art (Recommended)" (moves with their own art show only that; moves without keep hit art until they get real art, batch by batch, mains first)
+2026-12-30 (with a crop of PM round 2 where the new Crash Hall's flat red timber-grid wall meets the round-5 show-cut rooms): "artstyle shift? whyy?"
+2026-12-30 (same box answer): "also, tilts and airs dont feel like im doing them, they feel like a magical force is attacking, and damage take anims are bad, and so are tilt attack anims. like for pin, we should at least see her push her pin during her up tilt. come on!"
+2026-12-30: "also, remember that we need good sfx and voicelines. we need the voicelines and sfx BADLY"
+2026-12-30 (boxes on sound): voices: "do the voicelines, but adapt them to a fighting game, so take the pitch and intones and stuff, and then adapt them using a tool you will build. so a, but adapt(kinda)"; sfx: "Free pack + show (Recommended)"; line types: "oh! have we made the victory anims yet?,Attack grunts,Hurt and KO,Special callouts"
+2026-12-30 (after I said every fighter has had their own victory animation since Dec 15): "the victory anim is nothing like smash's"
+2026-12-30 (box: which sound downloads -- small 16 MB batch / full list about 55 MB / full + speech-to-text about 102 MB / wait): "b, but also s3e1, and anything needed. after that, remove them once done."
+2026-12-30 (on the voice demos, after I said Fanny's speaker was doubtful): "for fanny, if you hear \"I Hate you\" then that's him"
+2026-12-30 (voice lines, right after the Fanny note): "black hole talks about death prevention"
+2026-12-30 (voice lines, after the Black Hole note): "and needle says \"dont call me needy\""
 
 ## Online, UI & players
 
@@ -1981,6 +2021,8 @@ and do teh same for abr"
 2026-12-28 (asked where "spit" shows up for Puffball's power drain copy): "it's from before, when we removed x being a projectile; pb's neutral special before was a strengthen of that"
 2026-12-28 (after the one-trap-each report and the push question): "edge cases are an issue with ledges and grapple up cs"
 2026-12-28 (box: which grapple up special ledge problems; picked Goes through the stage, and typed): "problems in teams maps"
+2026-12-30 (screenshot of the live result screen: Firey Jr. wins on Goiky Field, ELIMINATION CEREMONY / YOU WIN!, Firey Jr. standing still in a spotlight with two sparkles, quip "Just like my dad!", no scene): "and they dont exist"
+2026-12-30: "uhhh, cake's attacks are uninterruptible"
 
 ## Updates, pushes & process
 
@@ -2309,6 +2351,10 @@ and do teh same for abr"
 2026-12-28 (asked: push the Purgatory Mansion cooler round? and blend the walls at the crack or keep hard steps?): "push it. keep the hard steps"
 2026-12-28 (11 kill-confirm lines in Update 15's main What's new list): "remove text about kill confirms; just put them into minor stat changes"
 2026-12-28 (after I said I'd move the kill-confirm lines once the wiki push finished): "push the changelog change. also, pm has great art, but gameplay... not so much"
+2026-12-28 (boxes after the OC rework report): Lance Beam length: "About 400 px"; OC forward smash: "One per type (as built)"; push: "Push those three" (trap rule, Puffball Float Boost nerf, Mind Read copy fix; OCs wait)
+2026-12-28 (after the OC rework Lance Beam fix): "push the oc rework"
+2026-12-29: "push the hit art and grapple fix"
+2026-12-30 (after I asked to push the new OCs once the Trapper trim passes): "yes, push the ocs when the trim passes."
 
 ## Status questions & check-ins
 
@@ -2670,6 +2716,8 @@ and do teh same for abr"
 2026-12-28 (Purgatory Mansion cooler round running): "how is the purgatory mansion going?"
 2026-12-28 (Society, PM cooler, Marshmallow bisect and Gaty Hinge Magnet jobs running): "how is the society going? and the others?"
 2026-12-28 (PM cooler round in its final checks): "how is the purgatory mansion going?"
+2026-12-29: "how are the matchups going?"
+2026-12-30 (evening): "how are the matchups going?"
 
 ## Working rules, budget & agents
 
