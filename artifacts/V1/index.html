@@ -13028,6 +13028,9 @@ const CTF = { live:null, map:null, mapId:null, prevStage:null, lastMap:null, bui
 const CTUT = { active:false, setup:false, step:0, t:0, S:{}, prev:null, after:null, reason:null, code:null, enterHit:false, piece:null, door:null, sessionDone:false };
 
 function ctfOn(){ return SETTINGS.mode === 'ctf'; }
+// MAX PERCENT (koCap) KOs only in Capture the Flag now (the owner, 2026-12-31: "remove max percent" / "except in ctf"), and in a contest that sets its own (f._koForced: the 100% contest).
+// Everywhere else a stock is lost only off the blast zone, as in Smash. koCap itself stays (the percent colours, the CPUs, the Final Smash floor still read it).
+function koCapOn(f){ return f.koCap > 0 && f.pct >= f.koCap && (ctfOn() || !!f._koForced); }
 function ctfMapIds(){ return Object.keys(CTF_MAPS).filter(k=>!CTF_MAPS[k].wip); }   // (a map marked wip is only played when asked for: CTF.forceMap)
 // A map marked BETA can be picked by name (its button says so) but Random leaves it out: the owner's rule (2026-10-14) that a map ships only once
 // its CPU-only probe passes; the factory's CPUs still search it too slowly.
@@ -26107,6 +26110,7 @@ const CHANGELOG = [
     "Bow: her down tilt Footstool slides out a real footstool. It trips foes, stays 2 seconds, and only Bow can jump off it, for a higher jump. Her chair moves now say the chair does the hitting.",
     "Marshmallow: her neutral air is now Mop Twirl, one full circle of the mop at arm's length. Only the wet mop head hits, and it leaves them slippery.",
     "Tennis Ball: his Attack is now Volley, a racket tap that pushes them back a short way and never launches them.",
+    "No more max percent: outside Capture the Flag, damage no longer knocks you out at a set percent. You lose a stock only when you are launched off the screen, as in Smash.",
     "Lightning: Chain Bolt is gone. New neutral special, Static Charge: hold to build static, let go to burst in a ring around him. The longer the hold, the bigger and harder the ring; hold too long and he shocks himself.",
     "Pen: Cap Sentry is gone. New finisher, Signature Slash: he lunges ahead writing a scribble line through foes, a few quick nib hits and then a launch. A miss leaves him open.",
     "Pickle: up special Fist Thingy, Feint. Tap it and the fist carries him up as before (one 2% catch, no small hits). Hold it on the ground and the fist shoots up alone in front of him as a tall pillar (10%) while he stays down. New up air Spring Glove: a boxing glove on a spring shoots straight up, strong but slow to pull back.",
@@ -41846,7 +41850,7 @@ function kocFinal(t){ return !!t && !t.dead && t.stocks <= 1 && !t._oneGhost && 
 // A hit has set t's launch (applyHit; a Final Smash's let-go): the last KO starts on the blow when it will carry them out. Not when the damage
 // cap is about to take them (applyHit's koCap, right after): that KO is on the spot, so it gets the shorter close-up there (eliminate: kocKo),
 // not the long one that followed a flight the cap then cut short.
-function kocLaunch(t){ if(!KOC.on && !(t.pct >= t.koCap) && kocFinal(t) && fsKoFlight(t, true)){ const p = mcRealPt(t); kocStart(t, p.x, p.y, FS_SLOW.frames, t.idx); } }   // (MOON CAVES: the close-up at the real place)
+function kocLaunch(t){ if(!KOC.on && !koCapOn(t) && kocFinal(t) && fsKoFlight(t, true)){ const p = mcRealPt(t); kocStart(t, p.x, p.y, FS_SLOW.frames, t.idx); } }   // (MOON CAVES: the close-up at the real place)
 // eliminate(): f's last stock is gone. When that ends the match and the blow did not already start it, the shorter one where they went out.
 function kocKo(f){
   if(!kocApplies() || kocSides(f) > 1 || (KOC.on && KOC.idx === f.idx)) return;
@@ -85056,7 +85060,7 @@ function step(){
   if(CBW) cbAfterMove();   // THE COLLECTION: the islands drift and carry who stands on them, the pinwheel's slow fall
   if(LHC) for(const f of fighters) lhcKeep(f);
   if(CRN) for(const f of fighters) crnKeep(f);   // THE RULER'S CROWN: in an interior you stay inside its walls (crnKeep); outside, nobody falls through the kingdom's ground   // STAPY'S CONTEST: after everyone has moved this frame, anyone a warp or a long dash put through a room's wall (or the arena's) is back inside (lhcKeep)
-  if(!SPLEEF && !STEPS && !BHC && !FDR && !RACE.active && !KOC.over) for(const f of fighters){ if(!f.dead && !f._fsLock && !f._oneGhost && f.koCap > 0 && f.pct >= f.koCap) eliminate(f); }
+  if(!SPLEEF && !STEPS && !BHC && !FDR && !RACE.active && !KOC.over) for(const f of fighters){ if(!f.dead && !f._fsLock && !f._oneGhost && koCapOn(f)) eliminate(f); }
 
   // projectiles
   const liveTurrets = projectiles.filter(p => (p.turret || p.fernTrap) && p.life > 0);   // (FERN REWORK: a foe's shot breaks Fern's Root Trap)
@@ -98259,7 +98263,7 @@ function finC12_meet(f, t, o){
     const heal = Math.min(t.pct, -d);
     t.pct = Math.max(0, t.pct - Math.min(heal, HEAL_MOVE_CAP));
     f.pct += heal; f._dmgTaken = (f._dmgTaken || 0) + heal; f.lastHitBy = t; f.flash = 6;
-    if(f.pct >= f.koCap && !f.dead && !SPLEEF && !STEPS && !BHC && !FDR) eliminate(f);   // (SPLEEF and 500 STEPS: damage never KOs)
+    if(koCapOn(f) && !f.dead && !SPLEEF && !STEPS && !BHC && !FDR) eliminate(f);   // (SPLEEF and 500 STEPS: damage never KOs)
   }
   if(!t.dead && !f.dead) fxHit(f, t, o, 0, o.face*P.kbx, P.kby);
 }
@@ -103183,7 +103187,7 @@ function holdDamage(f, t, dmg){
   t.pct += dmg; t._dmgTaken = (t._dmgTaken || 0) + dmg; f._dmgDealt = (f._dmgDealt || 0) + dmg; t.lastHitBy = f; t._lastHitT = hazardT;
   t.flash = 6; t._hurtAnim = HURT_ANIM;
   if(dmg > 0) SFX.hit(dmg);
-  if(t.pct >= t.koCap && !t.dead && !FDR) eliminate(t);   // (THE WIND RACE: damage never KOs)
+  if(koCapOn(t) && !t.dead && !FDR) eliminate(t);   // (THE WIND RACE: damage never KOs)
 }
 function doThrow(f, t, kind){
   const H = f._hold, G = H.G, T = G[kind];   // (FRAME BUDGET: the 20-frame throw wind-up of the no-tell sweep is gone -- a throw launches at once, as it did before it; the hold is capped by LOCK.max)
@@ -120474,7 +120478,7 @@ function pieBerryNear(f, x, y, rad){ for(const q of pieBerries(f)) if(Math.hypot
 function pieSelfHurt(f, n){
   if(!f || f.dead || !(n > 0)) return;
   f.pct += n; f._dmgTaken = (f._dmgTaken || 0) + n; f.flash = 8; f._hurtAnim = HURT_ANIM;
-  if(f.pct >= f.koCap && !f.dead && !SPLEEF && !STEPS && !BHC && !FDR) eliminate(f);   // (SPLEEF and 500 STEPS: damage never KOs)
+  if(koCapOn(f) && !f.dead && !SPLEEF && !STEPS && !BHC && !FDR) eliminate(f);   // (SPLEEF and 500 STEPS: damage never KOs)
 }
 
 // ---- EXPLOSIVE BLUEBERRY (special, C) ----
@@ -123445,7 +123449,7 @@ function fxHdPoleStep(o, f){
   fxBossCircle(f, o, 'trap', o.x, o.hdh - 6, P.trapR, P.trapDmg);
   if(!(TESTMODE.active && !TESTMODE.damage)){ f.pct += P.selfDmg; f._dmgTaken = (f._dmgTaken || 0) + P.selfDmg; }
   f.flash = 8; f._hurtAnim = HURT_ANIM; f.vy = P.kick*recV(f); f._ff = false;
-  if(f.pct >= f.koCap && !f.dead && !FDR) eliminate(f);
+  if(koCapOn(f) && !f.dead && !FDR) eliminate(f);
   shake(4); for(let k = 0; k < 8; k++) puff(o.x + (k - 4)*7, o.hdh - 4, k % 2 ? HD_INK.flame : HD_INK.spark, 4);
   noise(0.18, 0.16, 1400, 0, 500); tone(180, 0.16, 'square', 0.12, 0, 90);
   o.ph = 'stand'; o.hdf = hazardT; o.hdu = hazardT + P.stand;
@@ -126789,7 +126793,7 @@ function applyHit(t, dmg, kbx, kby, from, opts){
   hitFx(t, from, dmg, hitGround);   // the layered sparks, the flash ring on a heavy hit, the launch dust (HIT EFFECTS)
   if(!isTick && dmg > 0) juiceMarkHit(t, from, jCls, hitGround);   // MOVE JUICE: the stamp the drawing plays (the flash star, lines, chips, a clean spark; the shake, now on strong hits only: juiceHit)
   // per-character damage KO: pile on enough % and they burst regardless of position
-  if(t.pct>=t.koCap && !t.dead && !FDR) eliminate(t);   // (THE WIND RACE: damage never KOs) no "maxed out!" line ("Remove them all"): eliminate puts up the KO line, the one line a KO keeps
+  if(koCapOn(t) && !t.dead && !FDR) eliminate(t);   // (THE WIND RACE: damage never KOs) no "maxed out!" line ("Remove them all"): eliminate puts up the KO line, the one line a KO keeps
 }
 // WHO TO NAME (hazard KOs): a hit with no fighter behind it (Evil Leafy in the Evil Forest, a boss's contact hit, the lava) used to leave lastHitBy nameless or stale, so the KO read "KO'd!" with no one to blame
 // (the playtest showed "?"). hzMark stamps the thing's name on the victim; hzBy gives it back while it is the newest blow (within 10 s, and not older than the last hit by a fighter). Label only: stats credit still goes by lastHitBy.
@@ -136914,7 +136918,7 @@ function rrZap(f, why, by){
   S.zaps.push({ x:f.x, y:f.y, t:hazardT, idx:f.idx });
   for(let i = 0; i < 8; i++) puff(f.x + (i - 4)*5, f.y - f.r, i % 2 ? '#ffe36b' : '#ffffff', 4);
   noise(0.16, 0.16, 3200, 0, 1200); tone(880, 0.1, 'square', 0.12, 0, 220);
-  if(f.pct >= f.koCap && !f.dead) eliminate(f);
+  if(koCapOn(f) && !f.dead) eliminate(f);
   return true;
 }
 // ---- THE POSTS: the referee's rule, the area signs, the cards and the Lawmaker ----
@@ -142569,7 +142573,7 @@ CONTEST_RULES.dig = {
       f._hgW = null; f._hgWP = {}; f._hgWM = {}; f._hgPD = 0; f._hgPA = 1; f._hgPS = 0; f._hgBowT = 0; f._hgHome = homes[i % homes.length];   // THE DISTRICTS
       f._hgMoves = {}; f._hgN = 0; f._hgMat = {}; f._hgMap = false; f._hgDmg = 0; f._hgSpd = 0; f._hgArm = 1; f._hgHun = 100; f._hgThi = 100; f._hgStv = 0; f._hgGift = 0; f._hgPlate = 0;
       f._hgAi = null; f._hgPop = 0; f._hgSafe = null; f._hgLast = [f.x, f.y]; f._hgOG = true; f._hgLT = null; f._hgEv = 0;
-      f.koCap = 100;   // THE OWNER (2026-11-18): "you should die automatically at 100%" (in this contest)
+      f.koCap = 100; f._koForced = true;   // THE OWNER (2026-11-18): "you should die automatically at 100%" (in this contest)
       f._hgSt = { found:0, lost:0, stocks:0, sup:0, map:0 };
       hgBury(f);
     });
@@ -142588,7 +142592,7 @@ CONTEST_RULES.dig = {
     const t = hazardT - H.start;
     for(const f of fighters){
       if(f.dead || !f._hgMoves) continue;
-      f.koCap = 100;
+      f.koCap = 100; f._koForced = true;
       hgMeters(f); hgFeed(f);
       if(hgTunAt(f.x, f.y)) hgFindNear(f, f.x, f.y, HGK.find*0.8);   // (walking a tunnel past one's own move)
       { const nc = hgNatAt(f.x, f.y); if(nc && H.bur.some(b => b.nat === nc)) hgNatFind(f, nc); }   // (in a sealed hollow: its part comes out)
@@ -150658,7 +150662,7 @@ function kovKind(f, rx, ry, t0){
 //   The LAST STOCK keeps the blast and the last KO's close-up (0): nothing ever holds up the match result.
 function kovSimKind(f){
   if(f.dead || !(f.stocks > 0)) return 0;
-  if(f.koCap > 0 && f.pct >= f.koCap) return 2;   // max percent: the glass, every time
+  if(koCapOn(f)) return 2;   // max percent: the glass, every time
   if(FS.slow > 0 || FS.freeze > 0 || f._gorgeFall) return 0;
   if(MCAVE && MCAVE.on){ const P = mcRealPt(f), rx = P.x, ry = P.y; return mcRad(rx, ry) > MCAVE.Rblast ? kovTopDice(f, rx, ry) : 0; }   // MOON CAVES (the owner, 2026-12-08): out past the blast ring is its top KO (the core keeps the blast)
   const K = koRect(), rx = f.x, ry = f.y, dT = ry - K.y0, dB = K.y1 - ry, dL = rx - K.x0, dR = K.x1 - rx, m = Math.min(dT, dB, dL, dR);
