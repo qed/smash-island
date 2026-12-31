@@ -1806,6 +1806,7 @@ and do teh same for abr"
 2026-12-31 (about the Coiny recording and CPU edge-guarding): "also, even if my kos dont come from edgeguarding, you can see that ledge pressure plays a key part"
 2026-12-31 (where the Coiny recording is): "it's in smash-island-work" (file: bfsi-match (5).webm, 7:56, Coiny vs Pie on a grass stage)
 2026-12-31 (about the recording): "see how once they are at ledge, i am not letting them get out"
+2026-12-31 (about the matchup numbers): "huh. blueberry being bad against apple and naily kinda makes no sense, cuz he has a reflector. for coiny, also no sense, cuz he has really good stats, and also has a get-off-me in his down special"
 
 ## Art, animation & polish
 
