@@ -1942,6 +1942,7 @@ and do teh same for abr"
 2026-12-31 (box: push the attack animation rollout, with ~20 up tilts/airs still showing the hit shape, jabs barely moving, loose hats, Rose's light hits worse?): "Fix leftovers first"
 2026-12-31: "the mech suit on pin's final smash looks nothing like the show's"
 2026-12-31 (box: which episode has Pin's mech suit, may I download a short 720p clip?): "Yes, download it" (no episode named; the BFDIA 16 clip already on disk shows the suit, so no download was needed)
+2026-12-31 (box: Rose light-hit picture): "Upright \"shocked\" (Recommended)"
 
 ## Online, UI & players
 
@@ -2407,6 +2408,7 @@ and do teh same for abr"
 2026-12-31 (screenshot of the old September/August/July What's new entries, one short bullet each): "see, these are short and sweet"
 2026-12-31 (after the short Update 15 draft and 'push it?'): "also,  have you made the new down specials? also, shorten the other really long ones"
 2026-12-31 (box: push hit rules + Tissues Nap + short What's new + no Final Smash name banner?): "Push them"
+2026-12-31 (box: push Coiny slap fight + animation leftovers?): "Push all, with the mop (Recommended)"
 
 ## Status questions & check-ins
 
