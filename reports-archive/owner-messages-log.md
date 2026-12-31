@@ -1808,6 +1808,7 @@ and do teh same for abr"
 2026-12-31 (about the recording): "see how once they are at ledge, i am not letting them get out"
 2026-12-31 (about the matchup numbers): "huh. blueberry being bad against apple and naily kinda makes no sense, cuz he has a reflector. for coiny, also no sense, cuz he has really good stats, and also has a get-off-me in his down special"
 2026-12-31: "oh, and do a pass to find the most underperforming moves for what they can do"
+2026-12-31 (box: more CPU ideas): "Coiny's Slap knows its bonus" + "Other reflectors too" (not Blueberry guessing early)
 
 ## Art, animation & polish
 
@@ -2419,6 +2420,7 @@ and do teh same for abr"
 2026-12-31 (box: push hit rules + Tissues Nap + short What's new + no Final Smash name banner?): "Push them"
 2026-12-31 (box: push Coiny slap fight + animation leftovers?): "Push all, with the mop (Recommended)"
 2026-12-31 (box: CPU ledge pressure + Pin Mech Fire recovery + Marshmallow scream on clods): "Push it, keep improving (Recommended)"
+2026-12-31 (box: push the Blueberry reflector + Coiny get-off-me CPU fixes?): "Push them (Recommended)"
 
 ## Status questions & check-ins
 
