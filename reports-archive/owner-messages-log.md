@@ -2898,6 +2898,7 @@ and do teh same for abr"
 2026-12-31: "you know you can put worktrees in worktrees, right?"
 2026-12-31 (asked whether new jobs should get their own nested worktrees instead of reusing folders): "yes, nest them. and delete the old ones"
 2026-12-31 (asked whether to delete the unused src folder): "yeah delete src"
+2026-12-31 (after src was deleted): "oh, and remove  all useless folders"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
