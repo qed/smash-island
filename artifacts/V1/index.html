@@ -153280,7 +153280,7 @@ function aiThink(f){
   if(brainRecover(f, inp, B, sp)) return brainOut(f, inp, B, L, t, false);
   // BOX: a foe's shot she sees coming, packed, whatever she was about (brainCatch).
   if(brainCatch(f, inp, B, L)) return brainOut(f, inp, B, L, t, true);
-  // BLUEBERRY: a foe's shot he sees coming, turned back with Palanquin Catch, timed to its arrival (brainReflectShot).
+  // REFLECTORS (Blueberry, Gaty, Ruler, Clover): a foe's shot it sees coming, turned back or caught, timed to its arrival (brainReflectShot).
   if(brainReflectShot(f, inp, B, L)) return brainOut(f, inp, B, L, t, true);
   // EDGE-GUARD: its foe off the stage, judged by that foe's real way back (brainGuard).
   if(brainGuard(f, ts, t, inp, B, L, pickFrom, sp)) return brainOut(f, inp, B, L, t, true);
@@ -153723,13 +153723,30 @@ function brainGetOff(f, t, inp, B, L, toward){
   B.str = null; if(B.st === 'string' || B.st === 'wait') B.st = 'approach'; B.next = now + Math.round(brainR(L.think));
   return true;
 }
+// COINY'S SLAP AS HIS TOOL (CPU only, 2026-12-31, the owner's pick "Coiny's Slap knows its bonus"). Slap: out 4 frames after the press (measured), 9% and a
+// strong shove, 13% on Firey, Firey Jr. and Bomby (SLAP_FIRE, the move's own test), its circle 32 px ahead of him, cooling 30 frames. The shared reads took
+// it 15 times in 100 in reach and never as an opener, a punish or a finisher (those need a 10% special, and it measured 9%): about 1.3 a minute. Now, on
+// where he guesses the foe is (brainSlapLands, the move's own reach test), turning to them as he presses: a foe in end lag is punished with it
+// (brainPunish, the same roll as the jab's punish), an opening he saw (stunned, frozen, mid-swing) is slapped at his smash's rate (L.smash), a foe at
+// kill percent at 0.6 of it, and Firey, Firey Jr. or Bomby at 0.35 x L.kit of his decisions in reach (otherwise the shared 15% roll, unchanged). These do
+// not wait out the specials' pacing gap (B.specAt): the slap is his main tool, and its own 30 frames are its wait.
+const SLAP_FIRE = /Firey|Bomby/;
+function brainSlapLands(f, t){ const dir = t.x < f.x ? -1 : 1; return Math.abs(t.y - f.y) < 50 && hurtGap(t, f.x + dir*32, f.y) < -HURT_R0 + 40; }
+function brainSlapOk(f, t){ return f.kit && f.kit.special === 'slap' && !f.oc && !t._isBoss && f.spCd <= 0 && !(f._aiSpGap > 0) && !f._mv && !(f._lag > 0) && brainSlapLands(f, t); }
+function brainSlap(f, t, B, L, toward, open, finishing){
+  if(!brainSlapOk(f, t)) return false;
+  const p = open ? L.smash : finishing ? L.smash*0.6 : SLAP_FIRE.test(t.name || '') ? 0.35*L.kit : 0;
+  if(!(p > 0) || simRand() >= p) return false;
+  brainTap(B, brainFace({ special:true }, toward), 3); B.specAt = hazardT + brainSpecGap(f, L);
+  return true;
+}
 function brainPunish(f, t, inp, B, L, toward){
   const E = t._eLag;
   if(!E || !E.on || !(t._lag > 0) || t._isBoss || t.dead || t.hitstun > 0 || !(L.punish > 0)) return false;
   if(!f.onground || f.atkCd > 0 || f._lag > 0 || f._mv || f.hitstun > 0 || !brainInReach(f, t, 10)) return false;   // (its own hands not free yet, or not in reach: it looks again next frame)
   if(B.punE !== E){ B.punE = E; B.punOk = simRand() < L.punish; }   // one roll a recovery, at the first moment it could take it
   if(!B.punOk) return false;
-  B.punOk = false; B.punAt = hazardT; brainTap(B, brainFace({ attack:true }, toward), 3); Object.assign(inp, B.press.keys); B.next = hazardT + 4; return true;
+  B.punOk = false; B.punAt = hazardT; brainTap(B, brainFace(brainSlapOk(f, t) ? { special:true } : { attack:true }, toward), 3); Object.assign(inp, B.press.keys); B.next = hazardT + 4; return true;   // (COINY: the Slap when it lands, brainSlapOk)
 }
 // CAMMY'S PLAN (WEAK KIT FIXES 2026-11-25): a Snapshot that landed sets up her MePhone smash -- while the foe is still dazzled, a step in if the beam would not
 // reach, then the smash. What it reads is its own flash landing (f._snapHitT) and the foe's stun, both things a person sees.
@@ -153826,6 +153843,7 @@ function brainFight(f, t, inp, B, L, dx, dy, adx, ady, dist, sp){
   // is smashed at 0.6 of the rate of an opening it saw. The percent is on every foe's HUD, so this is nothing the computer could not see; the smash was only ever
   // thrown at a stunned or swinging foe, and at 150%+ CPUs traded jabs for a minute (CPU-only Canyon and Teams, measured).
   const finishing = !open && !t._isBoss && (inReach || (brainNsmBand(f) && brainSmLands(f, t, 20))) && (t.pct||0) >= (hazardT - lastKoFrame > 720 ? 70 : 100);   // (SMASH FOLLOW-UP: or where its remade smash lands)
+  if(sp === 'slap' && brainSlap(f, t, B, L, toward, open, finishing)) return;   // COINY: the Slap on an opening, at kill percent, and on a fire foe (brainSlap)
   if((open || finishing) && f.onground && simRand() < (open ? L.smash : L.smash*0.6)){
     const smOk = (K.smBand ? ocSmashLands(K, adx, ady) : brainSmLands(f, t, 20)) && f.smCd <= 0 && !f._smQ && !(f.smashHold > 0) && !K.smStance && !K.smBuff;
     const alt = f.spCd <= 0 && !(f._aiSpGap > 0) && (!smOk || simRand() < 0.4) && simRand() < L.kit;
@@ -154693,26 +154711,55 @@ function brainShotComing(f, B, L){
 // guesses the shot's arrival from its late look, led by n x L.lead as it leads a foe, and is rolled once for each shot it would meet (REFL_AI.note x L.kit:
 // Expert 0.6, Hard 0.51, Normal 0.3, Easy 0.06 -- Box's catch rate), so now and then one gets through. Not before it has woken from a stun, not shielding,
 // not mid-move, mid-smash or mid-press, not while the special is cooling. Nothing about the move itself changes.
-const REFL_AI = { blueberry:{ open:10, win:24, note:0.6 } };   // (open 10, win 24: measured, a CPU's press through its own hands to the first frame of f.reflecting, and its length)
+// THE OTHER REFLECTORS (2026-12-31, the owner's pick "Other reflectors too"): the same timed read for every move that turns back or catches a shot,
+// measured the same way (a CPU's press through its own hands to the move's window; before, none of them was ever pressed at a shot -- the stance
+// guess, brainGuess, answers swings only). Each option: the keys, `open` (frames from the press to the window), `win` (its length) or `zone` (a catch at
+// the cast: the shot must be inside the box then). Options share the special's cooling (f.spCd); the first that meets the shot is pressed.
+//   Gaty: Reflect Stance (her down special: 0, 44 frames, a stance -- she holds still in it) or, with a foe in her swing's reach, Swing Open (neutral: 4, 36,
+//         an attack's reflect, and the swing hits); Ruler: his down special (0, 22, a stance); Clover: her butterflies (neutral: 4 frames to the cast, which
+//         catches up to four shots inside f.r + 120 ahead and 80 up or down -- she turns to the shot as she presses).
+// (Box's Everything Packed has its own, brainCatch. OCs' chest reflect is the OC engine's.)
+const REFL_AI = {
+  blueberry:{ note:0.6, opts:[{ keys:{ special:true }, open:10, win:24 }] },   // (open 10, win 24: measured, a CPU's press through its own hands to the first frame of f.reflecting, and its length)
+  reflect:  { note:0.6, opts:[{ keys:{ special:true }, open:4, win:36, swing:true }, { keys:{ special:true, down:true }, open:0, win:44 }] },
+  measure:  { note:0.6, opts:[{ keys:{ special:true, down:true }, open:0, win:22 }] },
+  clover:   { note:0.6, opts:[{ keys:{ special:true }, open:4, zone:{ ahead:120, h:80 } }] },
+};
 function brainReflectShot(f, inp, B, L){
   const R = REFL_AI[f.kit && f.kit.special], now = hazardT;
   if(!R || f.oc || now < B.wake || f.spCd > 0 || f._aiSpGap > 0 || f._zsOn > 0 || f._mv || f.atkCd > 0 || f._lag > 0 || B.st === 'smash' || (B.press && now <= B.press.until)) return false;
   const n = CPU_HUMAN.react[f._lvlCache != null ? f._lvlCache : brainLevel(f)] || 0, ld = Math.round(n*L.lead);
   if(!B.reflNote) B.reflNote = new Map();   // (DETERMINISM: a Map a save can list; it goes with the brain, as Box's shotNote)
+  const swingFoe = fighters.some(function(u){ return !u.dead && u.team !== f.team && hurtGap(u, f.x, f.y) < f.r + 44 - HURT_R0; });   // (Gaty's swing reaches a foe: Swing Open first)
+  let span = 0; for(const o of R.opts) span = Math.max(span, o.open + (o.win || 30));
   for(const p of projectiles){
     if(p.trap || p.turret || p.orbit || p.drive || p._yin || p.unbreakable || !(p.life > 0)) continue;
     if(p.ownerObj ? (p.ownerObj === f || p.ownerObj.team === f.team) : p.owner === f.idx) continue;
     if(B.reflNote.get(p) === false) continue;
     const v = brainSeenVel(p, n), g = (p.grav || p.bounce) && !p.flat ? 0.34 : 0, pr = p.r || 8;
-    if(v.vx*(f.x - p.x) <= 0 && Math.hypot(p.x - f.x, p.y - f.y) > f.r + 60) continue;   // (not coming his way)
-    let hit = -1, x = p.x, y = p.y, vy = v.vy;   // the first frame, as he sees the shot, that it is on his body
-    for(let k = 0; k <= ld + R.open + R.win; k++){ if(hurtGap(f, x, y) < pr){ hit = k; break; } x += v.vx; y += vy; vy += g; }
+    if(v.vx*(f.x - p.x) <= 0 && Math.hypot(p.x - f.x, p.y - f.y) > f.r + 60) continue;   // (not coming its way)
+    let hit = -1, x = p.x, y = p.y, vy = v.vy;   // the first frame, as it sees the shot, that it is on its body (and where it is each frame till then)
+    const path = [];
+    for(let k = 0; k <= ld + span; k++){ path.push(x, y); if(hurtGap(f, x, y) < pr){ hit = k; break; } x += v.vx; y += vy; vy += g; }
     if(hit < 0) continue;
-    const eta = hit - ld;   // frames from now until it lands, as he guesses
-    if(eta < R.open + 1 || eta > R.open + R.win - 6) continue;
+    const eta = hit - ld;   // frames from now until it lands, as it guesses
+    let pick = null;
+    for(const o of R.opts){
+      if(o.swing && !swingFoe && R.opts.length > 1) continue;
+      if(o.zone){
+        if(eta < o.open + 1 || eta > o.open + 30) continue;
+        const at = ld + o.open, px = path[2*at], py = path[2*at + 1], dir = Math.sign(p.x - f.x) || f.face;
+        if(px == null || (px - f.x)*dir < 0 || Math.abs(px - f.x) > f.r + o.zone.ahead || Math.abs(py - f.y) > o.zone.h) continue;
+        pick = brainFace(Object.assign({}, o.keys), dir); break;
+      }
+      if(eta < o.open + 1 || eta > o.open + o.win - 6) continue;
+      pick = Object.assign({}, o.keys); break;
+    }
+    if(!pick) continue;
     let k = B.reflNote.get(p); if(k === undefined){ k = simRand() < R.note*L.kit; B.reflNote.set(p, k); }
     if(!k) continue;
-    brainTap(B, { special:true }, 3); Object.assign(inp, B.press.keys);
+    brainTap(B, pick, 3); Object.assign(inp, B.press.keys);
+    if(brainStancePress(f, pick)) B.ctrOk = now;   // (a stance -- Gaty's Reflect Stance, Ruler's -- is let through brainOut's stance gate, as the stance guess's is)
     B.str = null; if(B.st === 'string') B.st = 'approach'; B.next = now + Math.round(brainR(L.think));
     return true;
   }
