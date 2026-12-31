@@ -2005,6 +2005,7 @@ and do teh same for abr"
 2026-12-26 (sent while I was making the stocks small fighter pictures): "no, not small pictures, but like, cartoonized versions, like how character models are simplified"
 2026-12-26 (after the see-through cards were built): "push the cards now"
 2026-12-26 (answer to: put the cartoon stock icons on the cards and push?): "push the icons. they could be better(they arent very clean) but they are good enough to push"
+2026-12-31 (box: also remove the electron folder / two Word design docs?): "i want the game to be runnable as a desktop app, so make a place you can download it. if possible, add a couple extra features on it." + "Two Word design docs" (delete them)
 
 ## Bugs & fixes
 
