@@ -1238,6 +1238,7 @@ and start"
 2026-12-31 (after I read 'quasi-projectile' as long-reach normals): "no, like how samus's airs are something that could be a projectile, like fire and stuff"
 2026-12-31: "yes, start the element airs list. also, should we add zairs?"
 2026-12-31 (boxes after the element airs list): 7 element moves (Bomb, Roboty, Marshmallow Shriek, Cloudy, Lightbulb, Salt, Nickel II): "Build all 7"; zairs for 13: "Yes, no ledge grab"; small flying shots breakable by swings: "Leave them"
+2026-12-31 (box: push the 7 element moves + 13 zairs? -- the strips show Marshmallow's new Shriek up air still standing on the blue jump pad): "why is the launchpad art still there? and a" (a = push them)
 
 ## Bosses, Boss Rush & secrets
 
@@ -1919,6 +1920,7 @@ and do teh same for abr"
 2026-12-30 (evening, after playing the local sound build at localhost:5193): "the voicelines feel a bit clanky"
 2026-12-30 (box: which kind of clanky -- chopped / robotic / too often / too loud): "very metallic, and the "fight" voice is stupid. and they are out of place and not good for their place" + Chopped / cut off, Robotic / processed, Too loud / out of place
 2026-12-31 (mid-turn, during the roster push, about the sound redo): "oh, and make the sfx good, no grunts, just good sfx"
+2026-12-31 (boxes on the victory screens): the shared fake-attack joke: "Coiny changes"; Rocky's mix: "Keep the mix"; Pin's three bossy scenes: "make her use the mech fire or smth from her villain arc. ooh! she could crash down to earth with her spaceship from bfdia 20 ro 21."
 
 ## Online, UI & players
 
