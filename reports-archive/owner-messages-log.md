@@ -1788,6 +1788,7 @@ and do teh same for abr"
 2026-12-31 (after my airs/tilts table said ours are ~55-70% of Smash): "i think we have an issue: corrin's aerials deal 2(for multihit combo starters) to 12(for pure damage), and this is TYPICAL"
 2026-12-31: "the issue is, the fact that jab, tilts, and airs, they deal very low damage, so even with a rushdown character with fast tilts and airs(mii brawler)has airs and tilts that deal 8-12 percent TYPICALLY, not as an exception"
 2026-12-31 (box: raise jabs/tilts/airs to mostly 8-12%, ~1.5-1.7x, OCs too -- same launch at a given % / launch rises too): "a, and increase smash attacks knockback to make them kill at 80ish percent when fully charged"
+2026-12-31 (boxes after the recovery report): fix: "A: Smash jumps (Recommended)" (a launch leaves 1 air jump); push the CPU recovery fix?: "also, cpus should figure out that ledgeguarding also involves going offstage"
 
 ## Art, animation & polish
 
