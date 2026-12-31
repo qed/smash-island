@@ -1804,6 +1804,8 @@ and do teh same for abr"
 2026-12-31 (box: push recovery fix A + the CPU recovery fix? Naily 57->47, Blueberry 59->50, Pin 47...): "hmmm, for pin ig they arent using teh down special. and a." (a = push it)
 2026-12-31 (box: CPU edge-guarding didn't help; what next?): "yeah they suck. ima send you a recording of a match by my coiny(new main). almost 1 in2 stocks get tacken with ledgeguards, even with the getting-the-double-jump back"
 2026-12-31 (about the Coiny recording and CPU edge-guarding): "also, even if my kos dont come from edgeguarding, you can see that ledge pressure plays a key part"
+2026-12-31 (where the Coiny recording is): "it's in smash-island-work" (file: bfsi-match (5).webm, 7:56, Coiny vs Pie on a grass stage)
+2026-12-31 (about the recording): "see how once they are at ledge, i am not letting them get out"
 
 ## Art, animation & polish
 
