@@ -2752,6 +2752,7 @@ and do teh same for abr"
 2026-12-30 (evening): "how are the matchups going?"
 2026-12-31 (morning): "how are the matchups going?"
 2026-12-31: "and how are the matchups going?"
+2026-12-31: "wait, did we make match's thing?"
 
 ## Working rules, budget & agents
 
