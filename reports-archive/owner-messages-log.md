@@ -2010,6 +2010,7 @@ and do teh same for abr"
 2026-12-31 (box: packaging): "Zip, no download needed (Recommended)"
 2026-12-31 (box: where to download -- a GitHub Releases, b on the site): "a, b but on a different site, so that we can give em updates a couple hours early"
 2026-12-31 (box: which site for the desktop app's download + early updates): "New Vercel project (Recommended)"
+2026-12-31 (asked whether to create the smashisland-desktop Vercel project): "yes, make the vercel project. and let's figure out what sort of gameplay features it should get as an etra"
 
 ## Bugs & fixes
 
