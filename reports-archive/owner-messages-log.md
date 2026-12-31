@@ -830,6 +830,8 @@ and start"
 2026-12-30 (boxes after PM round 2): towers: "Shots angle down"; hall stairs: "One hop up (as built)"; ghost ways moved to floor 2: "Revert it"
 2026-12-30 (with a crop of PM round 2's MePad-side lookout tower top: a MePad screen with a face on a white frame): "what is this ahh thing?"
 2026-12-30 (boxes on Purgatory Mansion round 3): ghost doorways back on S1/S2 make one side's carry 1.40x slower: "well, it is an asymetric map, so give the other side the bonus"; towers CPU-less: "Player-only is fine"; art 8/10: "Fix the rest, then push"
+2026-12-31 (screenshot crop: flat crates stacked in a dark doorway, a thin wooden pole/plank, a red pad with a yellow outline, yellow rungs, grey panelled wall, tan floor): "this doesnt really fit. nothing seems to fit" then "i think its bcs of the props and platform style"
+2026-12-31 (box: which map is the clashing-props picture -- Purgatory Mansion / a different map / every map): "the society and a"
 
 ## Moves, smashes & Final Smashes
 
@@ -1231,6 +1233,14 @@ and start"
 2026-12-30 (boxes after the roster build): Cake's new finisher: "Get Us Outta Here!"; up-KO ~200% for 8 fighters: "200% is right"
 2026-12-30 (after I said Fanny's Helicopter Kick would be rebuilt as a sideways recovery): "no, i meant heli kick as an example of one. i didnt mean for it to be added"
 2026-12-30 (box: keep the three new sideways up specials -- Baseball Slide Into Base, Coiny Skipping Coin, Lifering Swim to the Rescue?): "Keep all three"
+2026-12-31 (boxes): up-KO actually 170-180% vs a recovering foe: "170-180% is fine"; Cake's Get Us Outta Here! KO ~120%: "Fine as is"
+2026-12-31: "also, should we have archetype-based airs and tilts, like how in smash zoners like samus have quasi-projectile airs and tilts?"
+2026-12-31 (after I read 'quasi-projectile' as long-reach normals): "no, like how samus's airs are something that could be a projectile, like fire and stuff"
+2026-12-31: "yes, start the element airs list. also, should we add zairs?"
+2026-12-31 (boxes after the element airs list): 7 element moves (Bomb, Roboty, Marshmallow Shriek, Cloudy, Lightbulb, Salt, Nickel II): "Build all 7"; zairs for 13: "Yes, no ledge grab"; small flying shots breakable by swings: "Leave them"
+2026-12-31 (box: push the 7 element moves + 13 zairs? -- the strips show Marshmallow's new Shriek up air still standing on the blue jump pad): "why is the launchpad art still there? and a" (a = push them)
+2026-12-31: "also, if tissue's nap connects, he should be able to move after it"
+2026-12-31 (after I said I found no Match request): "why are there names on the final smashes. we had designed a new down special for match"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1775,6 +1785,18 @@ and do teh same for abr"
 2026-12-30: "also, did we nerf cake tosser? and get rid of both cap sentry and cake tosser"
 2026-12-30 (box: push the hit rules -- review tags then push / push now / let me try it first): "Review tags, then push (Recommended)"
 2026-12-30 (boxes after the recovery test: nobody hopeless, all 117 get back from every spot with jumps; weak ones only once jumps are used -- keep weak with power / buff the weakest / mix): "we need to fix the fact that they can all easilly get back from anywhere."; CPU recovering worse than best use (Pickle -20, Bow -14, ...): "Yes, fix the CPU"
+2026-12-31: "also, what is the damage comparison of airs and tilts for us compared to smash"
+2026-12-31 (after the airs/tilts damage vs Smash table): "remove max percent" then "except in ctf"
+2026-12-31 (after my airs/tilts table said ours are ~55-70% of Smash): "i think we have an issue: corrin's aerials deal 2(for multihit combo starters) to 12(for pure damage), and this is TYPICAL"
+2026-12-31: "the issue is, the fact that jab, tilts, and airs, they deal very low damage, so even with a rushdown character with fast tilts and airs(mii brawler)has airs and tilts that deal 8-12 percent TYPICALLY, not as an exception"
+2026-12-31 (box: raise jabs/tilts/airs to mostly 8-12%, ~1.5-1.7x, OCs too -- same launch at a given % / launch rises too): "a, and increase smash attacks knockback to make them kill at 80ish percent when fully charged"
+2026-12-31 (boxes after the recovery report): fix: "A: Smash jumps (Recommended)" (a launch leaves 1 air jump); push the CPU recovery fix?: "also, cpus should figure out that ledgeguarding also involves going offstage"
+2026-12-31 (after the matchup numbers: Black Hole 88%, beats Marshmallow 10-0): "huh, cuz for me, black hole is an easy matchup on marsh. shattering scream counters the neutral special, recovery is linear, and teleports are easy edgeguards"
+2026-12-31 (same thread, Black Hole vs Marshmallow): "and i can outzone him with finisher"
+2026-12-31 (same thread, Black Hole vs Marshmallow): "and remember, fighters in the air are easy kills for marsh, due to back air sweetspot"
+2026-12-31: "also for blueberry, their worst mu is prob toothpaste, as the neutral special is very hard to reflect, going at an angle and very fast"
+2026-12-31: "and blueberry's down air is a great combo and tech chase starter"
+2026-12-31 (after the CPU top-10: Black Hole, Pickle, Needle, Lollipop, David, Cake, Firey Jr., Tree, Jack, Jammy): "cake is good. if i were in charge of this list, i would reduce bh, reduce needle, and bring up lolipop, firey jr, and cake."
 
 ## Art, animation & polish
 
@@ -1904,6 +1926,11 @@ and do teh same for abr"
 2026-12-30 (voice lines, right after the Fanny note): "black hole talks about death prevention"
 2026-12-30 (voice lines, after the Black Hole note): "and needle says \"dont call me needy\""
 2026-12-30 (box: roll out the attack animation pilot to every fighter?): "Roll out to all"
+2026-12-30 (evening, after playing the local sound build at localhost:5193): "the voicelines feel a bit clanky"
+2026-12-30 (box: which kind of clanky -- chopped / robotic / too often / too loud): "very metallic, and the "fight" voice is stupid. and they are out of place and not good for their place" + Chopped / cut off, Robotic / processed, Too loud / out of place
+2026-12-31 (mid-turn, during the roster push, about the sound redo): "oh, and make the sfx good, no grunts, just good sfx"
+2026-12-31 (boxes on the victory screens): the shared fake-attack joke: "Coiny changes"; Rocky's mix: "Keep the mix"; Pin's three bossy scenes: "make her use the mech fire or smth from her villain arc. ooh! she could crash down to earth with her spaceship from bfdia 20 ro 21."
+2026-12-31 (box: push the attack animation rollout, with ~20 up tilts/airs still showing the hit shape, jabs barely moving, loose hats, Rose's light hits worse?): "Fix leftovers first"
 
 ## Online, UI & players
 
@@ -2361,6 +2388,14 @@ and do teh same for abr"
 2026-12-29: "push the hit art and grapple fix"
 2026-12-30 (after I asked to push the new OCs once the Trapper trim passes): "yes, push the ocs when the trim passes."
 2026-12-30 (box: what to push of the roster build -- Lightning + Pen now / all after the Ruler fix / wait; the box listed Fanny's Helicopter Kick, built as a 162 px vertical rise): "no, i meant helicopter kick as an example of something that gives horizontal recovery as an up special in smash. and a"
+2026-12-30 (box: sound built into the game on g-sound, not live -- play it first / push now / wait for listening notes): "Let me play it first"
+2026-12-31 (box: push the finished roster build -- Fanny back to live up special, Cake Get Us Outta Here!, mains batch, 18 look-alikes, 16 kit shapes, sideways recoveries...): "Push it"
+2026-12-31 (after I asked whether to push the one-line Society portal-mirror fix on its own once it passes checks): "yes, push the portal fix"
+2026-12-31: "yes, push the max percent change"
+2026-12-31: "can we remove and compress all "small" entries, cuz the changelog is sooooooooooo long, why?"
+2026-12-31 (screenshot of the old September/August/July What's new entries, one short bullet each): "see, these are short and sweet"
+2026-12-31 (after the short Update 15 draft and 'push it?'): "also,  have you made the new down specials? also, shorten the other really long ones"
+2026-12-31 (box: push hit rules + Tissues Nap + short What's new + no Final Smash name banner?): "Push them"
 
 ## Status questions & check-ins
 
@@ -2725,6 +2760,14 @@ and do teh same for abr"
 2026-12-29: "how are the matchups going?"
 2026-12-30 (evening): "how are the matchups going?"
 2026-12-30 (evening): "how are the matchups going?"
+2026-12-31 (morning): "how are the matchups going?"
+2026-12-31: "and how are the matchups going?"
+2026-12-31: "wait, did we make match's thing?"
+2026-12-31: "how are the matchups going?"
+2026-12-31: "how are the down specials going? and tell me interesting matchuops so far"
+2026-12-31: "how are the down specials going?"
+2026-12-31: "what are the INTERESTING matchups, not just my mains"
+2026-12-31: "how are the down specials going?" (again)
 
 ## Working rules, budget & agents
 
@@ -2829,6 +2872,7 @@ and do teh same for abr"
 2026-12-25 (after the Society pictures; I asked fill the open ground + fix the stall first, or push as is): "auto start new jobs, tests, and juries."
 2026-12-25 (after the Society interiors and PM rebuild jobs with juries started): "remember, these juries are scoring it against what the build is aspiring to, so make the language precise and detailed for each rooms. set yourself standards, then go for them until you reach them. after that, ill tell you what to add."
 2026-12-28 (Marshmallow rise job still testing Flower and Ruler): "stop the marsh investigation"
+2026-12-31: "i no longer main bow, apple, or tb. i main blueberry and firey jr in replacement"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
