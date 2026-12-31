@@ -1812,6 +1812,7 @@ and do teh same for abr"
 2026-12-31: "oh, and do a pass to find the most underperforming moves for what they can do"
 2026-12-31 (box: more CPU ideas): "Coiny's Slap knows its bonus" + "Other reflectors too" (not Blueberry guessing early)
 2026-12-31 (box: ledge round 2 moved nothing; next?): "Kill-move punishes + edge pressure (Recommended)"
+2026-12-31 (box: what to fix from the underperforming-moves pass): "CPU fixes (Recommended)" + "Coiny's slap airs" + "Other weak moves"
 
 ## Art, animation & polish
 
