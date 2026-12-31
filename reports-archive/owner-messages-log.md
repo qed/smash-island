@@ -1794,6 +1794,7 @@ and do teh same for abr"
 2026-12-31 (after the matchup numbers: Black Hole 88%, beats Marshmallow 10-0): "huh, cuz for me, black hole is an easy matchup on marsh. shattering scream counters the neutral special, recovery is linear, and teleports are easy edgeguards"
 2026-12-31 (same thread, Black Hole vs Marshmallow): "and i can outzone him with finisher"
 2026-12-31 (same thread, Black Hole vs Marshmallow): "and remember, fighters in the air are easy kills for marsh, due to back air sweetspot"
+2026-12-31: "also for blueberry, their worst mu is prob toothpaste, as the neutral special is very hard to reflect, going at an angle and very fast"
 
 ## Art, animation & polish
 
@@ -2762,6 +2763,7 @@ and do teh same for abr"
 2026-12-31: "wait, did we make match's thing?"
 2026-12-31: "how are the matchups going?"
 2026-12-31: "how are the down specials going? and tell me interesting matchuops so far"
+2026-12-31: "how are the down specials going?"
 
 ## Working rules, budget & agents
 
