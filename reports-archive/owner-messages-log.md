@@ -1932,6 +1932,7 @@ and do teh same for abr"
 2026-12-31 (mid-turn, during the roster push, about the sound redo): "oh, and make the sfx good, no grunts, just good sfx"
 2026-12-31 (boxes on the victory screens): the shared fake-attack joke: "Coiny changes"; Rocky's mix: "Keep the mix"; Pin's three bossy scenes: "make her use the mech fire or smth from her villain arc. ooh! she could crash down to earth with her spaceship from bfdia 20 ro 21."
 2026-12-31 (box: push the attack animation rollout, with ~20 up tilts/airs still showing the hit shape, jabs barely moving, loose hats, Rose's light hits worse?): "Fix leftovers first"
+2026-12-31: "the mech suit on pin's final smash looks nothing like the show's"
 
 ## Online, UI & players
 
