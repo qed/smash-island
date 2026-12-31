@@ -833,6 +833,7 @@ and start"
 2026-12-31 (screenshot crop: flat crates stacked in a dark doorway, a thin wooden pole/plank, a red pad with a yellow outline, yellow rungs, grey panelled wall, tan floor): "this doesnt really fit. nothing seems to fit" then "i think its bcs of the props and platform style"
 2026-12-31 (box: which map is the clashing-props picture -- Purgatory Mansion / a different map / every map): "the society and a"
 2026-12-31 (about Champion's Paradise, the desktop-exclusive map): "it is non canon, so we need to make it good to appeal. also, remember the extra ctf sub-modes that we designed but never built?"
+2026-12-31 (box: what kind of map is Champion's Paradise): "Both" (a fighting stage plus a CTF version)
 
 ## Moves, smashes & Final Smashes
 
@@ -2017,6 +2018,8 @@ and do teh same for abr"
 2026-12-31 (box: desktop app gameplay extras): "maybe some extra ctf things that we didnt have space for in the browser? or an exclusive map: champion's paradise." + Desktop-only looks + Save replays to files + Weekly challenges + Bigger CPU tournaments
 2026-12-31 (box: OK the x64 Electron download, electron-v31.7.7-win32-x64.zip ~110 MB from Electron's GitHub releases?): "Yes, download it"
 2026-12-31 (box: CTF extras for the desktop app): "werent there others? if not, then make others, like manhunt!!! manhunt!! or stuff like that" + "Jail Wars"
+2026-12-31 (box: new desktop CTF modes): Infection + Heist + Juggernaut + Escort (with Jail Wars and Manhunt)
+2026-12-31 (box: Manhunt rules): "1 runner vs hunters (Recommended)" (one runner must reach a goal flag on the far side of a big map; everyone else hunts; a KO or jailing on the runner ends the round; everyone takes a turn; fastest finish wins)
 
 ## Bugs & fixes
 
