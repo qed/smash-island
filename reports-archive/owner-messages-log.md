@@ -1799,6 +1799,8 @@ and do teh same for abr"
 2026-12-31: "and blueberry's down air is a great combo and tech chase starter"
 2026-12-31 (after the CPU top-10: Black Hole, Pickle, Needle, Lollipop, David, Cake, Firey Jr., Tree, Jack, Jammy): "cake is good. if i were in charge of this list, i would reduce bh, reduce needle, and bring up lolipop, firey jr, and cake."
 2026-12-31: "coiny demands absolute precision and control, but if you get it, you can do crazy juggles and edgeguards"
+2026-12-31 (box: push recovery fix A + the CPU recovery fix? Naily 57->47, Blueberry 59->50, Pin 47...): "hmmm, for pin ig they arent using teh down special. and a." (a = push it)
+2026-12-31 (box: CPU edge-guarding didn't help; what next?): "yeah they suck. ima send you a recording of a match by my coiny(new main). almost 1 in2 stocks get tacken with ledgeguards, even with the getting-the-double-jump back"
 
 ## Art, animation & polish
 
