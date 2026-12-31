@@ -1239,6 +1239,7 @@ and start"
 2026-12-31: "yes, start the element airs list. also, should we add zairs?"
 2026-12-31 (boxes after the element airs list): 7 element moves (Bomb, Roboty, Marshmallow Shriek, Cloudy, Lightbulb, Salt, Nickel II): "Build all 7"; zairs for 13: "Yes, no ledge grab"; small flying shots breakable by swings: "Leave them"
 2026-12-31 (box: push the 7 element moves + 13 zairs? -- the strips show Marshmallow's new Shriek up air still standing on the blue jump pad): "why is the launchpad art still there? and a" (a = push them)
+2026-12-31: "also, if tissue's nap connects, he should be able to move after it"
 
 ## Bosses, Boss Rush & secrets
 
