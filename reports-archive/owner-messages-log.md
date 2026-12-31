@@ -2383,6 +2383,8 @@ and do teh same for abr"
 2026-12-31 (box: push the finished roster build -- Fanny back to live up special, Cake Get Us Outta Here!, mains batch, 18 look-alikes, 16 kit shapes, sideways recoveries...): "Push it"
 2026-12-31 (after I asked whether to push the one-line Society portal-mirror fix on its own once it passes checks): "yes, push the portal fix"
 2026-12-31: "yes, push the max percent change"
+2026-12-31: "can we remove and compress all "small" entries, cuz the changelog is sooooooooooo long, why?"
+2026-12-31 (screenshot of the old September/August/July What's new entries, one short bullet each): "see, these are short and sweet"
 
 ## Status questions & check-ins
 
