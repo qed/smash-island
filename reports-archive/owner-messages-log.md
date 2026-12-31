@@ -1242,6 +1242,8 @@ and start"
 2026-12-31: "also, if tissue's nap connects, he should be able to move after it"
 2026-12-31 (after I said I found no Match request): "why are there names on the final smashes. we had designed a new down special for match"
 2026-12-31 (box: push the nine Dec 19 down specials -- Match Strike the Floor, Snow Fort, Lie Down, Dot Dash, Boxing Glove, Fry Fence, Skipping Stone, Tip Over, Lightning Rod?): "Push them"
+2026-12-31: "why is coiny's finisher an interruptible slap battle? like come on?"
+2026-12-31 (box: how should Slap Fight Rematch work -- a own flurry, b keep the mash but only Coiny mashes and nobody can break it, c other): "b. seriously, it's the same thing as foldy's old one."
 
 ## Bosses, Boss Rush & secrets
 
@@ -1801,6 +1803,7 @@ and do teh same for abr"
 2026-12-31: "coiny demands absolute precision and control, but if you get it, you can do crazy juggles and edgeguards"
 2026-12-31 (box: push recovery fix A + the CPU recovery fix? Naily 57->47, Blueberry 59->50, Pin 47...): "hmmm, for pin ig they arent using teh down special. and a." (a = push it)
 2026-12-31 (box: CPU edge-guarding didn't help; what next?): "yeah they suck. ima send you a recording of a match by my coiny(new main). almost 1 in2 stocks get tacken with ledgeguards, even with the getting-the-double-jump back"
+2026-12-31 (about the Coiny recording and CPU edge-guarding): "also, even if my kos dont come from edgeguarding, you can see that ledge pressure plays a key part"
 
 ## Art, animation & polish
 
