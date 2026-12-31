@@ -2009,6 +2009,7 @@ and do teh same for abr"
 2026-12-31 (box: desktop app extras): "maybe quick play or smth? or something... gameplay. not stronger fighters, but something extra. ooh! they could start with 500 extra win tokens." + Fullscreen + Plays offline + Update notice + Desktop shortcuts
 2026-12-31 (box: packaging): "Zip, no download needed (Recommended)"
 2026-12-31 (box: where to download -- a GitHub Releases, b on the site): "a, b but on a different site, so that we can give em updates a couple hours early"
+2026-12-31 (box: which site for the desktop app's download + early updates): "New Vercel project (Recommended)"
 
 ## Bugs & fixes
 
@@ -2415,6 +2416,7 @@ and do teh same for abr"
 2026-12-31 (after the short Update 15 draft and 'push it?'): "also,  have you made the new down specials? also, shorten the other really long ones"
 2026-12-31 (box: push hit rules + Tissues Nap + short What's new + no Final Smash name banner?): "Push them"
 2026-12-31 (box: push Coiny slap fight + animation leftovers?): "Push all, with the mop (Recommended)"
+2026-12-31 (box: CPU ledge pressure + Pin Mech Fire recovery + Marshmallow scream on clods): "Push it, keep improving (Recommended)"
 
 ## Status questions & check-ins
 
