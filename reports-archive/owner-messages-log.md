@@ -2006,6 +2006,9 @@ and do teh same for abr"
 2026-12-26 (after the see-through cards were built): "push the cards now"
 2026-12-26 (answer to: put the cartoon stock icons on the cards and push?): "push the icons. they could be better(they arent very clean) but they are good enough to push"
 2026-12-31 (box: also remove the electron folder / two Word design docs?): "i want the game to be runnable as a desktop app, so make a place you can download it. if possible, add a couple extra features on it." + "Two Word design docs" (delete them)
+2026-12-31 (box: desktop app extras): "maybe quick play or smth? or something... gameplay. not stronger fighters, but something extra. ooh! they could start with 500 extra win tokens." + Fullscreen + Plays offline + Update notice + Desktop shortcuts
+2026-12-31 (box: packaging): "Zip, no download needed (Recommended)"
+2026-12-31 (box: where to download -- a GitHub Releases, b on the site): "a, b but on a different site, so that we can give em updates a couple hours early"
 
 ## Bugs & fixes
 
