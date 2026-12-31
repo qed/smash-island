@@ -1234,6 +1234,7 @@ and start"
 2026-12-31 (boxes): up-KO actually 170-180% vs a recovering foe: "170-180% is fine"; Cake's Get Us Outta Here! KO ~120%: "Fine as is"
 2026-12-31: "also, should we have archetype-based airs and tilts, like how in smash zoners like samus have quasi-projectile airs and tilts?"
 2026-12-31 (after I read 'quasi-projectile' as long-reach normals): "no, like how samus's airs are something that could be a projectile, like fire and stuff"
+2026-12-31: "yes, start the element airs list. also, should we add zairs?"
 
 ## Bosses, Boss Rush & secrets
 
