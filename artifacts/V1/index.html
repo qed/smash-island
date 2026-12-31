@@ -26024,6 +26024,8 @@ const CHANGELOG = [
     "A Super Expert CPU level, smarter CPU recoveries and ledge trapping, Win Token bets, cup knockouts in sets, a year-round Wardrobe, new move art, attacks done with the fighter's own body, and bigger hit sparks.",
     { t: 'Minor bug fixes and quality-of-life improvements, see here:', href: 'https://smashisland.vercel.app/whats-new.html#update-15-fixes' },
   ], minor: [
+     "CPU Blueberry turns shots back with Palanquin Catch when he sees one coming in time.",
+     "CPU Coiny uses Spare Change to get a foe off him, and only throws the coins where they land.",
   ], fixes: [
     "Smoother online play as a guest, and smoother Capture the Flag with lots of CPUs.",
     "Fixes for ledges, Capture the Flag maps, stuck CPUs, and moves that kept going after a hit.",
@@ -110503,6 +110505,17 @@ const DS_AI = {
   fry(f, t, L, adx, ady){ return f.onground && t.onground !== false && ady < 40 && adx > 40 && adx < 190 && simRand() < 0.4*L.kit; },
   barf(f, t, L, adx, ady){ return f.onground && ady < 36 && adx > 30 && adx < 210 && simRand() < 0.35*L.kit; },
   gust(f, t, L, adx, ady){ return f.onground && t.onground !== false && ady < 36 && adx > 10 && adx < 90 && simRand() < 0.45*L.kit; },
+  // COINY'S SPARE CHANGE (a CPU read for an old down special, 2026-12-31). Measured on a still foe: the coins land point-blank (centres up to about
+  // 60 px apart: 3%, a 45 px shove and 15 frames of stun, out about 6 frames after the press, no cooling) and again 170-380 px out, and sail over a
+  // foe 70-160 px away; the shared read threw them anywhere 20-410 px out (BRAIN_SPEC), so most mid-range tosses missed. Facing the foe on the floor:
+  // point-blank now and then (0.12 x L.kit, the shared up-close rate; a foe pressing him there is brainGetOff's), from range only where the coins come
+  // down (0.3 x L.kit, the shared rate). The edge-guard's throw (brainGuardShot) is unchanged.
+  slap(f, t, L, adx, ady){
+    const tr = t.r || 24;
+    if(!f.onground || ady > 36 || f.face !== (t.x < f.x ? -1 : 1)) return false;
+    if(adx <= GETOFF_AI.slap.pb + tr) return simRand() < 0.12*L.kit;
+    return adx > 146 + tr && adx < 356 + tr && simRand() < 0.3*L.kit;
+  },
   zap(f, t, L, adx, ady){
     const o = dsMine(f, 'lrod');
     if(o && o.ph === 'stand' && !f._lzCh){
@@ -153267,6 +153280,8 @@ function aiThink(f){
   if(brainRecover(f, inp, B, sp)) return brainOut(f, inp, B, L, t, false);
   // BOX: a foe's shot she sees coming, packed, whatever she was about (brainCatch).
   if(brainCatch(f, inp, B, L)) return brainOut(f, inp, B, L, t, true);
+  // BLUEBERRY: a foe's shot he sees coming, turned back with Palanquin Catch, timed to its arrival (brainReflectShot).
+  if(brainReflectShot(f, inp, B, L)) return brainOut(f, inp, B, L, t, true);
   // EDGE-GUARD: its foe off the stage, judged by that foe's real way back (brainGuard).
   if(brainGuard(f, ts, t, inp, B, L, pickFrom, sp)) return brainOut(f, inp, B, L, t, true);
   // A CONTEST: an item it wants, where the fight allows it (contestCpuWant); it never leaves a foe in its face for one.
@@ -153686,6 +153701,28 @@ function brainShield(f, t, B, L, dist, awake){
 // PUNISH (FRAME BUDGET): a foe within its reach that is in END LAG -- recovering from a whiffed or blocked move, unable to act (endLagStep) -- is
 // hit, by a roll once per recovery at BRAIN_LV.punish (Easy 5%, Medium 20%, Hard 50%, Expert 80%): the jab, aimed, at once, the moment its own
 // hands are free. Nothing else of the brain changes; a foe not in end lag never comes here. (B.punAt: the frame it last did, for the checks.)
+// COINY'S GET-OFF-ME (CPU only, 2026-12-31; the owner: "he has really good stats, and also has a get-off-me in his down special"). Spare Change thrown
+// point-blank (GETOFF_AI.pb + the foe's radius, centre to centre, level with him) shoves the foe 45 px and stuns them 15 frames, out 6 frames after the
+// press. Measured before (Expert, 3 stocks, 10 foes, 80 games): a foe right on him and pressing (a swing, or a hit he just took) met it 114 times in 5463
+// such spells. It sat in the decision beat, behind the wait between specials (B.specAt), a string's end and a hesitation, and so came out about 10 times
+// a game. Now it is a reaction, like the stance guess (brainGuess): each time a foe right in front of him starts swinging at him, or he wakes from
+// a stun with the foe still on him, he decides once (GETOFF_AI.note x L.kit: Expert 0.5, Hard 0.43, Normal 0.25, Easy 0.05) and, if he takes it,
+// throws the coins the first frame his hands are free while that lasts. On the floor, facing the foe. Not before he has woken, not while the special
+// cools, not mid-move, mid-smash or mid-press. Out of a shield it goes when the bubble lets a special out (SHIELD_OUT_CD). Nothing about the move changes.
+const GETOFF_AI = { slap:{ pb:36, note:0.5 } };
+function brainGetOff(f, t, inp, B, L, toward){
+  const G = GETOFF_AI[f.kit && f.kit.special];
+  if(!G || f.oc || t._isBoss) return false;
+  const now = hazardT, near = Math.abs(t.x - f.x) <= G.pb + (t.r || 24) && Math.abs(t.y - f.y) < 36;
+  const cue = near && !(f.hitstun > 0) && (brainSwingTell(f, t, Math.hypot(t.x - f.x, t.y - f.y)) || now - B.hurtEnd < 30);
+  if(cue && !B.goCue) B.goOk = simRand() < G.note*L.kit;   // once a spell
+  B.goCue = cue;
+  if(!cue || !B.goOk) return false;
+  if(!f.onground || f.face !== toward || now < B.wake || f.spCd > 0 || f._aiSpGap > 0 || f._mv || f.atkCd > 0 || f._lag > 0 || f._dd || B.st === 'smash' || (B.press && now <= B.press.until)) return false;
+  B.goOk = false; brainTap(B, { special:true, down:true }, 3); Object.assign(inp, B.press.keys);
+  B.str = null; if(B.st === 'string' || B.st === 'wait') B.st = 'approach'; B.next = now + Math.round(brainR(L.think));
+  return true;
+}
 function brainPunish(f, t, inp, B, L, toward){
   const E = t._eLag;
   if(!E || !E.on || !(t._lag > 0) || t._isBoss || t.dead || t.hitstun > 0 || !(L.punish > 0)) return false;
@@ -153729,6 +153766,7 @@ function brainFight(f, t, inp, B, L, dx, dy, adx, ady, dist, sp){
   if(SCREAM_CLOD_ON && sp === 'wallmart' && brainScreamClod(f, inp, B, L)) return;   // MARSHMALLOW: the scream on Black Hole's clods
   if(L.sup && brainSuperAct(f, t, inp, B, L, dx, dy, adx, ady, dist, toward, sp)) return;   // SUPER EXPERT: punishes from further, follow-ups, its reads of this foe (brainSuperAct)
   if(brainPunish(f, t, inp, B, L, toward)) return;   // FRAME BUDGET: a foe in end lag within reach, hit by level
+  if(brainGetOff(f, t, inp, B, L, toward)) return;   // COINY: Spare Change point-blank at a foe pressing him (brainGetOff)
   if(t._faS > 0 && brainArmRead(f, t, inp, B, L, toward, sp)) return;   // FINISHER ARMOUR: a foe armoured in a finisher is grabbed or smashed, not jabbed (Sparring Figures too: before figAct)
   if(sp === 'shutter' && brainSnapFollow(f, t, inp, B, K, adx, ady, toward, sp, now)) return;   // Cammy: the Snapshot, then the smash (WEAK KIT FIXES 2026-11-25)
   if(f._fig && figAct(f, t, inp, B, L, dx, dy, adx, ady, dist, toward)) return;   // SPARRING FIGURES: the counters to the habits it knows (figAct)
@@ -153837,7 +153875,7 @@ function brainFight(f, t, inp, B, L, dx, dy, adx, ady, dist, sp){
     const launcher = (K.smBuff || K.smStance) && K.spDmg >= 10 && !brainSpent(f);
     if(ready && K.near && !K.shot && !K.nStance && sp !== 'disinfect' && brainLands(K, adx) && simRand() < 0.15*(K.shot0 ? L.kit : 1) + (launcher ? 0.25*L.kit : 0)){ brainTap(B, brainFace({ special:true }, toward), 3); B.specAt = now + brainSpecGap(f, L); return; }
     // its down-special, when that is an attack that lands up close (Apple's, Trophy's stomp, Saw's spin...), now and then
-    if(ready && K.dBand && K.dBand[0] <= 40 && adx <= K.dBand[1] + 10 && f.onground && simRand() < 0.12*L.kit){ brainTap(B, { special:true, down:true }, 3); B.specAt = now + brainSpecGap(f, L); return; }
+    if(ready && K.dBand && !DS_AI[sp] && K.dBand[0] <= 40 && adx <= K.dBand[1] + 10 && f.onground && simRand() < 0.12*L.kit){ brainTap(B, { special:true, down:true }, 3); B.specAt = now + brainSpecGap(f, L); return; }   // (!DS_AI: a kit with its own read, Coiny's coins, 2026-12-31)
     B.st = 'string'; B.str = { move:brainPickMove(f, t), left:L.strMax - (simRand() < 0.5 ? 1 : 0), n:0, next:now, dmg0:f._dmgDealt||0, extra:false };
     brainString(f, t, inp, B, L, inReach, toward); return;
   }
@@ -153851,7 +153889,7 @@ function brainFight(f, t, inp, B, L, dx, dy, adx, ady, dist, sp){
   // with the lead, 2 of 56 without it, as many landed)
   if((K.shot || K.rush) && ready && ady < 50 && adx > Math.max(brainReach(f) - 10, K.band[0] >= 60 ? K.band[0] + 30 : K.band[0] - 10) && adx < K.band[1] && (sp !== 'thorn' || brainThornOk(f, t, adx, toward)) && simRand() < (K.shot ? 0.5*(K.shot0 ? 1 : L.kit) : 0.25*L.kit)){ brainTap(B, brainFace({ special:true }, toward), 3); B.specAt = now + brainSpecGap(f, L); return; }
   // a down-special that lands at range (Bow's snowballs, Baseball's, Paintbrush's; a mark thrown on the nearest foe), now and then
-  if(K.dBand && ready && f.onground && ady < 60 && adx > Math.max(brainReach(f), K.dBand[0]) && adx < K.dBand[1] && simRand() < (K.dDmg > 0 ? 0.3 : 0.12)*L.kit){ brainTap(B, { special:true, down:true }, 3); B.specAt = now + brainSpecGap(f, L); return; }
+  if(K.dBand && !DS_AI[sp] && ready && f.onground && ady < 60 && adx > Math.max(brainReach(f), K.dBand[0]) && adx < K.dBand[1] && simRand() < (K.dDmg > 0 ? 0.3 : 0.12)*L.kit){ brainTap(B, { special:true, down:true }, 3); B.specAt = now + brainSpecGap(f, L); return; }
   // a beam smash down the stage at a foe level with it (Lightbulb's, Tissues', TV's, Remote's, Ruler's...): on an opening it saw, or now and then
   const nA = brainNsmBand(f);   // (SMASH FOLLOW-UP: a remade smash that reaches past the jab is thrown from where it lands, by its own band; a beam as before)
   if((nA ? nA[1] > brainReach(f) + 40 : K.beam) && f.onground && f.smCd <= 0 && !f._smQ && !(f.smashHold > 0) && !K.smStance && ady < 24 && adx > brainReach(f) + 20 && (nA ? brainNsmLands(f, t) : adx < K.beam*0.8)
@@ -154644,6 +154682,39 @@ function brainShotComing(f, B, L){
     if(Math.hypot(p.x + v.vx*at - f.x, p.y + v.vy*at - f.y) >= f.r + 84 || Math.hypot(p.x + v.vx*ld - f.x, p.y + v.vy*ld - f.y) < f.r + 6) continue;
     let k = B.shotNote.get(p); if(k === undefined){ k = simRand() < 0.6*L.kit; B.shotNote.set(p, k); }
     if(k) return true;
+  }
+  return false;
+}
+// BLUEBERRY'S PALANQUIN CATCH AS A REFLECTOR (CPU only, 2026-12-31; the owner: "blueberry being bad against apple and naily kinda makes no sense, cuz he
+// has a reflector"). Measured before (Expert, 3 stocks, 10 foes, 10 games): of 195 foe shots that reached him, 0 were turned back and 132 hit him -- the CPU only
+// pressed the catch as a slam on a foe in front. Now a foe's shot it sees coming (late, as it sees anything: cpuSeeBegin; how it moves from its seen track,
+// brainSeenVel, falling as shots fall) is met with the catch when the shot will reach his body inside the turn-back window: the press goes out REFL_AI.open
+// frames before the window opens (the C's direction wait and the catch's wind-up) and the window lasts REFL_AI.win frames (the move's f.reflecting). It
+// guesses the shot's arrival from its late look, led by n x L.lead as it leads a foe, and is rolled once for each shot it would meet (REFL_AI.note x L.kit:
+// Expert 0.6, Hard 0.51, Normal 0.3, Easy 0.06 -- Box's catch rate), so now and then one gets through. Not before it has woken from a stun, not shielding,
+// not mid-move, mid-smash or mid-press, not while the special is cooling. Nothing about the move itself changes.
+const REFL_AI = { blueberry:{ open:10, win:24, note:0.6 } };   // (open 10, win 24: measured, a CPU's press through its own hands to the first frame of f.reflecting, and its length)
+function brainReflectShot(f, inp, B, L){
+  const R = REFL_AI[f.kit && f.kit.special], now = hazardT;
+  if(!R || f.oc || now < B.wake || f.spCd > 0 || f._aiSpGap > 0 || f._zsOn > 0 || f._mv || f.atkCd > 0 || f._lag > 0 || B.st === 'smash' || (B.press && now <= B.press.until)) return false;
+  const n = CPU_HUMAN.react[f._lvlCache != null ? f._lvlCache : brainLevel(f)] || 0, ld = Math.round(n*L.lead);
+  if(!B.reflNote) B.reflNote = new Map();   // (DETERMINISM: a Map a save can list; it goes with the brain, as Box's shotNote)
+  for(const p of projectiles){
+    if(p.trap || p.turret || p.orbit || p.drive || p._yin || p.unbreakable || !(p.life > 0)) continue;
+    if(p.ownerObj ? (p.ownerObj === f || p.ownerObj.team === f.team) : p.owner === f.idx) continue;
+    if(B.reflNote.get(p) === false) continue;
+    const v = brainSeenVel(p, n), g = (p.grav || p.bounce) && !p.flat ? 0.34 : 0, pr = p.r || 8;
+    if(v.vx*(f.x - p.x) <= 0 && Math.hypot(p.x - f.x, p.y - f.y) > f.r + 60) continue;   // (not coming his way)
+    let hit = -1, x = p.x, y = p.y, vy = v.vy;   // the first frame, as he sees the shot, that it is on his body
+    for(let k = 0; k <= ld + R.open + R.win; k++){ if(hurtGap(f, x, y) < pr){ hit = k; break; } x += v.vx; y += vy; vy += g; }
+    if(hit < 0) continue;
+    const eta = hit - ld;   // frames from now until it lands, as he guesses
+    if(eta < R.open + 1 || eta > R.open + R.win - 6) continue;
+    let k = B.reflNote.get(p); if(k === undefined){ k = simRand() < R.note*L.kit; B.reflNote.set(p, k); }
+    if(!k) continue;
+    brainTap(B, { special:true }, 3); Object.assign(inp, B.press.keys);
+    B.str = null; if(B.st === 'string') B.st = 'approach'; B.next = now + Math.round(brainR(L.think));
+    return true;
   }
   return false;
 }
