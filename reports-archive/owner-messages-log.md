@@ -1793,6 +1793,7 @@ and do teh same for abr"
 2026-12-31 (boxes after the recovery report): fix: "A: Smash jumps (Recommended)" (a launch leaves 1 air jump); push the CPU recovery fix?: "also, cpus should figure out that ledgeguarding also involves going offstage"
 2026-12-31 (after the matchup numbers: Black Hole 88%, beats Marshmallow 10-0): "huh, cuz for me, black hole is an easy matchup on marsh. shattering scream counters the neutral special, recovery is linear, and teleports are easy edgeguards"
 2026-12-31 (same thread, Black Hole vs Marshmallow): "and i can outzone him with finisher"
+2026-12-31 (same thread, Black Hole vs Marshmallow): "and remember, fighters in the air are easy kills for marsh, due to back air sweetspot"
 
 ## Art, animation & polish
 
