@@ -26189,6 +26189,10 @@ const CHANGELOG = [
     "Fixed: some CPUs (Barf Bag, Bell, Pillow, Ice Cube, Test Tube, Silver Spoon) could fire a missed Final Smash again.",
     "Capture the Flag practice: grab both of the other team's flags and the practice ends, since you already know how to play.",
     "CPUs charge their smashes too: a quick tap up close, a full charge on a stunned foe, and a held charge on a foe running at them.",
+    "Expert CPUs get back to the stage better: they keep hovering and floating until they reach the cliff.",
+    "Expert CPUs aim teleport up specials at the ledge when nothing reaches over the floor, not straight up.",
+    "Expert CPUs with no jump left drift in first and use their up special lower down when that gets them farther.",
+    "Golf Ball (Expert CPU) reels to her drone while it is still flying, so she sinks less.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -88569,11 +88573,11 @@ function recAimOf(f, inp){   // the arrows held: [ax, ay] (0, 0 when none); the 
 // in the way stops it short), and the best is an end with the feet over the floor's height nearest the floor; failing that, the highest end.
 function recCpuAim(f, dist, raw){   // (raw, batch 2: a burst flies its line, it is no teleport: teleportDest keeps an end inside the world, and since the bigger blast zones a fighter is often out past it, where every way then scored the same and the CPU zipped straight up)
   const g = recGoal(f); if(!g.off) return REC_DIRS[0];
-  const gy = g.gy; let best = REC_DIRS[0], bs = Infinity;
+  const gy = g.gy, sk = recCpuSkilled(f); let best = REC_DIRS[0], bs = Infinity;
   for(const d of REC_DIRS){ if(d[1] > 0) continue; const n = Math.hypot(d[0], d[1]), p = raw ? { x:f.x + d[0]/n*dist, y:f.y + d[1]/n*dist } : teleportDest(f, f.x, f.y, d[0]/n*dist, d[1]/n*dist);
     let across = Infinity; for(const q of g.segs){ const a = p.x < q.x0 ? q.x0 - p.x : p.x > q.x1 ? p.x - q.x1 : 0; if(a < across) across = a; }
     const over = gy - (p.y + f.r), left = across - MAXVX*(f.st && f.st.air || 1)*0.85*Math.sqrt(2*Math.max(0, over)/GRAV);   // (batch 2: what is still to cover after it, drifting down from that height)
-    const sc = over >= 0 ? Math.max(0, left) + across*0.01 : 1000 - over + across*0.1;
+    const sc = over >= 0 ? Math.max(0, left) + across*0.01 : (sk ? 1000 + Math.hypot(across, over) : 1000 - over + across*0.1);   // (CPU RECOVERY FIX: Expert, when no way ends over the floor's height, takes the end nearest the ledge -- straight up threw away the sideways half of Box's and Bow's trips)
     if(sc < bs){ bs = sc; best = d; } }
   return best; }
 // The row's swing at a point (riseShape's hit, at the cast point or wherever the move puts it), damage scaled by k.
@@ -88845,7 +88849,7 @@ function recDroneStep(f, s, R, inp, C, cpu, mask){
   if(R.ph === 'wait'){
     mask(); if(!f.onground){ inp.left = inp.right = false; f.vx *= 0.9; f.vy = Math.min(f.vy, s.fallCap || 4); }   // (she hangs on the line: no steering in the air, so the drone is where the distance comes from)
     if(!o || o.ph === 'away'){ f._rec = null; return; }
-    const want = cpu ? (o.ph === 'hover' || o.ph === 'down') : freshC;
+    const want = cpu ? (o.ph === 'hover' || o.ph === 'down' || (o.ph === 'fly' && recCpuSkilled(f) && R.t >= (s.toss || 6) + 14)) : freshC;   // (CPU RECOVERY FIX: Expert reels while the drone still flies, as a person's early second press does -- waiting for the hover hung her on the line, sinking)
     const walled = want && o.ph !== 'down' && ((S)=>S.length && !recLineOk(S, f.x, f.y, o.x, o.y + f.r*0.7, REC_SKIM))(recSolids(f));   // GRAPPLES AND WALLS: a wall or a floor between her and it
     if(want && (o.ph === 'down' || walled)){ f._rec = null; upLaunch(f, (s.pop || -7)*recV(f)); for(let i=0;i<5;i++) puff(f.x, f.y + f.r, '#dcdcdc', 3); return; }   // nothing to reel to: a small pop
     if(want){ R.ph = 'reel'; R.r0 = R.t; R.lj = true; R.ng = true; R.hold = true; try { tone(520, 0.06, 'square', 0.04, 0, 900); } catch(e) {} }
@@ -89054,7 +89058,7 @@ function recStep(f, inp){
       if(R.t >= (s.win || 10)){ f._rec = null; upLaunch(f, (s.power==null ? -13 : s.power)*recV(f)); if(recSwing(f, s.swing, 1) > 0) recHeal(f, s.heal); }   // (batch 5: Grassy's heal)
       break; }
     case 'float': {
-      const want = R.t <= (s.min || 12) || (cpu ? ((g => g.off ? (f.y + f.r > g.gy - 50) : R.t < 30)(recGoal(f))) : (C || inp.jump));   // (a tap still lifts for `min` frames)
+      const want = R.t <= (s.min || 12) || (cpu ? ((g => g.off ? (f.y + f.r > g.gy - 50 || (recCpuSkilled(f) && Math.abs(g.x - f.x) > 30)) : R.t < 30)(recGoal(f))) : (C || inp.jump));   // (CPU RECOVERY FIX: Expert floats on while still out from the floor, as a held C does)   // (a tap still lifts for `min` frames)
       inp.attack = false; inp.special = false; inp.smash = false; inp.jump = false; inp.up = false;
       if(!want || R.t > (s.max || 64) || (f.onground && R.t > 3)){ f._rec = null; if(s.endJumps && !f.onground) f.jumps = Math.max(f.jumps||0, s.endJumps); break; }
       const v = (s.rate || -3.4)*recV(f); f.vy += (v - f.vy)*0.3;
@@ -89142,7 +89146,15 @@ function recHoverShot(f, s){ const P = s.hoverShot, R = f._rec; if(R){ R.shots =
   const { max, ...Q } = P; spawnProj(f, Object.assign({}, Q, { x:f.x, y:f.y + f.r*0.6, vx:Q.vx || 0, vy:Q.vy || 8, grav:false, color:Q.color || s.color || f.color })); }
 // GLIDE / HOVER, for the CPU: off the stage, over the ledge's height and still out from it; never on the stage.
 function recCpuGlide(f){ const g = recGoal(f); return g.off && f.y + f.r < g.gy + 10 && Math.abs(g.x - f.x) > 30; }
-function recCpuHover(f){ const g = recGoal(f); return g.off && f.y + f.r < g.gy + 20 && Math.abs(g.x - f.x) > 40; }
+function recCpuHover(f){ const g = recGoal(f); return g.off && (f.y + f.r < g.gy + 20 || recCpuSkilled(f)) && Math.abs(g.x - f.x) > 40; }   // (CPU RECOVERY FIX, 2026-12-31: Expert hangs under the ledge's height too, drifting in to the cliff -- the lower CPUs let go there and fell)
+// CPU RECOVERY FIX (2026-12-31, the owner: "Yes, fix the CPU"): the Expert and Super Expert CPU's way back, closer to a person's best use. CPU skill only: no fighter's
+// move changes. True at Expert and up, off the stage.
+function recCpuSkilled(f){ return !!f && !isHumanCtrl(f) && brainLevel(f) >= 3; }
+// THE LATE UP SPECIAL: with no jump left, some fighters get back from further out by drifting in first and using the up special lower down, so its rise
+// ends at the ledge (a person's "late" press). CPU_REC_LATE: how far (px) under the ledge's top the feet sink first, by fighter; learned from the
+// recovery test (each fighter's best press depth for the Expert CPU, checked on a second set of spots). Not listed: as before (at the ledge's height).
+const CPU_REC_LATE = { "Firey":150, "Needle":100, "Pin":100, "Snowball":150, "Bomby":150, "Coiny":150, "Pencil":150, "Rocky":60, "Ruby":100, "Yellow Face":150, "Bell":150, "Gaty":150, "Grassy":100, "Lightning":150, "Lollipop":100, "Loser":150, "Naily":150, "Remote":100, "Saw":100, "Toothpaste":100, "Match":150, "David":150, "Firey Jr.":150, "Fern":150, "Sidewalky":100, "Roboty":150, "Tree":150, "Cake":150, "Donut":150, "Bomb":150, "Knife":60, "Lightbulb":100, "Paintbrush":150, "Baseball":100, "Pickle":150, "Microphone":100, "Test Tube":100, "Trophy":150, "Goo":150, "Lifering":150, "Bonesaw":150, "Cammy":100, "Fan":150, "Soap":100, "Tissues":100, "Yin-Yang":150, "Blueberry":150, "Jack":150, "Poppy":150, "Tea Kettle":150, "Teddy Bear":100, "Eraser":150, "Spongy":100, "8-Ball":150, "Black Hole":100, "Clock":150, "Cloudy":60, "Stapy":150, "Hot Dog":100, "Bottle":150, "Needy":150, "Jammy":100 };
+function recCpuLate(f){ const L = CPU_REC_LATE[f.name]; if(!L || !(f.jumps <= 0) || !recCpuSkilled(f)) return false; const feet = f.y + f.r, gy = groundY(); return feet + f.vy*4 < gy + L && feet < gy + 290; }
 // COUNTER (applyHit asks first): in the stance, the hit is taken -- nothing lands -- and the rise is the higher one, with a hit back.
 // HEAL CAP (the owner, 2026-11-28: "its too much healing. ppl should not have 18% healing moves"): one use of one move heals its user, or any one
 // teammate, 5% at most, all of it counted: at once, over time and drained. healRoom: how much of a heal of h this use of f's move still has room
@@ -153012,7 +153024,7 @@ function brainRecover(f, inp, B, sp){
     // still carries it up, is a rise it does not have when it is under the ledge.
     if(f.vy > 0.5 && f.y + f.r + f.vy*6 > groundY() - ((E && E.hi && f.jumps > 0) ? 110 : 20)){   // (SUPER EXPERT's high mix-up: the jump a little earlier, brainSuperHigh)
       if(f.jumps > 0) inp.jump = !held;
-      else if(f.spCd<=0 && !brainKit(f).uStance && !(LHC && LHK.plunge.indexOf(sp) >= 0) && recCpuReady(f)) recCpuUpPress(f, inp, sp);
+      else if(f.spCd<=0 && !brainKit(f).uStance && !(LHC && LHK.plunge.indexOf(sp) >= 0) && recCpuReady(f) && !recCpuLate(f)) recCpuUpPress(f, inp, sp);
     }
   } else if(f.vy>0.5 || f.y>WH-140 || (goal && f.y + f.r > groundY() + 30)){
     if(f.jumps > 0) inp.jump = !held;
