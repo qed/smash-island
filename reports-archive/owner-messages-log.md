@@ -1795,6 +1795,7 @@ and do teh same for abr"
 2026-12-31 (same thread, Black Hole vs Marshmallow): "and i can outzone him with finisher"
 2026-12-31 (same thread, Black Hole vs Marshmallow): "and remember, fighters in the air are easy kills for marsh, due to back air sweetspot"
 2026-12-31: "also for blueberry, their worst mu is prob toothpaste, as the neutral special is very hard to reflect, going at an angle and very fast"
+2026-12-31: "and blueberry's down air is a great combo and tech chase starter"
 
 ## Art, animation & polish
 
