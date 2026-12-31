@@ -832,6 +832,7 @@ and start"
 2026-12-30 (boxes on Purgatory Mansion round 3): ghost doorways back on S1/S2 make one side's carry 1.40x slower: "well, it is an asymetric map, so give the other side the bonus"; towers CPU-less: "Player-only is fine"; art 8/10: "Fix the rest, then push"
 2026-12-31 (screenshot crop: flat crates stacked in a dark doorway, a thin wooden pole/plank, a red pad with a yellow outline, yellow rungs, grey panelled wall, tan floor): "this doesnt really fit. nothing seems to fit" then "i think its bcs of the props and platform style"
 2026-12-31 (box: which map is the clashing-props picture -- Purgatory Mansion / a different map / every map): "the society and a"
+2026-12-31 (about Champion's Paradise, the desktop-exclusive map): "it is non canon, so we need to make it good to appeal. also, remember the extra ctf sub-modes that we designed but never built?"
 
 ## Moves, smashes & Final Smashes
 
