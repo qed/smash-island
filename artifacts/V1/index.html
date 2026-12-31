@@ -26021,7 +26021,7 @@ const CHANGELOG = [
     "Fighters with a clear style, like glass cannon Lightbulb, tank Lifering, sky fighter Fanny and edge-guarder Knife, plus reworks for Fanny, Puffball, Ruby and Ruler.",
     "Marshmallow's Mop Twirl, Naily's Tack Up, Tennis Ball's Volley, Bow's Footstool and Ribbon Twirl, Apple's Stem Flick and Back Half, a Coiny slap fight nobody can break up, and new KO combos.",
     "Capture the Flag: Purgatory Mansion and The Society, new Southern Desert and Goiky Canal, three new modes, new options and smarter CPUs.",
-    "A Super Expert CPU level, smarter CPU recoveries, Win Token bets, cup knockouts in sets, a year-round Wardrobe, and new move art and bigger hit sparks.",
+    "A Super Expert CPU level, smarter CPU recoveries, Win Token bets, cup knockouts in sets, a year-round Wardrobe, new move art, attacks done with the fighter's own body, and bigger hit sparks.",
     { t: 'Minor bug fixes and quality-of-life improvements, see here:', href: 'https://smashisland.vercel.app/whats-new.html#update-15-fixes' },
   ], minor: [
   ], fixes: [
@@ -40080,7 +40080,7 @@ function haHideFor(e){
   if(TESTMODE.active && TESTMODE.training) return false;
   if(e.oa) return true;
   const q = HA_OWN[e.o]; if(!q || q.mv !== e.mv || hazardT - q.t > HA_OWN_GAP || hazardT < q.t) return false;
-  const f = haOwner(e.o); if(!f || HA_KEEP.has(f.name + '|' + e.mv)) return false;
+  const f = haOwner(e.o); if(!f || (HA_KEEP.has(f.name + '|' + e.mv) && !(q.sk != null && hazardT - q.sk <= HA_OWN_GAP))) return false;   // (a kept move the fighter's own body now reaches -- the strike poses, q.sk -- has its art: the body)
   e.oa = 1; return true;
 }
 // SHOTS AND TRAPS (A5). A shot in flight hits a body whose outline comes within pr.r of its centre; a trap the same, once it has landed and
@@ -107130,6 +107130,7 @@ function drawMoveArt(){
     if(f.dead || f.oc || haHidden(f)) continue;
     const mv = haMoveId(f); if(!mv) continue;
     const fn = MOVE_ART[f.name + '|' + mv]; if(!fn) continue;
+    if(STRK.on && strkHidesMA(f)) continue;   // (STRIKE POSES: the body draws this part itself)
     const d = f.face < 0 ? -1 : 1, z = sizeOf(f) || 1, key = f.name + '|' + mv;
     ctx.save(); ctx.globalAlpha = 1; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     try { const H = maLive(f, mv); let t = dsmFrame(f);
@@ -151551,14 +151552,14 @@ function juiceDrawPool(pass){
     const k = JP_K[i]; if(!k) continue;
     const L = JP_L[i], age = hazardT - JP_T[i];
     if(age >= L || age < -2){ if(age >= L) JP_K[i] = 0; continue; }
-    const under = k === 5 || k === 4 || k === 6;   // (the KO beam too, since 2026-12-25: long as it is now, it never covers a fighter)
+    const under = k === 5 || k === 4 || k === 6 || k === 8 || k === 9;   // (the KO beam too, since 2026-12-25: long as it is now, it never covers a fighter)   // (8 and 9, a critical hit's spikes and a big hit's burst, too: drawn over the fighters they hid the one they hit for its first 7 frames; under them they frame it -- the strike-poses rollout, 2026-12-30)
     if(under !== (pass === 0)) continue;
     const a = age < 0 ? 0 : age, u = a/L;
     const x0 = JP_X[i], y0 = JP_Y[i], s = JP_S[i], ang = JP_A[i], col = JP_C[i];
     if(k === 1 || k === 9){   // the flash star: a jagged burst, white then the colour shrinking away (9: a big hit's burst behind it, in the move's colour, fewer and deeper points)
       const r = s*(a < 1 ? 1 : 1.15 - 0.55*u), n = k === 9 ? 8 : 10, ri = k === 9 ? 0.5 : 0.42;
       c.save(); c.translate(x0, y0); c.rotate(ang);
-      c.globalAlpha = u < 0.6 ? 1 : (1 - u)/0.4; c.beginPath();   // (FLAT HIT EFFECTS: solid, then gone in its last frames)
+      c.globalAlpha = (u < 0.6 ? 1 : (1 - u)/0.4)*(k === 1 && a >= 2 ? 0.3 : 1); c.beginPath();   // (FLAT HIT EFFECTS: solid, then gone in its last frames)   // (the flash star, over the fighters, is see-through from its 3rd frame on so the one it hit shows through -- the strike-poses rollout)
       for(let j = 0; j < n*2; j++){ const rr = j % 2 ? r*ri : r*(j % 4 ? 0.86 : 1), t = j/(n*2)*6.2832; if(j) c.lineTo(Math.cos(t)*rr, Math.sin(t)*rr); else c.moveTo(Math.cos(t)*rr, Math.sin(t)*rr); }
       c.closePath(); c.fillStyle = col; c.fill(); c.lineWidth = 2; c.lineJoin = 'miter'; c.strokeStyle = '#1c1c1c'; c.stroke();   // a dark edge (was a yellow line)
       c.restore();
@@ -151724,6 +151725,8 @@ function juiceGlints(){
 function juiceGhosts(f, sprite, anim, sx, sy){
   if(JUICE_LOW || FS_TURN || leafpOn(f) || (MCAVE && MCAVE.on) || f.dead || f.hitstun > 0 || !(f._atkAnim > 0 || f._dashing > 0)) return;
   const vx = f.vx || 0, vy = f.vy || 0; if(vx*vx + vy*vy < 49) return;
+  if(vy > 0 && Math.abs(vx) < 2.5 && !(f._mv && f._mv.s && f._mv.s.sf)) return;
+  if(STRK.on && strkOn(f)) return;   // (a posed tilt or air: the body itself reaches into the hit, so copies of it left behind read as the fighter drawn twice -- the strike-poses rollout)   // (a plain fall after a move is not the move's speed: straight down, the copies stacked up over the body -- Apple Roll's ghosts; a dive, `sf`, keeps them)
   const w = JW[f.idx]; if(!w || w.name !== f.name || w.hn < 5 || JW_T !== hazardT) return;
   const da = drawAlpha;
   for(let g = 2; g >= 1; g--){
@@ -156536,6 +156539,7 @@ function draw(){
   if(FINX.length) finxDraw('under');   // a corkboard, a puddle, a propped mirror (FINISHERS V2)
   juiceDraw(0);   // MOVE JUICE: new hits and KOs noticed (juiceWatch), the smoke and floor rings under the fighters
   needyDrawWorld('under');   // NEEDY'S WEEK: NOW I CARE's pink glow under the last place
+  strkBurstUnder();   // (STRIKE POSES: a hit's burst goes under the fighter it hit)
   NAMETAG_Q = []; try{ for(const f of fighters){ if(f.dead) continue; if(SETTINGS.mode==='ctf' && ctfHiddenFrom(f)) continue; if(rmaOn() && rmaHiddenFrom(f)) continue; if(CROOM && crmHid(f)) continue; if(FINX.length && finxHidden(f)) continue; if(f.fsId && fsHides(f)) continue; if(f._oneGhost) drawOneGhostAura(f); try{ drawTellFx(f); }catch(e){} if(f.fsGlow>0 || f.fsId){ if(MCAVE && MCAVE.on){ ctx.save(); mcUpright(f.x, f.y); fsDrawAura(f); ctx.restore(); } else fsDrawAura(f); } drawFighter(f); if(f._col) drawCollectSlots(f); if(CONTEST) drawContestBadge(f); if(f._soakT > hazardT){ if(MCAVE && MCAVE.on){ ctx.save(); mcUpright(f.x, f.y); drawSoakDrips(f); ctx.restore(); } else drawSoakDrips(f); } if(EWHY.on){ if(MCAVE && MCAVE.on){ ctx.save(); mcUpright(f.x, f.y); ewhyDraw(f); ctx.restore(); } else ewhyDraw(f); } if(SETTINGS.mode==='ctf'){ ctfDrawCarry(f); if(CTF.spec) ctfSpecDrawChip(f); } } } finally { nameTagFlush(); }
   if(SETTINGS.mode==='ctf') ctfDrawCoverFront();   // the props a friend stands in, see-through, over the fighters
   if(CTUT.active) ctutDrawWorld();   // the Capture the Flag practice: where a flag may not go
@@ -156569,6 +156573,7 @@ function draw(){
     if(p._k === 116){   // a number (DREAM ISLAND TEAMS: a fall's damage): its colour, then its text
       const q = p._c.split('|'); ctx.globalAlpha=Math.max(0,Math.min(1,p.life/20)); ctx.font='bold 22px sans-serif'; ctx.textAlign='center'; ctx.lineWidth=5; ctx.strokeStyle='#1c1c1c'; ctx.strokeText(q[1], p.x, p.y); ctx.fillStyle=q[0]; ctx.fillText(q[1], p.x, p.y); ctx.textAlign='left'; continue;
     }
+    if(p._bk === hazardT) continue;   // (drawn under the fighters this frame: strkBurstUnder)
     if(p._k === 99){ ctx.globalAlpha=Math.max(0,Math.min(1,p.life/8)); flatCloud(ctx, p.x, p.y, p.r, p._c); continue; }   // a hit's puff (hitPuff): a flat little cloud with a dark edge (FLAT HIT EFFECTS)
     if(p._k === 115){   // a spark: a flat spike along the way it is going, its point out front (FLAT HIT EFFECTS: was a round-capped line)
       ctx.globalAlpha=Math.max(0,Math.min(1,p.life/6)); flatSpike(ctx, p.x, p.y, p.x-p.vx*1.5, p.y-p.vy*1.5, p.r*1.5 + 1, p._c); continue;
@@ -163122,7 +163127,7 @@ function spriteRig(f, R, sp, anim){
     // on the gather, the lunge on the strike, a settle with a little overshoot after. Bespoke
     // choreography layers on top of it through FIGHTER_ANIM, it never replaces it.
     // A fighter whose swing is a set of pictures (Puffball's spit) brings its own drive: a spit is not one lunge. Every other swing is the shared one.
-    if(arb !== 1){
+    if(arb !== 1 && !strkOn(f)){   // (STRIKE POSES: a row fighter's body is posed by strkAtkXf)
     const d = (anim && anim.atkDrive && f._atkKind === 'spit') ? anim.atkDrive(f) : atkDrive(f), m = d < 0 ? -d : d;
     // Was 0.34 — about 8px of travel on a 67px-tall sprite, which measured as "working" and read
     // as nothing at all in play. The swipe arc does most of the work now; this carries the body.
@@ -163151,7 +163156,7 @@ function spriteRig(f, R, sp, anim){
   //      clipped mid-swing should read as the hit landing, not as the swing continuing. ----
   const hk = hurtK(f);
   if(hk > 0){
-    const j = hk*22;   // was 12 — a hit has to move the body, not just tint it
+    const j = strkHurtOn(f) ? 0 : hk*22;   // (STRIKE POSES: a row fighter's hit is posed by strkHurtXf, not shaken here)   // was 12 — a hit has to move the body, not just tint it
     lunge += Math.sin(hazardT*1.9 + ph)*j*0.55;
     bob   += Math.cos(hazardT*2.3 + ph)*j*0.35;
     rock  += Math.sin(hazardT*2.7 + ph)*j*0.012;
@@ -170202,7 +170207,7 @@ Object.assign(POSE_SETS, {
     pics: { slap:[149,260,0], push:[141,208,1], egg:[151,195,0], joy:[170,198,0], dodge:[133,210,0], bow:[140,189,0], ouch:[176,153,1], run:[132,203,1], shocked:[164,215,0], ohhh:[153,197,1], tpot15:[149,189,1], arms:[138,213,1], eggb:[151,195,1,1,'egg'] },
     moves: { jab:'slap', ut:'joy', dt:'dodge', fa:'arms', ua:'joy', grab:'push', fthrow:'push', bthrow:'eggb', uthrow:'joy', special:[[0,'egg'],[5,'arms']],
       up:[[0,'arms'],[6,'run']], down:'bow', nsmash:[[0,'tpot15'],[4,'arms']], smash:[[0,'tpot15'],[4,'arms']], usmash:'joy', dsmash:'dodge', finisher:'ohhh' },
-    hurt:'ouch', ko:'shocked', chargeHold:'tpot15', win:'bow' },
+    hurt:'shocked', ko:'ouch', chargeHold:'tpot15', win:'bow' },   // (the owner, 2026-12-31: a light hit shows her upright and shocked; doubled over is for a hard hit that sends her flying)
 });
 // THE HELD SMASH's picture (chargeHold): only while the smash is held, never in a move's wind-up -- poseKey's `charge` is also worn through the
 // startup of any move with no picture of its own, and that would put a show picture in front of a drawn move (one style a move). Drawn like
@@ -174908,6 +174913,7 @@ function drawSpriteBody(f, sp, anim){
   // THE FRAME LAYER (a fighter with a row in FRAME_DATA, and a picture to put in a pose): which frame this is, then the passes below lay it on.
   const fd = (im && FRAME_ON) ? FRAME_DATA[f.name] : null;
   if(fd) frPose(f, fd, sp);
+  if(fd && STRK.on) strkFrFix(f, fd);   // (STRIKE POSES: the body is posed once)
   // A character RENDER is the whole character — arms, legs and face already drawn. The shared
   // stub limbs and shared BFDI face exist for the VECTOR art, which deliberately omits them, so
   // both are suppressed while an image is live or the fighter grows a second set of each.
@@ -174923,8 +174929,8 @@ function drawSpriteBody(f, sp, anim){
   // spear, Blocky toppling like felled timber, Ice Cube tipping onto an edge — without giving up
   // the render the way a full `body` replacement does.
   const arb = arBody(f);   // ANIMATION REDRAWS: one of the pilot five in a swing or a held smash -- its timeline's body, in place of its own deform
-  if(anim && anim.deform && (!arb || anim.arKeep)) anim.deform(f, ctx, R);   // (arKeep: his own deform stays under the timeline -- ANIMATION BATCH 3, Black Hole)
-  if(arb) arDeform(ctx, R, f);
+  if(anim && anim.deform && (!arb || anim.arKeep) && !strkOn(f)) anim.deform(f, ctx, R);   // (arKeep: his own deform stays under the timeline -- ANIMATION BATCH 3, Black Hole)
+  if(arb && !strkOn(f)) arDeform(ctx, R, f);
   if(f.fsLk > 0) fsaR_profCaught(f, ctx, R);   // (a foe Profily's cactus holds: flat and edge-on, from the wire flag fsLk: FSA lane r)
   if(f.fsLk > 0) fsaR_loseCaught(f, ctx, R);   // (a foe Loser's chamber holds: shoved a little away from him with each blow, from the wire flag fsLk: FSA lane r)
   if(f.fsLk > 0) fsaR_dgCaught(f, ctx, R);   // (a foe Dough's room holds: jolted with each of its five kinds, from the wire flag fsLk: FSA lane r)
@@ -176094,6 +176100,7 @@ const CARD_PROPS = {
 function cpClock(f, S){
   const len = f._atkLen || ATK_ANIM, t = Math.max(0, len - (f._atkAnim || 0));
   if(S && S.st != null) return { t:t, st:S.st, act:S.act, tot:S.st + S.act + S.end };
+  if(STRK.on && f._atkMove && !(S && S.st != null)){ const M = strkMove(f); if(M && M.jab){ const ac = Math.max(2, M.S.act); return { t:t + 1 + ac, st:1, act:ac, tot:1 + ac + M.S.st + M.S.act + M.S.end }; } }   // (LEFTOVERS 6: a jab has no startup, so the thing is out on the hit itself, pointing at it, and put away on the jab's own last frame -- it was a faint raised swing during the hit's freeze, then held out two frames past the jab)   // (STRIKE POSES: a posed jab's thing in the hand swings on the jab's own hit, frame 0, and is put away as the body eases back -- Marshmallow's mop was swung after the hit and then held out to the end)
   return { t:t, st:Math.round(len*ATK_WINDUP), act:Math.max(2, Math.round(len*ATK_RELEASE)), tot:len };
 }
 // ---- THE BOX. Where a move hits, from its strongest box, facing right: an arc (a fan: it sweeps from a0 to a1), a line out to a far end, or a ring
@@ -176216,6 +176223,9 @@ function cpPicHand(f, c, back, bk){
   if(ul > 0.001 && back > 0){ const q = Math.min(back, ul*0.6)/ul; k[0] += ux*q; k[1] += uy*q; }
   return k;
 }
+// (LEFTOVERS 6: a posed jab tips the whole body -- Marshmallow 75 degrees about her feet -- and the thing in her hand turned with it, into the floor:
+// it is turned back by the body's turn, so it still points where the jab hits)
+function cpStrkTurn(f){ const L = STRK.on && STRK_LAST[f.idx], M = L && L.t === hazardT && strkMove(f); return M && M.jab ? L.a : 0; }
 function cpFollow(f, c){ const X = CP_XF; if(X && X.o === f.idx && X.m && typeof c.setTransform === 'function') c.setTransform(X.m); }
 // THE PASS: called by drawFighter, in the fighter's own space (centred on them, unmirrored), over the body.
 function drawCardProps(f){
@@ -176238,7 +176248,7 @@ function drawCardProps(f){
     const c = ctx; c.save(); if(CP_HAND_MODES[mode]) cpFollow(f, c); c.scale(fc, 1);
     if(mode === 'scrub'){ const a = cpScrubA(K), h = cpPicHand(f, c, 0) || (P.g === 'end' ? cpGrip(f, B, a) : cpHand(B, a)); cpDraw(c, P, h[0], h[1], a, fade, o, sc); }   // (in the picture's front hand: FBF batch 3)
     else if(mode === 'held' || mode === 'thrust'){
-      const a = cpHeldA(mode, G, K), push = mode === 'thrust' ? (t < st ? -0.35*pw : (live ? -0.35 + 1.35*cpEase(pa) : 1 - 0.8*pr)) : 0;
+      const a = cpHeldA(mode, G, K) - cpStrkTurn(f), push = mode === 'thrust' ? (t < st ? -0.35*pw : (live ? -0.35 + 1.35*cpEase(pa) : 1 - 0.8*pr)) : 0;
       const ph = P.g === 'end' ? cpPicHand(f, c, 0, spec.bk) : null, h = ph || ((P.g === 'end' || CP_ARMED[f.name]) ? cpGrip(f, B, a) : cpHand(B, a)), ext = (mode === 'thrust' && !ph && !(P.g === 'mid' && CP_ARM && CP_ARM.o === f.idx)) ? Math.max(0, Math.min(G.reach - B.hr - L*2, 26*s))*push : 0;   // (ph: a picture's front hand, FBF batch 3)
       const x = h[0] + Math.cos(a)*((P.g === 'mid' ? L : 0) + ext), y = h[1] + Math.sin(a)*((P.g === 'mid' ? L : 0) + ext);
       cpDraw(c, P, x, y, a, fade, o, sc);
@@ -176549,6 +176559,610 @@ function nameTagFlush(again){
     for(const e of q){ ctx.save(); ctx.setTransform((e.dx || e.dy) ? new DOMMatrix([e.m.a, e.m.b, e.m.c, e.m.d, e.m.e + e.dx, e.m.f + e.dy]) : e.m); ctx.globalAlpha = e.a; try{ drawNameTagRow(e.f, e.lift || 0); }finally{ ctx.restore(); } }
   } finally { ctx.restore(); }
 }
+/* STRIKE-POSES-BEGIN */
+// ============================================================
+//  THE FIGHTER DOES THE HIT (STRIKE POSES), PILOT 2026-12-30
+// ============================================================
+// The owner, 2026-12-30: "tilts and airs dont feel like im doing them, they feel like a magical force is attacking, and damage take anims are bad,
+// and so are tilt attack anims. like for pin, we should at least see her push her pin during her up tilt." What was wrong, from frame strips of
+// the game's own drawing (reports/attack-anim-2026-12-30): the body's pose in a tilt or an aerial (the shared rig's lunge, the frame layer's
+// strips, the redraw timelines) moves the picture a few pixels and leans it a little, while the live box reaches 40 to 90 px past the picture,
+// and the see-through hit shape was the only thing drawn where the hit was. So here the part of the fighter that hits (Pin's point, Naily's
+// point, Rocky's front, a fist) is put ON the hit:
+//   STARTUP     the body winds back, away from the hit, deeper as the hit comes
+//   LIVE        on the move's first live frame the body turns, stretches and thrusts so that part's tip is at the far end of the box live on that
+//               frame (a swing's slice moves, and the part with it), and holds it through the live frames
+//   END LAG     it eases back to standing, as long as the move's own end lag
+// What the body cannot reach (a long poke) the motion covers: a smear in the part's own colours from where the part was to the end of the box,
+// the way a fast thrust smears. Nothing is a new picture: it is the fighter's own art (render, show picture, prop), turned, stretched and moved.
+// With the part on the hit the move draws its own art (haOwnArt), so the see-through hit shape is not drawn over it (the hit-art rule).
+// A HIT TAKEN (strkHurtXf): squashed against the blow for the impact, leaning away from it (the hurt face is the frame layer's) for the whole
+// hitstun and easing back at its end, and when launched hard, stretched along the line of flight and turning end over end, faster for a harder
+// launch, so which way they fly reads. The pose is scaled by how hard the hit was (the hitstun it gave).
+// PILOT: only the fighters with a row in STRK_ROWS (Pin, the owner's five mains and four others); every other fighter is drawn exactly as before.
+// RENDER-ONLY. Read from what a netcode client is shipped (swing, swingLen, swingMove, face, vx, vy, hitstun, hurtT, onground): nothing here writes
+// a field the sim reads or spends randomness. The rows are pose data a hit-rules pass can read too: strkPartAt(f) is where the hitting part's tip is
+// this frame (world x, y, its radius) and whether it is a body part (b) or a weapon (w).
+const STRK = { on:true, wind:0.9, ease:0.65 };
+// A row: pts, the fighter's hitting parts as [forward, down] fractions of their picture's box (forward: -0.5 back .. 0.5 front, as they face;
+// down: 0 the top .. 1 the feet); col, the smear's two colours (the part's own); w, the parts that are a weapon, not the body (the hurtbox does
+// not stretch over those); mv, per move: '<part> <pivot> <turn>' then options:
+//   pivot  f the feet (a ground tilt: they stay standing on them), c the middle of the body (an aerial, a dive, a body turned right over)
+//   turn   how far the body may turn to aim the part (radians)       d=  how far it may move (in radii; default 0.9)      s=  how far it may stretch (1.25)
+//   spin=  whole turns through the live frames instead of aiming (a pinwheel)         lean=  extra turn into the blow at the hit (radians)
+const STRK_ROWS = {
+  // PIN: her point does it -- the pin on her head prods ahead, skewers up, pricks along the floor, and she drops point first.
+  // (Pinwheel, Point First, Head Back and her up-air already have her own pin drawn in her hands: left as they are.)
+  Pin: { pts:{ pt:[0.02, 0.0] }, col:['#d4d8de', '#e04b6a'], w:'',
+    mv:{ jab:'pt c 1.6 d=0.5', ut:'pt f 0.35 d=1.1 s=1.35', dt:'pt c 2.0 d=0.9', da:'pt c 3.1 d=1.2' } },
+  // MARSHMALLOW: the jab is the mop brought down on them (it rides her hands, so the body bends forward over her feet and the mop comes with it).
+  Marshmallow: { pts:{ mop:[0.1, -0.45] }, col:['#ffffff', '#c9f26a'], w:'mop',
+    mv:{ jab:'mop f 1.3 d=0.4 nosm' } },
+  // NAILY: Nail Point is her own point, turned straight up into it (the point that floated above her is not drawn: she is the nail).
+  Naily: { pts:{ pt:[0.5, 0.62] }, col:['#c8ccd2', '#8a8f96'], w:'pt',
+    mv:{ ut:'pt c 1.7 d=0.9 hidema' } },
+  // TENNIS BALL: a ball hits with the ball -- Drop Shot and Smash Up are all of him.
+  'Tennis Ball': { pts:{}, col:['#d8ef3a', '#ffffff'], w:'',
+    mv:{ fa:'e c 0.4 d=1.0', ua:'e c 0.3 d=1.0' } },
+  // BOW: her jab is her, bumping into them.
+  Bow: { pts:{}, col:['#f07ad0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.3 d=1.0' } },
+  // APPLE: Apple Roll is her rolling.
+  Apple: { pts:{}, col:['#d8282a', '#ff8a7a'], w:'',
+    mv:{ na:'e c 0 spin=1' } },
+  // KNIFE: the blade does them -- turned to slash ahead, flip up, slash low and lunge point first.
+  Knife: { pts:{ bl:[0.0, 0.0] }, col:['#e8ecef', '#9aa3ab'], w:'bl',
+    mv:{ jab:'bl c 1.6 d=0.6', ut:'bl f 0.6 d=1.0', dt:'bl c 2.0 d=0.8', fa:'bl c 1.7 d=1.0' } },
+  // ROCKY: no arms. He swings and sits with all of him; for Pebble Scatter he rears back and turns his mouth into it (the barf is
+  // drawn as before). Barf Geyser, Barf Column and Barf Burst are left as they were (their own picture already turns him).
+  Rocky: { pts:{ mo:[0.3, 0.62] }, col:['#9a9a9a', '#c8c8c8'], w:'',
+    mv:{ jab:'e c 0.3 d=0.9', dt:'mo f 0.6 d=0.4 nosm nomark', fa:'e c 0.8 d=1.0', da:'e c 0.2 d=1.0 airpose' } },
+  // COINY: slaps with all of himself, and skids on his edge.
+  Coiny: { pts:{}, col:['#f2c14a', '#fff1b8'], w:'',
+    mv:{ jab:'e c 0.4 d=0.6 s=1', ut:'e f 0.6 d=0.8', dt:'e f 0.6 d=0.9', ua:'e c 0.4 d=0.8' } },
+  // BUBBLE: her round self boops, and skids along the floor.
+  Bubble: { pts:{}, col:['#cfeeff', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.3 d=0.8', dt:'e f 0.5 d=0.9' } },
+  /* STRK-ROLLOUT-BEGIN */
+  // ---- THE ROLLOUT (2026-12-30): every other fighter. A row with no moves still gets the hit reaction. ----
+  Firey: { pts:{}, col:['#f0521f', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Leafy: { pts:{}, col:['#8ed24b', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ba:'e c 0.6 d=1.4 s=1.35' } },
+  // NEEDLE: a long thin needle: her top end swings round into a hit level with her head.
+  Needle: { pts:{top:[0.0, 0.0]}, col:['#d94f6a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'top c 1.6 d=1.2 s=1.3', da:'e c 0.6 d=1.4 s=1.35' } },
+  Snowball: { pts:{}, col:['#f2f6ff', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', dt:'e f 0.6 d=0.9 plant', da:'e c 0.6 d=1.4 s=1.35' } },
+  Bomby: { pts:{}, col:['#3a3a3a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Teardrop: { pts:{}, col:['#6fb7ff', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=0.7 s=1.3', ba:'e c 0.6 d=1.4 s=1.35' } },
+  Flower: { pts:{}, col:['#ff6fae', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant' } },
+  Blocky: { pts:{}, col:['#e0503a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', na:'e c 0.6 d=1.4 s=1.35' } },
+  // PEN: thin and upright: her jab tips her top end forward into it, over her feet.
+  Pen: { pts:{top:[0.0, 0.0]}, col:['#3a6ea5', '#ffffff'], w:'',
+    mv:{ jab:'top f 1.2 d=0.8 s=1.2', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  // PENCIL: thin and upright: her jab tips her top end forward into it, over her feet.
+  Pencil: { pts:{top:[0.0, 0.0]}, col:['#f2d84b', '#ffffff'], w:'',
+    mv:{ jab:'top f 1.4 d=1.2 s=1.2', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  'Golf Ball': { pts:{}, col:['#dcdcdc', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Stapy: { pts:{}, col:['#e45b78', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Foldy: { pts:{}, col:['#7fd4c0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  'Beach Ball': { pts:{}, col:['#e85a8a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  'Hot Dog': { pts:{}, col:['#d99a52', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Bottle: { pts:{}, col:['#a9d6d0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Sticker: { pts:{}, col:['#4b78dc', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Needy: { pts:{}, col:['#e45cc8', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Jammy: { pts:{}, col:['#f5a33a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Book: { pts:{}, col:['#4b9c6a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Fries: { pts:{}, col:['#e04b3a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Gelatin: { pts:{}, col:['#9ad24b', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', na:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35' } },
+  Nickel: { pts:{}, col:['#b0b0b0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Puffball: { pts:{}, col:['#e6a6e0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Ruby: { pts:{}, col:['#e0384b', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35' } },
+  'Yellow Face': { pts:{}, col:['#f2d84b', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', fa:'e c 0.6 d=1.4 s=1.35' } },
+  'Barf Bag': { pts:{}, col:['#c9c04b', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Basketball: { pts:{}, col:['#e08a3a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35' } },
+  Bell: { pts:{}, col:['#f2c84b', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', da:'e c 0.6 d=1.4 s=1.35' } },
+  Bracelety: { pts:{}, col:['#6fb7ff', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', dt:'e f 0.6 d=0.9 plant' } },
+  Fanny: { pts:{}, col:['#dcdcdc', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Gaty: { pts:{}, col:['#e8e8e8', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Grassy: { pts:{}, col:['#7bc043', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ba:'e c 0.6 d=1.4 s=1.35' } },
+  Lightning: { pts:{}, col:['#f2e84b', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Liy: { pts:{}, col:['#a9c0e8', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Lollipop: { pts:{}, col:['#c04be0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ua:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Loser: { pts:{}, col:['#d0d0d0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Marker: { pts:{}, col:['#4bb0c0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Money: { pts:{}, col:['#7bc043', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Pillow: { pts:{}, col:['#f2e0d0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Remote: { pts:{}, col:['#4a4a4a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Rose: { pts:{}, col:['#e0384b', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ba:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Saw: { pts:{}, col:['#d0d0d0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Taco: { pts:{}, col:['#f2c84b', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  TV: { pts:{}, col:['#3a3a3a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Woody: { pts:{}, col:['#e8c84b', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Toothpaste: { pts:{}, col:['#f0f0f0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.3 d=1.0 s=1.6 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Dora: { pts:{}, col:['#f2a03a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Match: { pts:{}, col:['#e04b8a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35', da:'e c 0.2 d=1.2 s=1.3' } },
+  David: { pts:{}, col:['#4a90c0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ua:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  'Firey Jr.': { pts:{}, col:['#f0803a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Fern: { pts:{}, col:['#4b9c5a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35' } },
+  Ruler: { pts:{}, col:['#b0b0b0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Sidewalky: { pts:{}, col:['#9a9a9a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35' } },
+  Balloony: { pts:{}, col:['#4fb0a0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Roboty: { pts:{}, col:['#c23a2a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Profily: { pts:{}, col:['#f2c0d8', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35' } },
+  Tree: { pts:{}, col:['#3f8a3a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.9 d=1.4 s=1.5' } },
+  'Ice Cube': { pts:{}, col:['#bfe8ff', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Cake: { pts:{}, col:['#f0d0a0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Donut: { pts:{}, col:['#d98a5a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=1.3 s=1.5 plant' } },
+  Balloon: { pts:{}, col:['#ff8a3a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ua:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Bomb: { pts:{}, col:['#2e3448', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Lightbulb: { pts:{}, col:['#ffe86a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 1.0 d=1.5 s=1.5' } },
+  Paintbrush: { pts:{}, col:['#f4f4f4', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 1.0 d=1.5 s=1.5', da:'e c 0.6 d=1.4 s=1.35' } },
+  'Taco (II)': { pts:{}, col:['#f2b544', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Baseball: { pts:{}, col:['#efe6d8', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Pickle: { pts:{}, col:['#6fae3f', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', da:'e c 0.6 d=1.4 s=1.35' } },
+  'Nickel (II)': { pts:{}, col:['#b9c2c9', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', na:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Paper: { pts:{}, col:['#f4f1e4', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Microphone: { pts:{}, col:['#6a7a8a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', fa:'e c 1.0 d=1.5 s=1.5' } },
+  Salt: { pts:{}, col:['#e9e9ef', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 1.0 d=1.5 s=1.5', ba:'e c 1.0 d=1.5 s=1.5', ua:'e c 0.6 d=1.4 s=1.35' } },
+  'Test Tube': { pts:{}, col:['#9fe6d8', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 1.0 d=1.5 s=1.5', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Box: { pts:{}, col:['#cfaa6e', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35' } },
+  Trophy: { pts:{}, col:['#d4a82a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Goo: { pts:{}, col:['#3a86f0', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Lifering: { pts:{}, col:['#f25c78', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.3 d=1.5 s=1.6', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Bonesaw: { pts:{}, col:['#924e3c', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 1.0 d=1.0 s=1.5 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Spikey: { pts:{}, col:['#7c2028', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Candle: { pts:{}, col:['#7b50ad', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Cammy: { pts:{}, col:['#3d5a73', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.8 d=1.6 s=1.45', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Cheesy: { pts:{}, col:['#f9d84a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35' } },
+  Dough: { pts:{}, col:['#fcdfa6', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Fan: { pts:{}, col:['#ff5a1f', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Soap: { pts:{}, col:['#f5a3cb', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35' } },
+  Tissues: { pts:{}, col:['#18eac1', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ba:'e c 1.0 d=1.5 s=1.5', ua:'e c 0.6 d=1.4 s=1.35' } },
+  'Yin-Yang': { pts:{}, col:['#222222', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Starfruit: { pts:{}, col:['#f2a500', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.9 d=1.5 s=1.5', ba:'e c 0.9 d=1.5 s=1.5', ua:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Blueberry: { pts:{}, col:['#2a1f6e', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Cherries: { pts:{}, col:['#b3122e', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Clover: { pts:{}, col:['#78ce33', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Jack: { pts:{}, col:['#6ebadb', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Magnet: { pts:{}, col:['#4046B8', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ba:'e c 1.0 d=1.5 s=1.5', ua:'e c 0.6 d=1.4 s=1.35' } },
+  MeTag: { pts:{}, col:['#9aa6b2', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', da:'e c 0.6 d=1.4 s=1.35' } },
+  Poppy: { pts:{}, col:['#e6d21c', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', ba:'e c 1.0 d=1.5 s=1.5' } },
+  'Silver Spoon': { pts:{}, col:['#D3DFDB', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 1.0 d=1.5 s=1.5' } },
+  Tapey: { pts:{}, col:['#bad55c', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', ua:'e c 0.6 d=1.4 s=1.35' } },
+  'Tea Kettle': { pts:{}, col:['#a8d8ae', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', fa:'e c 0.6 d=1.4 s=1.35', ba:'e c 0.6 d=1.4 s=1.35' } },
+  'Teddy Bear': { pts:{}, col:['#b8742e', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.25 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35' } },
+  Bot: { pts:{}, col:['#f0fff3', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', fa:'e c 0.6 d=1.4 s=1.35', ua:'e c 0.6 d=1.4 s=1.35' } },
+  Eraser: { pts:{}, col:['#e47e93', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant' } },
+  Spongy: { pts:{}, col:['#f2d500', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  '8-Ball': { pts:{}, col:['#1e1e1e', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', da:'e c 0.6 d=1.4 s=1.35' } },
+  'Black Hole': { pts:{}, col:['#1a1a2a', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', da:'e c 0.6 d=1.4 s=1.35' } },
+  Clock: { pts:{}, col:['#5878a8', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Cloudy: { pts:{}, col:['#dfeaf5', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.55 plant', dt:'e f 0.6 d=0.9 plant', na:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  Pie: { pts:{}, col:['#4a63c8', '#ffffff'], w:'',
+    mv:{ jab:'e c 0.5 d=1.4 s=1.55 lean=0.3', ut:'e f 0.5 d=1.0 s=1.25 plant', dt:'e f 0.6 d=0.9 plant', ua:'e c 0.6 d=1.4 s=1.35', da:'e c 0.6 d=1.4 s=1.35' } },
+  /* STRK-ROLLOUT-END */
+};
+const STRK_REST = { a:0, s:1, ax:0, ay:0, dx:0, dy:0, ox:0, oy:0, k:0 };
+// the box of the picture this fighter is drawn in (drawSpriteBody's fit of their own render): into STRK_B
+const STRK_B = { dw:0, dh:0, feet:0 };
+function strkBox(f, name){
+  const R = f.r || SIZE_R, sp = (typeof SPRITES !== 'undefined') && SPRITES[name], im = sp && spriteImage(sp);
+  let dh = 2.8*R, dw = 2.0*R;
+  if(im && im.naturalWidth){ const ar = im.naturalWidth/im.naturalHeight; dh = Math.min((sp.imgH || 2.8)*R, ((sp.imgW || 2.3)*R)/ar); dw = dh*ar; }
+  STRK_B.dw = dw; STRK_B.dh = dh; STRK_B.feet = R + 12;
+}
+// the fighter's row name: a picture drawn under another name (a pose set's Object.create) is its own fighter's
+function strkName(f){
+  if(!f) return null;
+  if(STRK_ROWS[f.name]) return f.name;
+  const p = Object.getPrototypeOf(f); return (p && p.name && STRK_ROWS[p.name]) ? p.name : null;
+}
+// parsed move specs, once
+const STRK_SPEC = {};
+function strkSpec(name, slot){
+  const key = name + '|' + slot; let o = STRK_SPEC[key];
+  if(o !== undefined) return o;
+  const row = STRK_ROWS[name], s = row && row.mv[slot];
+  if(!s){ STRK_SPEC[key] = null; return null; }
+  const t = s.split(' '); o = { pt:t[0], piv:t[1], turn:parseFloat(t[2]) || 0, d:0.9, s:1.25, spin:0, lean:0, nosm:false, nomark:false, hidema:false, plant:false, airpose:false, w:(' ' + row.w + ' ').indexOf(' ' + t[0] + ' ') >= 0 };
+  for(let i = 3; i < t.length; i++){ const q = t[i].split('='); if(q.length === 2 && q[0] in o) o[q[0]] = parseFloat(q[1]); else if(q.length === 1 && q[0] in o) o[q[0]] = true; }
+  STRK_SPEC[key] = o; return o;
+}
+// THE MOVE UNDER WAY for a row fighter: { name, slot, S (its row: st, act, end, boxes), spec, mt (the move's own frame) } in STRK_M, or null.
+// The move's own frame is worked out from the swing timer every client has (len - left: the frame the move ran this step; both stop in a hit's freeze).
+const STRK_M = { name:null, slot:null, S:null, spec:null, mt:0, jab:false };
+const STRK_JAB_S = { st:0, act:1, end:8, boxes:null };   // (end: a jab's pose eases back over 5 frames)
+function strkMove(f){
+  if(!STRK.on || !(f._atkAnim > 0) || !f._atkMove || f.fsId || f.oc || f.dead) return null;
+  const name = strkName(f); if(!name) return null;
+  const m = f._atkMove, i = m.lastIndexOf('.'), slot = i < 0 ? m : m.slice(i + 1), kit = i < 0 ? '' : m.slice(0, i);
+  if(!f.kit || kit !== f.kit.special) return null;
+  const spec = strkSpec(name, slot); if(!spec) return null;
+  let S = null;
+  if(slot === 'jab'){ S = STRK_JAB_S; const P = typeof rangeProfile === 'function' ? rangeProfile(f) : null; S.act = (P && P.multi) ? P.multi.hits*P.multi.every : 2; }
+  else { const ms = MOVESETS[kit]; S = ms && ms[slot]; if(!S || !S.boxes) return null; S = strkSpanOf(S); }
+  const len = f._atkLen || ATK_ANIM, e = len - f._atkAnim;
+  STRK_M.name = name; STRK_M.slot = slot; STRK_M.S = S; STRK_M.spec = spec; STRK_M.mt = e; STRK_M.jab = slot === 'jab';
+  return STRK_M;
+}
+// A MOVE WITH MORE THAN ONE BOX (an early tap, then the real hit some frames on): the pose holds from the first box's first live frame to the
+// last box's last, so the body is still on the hit when the later, stronger box lands (it eased back after the first box's frames). Its end lag
+// is what is left of the move after that. Worked out once per move row; the row itself is not touched.
+const STRK_SPAN = new WeakMap();
+function strkSpanOf(S){
+  let o = STRK_SPAN.get(S); if(o) return o;
+  let a = S.st, e = S.st + S.act - 1;
+  for(const bx of S.boxes){ const b0 = bx.t0 == null ? S.st : bx.t0, b1 = swLive1(S, bx); if(b0 < a) a = b0; if(b1 > e) e = b1; }
+  const tot = S.st + S.act + (S.end || 0);
+  o = (a === S.st && e === S.st + S.act - 1) ? S : { st:a, act:e - a + 1, end:Math.max(0, tot - e - 1), boxes:S.boxes, _row:S };
+  STRK_SPAN.set(S, o); return o;
+}
+function strkOn(f){ return !!strkMove(f); }
+// THE TARGET: the far end of the box live on move frame t (before the first live frame, the first one's; after the last, the last one's), in the
+// fighter's own space facing right, from its middle (x forward, y down), into STRK_T. A ring round the body has no far end: STRK_T.ring.
+const STRK_T = { x:0, y:0, r:0, ring:false, bw:0, bh:0, cx:0, cy:0 };   // (a ring: bw, bh the box's half width and height, cx, cy its middle)
+const STRK_G = { x:0, y:0, face:1, size:1, r:24 };
+function strkTarget(f, M){
+  const S = M.S, R = f.r || SIZE_R;
+  STRK_T.ring = false;
+  if(M.jab){
+    const P = rangeProfile(f), extra = P ? P.reach : 0, sp = f.kit && f.kit.special, reach = (R + 26 + extra)*((typeof JAB_REACH_UP !== 'undefined' && JAB_REACH_UP[sp]) || 1);
+    STRK_T.x = Math.cos(-0.05)*reach*0.9; STRK_T.y = Math.sin(-0.05)*reach*0.9; STRK_T.r = 8; return STRK_T;
+  }
+  let best = null;
+  for(const b of S.boxes) if(!best || (b.dmg || 0) > (best.dmg || 0)) best = b;
+  if(!best || !best.s) { STRK_T.x = R; STRK_T.y = 0; STRK_T.r = 8; return STRK_T; }
+  const S0 = S._row || S, b0 = best.t0 == null ? S0.st : best.t0, b1 = swLive1(S0, best), t = M.mt < b0 ? b0 : (M.mt > b1 ? b1 : M.mt);   // (S0: the move's own row, not its span)
+  STRK_G.size = sizeOf(f); STRK_G.r = R;
+  const kit = f.kit.special, sh = swShapeAt(STRK_G, kit, M.slot, S0, best, t) || mvShape(STRK_G, best.s);
+  if(!sh || (sh.kind !== 'fan' && sh.kind !== 'capsule')){ STRK_T.ring = true; STRK_T.x = 0; STRK_T.y = 0; STRK_T.r = R; STRK_T.bw = R; STRK_T.bh = R; STRK_T.cx = 0; STRK_T.cy = 0; return STRK_T; }
+  if(sh.kind === 'fan'){
+    const a = (sh.a0 + sh.a1)/2; STRK_T.x = sh.cx + Math.cos(a)*sh.r1*0.92; STRK_T.y = sh.cy + Math.sin(a)*sh.r1*0.92; STRK_T.r = (sh.r1 - sh.r0)*0.3;
+  } else {
+    const d1 = sh.x1*sh.x1 + sh.y1*sh.y1, d2 = sh.x2*sh.x2 + sh.y2*sh.y2;
+    let fx = d2 >= d1 ? sh.x2 : sh.x1, fy = d2 >= d1 ? sh.y2 : sh.y1;
+    if(sh.x1*sh.x2 < 0 && Math.min(Math.abs(sh.x1), Math.abs(sh.x2)) > R*0.3){ STRK_T.ring = true; STRK_T.x = 0; STRK_T.y = 0; STRK_T.r = sh.r; STRK_T.bw = Math.abs(sh.x2 - sh.x1)/2 + sh.r; STRK_T.bh = Math.abs(sh.y2 - sh.y1)/2 + sh.r; STRK_T.cx = (sh.x1 + sh.x2)/2; STRK_T.cy = (sh.y1 + sh.y2)/2; return STRK_T; }   // (a box laid across the body, under, over or through it: no far end; strkRing poses it by its shape)
+    const L = Math.sqrt(fx*fx + fy*fy);
+    if(L < R*0.5){ STRK_T.ring = true; STRK_T.x = 0; STRK_T.y = 0; STRK_T.r = sh.r; STRK_T.bw = Math.abs(sh.x2 - sh.x1)/2 + sh.r; STRK_T.bh = Math.abs(sh.y2 - sh.y1)/2 + sh.r; STRK_T.cx = (sh.x1 + sh.x2)/2; STRK_T.cy = (sh.y1 + sh.y2)/2; return STRK_T; }
+    STRK_T.x = fx + fx/L*sh.r*0.55; STRK_T.y = fy + fy/L*sh.r*0.55; STRK_T.r = sh.r;
+  }
+  return STRK_T;
+}
+// THE SOLVE: the turn (about the pivot), stretch (along the line from the pivot to the part) and shove that take the part's tip to the target,
+// each within the move's limits, into STRK_S. Local space facing right, origin the fighter's middle (f.x, f.y), y down.
+const STRK_S = { a:0, s:1, ax:1, ay:0, dx:0, dy:0, ox:0, oy:0, px:0, py:0, tx:0, ty:0, gap:0, p0x:0, p0y:0 };
+function strkSolve(f, M, T){
+  const R = f.r || SIZE_R, P = STRK_S, cy = STRK_B.feet - STRK_B.dh*0.5;
+  let px, py;
+  if(M.spec.pt === 'e'){ const th = Math.atan2(T.y - cy, T.x); px = Math.cos(th)*STRK_B.dw*0.42; py = cy + Math.sin(th)*STRK_B.dh*0.42; }   // (e: the edge of the body that faces the hit)
+  else { const sp = STRK_ROWS[M.name].pts[M.spec.pt] || [0, 0.5]; px = sp[0]*STRK_B.dw; py = STRK_B.feet - STRK_B.dh + sp[1]*STRK_B.dh; }
+  const ox = 0, oy = M.spec.piv === 'f' ? STRK_B.feet : STRK_B.feet - STRK_B.dh*0.5;
+  P.ox = ox; P.oy = oy; P.p0x = px; P.p0y = py; P.tx = T.x; P.ty = T.y;
+  let a = Math.atan2(T.y - oy, T.x - ox) - Math.atan2(py - oy, px - ox);
+  while(a > Math.PI) a -= 2*Math.PI; while(a < -Math.PI) a += 2*Math.PI;
+  const lim = M.spec.turn; if(a > lim) a = lim; else if(a < -lim) a = -lim;
+  const c = Math.cos(a), s = Math.sin(a), rx = px - ox, ry = py - oy;
+  let x1 = ox + rx*c - ry*s, y1 = oy + rx*s + ry*c;
+  const L1 = Math.sqrt((x1 - ox)*(x1 - ox) + (y1 - oy)*(y1 - oy)) || 1, ax = (x1 - ox)/L1, ay = (y1 - oy)/L1;
+  const along = (T.x - ox)*ax + (T.y - oy)*ay;   // how far out the target is along the part's line
+  let st = along > L1 ? along/L1 : 1; if(st > M.spec.s) st = M.spec.s;
+  x1 = ox + ax*L1*st; y1 = oy + ay*L1*st;
+  let dx = T.x - x1, dy = T.y - y1; const dl = Math.sqrt(dx*dx + dy*dy), dm = M.spec.d*R;
+  if(dl > dm){ dx *= dm/dl; dy *= dm/dl; }
+  if(M.spec.pt === 'e'){ const tl = Math.sqrt((T.x - x1)*(T.x - x1) + (T.y - y1)*(T.y - y1)) || 1, mn = Math.min(dm, R*0.4), cur = Math.sqrt(dx*dx + dy*dy); if(cur < mn){ dx = (T.x - x1)/tl*mn; dy = (T.y - y1)/tl*mn; } }   // (a body hit always lunges in a little)
+  P.a = a; P.s = st; P.ax = ax; P.ay = ay; P.dx = dx; P.dy = dy; P.px = x1 + dx; P.py = y1 + dy;
+  P.gap = Math.sqrt((T.x - P.px)*(T.x - P.px) + (T.y - P.py)*(T.y - P.py));
+  return P;
+}
+// HOW FAR INTO THE HIT, by the move's own frame: -1 fully wound back (the last startup frame) .. 1 on the hit (every live frame) .. 0 standing again
+function strkK(M){
+  const S = M.S, t = M.mt, st = S.st, live = st + S.act;
+  if(t < st){ const q = (t + 1)/(st + 1); return -STRK.wind*q*(2 - q); }   // (eased in fast: the wind-up shows from the first frame)
+  if(t < live) return (t === st + 1 && S.act > 2) ? 1.06 : 1;
+  const n = Math.max(3, Math.round(S.end*STRK.ease)), q = (t - live + 1)/n;
+  if(q >= 1) return 0;
+  return 1 - q*q*(3 - 2*q);
+}
+// The transform this frame (drawFighter, round whichever body it draws): wound back, on the hit or easing back, as a turn about the pivot, a
+// stretch along the part's line and a shove. Returns true when it laid one. With `paint` (strkPaint, before the body) it lays nothing and draws
+// the smear (behind the body) and sets the own-art mark instead.
+const STRK_PART = { o:-1, t:-1, x:0, y:0, r:0, w:false };
+function strkAtkXf(f, paint){
+  const M = strkMove(f); if(!M) return (!paint && STRK.on && !(f.hitstun > 0) && strkName(f)) ? strkRelease(f) : false;
+  strkBox(f, M.name);
+  const k = strkK(M), face = f.face < 0 ? -1 : 1, R = f.r || SIZE_R;
+  ctx.scale(face, 1);
+  if(M.spec.spin) return strkSpin(f, M, M.spec.spin, 1, 1, face, paint, R);
+  const T = strkTarget(f, M);
+  if(T.ring) return strkRing(f, M, T, k, face, paint, R);
+  const P = strkSolve(f, M, T);
+  const kk = k < 0 ? 0 : k, wk = k < 0 ? -k : 0;
+  // the smear: from where the part was to the box's end, on the live frames, behind the body (drawn before the turn)
+  const S = M.S, live = M.mt >= S.st && M.mt < S.st + S.act;
+  if(paint){
+    if(live && P.gap > R*0.3 && !M.spec.nosm){ const g = strkLiveAge(f, M); if(g < 3) strkSmear(f, M, P, g/3); }
+    if(live){
+      let gy = P.py; if(M.spec.plant && f.onground !== false && P.dy < -R*0.3) gy += -R*0.3 - P.dy;   // (where the part really ends up: 'plant' holds the lift)
+      const miss = Math.sqrt((T.x - P.px)*(T.x - P.px) + (T.y - gy)*(T.y - gy)) > T.r + R*0.25;   // (the part short of the hit: a move kept on HA_KEEP keeps its hit art)
+      if(!M.spec.nomark) strkMark(f, M, T.x, T.y, T.r, M.spec.w, miss); else strkPart(f, P.px, P.py, T.r, M.spec.w);
+    }
+    ctx.scale(face, 1); return true;
+  }
+  // the turn and stretch about the pivot, then the shove (wound back: the other way, a third as far, pulled back from the hit and crouched)
+  const a = P.a*kk - Math.sign(P.a || 1)*Math.min(0.4, Math.abs(P.a)*0.35 + 0.14)*wk + (M.spec.lean || 0)*kk;
+  const st = 1 + (P.s - 1)*kk - 0.08*wk, th = Math.atan2(P.ay, P.ax) - a;
+  const L = STRK_LAST[f.idx] || (STRK_LAST[f.idx] = { t:-9, rel:-99, k:0, a:0, st:1, th:0, tx:0, ty:0, ox:0, oy:0, cs:0 });
+  L.t = hazardT; L.k = k; L.a = a; L.st = st; L.th = th; L.tx = P.dx*kk - P.ax*R*0.35*wk; L.ty = P.dy*kk - P.ay*R*0.35*wk; L.ox = P.ox; L.oy = P.oy; L.cs = 0.12*wk;
+  if(M.spec.plant && f.onground !== false && L.ty < -R*0.3) L.ty = -R*0.3;
+  if(M.slot === 'da' && L.ty > 0){ const g = strkFloorGap(f); if(L.ty > g) L.ty = Math.max(0, g); }   // (a down air's shove stops at the floor: it pushed Lifering into the stage)   // (`plant`: a move on the ground keeps its feet on it -- the turn and stretch reach up, the body is not lifted off the floor)
+  strkLay(L, 1);
+  ctx.scale(face, 1);
+  return true;
+}
+// a pinwheel: whole turns about the middle through the live frames (spread over at least `slow` frames, so a short one still reads as a
+// turn, not a flicker), wound back the other way first. ctx comes in mirrored to face right; it leaves as it came.
+function strkSpin(f, M, n, slow, sw, face, paint, R){
+  const S = M.S, oy = STRK_B.feet - STRK_B.dh*0.5, t = M.mt, live = S.st + S.act, span = Math.max(S.act, slow);
+  let a = 0, g = 1;
+  if(t < S.st){ a = -0.5*((t + 1)/(S.st + 1)); g = 1 - 0.08*((t + 1)/(S.st + 1)); }
+  else if(t < S.st + span){ a = (t - S.st + 1)/span*n*2*Math.PI; g = sw; }
+  else if(sw !== 1){ const q = Math.min(1, (t - S.st - span + 1)/4); g = sw + (1 - sw)*q*q*(3 - 2*q); }
+  if(paint){ if(t >= S.st && t < live){ if(M.spec.nomark) strkPart(f, 0, oy, R*1.4*g, false); else strkMark(f, M, 0, oy, R*1.4*g, false); } ctx.scale(face, 1); return true; }
+  ctx.translate(0, oy); ctx.rotate(a); if(g !== 1) ctx.scale(g, g); ctx.translate(0, -oy);   // (sw: swollen out to fill a ring bigger than the body while it turns)
+  ctx.scale(face, 1);
+  return true;
+}
+// A BOX ROUND THE BODY (no far end to reach for: a ring, a bar laid across them, a column through them), by its shape: tall, they stretch up or down
+// into it (down from the top of the body, up from the feet); otherwise in the air they turn over once (a spin, over at least 6 frames), and on the
+// ground or in a down air they spread out flat, shoved toward the box's middle. Wound back first (a little squeeze), eased back after.
+// how far the fighter's feet are above the first surface under them (a big number over a gap)
+function strkFloorGap(f){ const fy = f.y + (f.r || SIZE_R), s = surfaceBelow(f.x, fy); return s == null ? 1e9 : s - fy; }
+function strkRing(f, M, T, k, face, paint, R){
+  const air = M.slot === 'na' || M.slot === 'fa' || M.slot === 'ba' || M.slot === 'ua' || M.slot === 'da';
+  const low = M.slot === 'da' && !M.spec.airpose && (f.onground || strkFloorGap(f) < R*0.6);   // (a down air on or just over the floor spreads on it: stretched down it sank into the stage)
+  const md = low ? 'wide' : T.bh > T.bw*1.6 ? 'tall' : (!air || M.slot === 'da' ? 'wide' : 'spin');   // (a down air that has landed spreads on the floor: stretched down it sank into the stage)   // (in the air a round or wide box is a turn; a down air's wide box, a landing's spread)
+  if(md === 'spin'){ const half = Math.max(STRK_B.dw, STRK_B.dh)*0.5, sw = Math.max(1, Math.min(1.45, Math.max(T.bw, T.bh)/(half || 1))); return strkSpin(f, M, 1, 6, sw, face, paint, R); }
+  const S = M.S, live = M.mt >= S.st && M.mt < S.st + S.act, feet = STRK_B.feet, mid = feet - STRK_B.dh*0.5, top = feet - STRK_B.dh;
+  if(paint){ if(live){ if(M.spec.nomark) strkPart(f, T.cx, T.cy, Math.max(T.bw, T.bh), false); else strkMark(f, M, T.cx, T.cy, Math.max(T.bw, T.bh), false); } ctx.scale(face, 1); return true; }
+  const kk = k < 0 ? 0 : k, wk = k < 0 ? -k : 0;
+  const L = STRK_LAST[f.idx] || (STRK_LAST[f.idx] = { t:-9, rel:-99, k:0, a:0, st:1, th:0, tx:0, ty:0, ox:0, oy:0, cs:0 });
+  L.t = hazardT; L.k = k; L.a = 0; L.cs = 0.12*wk; L.ox = 0;
+  if(md === 'wide'){ const sx = Math.max(-R*0.6, Math.min(R*0.6, T.cx)), sp = Math.max(1.2, Math.min(1.6, T.bw/(STRK_B.dw*0.5 || 1))); L.th = 0; L.st = 1 + (sp - 1)*kk - 0.06*wk; L.oy = M.spec.piv === 'f' || !air || low ? feet : mid; L.tx = sx*kk; L.ty = 0; }   // (spread as wide as the box asks, 1.2 to 1.6 times)
+  else { const down = T.cy > mid; L.th = Math.PI/2; L.st = 1 + 0.32*kk - 0.06*wk; L.oy = down ? top : feet; L.tx = 0; L.ty = (down ? 1 : -1)*R*0.3*kk; }
+  strkLay(L, 1);
+  ctx.scale(face, 1);
+  return true;
+}
+// lays a stored pose, scaled by u (1 the whole pose): the shove, the turn about the pivot, the stretch along the part's line, the wind-up's crouch
+function strkLay(L, u){
+  ctx.translate(L.tx*u, L.ty*u);
+  ctx.translate(L.ox, L.oy);
+  if(L.a) ctx.rotate(L.a*u);
+  const st = 1 + (L.st - 1)*u, cs = L.cs*u;
+  if(st !== 1){ const th = L.th + L.a*(1 - u); ctx.rotate(th); ctx.scale(st, 1/Math.sqrt(st)); ctx.rotate(-th); }
+  ctx.translate(-L.ox, -L.oy);
+  if(cs){ const F = STRK_B.feet; ctx.translate(0, F); ctx.scale(1 + cs*0.7, 1 - cs); ctx.translate(0, -F); }
+}
+// A MOVE CUT SHORT (an aerial that lands, a move cancelled): the pose it was in eases out over 6 frames instead of snapping back
+const STRK_LAST = [];
+function strkRelease(f){
+  const L = STRK_LAST[f.idx]; if(!L || f.dead) return false;
+  if(L.t === hazardT - 1 && Math.abs(L.k) > 0.25 && L.rel < L.t) L.rel = hazardT;
+  const age = hazardT - L.rel; if(age < 0 || age >= 6) return false;
+  const q = 1 - age/6, u = q*q*(3 - 2*q), face = f.face < 0 ? -1 : 1;
+  strkBox(f, strkName(f) || f.name);
+  ctx.scale(face, 1); strkLay(L, u); ctx.scale(face, 1);
+  return true;
+}
+function strkPaint(f){ ctx.save(); try { strkAtkXf(f, true); } finally { ctx.restore(); } }
+// where the hitting part is, for the hit-art rule and for a hit-rules pass (strkPartAt)
+function strkPart(f, x, y, r, w){
+  const face = f.face < 0 ? -1 : 1;
+  STRK_PART.o = f.idx; STRK_PART.t = hazardT; STRK_PART.x = f.x + x*face; STRK_PART.y = f.y + y; STRK_PART.r = r; STRK_PART.w = !!w;
+}
+function strkMark(f, M, x, y, r, w, miss){ strkPart(f, x, y, r, w); if(typeof haOwnArt === 'function'){ haOwnArt(f); const q = HA_OWN[f.idx]; if(q && !miss) q.sk = hazardT; } }   // (sk: the body itself reached this move's hit, so a move on HA_KEEP no longer needs its hit art)
+function strkPartAt(f){ return (f && STRK_PART.o === f.idx && STRK_PART.t === hazardT) ? STRK_PART : null; }
+// THE SMEAR of a fast thrust: a band in the part's own colours from where its tip started to the box's end, broad at the body and narrowing to a
+// point, with the show's dark edge; it thins and fades over the live frames. In the fighter's own space facing right (ctx already mirrored).
+function strkSmear(f, M, P, u){
+  const C = STRK_ROWS[M.name].col, R = f.r || SIZE_R, x0 = P.px, y0 = P.py, x1 = P.tx, y1 = P.ty;   // (from the part's tip where the pose puts it, so it starts at the body)
+  const dx = x1 - x0, dy = y1 - y0, L = Math.sqrt(dx*dx + dy*dy); if(L < 4) return;
+  const nx = -dy/L, ny = dx/L, w = R*0.32*(1 - u*0.6), a0 = drawAlpha*(1 - u*0.7);
+  ctx.save(); ctx.globalAlpha = a0; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x0 + nx*w, y0 + ny*w); ctx.lineTo(x1, y1); ctx.lineTo(x0 - nx*w, y0 - ny*w); ctx.closePath();
+  ctx.fillStyle = C[0]; ctx.fill(); ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0 + nx*w*0.35, y0 + ny*w*0.35); ctx.lineTo(x0 + dx*0.8, y0 + dy*0.8); ctx.lineTo(x0 - nx*w*0.35, y0 - ny*w*0.35); ctx.closePath();
+  ctx.fillStyle = C[1]; ctx.fill();
+  ctx.globalAlpha = a0*0.8; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.beginPath();
+  for(const q of [-0.7, 0.7]){ ctx.moveTo(x0 + nx*w*q - dx*0.15, y0 + ny*w*q - dy*0.15); ctx.lineTo(x0 + nx*w*q*0.4 + dx*0.55, y0 + ny*w*q*0.4 + dy*0.55); }
+  ctx.stroke(); ctx.restore();
+}
+// A HIT TAKEN: for a row fighter in hitstun. Impact (the first frames of the reaction): squashed along the blow. Then leaning away from it, eased
+// out over the last frames of the hitstun. Launched hard: stretched along the flight and turning over, faster the harder. Returns true when it laid one.
+function strkHurtOn(f){ return STRK.on && !!strkName(f) && !f.fsId && !f.oc && !f.dead && (f.hitstun > 0 || f._hurtAnim > 0); }
+function strkHurtXf(f){
+  if(!strkHurtOn(f) || strkMove(f)) return false;
+  strkBox(f, strkName(f));
+  const R = f.r || SIZE_R, vx = f.vx || 0, vy = f.vy || 0, v = Math.sqrt(vx*vx + vy*vy), hs = f.hitstun > 0 ? f.hitstun : 0;
+  const face = f.face < 0 ? -1 : 1, away = Math.abs(vx) > 0.5 ? (vx < 0 ? -1 : 1) : -face;
+  const age = strkHitAge(f), q0 = STRK_HIT[f.idx], I = Math.max(0.15, Math.min(1, (q0 ? q0.hs0 : hs - 8)/25));   // how hard: the hitstun the hit gave (light 0.15 .. hard 1)
+  const cy = STRK_B.feet - STRK_B.dh*0.5, ha = f._hurtAnim > 0 ? f._hurtAnim : 0, imp = age < 4 ? 1 : (age < 8 ? 1 - (age - 4)/4 : 0), frozen = f._hsV > 0;
+  if(hs > 0 && v > 7.5 && !frozen && age >= 4 && f.onground === false){   // (_hsV is the host's; a client sees the age)   // LAUNCHED: stretched along the line of flight and turning over, faster the harder
+    const th = Math.atan2(vy, vx), st = 1 + Math.min(0.3, (v - 7.5)*0.025), sp = Math.max(0, age - 3);
+    const spin = (vx < 0 ? -1 : 1)*sp*(0.12 + Math.min(0.3, v*0.012));
+    ctx.translate(0, cy); ctx.rotate(th); ctx.scale(st, 1/st); ctx.rotate(-th); ctx.rotate(spin); ctx.translate(0, -cy);
+    return true;
+  }
+  // the flinch: the top thrown back away from the blow (about the feet on the ground, the middle in the air), squashed against it on the impact,
+  // eased out over the last 6 frames of the hitstun
+  const fade = hs > 0 ? Math.min(1, hs/6) : ha/HURT_ANIM, py = (f.onground !== false || frozen || age < 6) ? STRK_B.feet : cy;   // (about the feet while the freeze holds them on the floor)
+  const lean = away*(0.24 + 0.36*I)*fade, sq = imp*(0.14 + 0.14*I);
+  ctx.translate(away*R*(0.1 + 0.25*I)*fade, 0);
+  ctx.translate(0, py); ctx.rotate(lean);
+  if(sq) ctx.scale(1 - sq*0.6, 1 + sq*0.25);
+  ctx.translate(0, -py);
+  return true;
+}
+// The frame layer's body (its lean, squash, shove and spin) gives way to the pose above for a row fighter in a move or a hit, so the body is not
+// moved twice; its face, arms and legs stay. Through the rest of the hitstun the hurt face stays on too (the frame layer's lasts 10 frames).
+function strkFrFix(f, fd){
+  const P = _FP, atk = strkOn(f), hurt = !atk && strkHurtOn(f);
+  if(!atk && !hurt) return;
+  P.rot = 0; P.sx = 1; P.sy = 1; P.dx = 0; P.dy = 0; P.spin = 0; P.smear = 0;
+  if(hurt && f.hitstun > 0 && P.mom !== FM_TUMBLE && fd.hurt){ if(P.mom !== FM_HURT){ P.mom = FM_HURT; P.arm = FA_RAISE; P.amt = 0.9; P.leg = FL_TUCK; P.lamt = 0.2; } if(P.fi > 1) P.fi = 1; P.eye = fd.hurt[0]; P.mouth = fd.hurt[1]; }   // (the hurt face for the whole hitstun)
+}
+// A move drawn here whose MOVE_ART drew the hitting part apart from the body (Naily's point over her head): that picture is not drawn (drawMoveArt).
+function strkHidesMA(f){ const M = strkMove(f); return !!(M && M.spec.hidema); }
+// HOW LONG SINCE THE HIT, in drawn frames (a hit's freeze stops the hurt timer, not this): a note kept by the drawing only, per fighter slot.
+const STRK_HIT = [];
+function strkHitAge(f){
+  const q = STRK_HIT[f.idx] || (STRK_HIT[f.idx] = { t0:-99, last:0, hs0:0 }), h = f._hurtAnim > 0 ? f._hurtAnim : 0;
+  if(h > q.last || (h === HURT_ANIM && hazardT - q.t0 > 60)){ q.t0 = hazardT; q.hs0 = (f.hitstun > 0 ? f.hitstun : 0) - 8; }
+  q.last = h;
+  return hazardT - q.t0;
+}
+// THE WHITE FLASH, on a row fighter: a hit taken keeps it for the impact's first 3 frames only (it washed the body out for the whole freeze, and the
+// hurt pose with it), and a move drawn here has none (a jab flashed its swinger white, over the very pose that shows the hit). The flash is laid
+// back as it was after the drawing (render-only; the sim and the wire never see the change).
+function strkDrawFighter(f){
+  if(!STRK.on || !(f.flash > 0)) return strkDrawFighter0(f);
+  const hurt = f._hurtAnim > 0 && strkHurtOn(f) && strkHitAge(f) >= 3;
+  const tell = !hurt && f._mv && !(f._hurtAnim > 0) && !(f.hitstun > 0) && !!strkName(f) && !f.fsId && !f.oc;   // (a moveset move's own start flash, mvStart's 4 white frames, on a row fighter: it washed out the wind-up -- Pin's down air landing was a white-out)
+  if(!hurt && !tell && !strkOn(f)) return strkDrawFighter0(f);
+  const fl = f.flash; f.flash = 0;
+  try { return strkDrawFighter0(f); } finally { f.flash = fl; }
+}
+// drawn frames since this move's first live frame was drawn (hit freeze stops the move's own frame, not this): for the smear's fade
+const STRK_LIVE = [];
+function strkLiveAge(f, M){
+  const q = STRK_LIVE[f.idx] || (STRK_LIVE[f.idx] = { seq:-1, t0:0 }), seq = f._atkSeq || 0;
+  if(q.seq !== seq){ q.seq = seq; q.t0 = hazardT; }
+  return hazardT - q.t0;
+}
+// THE BURST UNDER THE STRUCK: a hard hit's sparks and puffs, in the hitter's colour, were drawn over the fighter they hit for its first frames
+// and hid them (a big green star where the body should be). Those over a fighter hit in the last 10 frames are drawn under the fighters instead,
+// so the burst frames the body from behind; the rest are drawn over them as before. Drawing only (the particles are not touched but for a mark).
+function strkBurstUnder(){
+  if(!STRK.on || typeof particles === 'undefined' || !particles.length) return;
+  let any = false;
+  for(const f of fighters) if(f && !f.dead && f._hurtAnim > 0 && strkHitAge(f) < 10){ any = true; break; }
+  if(!any) return;
+  ctx.save(); ctx.lineCap = 'round';
+  for(const p of particles){
+    if(p._k === undefined){ const k = p.color; p._k = (typeof k === 'string' && k.charCodeAt(1) === 124) ? k.charCodeAt(0) : 0; if(p._k) p._c = k.slice(2); }
+    if(p._k !== 99 && p._k !== 115) continue;
+    let over = false;
+    for(const f of fighters){ if(!f || f.dead || !(f._hurtAnim > 0) || strkHitAge(f) >= 10) continue; const dx = p.x - f.x, dy = p.y - f.y, rr = (f.r || 24)*1.8; if(dx*dx + dy*dy < rr*rr){ over = true; break; } }
+    if(!over) continue;
+    p._bk = hazardT;
+    if(p._k === 99){ ctx.globalAlpha = Math.max(0, Math.min(1, p.life/8)); flatCloud(ctx, p.x, p.y, p.r, p._c); }
+    else { ctx.globalAlpha = Math.max(0, Math.min(1, p.life/6)); flatSpike(ctx, p.x, p.y, p.x - p.vx*1.5, p.y - p.vy*1.5, p.r*1.5 + 1, p._c); }
+  }
+  ctx.restore();
+}
+/* STRIKE-POSES-END */
 function drawFighter(f){
   if(f._ldgD && !LDG_DRAW){ ldgDrawFighter(f); return; }   // LEDGE HANG: hanging, climbing or rolling up, drawn round the body (ldgDrawFighter)
   if((f._rec && f._rec.hide) || f._recHide) return;   // RECOVERY TYPES: a teleport's vanish (the host's state; a guest's picture carries it as rh: netRecOut)
@@ -176576,8 +177190,9 @@ function drawFighter(f){
   const blink=f.invuln>0 && !fading && (f.invuln%8<4);
   const dkK = darkOn() ? darkSeeK(f) : 1;   // LIGHTS OUT (an event twist): a fighter far from you is faint (darkSeeK); its name tag is not (below)
   const ghostA = (f._oneGhost ? 0.55 : 1) * (fading ? Math.max(0.1, f._tpT/TP.vanish) : 1) * (FINX.length ? ootpFade(f) : 1) * dkK * dsmBodyK(f) * bottleSeenK(f);   // One's ghost fighter is a ghost: you can see through it (and a foe Eraser is rubbing out fades: ootpFade)
-  ctx.globalAlpha=(blink?0.4:1)*ghostA;
-  drawAlpha=(blink?0.4:1)*ghostA;   // sprites composite against this instead of reading back ctx.globalAlpha
+  const blinkA = (blink && STRK.on && f.hitstun > 0 && strkHurtOn(f)) ? 0.75 : 0.4;   // (STRIKE POSES: a row fighter's hit-grace blink is fainter while the hit is shown, so the hurt pose reads)
+  ctx.globalAlpha=(blink?blinkA:1)*ghostA;
+  drawAlpha=(blink?blinkA:1)*ghostA;   // sprites composite against this instead of reading back ctx.globalAlpha
   if(f.onground && !FS_TURN && !(MCAVE && MCAVE.on)){ ctx.save(); ctx.globalAlpha *= 0.2; ctx.fillStyle = '#10200c'; ctx.beginPath(); ctx.ellipse(0, f.r - 1, f.r*0.85, 4, 0, 0, 7); ctx.fill(); ctx.restore(); }   // JURY 2: a soft contact shadow, so a small fighter on grass is anchored to it
   // IFRAME INDICATOR. Invulnerability used to show only as the sprite blinking translucent, which is
   // hard to read at a glance and easy to mistake for a rendering glitch. A bubble now sits around
@@ -176644,8 +177259,9 @@ function drawFighter(f){
   // does a batch-2 row's (`cosHook`): its hook runs for the swaps it drew before the batch, and poseKey gives it no picture of the set.
   // SKINS KEEP THE MOVE'S POSE (the owner, 2026-12-08): a costume is worn over the move's picture (COS_POSE), a picture skin is drawn in its place (skinPoseBody).
   const _hatN = COS_HAT_N;
-  if(anim && anim.body && !skinLive){ const cst = cosCostume(skin, f.name), cp = COS_POSE; COS_POSE = cst ? { f:f, name:f.name, art:cst } : null; ctx.save(); try{ handled = (anim.body(f, ctx) === true); } finally { ctx.restore(); COS_POSE = cp; } }
-  else if(skinLive && !f.oc){ ctx.save(); try{ handled = skinPoseBody(f, anim, skin, skinSp); } finally { ctx.restore(); } }
+  if(STRK.on) strkPaint(f);   // (STRIKE POSES: the smear of the hit, behind the body)
+  if(anim && anim.body && !skinLive){ const cst = cosCostume(skin, f.name), cp = COS_POSE; COS_POSE = cst ? { f:f, name:f.name, art:cst } : null; ctx.save(); if(STRK.on && !strkAtkXf(f)) strkHurtXf(f); try{ handled = (anim.body(f, ctx) === true); } finally { ctx.restore(); COS_POSE = cp; } }
+  else if(skinLive && !f.oc){ ctx.save(); if(STRK.on && !strkAtkXf(f)) strkHurtXf(f); try{ handled = skinPoseBody(f, anim, skin, skinSp); } finally { ctx.restore(); } }
   // A body that replaces the default one keeps the hat too, on top of it and facing the same way -- unless that body drew it already (a body made of
   // the fighter's own pictures goes through drawSpriteBody, which puts the hat on: Marshmallow, Naily and Pillow wore two, one floating over the other).
   if(handled && cos && cos.hat && COS_HAT_N === _hatN){ ctx.save(); ctx.scale(visualFace(f),1); try{ drawCosHat(ctx, cos.hat, f.r/24, -f.r, -f.r*0.2); }catch(e){ cosDrawFail(e); } ctx.restore(); }
@@ -176677,6 +177293,7 @@ function drawFighter(f){
 
     if(anim && anim.under){ ctx.save(); anim.under(f, ctx); ctx.restore(); }   // behind the body (8-Ball's pocketed balls: 8-BALL REMADE)
     ctx.save();
+    if(STRK.on && !strkAtkXf(f)) strkHurtXf(f);   // THE FIGHTER DOES THE HIT (pilot): the body onto the hit, or the hit taken (strkAtkXf, strkHurtXf)
     if((sx!==1||sy!==1||shear) && !bowpOn(f) && !leafpOn(f)){   // (Bow's and Leafy's puppets draw their own squash and stretch)
       ctx.translate(0,f.r); ctx.scale(sx,sy); if(shear) ctx.transform(1,0,shear,1,0,0); ctx.translate(0,-f.r);
     }
@@ -176737,7 +177354,7 @@ function drawFighter(f){
   if(f.onground !== false && Math.abs(f.vx||0) > 4){ ctx.save(); drawRunDust(f); ctx.restore(); }
   if(hurtK(f) > 0){ ctx.save(); drawHitSpark(f); ctx.restore(); }
   // POST-BODY pass: overlays/effects (trails, afterimages, glows) in unscaled space
-  if(anim && anim.over){ ctx.save(); anim.over(f, ctx); ctx.restore(); }
+  if(anim && anim.over){ ctx.save(); if(STRK.on && !strkAtkXf(f)) strkHurtXf(f); anim.over(f, ctx); ctx.restore(); }   // (STRIKE POSES: a row fighter's overlay -- Bubble's shine -- moves with the posed body)
   { ctx.save(); arFx(f, ctx); ctx.restore(); }   // ANIMATION BATCH 1: the reason for an effect, drawn (arFx)
   { ctx.save(); ar2Fx(f, ctx); ctx.restore(); }   // ANIMATION BATCH 2: the reason for an effect, drawn (ar2Fx)
   { ctx.save(); ar3Fx(f, ctx); ctx.restore(); }   // ANIMATION BATCH 3: the reason for an effect, drawn (ar3Fx)
@@ -176758,6 +177375,7 @@ function drawFighter(f){
   if(f.kit && f.kit.special === 'serve') tbDrawRack(f);   // Tennis Ball's parts on his back, what he is making or riding, and his menu (TENNIS BALL'S PARTS)
   ctx.restore();
 }
+const strkDrawFighter0 = drawFighter; drawFighter = strkDrawFighter;   // (STRIKE POSES: the white of a hit, kept to the impact on a row fighter)
 // ---- WHICH WAY A FIGHTER IS DRAWN ------------------------------------------------------------
 // `f.face` is INTENT — the way a fighter is aiming, set by input and by the AI turning toward its
 // target. It is not the way they are travelling, and the two disagree constantly: measured in real
@@ -196479,7 +197097,10 @@ function cosCostumeDraw(c, art, layer, dw, dh, f, flip, tints, t){
 function cosCostumeOn(art, b, layer, dw, dh, f, sp, tints, R){
   if(!b){ cosCostumeDraw(ctx, art, layer, dw, dh, f, !!sp.flip, tints); return; }
   const ar = b.im.naturalWidth/b.im.naturalHeight, bh = Math.min((b.sp.imgH || 2.8)*R, ((b.sp.imgW || 2.3)*R)/ar);
-  ctx.save(); ctx.translate(0, (dh - bh)/2); if(!!b.sp.flip !== !!sp.flip) ctx.scale(-1, 1);
+  const mir = !!b.sp.flip !== !!sp.flip, pim = typeof spriteImage === 'function' ? spriteImage(sp) : null, pc = pim && cosPicCrown(sp, pim), bc = pc && cosPicCrown(b.sp, b.im);
+  ctx.save();
+  if(pc && bc) ctx.translate((pc.x - 0.5)*dw - (mir ? -1 : 1)*(bc.x - 0.5)*bh*ar, (pc.y - 0.5)*dh - ((bc.y - 0.5)*bh + (dh - bh)/2));   // (the top of the head on the two pictures made one: a Santa hat stayed where the plain render's head is, off to one side of a hurt or launched picture)
+  ctx.translate(0, (dh - bh)/2); if(mir) ctx.scale(-1, 1);
   try{ cosCostumeDraw(ctx, art, layer, bh*ar, bh, f, !!b.sp.flip, tints); } finally { ctx.restore(); }
 }
 // A fighter in a costume, on a canvas of its own (the Store's thumbnail, the Wardrobe card, the pick panel): the render `im` contain-fitted so that the
