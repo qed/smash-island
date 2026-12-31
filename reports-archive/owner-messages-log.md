@@ -2895,6 +2895,7 @@ and do teh same for abr"
 2026-12-31: "delete all work" (asked what it means before doing anything)
 2026-12-31 (right after "delete all work", while asked what it meant): "undo" (nothing had been deleted or stopped; everything kept running)
 2026-12-31 (after "delete all work" / "undo"): "dont delete it" (nothing was deleted)
+2026-12-31: "you know you can put worktrees in worktrees, right?"
 
 ## Other
 - **2026-11-17 (evening)**: can you please take all the work I have done on this across all commits and create a presentation showing all the coding skills I have learned while building this project and how they can be transferred to future coding projects?
