@@ -830,6 +830,8 @@ and start"
 2026-12-30 (boxes after PM round 2): towers: "Shots angle down"; hall stairs: "One hop up (as built)"; ghost ways moved to floor 2: "Revert it"
 2026-12-30 (with a crop of PM round 2's MePad-side lookout tower top: a MePad screen with a face on a white frame): "what is this ahh thing?"
 2026-12-30 (boxes on Purgatory Mansion round 3): ghost doorways back on S1/S2 make one side's carry 1.40x slower: "well, it is an asymetric map, so give the other side the bonus"; towers CPU-less: "Player-only is fine"; art 8/10: "Fix the rest, then push"
+2026-12-31 (screenshot crop: flat crates stacked in a dark doorway, a thin wooden pole/plank, a red pad with a yellow outline, yellow rungs, grey panelled wall, tan floor): "this doesnt really fit. nothing seems to fit" then "i think its bcs of the props and platform style"
+2026-12-31 (box: which map is the clashing-props picture -- Purgatory Mansion / a different map / every map): "the society and a"
 
 ## Moves, smashes & Final Smashes
 
@@ -1231,6 +1233,11 @@ and start"
 2026-12-30 (boxes after the roster build): Cake's new finisher: "Get Us Outta Here!"; up-KO ~200% for 8 fighters: "200% is right"
 2026-12-30 (after I said Fanny's Helicopter Kick would be rebuilt as a sideways recovery): "no, i meant heli kick as an example of one. i didnt mean for it to be added"
 2026-12-30 (box: keep the three new sideways up specials -- Baseball Slide Into Base, Coiny Skipping Coin, Lifering Swim to the Rescue?): "Keep all three"
+2026-12-31 (boxes): up-KO actually 170-180% vs a recovering foe: "170-180% is fine"; Cake's Get Us Outta Here! KO ~120%: "Fine as is"
+2026-12-31: "also, should we have archetype-based airs and tilts, like how in smash zoners like samus have quasi-projectile airs and tilts?"
+2026-12-31 (after I read 'quasi-projectile' as long-reach normals): "no, like how samus's airs are something that could be a projectile, like fire and stuff"
+2026-12-31: "yes, start the element airs list. also, should we add zairs?"
+2026-12-31 (boxes after the element airs list): 7 element moves (Bomb, Roboty, Marshmallow Shriek, Cloudy, Lightbulb, Salt, Nickel II): "Build all 7"; zairs for 13: "Yes, no ledge grab"; small flying shots breakable by swings: "Leave them"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1775,6 +1782,11 @@ and do teh same for abr"
 2026-12-30: "also, did we nerf cake tosser? and get rid of both cap sentry and cake tosser"
 2026-12-30 (box: push the hit rules -- review tags then push / push now / let me try it first): "Review tags, then push (Recommended)"
 2026-12-30 (boxes after the recovery test: nobody hopeless, all 117 get back from every spot with jumps; weak ones only once jumps are used -- keep weak with power / buff the weakest / mix): "we need to fix the fact that they can all easilly get back from anywhere."; CPU recovering worse than best use (Pickle -20, Bow -14, ...): "Yes, fix the CPU"
+2026-12-31: "also, what is the damage comparison of airs and tilts for us compared to smash"
+2026-12-31 (after the airs/tilts damage vs Smash table): "remove max percent" then "except in ctf"
+2026-12-31 (after my airs/tilts table said ours are ~55-70% of Smash): "i think we have an issue: corrin's aerials deal 2(for multihit combo starters) to 12(for pure damage), and this is TYPICAL"
+2026-12-31: "the issue is, the fact that jab, tilts, and airs, they deal very low damage, so even with a rushdown character with fast tilts and airs(mii brawler)has airs and tilts that deal 8-12 percent TYPICALLY, not as an exception"
+2026-12-31 (box: raise jabs/tilts/airs to mostly 8-12%, ~1.5-1.7x, OCs too -- same launch at a given % / launch rises too): "a, and increase smash attacks knockback to make them kill at 80ish percent when fully charged"
 
 ## Art, animation & polish
 
@@ -1906,6 +1918,7 @@ and do teh same for abr"
 2026-12-30 (box: roll out the attack animation pilot to every fighter?): "Roll out to all"
 2026-12-30 (evening, after playing the local sound build at localhost:5193): "the voicelines feel a bit clanky"
 2026-12-30 (box: which kind of clanky -- chopped / robotic / too often / too loud): "very metallic, and the "fight" voice is stupid. and they are out of place and not good for their place" + Chopped / cut off, Robotic / processed, Too loud / out of place
+2026-12-31 (mid-turn, during the roster push, about the sound redo): "oh, and make the sfx good, no grunts, just good sfx"
 
 ## Online, UI & players
 
@@ -2364,6 +2377,9 @@ and do teh same for abr"
 2026-12-30 (after I asked to push the new OCs once the Trapper trim passes): "yes, push the ocs when the trim passes."
 2026-12-30 (box: what to push of the roster build -- Lightning + Pen now / all after the Ruler fix / wait; the box listed Fanny's Helicopter Kick, built as a 162 px vertical rise): "no, i meant helicopter kick as an example of something that gives horizontal recovery as an up special in smash. and a"
 2026-12-30 (box: sound built into the game on g-sound, not live -- play it first / push now / wait for listening notes): "Let me play it first"
+2026-12-31 (box: push the finished roster build -- Fanny back to live up special, Cake Get Us Outta Here!, mains batch, 18 look-alikes, 16 kit shapes, sideways recoveries...): "Push it"
+2026-12-31 (after I asked whether to push the one-line Society portal-mirror fix on its own once it passes checks): "yes, push the portal fix"
+2026-12-31: "yes, push the max percent change"
 
 ## Status questions & check-ins
 
@@ -2728,6 +2744,8 @@ and do teh same for abr"
 2026-12-29: "how are the matchups going?"
 2026-12-30 (evening): "how are the matchups going?"
 2026-12-30 (evening): "how are the matchups going?"
+2026-12-31 (morning): "how are the matchups going?"
+2026-12-31: "and how are the matchups going?"
 
 ## Working rules, budget & agents
 
