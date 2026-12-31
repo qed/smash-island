@@ -1231,6 +1231,7 @@ and start"
 2026-12-30 (boxes after the roster build): Cake's new finisher: "Get Us Outta Here!"; up-KO ~200% for 8 fighters: "200% is right"
 2026-12-30 (after I said Fanny's Helicopter Kick would be rebuilt as a sideways recovery): "no, i meant heli kick as an example of one. i didnt mean for it to be added"
 2026-12-30 (box: keep the three new sideways up specials -- Baseball Slide Into Base, Coiny Skipping Coin, Lifering Swim to the Rescue?): "Keep all three"
+2026-12-31 (boxes): up-KO actually 170-180% vs a recovering foe: "170-180% is fine"; Cake's Get Us Outta Here! KO ~120%: "Fine as is"
 
 ## Bosses, Boss Rush & secrets
 
@@ -2364,6 +2365,7 @@ and do teh same for abr"
 2026-12-30 (after I asked to push the new OCs once the Trapper trim passes): "yes, push the ocs when the trim passes."
 2026-12-30 (box: what to push of the roster build -- Lightning + Pen now / all after the Ruler fix / wait; the box listed Fanny's Helicopter Kick, built as a 162 px vertical rise): "no, i meant helicopter kick as an example of something that gives horizontal recovery as an up special in smash. and a"
 2026-12-30 (box: sound built into the game on g-sound, not live -- play it first / push now / wait for listening notes): "Let me play it first"
+2026-12-31 (box: push the finished roster build -- Fanny back to live up special, Cake Get Us Outta Here!, mains batch, 18 look-alikes, 16 kit shapes, sideways recoveries...): "Push it"
 
 ## Status questions & check-ins
 
