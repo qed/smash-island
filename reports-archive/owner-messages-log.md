@@ -2021,6 +2021,7 @@ and do teh same for abr"
 2026-12-31 (box: CTF extras for the desktop app): "werent there others? if not, then make others, like manhunt!!! manhunt!! or stuff like that" + "Jail Wars"
 2026-12-31 (box: new desktop CTF modes): Infection + Heist + Juggernaut + Escort (with Jail Wars and Manhunt)
 2026-12-31 (box: Manhunt rules): "1 runner vs hunters (Recommended)" (one runner must reach a goal flag on the far side of a big map; everyone else hunts; a KO or jailing on the runner ends the round; everyone takes a turn; fastest finish wins)
+2026-12-31 (about the desktop app's Quick Play, built as a match vs a CPU): "no, quick play being play against someone online, just not in a lobby"
 
 ## Bugs & fixes
 
