@@ -2379,6 +2379,7 @@ and do teh same for abr"
 2026-12-30 (box: sound built into the game on g-sound, not live -- play it first / push now / wait for listening notes): "Let me play it first"
 2026-12-31 (box: push the finished roster build -- Fanny back to live up special, Cake Get Us Outta Here!, mains batch, 18 look-alikes, 16 kit shapes, sideways recoveries...): "Push it"
 2026-12-31 (after I asked whether to push the one-line Society portal-mirror fix on its own once it passes checks): "yes, push the portal fix"
+2026-12-31: "yes, push the max percent change"
 
 ## Status questions & check-ins
 
