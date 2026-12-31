@@ -2767,6 +2767,7 @@ and do teh same for abr"
 2026-12-31: "how are the down specials going? and tell me interesting matchuops so far"
 2026-12-31: "how are the down specials going?"
 2026-12-31: "what are the INTERESTING matchups, not just my mains"
+2026-12-31: "how are the down specials going?" (again)
 
 ## Working rules, budget & agents
 
