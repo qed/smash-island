@@ -2385,6 +2385,7 @@ and do teh same for abr"
 2026-12-31: "yes, push the max percent change"
 2026-12-31: "can we remove and compress all "small" entries, cuz the changelog is sooooooooooo long, why?"
 2026-12-31 (screenshot of the old September/August/July What's new entries, one short bullet each): "see, these are short and sweet"
+2026-12-31 (after the short Update 15 draft and 'push it?'): "also,  have you made the new down specials? also, shorten the other really long ones"
 
 ## Status questions & check-ins
 
