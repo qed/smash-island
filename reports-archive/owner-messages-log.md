@@ -1784,6 +1784,7 @@ and do teh same for abr"
 2026-12-30 (boxes after the recovery test: nobody hopeless, all 117 get back from every spot with jumps; weak ones only once jumps are used -- keep weak with power / buff the weakest / mix): "we need to fix the fact that they can all easilly get back from anywhere."; CPU recovering worse than best use (Pickle -20, Bow -14, ...): "Yes, fix the CPU"
 2026-12-31: "also, what is the damage comparison of airs and tilts for us compared to smash"
 2026-12-31 (after the airs/tilts damage vs Smash table): "remove max percent" then "except in ctf"
+2026-12-31 (after my airs/tilts table said ours are ~55-70% of Smash): "i think we have an issue: corrin's aerials deal 2(for multihit combo starters) to 12(for pure damage), and this is TYPICAL"
 
 ## Art, animation & polish
 
