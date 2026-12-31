@@ -1241,6 +1241,7 @@ and start"
 2026-12-31 (box: push the 7 element moves + 13 zairs? -- the strips show Marshmallow's new Shriek up air still standing on the blue jump pad): "why is the launchpad art still there? and a" (a = push them)
 2026-12-31: "also, if tissue's nap connects, he should be able to move after it"
 2026-12-31 (after I said I found no Match request): "why are there names on the final smashes. we had designed a new down special for match"
+2026-12-31 (box: push the nine Dec 19 down specials -- Match Strike the Floor, Snow Fort, Lie Down, Dot Dash, Boxing Glove, Fry Fence, Skipping Stone, Tip Over, Lightning Rod?): "Push them"
 
 ## Bosses, Boss Rush & secrets
 
