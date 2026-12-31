@@ -1905,6 +1905,7 @@ and do teh same for abr"
 2026-12-30 (voice lines, after the Black Hole note): "and needle says \"dont call me needy\""
 2026-12-30 (box: roll out the attack animation pilot to every fighter?): "Roll out to all"
 2026-12-30 (evening, after playing the local sound build at localhost:5193): "the voicelines feel a bit clanky"
+2026-12-30 (box: which kind of clanky -- chopped / robotic / too often / too loud): "very metallic, and the "fight" voice is stupid. and they are out of place and not good for their place" + Chopped / cut off, Robotic / processed, Too loud / out of place
 
 ## Online, UI & players
 
