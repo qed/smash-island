@@ -1233,6 +1233,7 @@ and start"
 2026-12-30 (box: keep the three new sideways up specials -- Baseball Slide Into Base, Coiny Skipping Coin, Lifering Swim to the Rescue?): "Keep all three"
 2026-12-31 (boxes): up-KO actually 170-180% vs a recovering foe: "170-180% is fine"; Cake's Get Us Outta Here! KO ~120%: "Fine as is"
 2026-12-31: "also, should we have archetype-based airs and tilts, like how in smash zoners like samus have quasi-projectile airs and tilts?"
+2026-12-31 (after I read 'quasi-projectile' as long-reach normals): "no, like how samus's airs are something that could be a projectile, like fire and stuff"
 
 ## Bosses, Boss Rush & secrets
 
