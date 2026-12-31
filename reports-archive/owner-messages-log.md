@@ -1924,6 +1924,7 @@ and do teh same for abr"
 2026-12-30 (box: which kind of clanky -- chopped / robotic / too often / too loud): "very metallic, and the "fight" voice is stupid. and they are out of place and not good for their place" + Chopped / cut off, Robotic / processed, Too loud / out of place
 2026-12-31 (mid-turn, during the roster push, about the sound redo): "oh, and make the sfx good, no grunts, just good sfx"
 2026-12-31 (boxes on the victory screens): the shared fake-attack joke: "Coiny changes"; Rocky's mix: "Keep the mix"; Pin's three bossy scenes: "make her use the mech fire or smth from her villain arc. ooh! she could crash down to earth with her spaceship from bfdia 20 ro 21."
+2026-12-31 (box: push the attack animation rollout, with ~20 up tilts/airs still showing the hit shape, jabs barely moving, loose hats, Rose's light hits worse?): "Fix leftovers first"
 
 ## Online, UI & players
 
@@ -2388,6 +2389,7 @@ and do teh same for abr"
 2026-12-31: "can we remove and compress all "small" entries, cuz the changelog is sooooooooooo long, why?"
 2026-12-31 (screenshot of the old September/August/July What's new entries, one short bullet each): "see, these are short and sweet"
 2026-12-31 (after the short Update 15 draft and 'push it?'): "also,  have you made the new down specials? also, shorten the other really long ones"
+2026-12-31 (box: push hit rules + Tissues Nap + short What's new + no Final Smash name banner?): "Push them"
 
 ## Status questions & check-ins
 
