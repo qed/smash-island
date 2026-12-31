@@ -1232,6 +1232,7 @@ and start"
 2026-12-30 (after I said Fanny's Helicopter Kick would be rebuilt as a sideways recovery): "no, i meant heli kick as an example of one. i didnt mean for it to be added"
 2026-12-30 (box: keep the three new sideways up specials -- Baseball Slide Into Base, Coiny Skipping Coin, Lifering Swim to the Rescue?): "Keep all three"
 2026-12-31 (boxes): up-KO actually 170-180% vs a recovering foe: "170-180% is fine"; Cake's Get Us Outta Here! KO ~120%: "Fine as is"
+2026-12-31: "also, should we have archetype-based airs and tilts, like how in smash zoners like samus have quasi-projectile airs and tilts?"
 
 ## Bosses, Boss Rush & secrets
 
@@ -1907,6 +1908,7 @@ and do teh same for abr"
 2026-12-30 (box: roll out the attack animation pilot to every fighter?): "Roll out to all"
 2026-12-30 (evening, after playing the local sound build at localhost:5193): "the voicelines feel a bit clanky"
 2026-12-30 (box: which kind of clanky -- chopped / robotic / too often / too loud): "very metallic, and the "fight" voice is stupid. and they are out of place and not good for their place" + Chopped / cut off, Robotic / processed, Too loud / out of place
+2026-12-31 (mid-turn, during the roster push, about the sound redo): "oh, and make the sfx good, no grunts, just good sfx"
 
 ## Online, UI & players
 
