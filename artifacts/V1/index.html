@@ -26246,6 +26246,8 @@ const CHANGELOG = [
     "Golf Ball (Expert CPU) reels to her drone while it is still flying, so she sinks less.",
     "Getting knocked into the air now leaves you one air jump, like Smash, not two. Landing and the ledge still give your jumps back, and a hit still gives your up special back.",
     "Expert CPUs now go off the stage after you to edge-guard when they can still get back, and hit you with their airs. Lower levels do it less, and Easy never does.",
+    "CPUs now pressure you on the ledge: they wait for your getup and hit the roll, the climb or the ledge jump as it ends. Expert does it most, Easy barely.",
+    "CPU Pin now uses Mech Fire to get back from far out, and CPU Marshmallow screams at Black Hole's clods to break them.",
   ] },
   { date: '2026-11-30', version: 'Update 14', items: [
     "35 more fighters animated in the show's own pictures, each effect with its cause, and Leafy and Bow now drawn frame by frame from their show pictures.",
@@ -151777,6 +151779,7 @@ BRAIN_LV[4] = Object.assign({}, BRAIN_LV[3], { think:[3, 5], wake:[4, 7], gap:[7
   grab:0.14, hop:0.27, back:0.1, lead:0.95, target:[24, 48], recMiss:0.02, space:0.75, eg:0.85, egJudge:0.1, egHit:0.88, egTrap:0.7, hz:0.95, edge:1,
   upAtk:0.25, kit:1.1, towerRead:0.33, shd:0.76, punish:0.95, recOff:0.36, sup:1 });
 [0, 0.08, 0.3, 0.6, 0.72].forEach(function(v, i){ BRAIN_LV[i].egOut = v; });   // EDGE-GUARDING OFF THE STAGE (2026-12-31): the chance, once a trip, that it goes out after a foe it may safely reach (brainChase): never on Easy, now and then on Normal, Expert most
+[0.15, 0.4, 0.7, 0.9, 1].forEach(function(v, i){ BRAIN_LV[i].lt = v; });   // LEDGE PRESSURE (2026-12-31): the chance, once a hang, that it traps the foe's getup (brainLedgeTrap): Easy barely, Expert most
 const BRAIN_SHOOTERS = new Set(["ember","cap","fry","barf","serve","freeze","beam","sign","dribble","zapshooter","fly","gust","spark",
   "jawbreaker","spike","sucker","battery","emberjr","measure","shatter","timber","pricetag"]);
 // WHERE EACH KIT'S SPECIALS LAND, measured from the moves themselves (the bot fixes, 2026-10-28): every fighter's neutral special and its
@@ -152964,6 +152967,10 @@ function brainRecover(f, inp, B, sp){
     else if(f.spCd<=0 && !brainKit(f).uStance && !(LHC && LHK.plunge.indexOf(sp) >= 0)) recCpuUpPress(f, inp, sp);
     return true;
   }
+  // PIN'S MECH FIRE (2026-12-31; the owner: "for pin ig they arent using teh down special"): far out, about level with the ledge or above it,
+  // the CPU blasts toward the stage first (PIN_MECH: about 170 px, level), then jumps and saves Pinned for the last of it, as a player
+  // would. (Mech Fire shares the special cooldown, so Pinned waits for it: it only goes this way when the jump alone can not close the gap.)
+  if(goal && sp === 'pierce' && recPinMech(f, B)){ inp.special = true; inp.down = true; inp.up = false; inp.left = goal.dir < 0; inp.right = goal.dir > 0; inp.jump = false; return true; }
   if(f._wallSide && f._wallT >= hazardT - 2 && f.vy > 0.5 && !(f._wallUsed && f._wallUsed[f._wallId]) && !(f.flying > 0) && !f._tp && mtOn(f)){
     f._aiWJ = hazardT; inp.jump = !held; inp.left = f._wallSide < 0; inp.right = f._wallSide > 0;
   } else if(goal){
@@ -152979,6 +152986,13 @@ function brainRecover(f, inp, B, sp){
     else if(f.spCd<=0 && !brainKit(f).uStance && !(LHC && LHK.plunge.indexOf(sp) >= 0)) recCpuUpPress(f, inp, sp);
   }
   return true;
+}
+function recPinMech(f, B){
+  const E = B.recEp; if(!E || E.mf || f._helpless || f._usedAirSpecial || f.spCd > 0 || f._mv || f._rec || f.hitstun > 0) return false;
+  const gy = groundY(), feet = f.y + f.r, gap = brainLedgeGap(f, f.x, f.y).across;
+  if(feet > gy + 60 || feet < gy - 260 || (f.vy || 0) < -2) return false;   // (level flight: from about the ledge's height, not deep under it, not while still rising)
+  if(gap < 260) return false;   // (close in, the jump and Pinned get her back without it)
+  E.mf = true; return true;
 }
 // REAL EDGES, for the CPU: off the stage (overDrop), the place it heads back to -- the floor span nearest where its speed is taking it, or
 // the far side of a gap it jumped on purpose (B.cross, brainLedge) while that trip lasts. Null when it is not off the stage.
@@ -153197,6 +153211,7 @@ function brainFight(f, t, inp, B, L, dx, dy, adx, ady, dist, sp){
   if(f._fig) figShieldUp(f, t, B, L, dist, awake);   // SPARRING FIGURES: the shield counters (figShieldUp)
   // a press in progress (a tap is held a few frames, then let go)
   if(B.press){ if(now <= B.press.until){ Object.assign(inp, B.press.keys); return; } B.press = null; }
+  if(SCREAM_CLOD_ON && sp === 'wallmart' && brainScreamClod(f, inp, B, L)) return;   // MARSHMALLOW: the scream on Black Hole's clods
   if(L.sup && brainSuperAct(f, t, inp, B, L, dx, dy, adx, ady, dist, toward, sp)) return;   // SUPER EXPERT: punishes from further, follow-ups, its reads of this foe (brainSuperAct)
   if(brainPunish(f, t, inp, B, L, toward)) return;   // FRAME BUDGET: a foe in end lag within reach, hit by level
   if(t._faS > 0 && brainArmRead(f, t, inp, B, L, toward, sp)) return;   // FINISHER ARMOUR: a foe armoured in a finisher is grabbed or smashed, not jabbed (Sparring Figures too: before figAct)
@@ -153580,6 +153595,7 @@ function brainWayBack(o){
     else if(!U && !UPSPECIALS[k]) rise(13);                                                      // the plain recovery hop
   }
   if(k === 'chair' && !o._tpUsed){ up += TP.dist*0.85; across += TP.dist*0.7; air += 14; }     // Bow: her Teleport
+  if(k === 'pierce' && !o._usedAirSpecial){ across += PIN_MECH.spd*PIN_MECH.blast; air += UMV.mechfire.st; }   // Pin: Mech Fire, a level blast toward the stage
   if(o.flying > 0){ up += o.flying*2.5; air += o.flying; }
   if(k === 'float'){ up += 180; air += 60; }                                                     // Bubble: Thermal Rise gives her jumps back
   if(M && Math.abs(M[3]) >= 100 && !o._airDash) across += Math.abs(M[3])*0.8;                   // a dash across
@@ -153633,8 +153649,132 @@ function brainEdgeNear(x){
 const EG_MAX = 600;   // frames it keeps a guard up for one trip (a flyer hanging out there for good is left alone after that)
 const EG_HOLD = 6;    // frames it stands still, faced the way it pressed, once a press's keys are let go of
 const EG_AIR_HOLD = 6;   // frames, at least, between turning its arrow one way in the air and turning it back the other way (it lets go meanwhile)
+// LEDGE PRESSURE -- the owner, 2026-12-31: "almost 1 in 2 stocks get taken with ledgeguards" / "ledge pressure plays a key part" / "see how
+// once they are at ledge, i am not letting them get out". Smash ledge trapping: while its foe hangs on the ledge, a CPU on its feet near it
+// (once a hang, by level: BRAIN_LV lt) stays close and covers the ways back on, instead of walking off to fight:
+//   WHERE IT STANDS: a step in, out of the getup attack's reach (LDG.atk), or now and then right where a plain getup comes up (the mix); a
+//     foe that got up the same way the last two times is read: it stands where that one ends (a roll's far end, close for the plain one).
+//   A FOE HANGING ON past its safe frames: hit where it hangs (a down tilt, the jab), if one of its moves reaches.
+//   A GETUP, once it has seen it start (its eyes' delay, cpuReactOf): the getups are fixed paths (ldgTick), so it plans onto that path
+//     -- the climb, the roll's slide, the stand -- not onto where it saw them: the soonest of its jab, up tilt, down tilt or grab that lands
+//     on a frame they are no longer safe (each getup's own safe frames, LDG), from where it stands or a few steps away, pressed then.
+//   A LEDGE JUMP: the arc from what it saw (figPath), the same plan (an up tilt for one going over it).
+//   LETTING GO: left to the edge-guard (brainGuard, brainChase).
+// Late now and then (egHit, once a getup), and only on what it saw: the fight takes over once they have stood a moment.
+const LTRAP_ON = true, SCREAM_CLOD_ON = true;
+const LT_H = 40;   // frames ahead it plans
+function ltPath(ts, Lg, H){
+  const P = LDG[Lg.c], r = ts.r || 24, top = Lg.gy - r, edge = Lg.lx - Lg.o*(r + 4), ex = Lg.ex, invEnd = Math.round((P.inv + 1)*Lg.k2), out = [];
+  for(let k = 0; k <= H; k++){
+    const u = Lg.t + k; let x, y, on = false;
+    if(u >= P.dur){ x = Lg.c === 'roll' ? ex : edge; y = Lg.gy - r; on = true; }
+    else if(u <= P.climb){ const a = u/P.climb, uy = Math.min(1, a/0.6), ux = Math.max(0, (a - 0.6)/0.4); x = Lg.sx + (edge - Lg.sx)*ux; y = Lg.sy + (top - Lg.sy)*uy; }
+    else if(Lg.c === 'roll'){ const a = Math.min(1, (u - P.climb)/((P.dur - P.climb)*0.8)); x = edge + (ex - edge)*(1 - (1 - a)*(1 - a)); y = top; }
+    else { x = edge; y = top; }
+    out.push({ x, y, on, vul: u > invEnd + 1 });   // (a frame to spare: its press goes out the frame after)
+  }
+  return out;
+}
+function ltStill(x, y, on, H, vulFrom){ const out = []; for(let k = 0; k <= H; k++) out.push({ x, y, on, vul: k >= (vulFrom || 0) }); return out; }
+// The soonest press of its jab, up tilt, down tilt or grab that lands on path P (frames from now) while the foe is not safe: { key, d, x, face } or null.
+function ltPlan(f, ts, P, H){
+  const ms = msOf(f), d0 = figHands(f); if(d0 > H) return null;
+  const q = FLOOR_SEGS.find(q => f.x >= q.x0 && f.x <= q.x1); if(!q) return null;
+  const lim = [q.x0 + f.r, q.x1 - f.r];
+  const rows = [['jab', figJabS(f)], ['ut', ms && ms.ut], ['dt', ms && ms.dt]].filter(a => a[1] && (a[1].jab || a[1].zone || (a[1].boxes && a[1].boxes.length)));
+  let best = null;
+  for(const [key, S] of rows){
+    const offs = figOffs(S);
+    for(let d = d0; d <= H && (!best || d < best.d); d++){
+      let hit = null;
+      for(let j = 0; j < (S.act || 1) && !hit; j++){
+        const hf = d + (S.st || 0) + j; if(hf < 1) continue; const p = P[hf]; if(!p) break; if(!p.vul) continue;
+        const fc = p.x >= f.x ? 1 : -1;
+        if(figBoxHits(f, S, f.x, fc, ts, p)){ hit = { x:f.x, face:fc }; break; }
+        if(d <= d0) continue;
+        const R = figWalk(f, d - d0);
+        for(const o of offs){ for(const c of [1, -1]){ const sx = p.x - c*o; if(Math.abs(sx - f.x) > R || sx < lim[0] || sx > lim[1]) continue; if(figBoxHits(f, S, sx, c, ts, p)){ hit = { x:sx, face:c }; break; } } if(hit) break; }
+      }
+      if(hit){ best = { key, d, x:hit.x, face:hit.face }; break; }
+    }
+  }
+  return best;
+}
+// Carries a plan out: the steps there, still with its hands free until the frame, turned the right way, the press. 'pressed' once it is.
+function ltDo(f, inp, B, plan){
+  const gx = plan.x - f.x;
+  if(Math.abs(gx) >= 10){ inp.left = gx < 0; inp.right = gx > 0; return true; }
+  if(plan.d > 0 || figHands(f) > 0) return true;
+  if(plan.key !== 'jab' && f.face !== plan.face){ inp.left = plan.face < 0; inp.right = plan.face > 0; return true; }
+  const k = plan.key === 'ut' ? { attack:true, up:true, mv:true } : plan.key === 'dt' ? { attack:true, down:true, mv:true } : plan.key === 'grab' ? { grab:true } : brainFace({ attack:true }, plan.face);
+  brainTap(B, k, 3); Object.assign(inp, k);
+  return 'pressed';
+}
+function brainLedgeTrap(f, ts, inp, B, L, targets){
+  const now = hazardT, Lg = ts._ldg;
+  let T = B.lt;
+  if(Lg && Lg.ph === 0 && (!T || T.L !== Lg)){
+    const H = (B.ltHab = B.ltHab || {})[ts.name] || [];
+    T = B.lt = { who:ts, L:Lg, at:now, on: !f._fig && simRand() < (L.lt || 0), near: simRand() < 0.35, ok: simRand() < L.egHit, ended:-1, kind:null, done:false,
+      read: (H.length >= 2 && H[H.length - 1] === H[H.length - 2] && simRand() < 0.6) ? H[H.length - 1] : null };
+  }
+  if(!T || T.who !== ts || !T.on || T.done || ts.dead) return false;
+  if(!f.onground || f.hitstun > 0 || f._hold || f._mv || f._windup) return false;
+  if(targets.some(o => o !== ts && !o.dead && Math.hypot(o.x - f.x, o.y - f.y) < 160)){ T.done = true; return false; }
+  if(B.press){ if(now <= B.press.until){ Object.assign(inp, B.press.keys); return true; } B.press = null; }
+  const n = cpuReactOf(f, brainLevel(f)), o = T.L.o, inw = -o, lx = T.L.lx, tr = ts.r || 24;
+  if(Math.abs(f.x - lx) > 420){ T.done = true; return false; }   // (too far off to trap it)
+  const hab = (k) => { const H = B.ltHab[ts.name] = B.ltHab[ts.name] || []; H.push(k); if(H.length > 4) H.shift(); };
+  let P = null;
+  if(Lg === T.L && Lg.ph === 1){
+    if(!T.kind){ T.kind = Lg.c; hab(Lg.c); }
+    if(Lg.t >= n && !(Lg.c === 'atk' && Lg.t <= LDG.atk.hit1)) P = ltPath(ts, Lg, LT_H);   // (it has seen it start; a getup attack, once its kick is over: in before that, it is kicked)
+  } else if(Lg !== T.L){
+    if(T.ended < 0){ T.ended = now; if(!T.kind){ T.kind = ts._ldgJH ? 'jump' : 'drop'; hab(T.kind); } }
+    const age = now - T.ended;
+    if(T.kind === 'drop' || Lg){ T.done = true; return false; }
+    if(T.kind === 'jump'){
+      if(age > 45){ T.done = true; return false; }
+      if(age >= n){ const fe = Object.create(f); fe._fig = { react:n }; const Q = figPath(fe, ts, n + LT_H, false), vf = Math.round((LDG.jump.inv + 1)*T.L.k2) - age; P = Q.slice(n).map((p, k) => ({ x:p.x, y:p.y, on:p.on, vul: k >= vf })); }
+    } else {   // a getup over: they stand where it ended, for a moment before they act
+      if(age > 20 || !T.ok){ T.done = true; return false; }
+      P = ltStill(ts.x, ts.y, true, 20 - age, 0);
+    }
+  } else if(Lg.ph === 0 && !(ts.invuln > 0) && Lg.t > 20){
+    P = ltStill(ts.x, ts.y, false, 20, 0);   // (still hanging, its safe frames over)
+  }
+  if(P && T.ok){
+    const plan = ltPlan(f, ts, P, Math.min(LT_H, P.length - 1));
+    if(plan){ const r = ltDo(f, inp, B, plan); if(r === 'pressed'){ T.done = true; } return true; }
+  }
+  // WHERE IT STANDS: with no hit planned, the guard's own stance (brainGuard: a step in, faced out; its jab or shot as they come up) -- but
+  // against a roll it turns and goes to where the roll ends, and a foe that rolled the last two times is waited for there.
+  if(T.kind === 'roll' || (T.read === 'roll' && !T.kind)){
+    const sp = f.kit && f.kit.special, spot = lx + inw*(tr + 4 + LDG.roll.dist + tr + f.r*0.8), gx = spot - f.x;
+    if(Math.abs(gx) > 8) brainWalk(f, inp, gx < 0 ? -1 : 1, sp, spot);
+    else if(f.face !== o){ inp.left = o < 0; inp.right = o > 0; }
+    return true;
+  }
+  return false;
+}
+// MARSHMALLOW: SHATTERING SCREAM ON BLACK HOLE'S CLODS (2026-12-31; the owner: "shattering scream counters the neutral special"). The scream
+// breaks shots in front of her (her Perfect Pitch); a clod or an item Black Hole has in orbit, or slung at her, that she sees in its reach
+// is screamed at (turned to it first), at her own pace.
+function brainScreamClod(f, inp, B, L){
+  if(!f.onground || f.spCd > 0 || hazardT < (B.scrAt || 0) || f._mv || f.atkCd > 0 || !brainSpecReady(f, B)) return false;
+  B.scrAt = hazardT + Math.round(brainR(L.think));
+  let dir = 0;
+  for(const p of projectiles){ if(!p.bhOrb || !p.ownerObj || p.ownerObj.team === f.team || p.unbreakable) continue;
+    const dx = p.x - f.x; if(Math.abs(dx) > f.r + 100 || Math.abs(p.y - f.y) > 66) continue;
+    dir = dx < 0 ? -1 : 1; break; }
+  if(!dir || simRand() >= L.kit) return false;
+  if(f.face !== dir){ brainTap(B, brainFace({}, dir), 2); Object.assign(inp, B.press.keys); B.scrAt = hazardT + 2; return true; }
+  brainTap(B, { special:true }, 3); B.specAt = hazardT + brainSpecGap(f, L); Object.assign(inp, B.press.keys);
+  return true;
+}
 function brainGuard(f, ts, t, inp, B, L, targets, sp){
   if(!FLOOR_SEGS || ts._isBoss || isBig()){ B.eg = null; return false; }
+  if(LTRAP_ON && brainLedgeTrap(f, ts, inp, B, L, targets)) return true;   // LEDGE PRESSURE: its foe on the ledge
   const now = hazardT, off = overDrop(t);   // (t: where it guesses the foe is -- seen a moment late, led a little)
   let E = B.eg;
   if(ts.dead || t.onground || (E && E.who !== ts)){ B.eg = E = null; if(ts.dead || t.onground) return false; }   // (on its feet again, gone, or another foe)
@@ -153896,12 +154036,12 @@ function egoHits(S, rx, ry, rr){
 // change of arrow is a press too; one spent steering is a swing that goes out late, at where the foe was (they close at 10-14 px a frame).
 function egoHands(f){ const h = _cpuHands.get(f); if(!h) return CPU_HUMAN.tapBurst; return (hazardT - h.last >= CPU_HUMAN.tapMin) ? h.tok : 0; }
 function egoAimAt(S){ const q = S.boxes[0].s; if(q.k === 'o') return [q.x, q.y]; if(q.k === 'c') return [(q.x1 + q.x2)/2, (q.y1 + q.y2)/2]; const a = (q.a0 + q.a1)/2, r = ((q.r0 || 0) + q.r1)/2; return [(q.ox || 0) + Math.cos(a)*r, (q.oy || 0) + Math.sin(a)*r]; }
-function egoPlan(f, ts, H){
+function egoPlan(f, ts, H, dir){
   if(!msOf(f) || f.onground) return null;
   const n = cpuReactOf(f, brainLevel(f)), d0 = figHands(f); if(d0 > H) return null;
   const fe = Object.create(f); fe._fig = { react:n };   // (figPath reads the eyes' delay off a Figure's own row)
   const P = figPath(fe, ts, n + H + 30, false), g = gravAt(f), Q = [{ x:f.x, y:f.y }];
-  { let x = f.x, y = f.y, vx = f.vx || 0, vy = f.vy || 0; for(let i = 1; i <= H + 30; i++){ vy = Math.min(vy + g, 16); x += vx; y += vy; Q.push({ x, y }); } }
+  { const top = MAXVX*((f.st || STAT_ONE).air || 1); let x = f.x, y = f.y, vx = f.vx || 0, vy = f.vy || 0; for(let i = 1; i <= H + 30; i++){ if(dir) vx = clamp(vx + dir*MOVE*((f.st || STAT_ONE).air || 1), -top, top); vy = Math.min(vy + g, 16); x += vx; y += vy; Q.push({ x, y }); } }   // (its own fall, with the arrow it holds)
   const rows = []; for(const sl of ['fa', 'ba', 'da', 'na', 'ua']){ const S = egoRow(f, sl); if(S) rows.push([sl, S]); }
   { const Z = zaRowOf(f); if(Z && Z.boxes) rows.push(['za', Z]); }   // ELEMENT NORMALS AND ZAIRS: the zair (X + C in the air) where it reaches
   const G = Object.create(f), q = Object.create(ts);
@@ -153932,7 +154072,7 @@ function brainChase(f, ts, t, inp, B, L){
   // THE PRESS, planned as the Sparring Figures plan theirs (figPlan): the foe's path from what it saw (figPath, carried on to now and on),
   // its own fall from here as it moves now, and each of its air moves' own shapes (mvShape, shapeHits) over their active frames: the soonest
   // press that lands, at the first frame its hands are free (figHands). Pressed on that frame; until then it keeps its hands free.
-  const plan = egoPlan(f, ts, 14);
+  const plan = egoPlan(f, ts, 14, O.dir || 0);
   if(plan && now >= O.nextAt){
     if(plan.d > 0) { inp.left = (O.dir || 0) < 0; inp.right = (O.dir || 0) > 0; return true; }   // (the same arrow held: no new press to wait behind)
     O.nextAt = now + Math.round(brainR(L.think));
