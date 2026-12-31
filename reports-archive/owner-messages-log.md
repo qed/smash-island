@@ -2371,6 +2371,7 @@ and do teh same for abr"
 2026-12-30 (box: what to push of the roster build -- Lightning + Pen now / all after the Ruler fix / wait; the box listed Fanny's Helicopter Kick, built as a 162 px vertical rise): "no, i meant helicopter kick as an example of something that gives horizontal recovery as an up special in smash. and a"
 2026-12-30 (box: sound built into the game on g-sound, not live -- play it first / push now / wait for listening notes): "Let me play it first"
 2026-12-31 (box: push the finished roster build -- Fanny back to live up special, Cake Get Us Outta Here!, mains batch, 18 look-alikes, 16 kit shapes, sideways recoveries...): "Push it"
+2026-12-31 (after I asked whether to push the one-line Society portal-mirror fix on its own once it passes checks): "yes, push the portal fix"
 
 ## Status questions & check-ins
 
