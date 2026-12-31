@@ -1810,6 +1810,7 @@ and do teh same for abr"
 2026-12-31 (about the matchup numbers): "huh. blueberry being bad against apple and naily kinda makes no sense, cuz he has a reflector. for coiny, also no sense, cuz he has really good stats, and also has a get-off-me in his down special"
 2026-12-31: "oh, and do a pass to find the most underperforming moves for what they can do"
 2026-12-31 (box: more CPU ideas): "Coiny's Slap knows its bonus" + "Other reflectors too" (not Blueberry guessing early)
+2026-12-31 (box: ledge round 2 moved nothing; next?): "Kill-move punishes + edge pressure (Recommended)"
 
 ## Art, animation & polish
 
@@ -2014,6 +2015,8 @@ and do teh same for abr"
 2026-12-31 (box: which site for the desktop app's download + early updates): "New Vercel project (Recommended)"
 2026-12-31 (asked whether to create the smashisland-desktop Vercel project): "yes, make the vercel project. and let's figure out what sort of gameplay features it should get as an etra"
 2026-12-31 (box: desktop app gameplay extras): "maybe some extra ctf things that we didnt have space for in the browser? or an exclusive map: champion's paradise." + Desktop-only looks + Save replays to files + Weekly challenges + Bigger CPU tournaments
+2026-12-31 (box: OK the x64 Electron download, electron-v31.7.7-win32-x64.zip ~110 MB from Electron's GitHub releases?): "Yes, download it"
+2026-12-31 (box: CTF extras for the desktop app): "werent there others? if not, then make others, like manhunt!!! manhunt!! or stuff like that" + "Jail Wars"
 
 ## Bugs & fixes
 
@@ -2422,6 +2425,7 @@ and do teh same for abr"
 2026-12-31 (box: push Coiny slap fight + animation leftovers?): "Push all, with the mop (Recommended)"
 2026-12-31 (box: CPU ledge pressure + Pin Mech Fire recovery + Marshmallow scream on clods): "Push it, keep improving (Recommended)"
 2026-12-31 (box: push the Blueberry reflector + Coiny get-off-me CPU fixes?): "Push them (Recommended)"
+2026-12-31 (box: push the damage raise -- normals harder at same launch, charged smashes KO ~80%?): "Push it (Recommended)"
 
 ## Status questions & check-ins
 
