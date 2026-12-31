@@ -1798,6 +1798,7 @@ and do teh same for abr"
 2026-12-31: "also for blueberry, their worst mu is prob toothpaste, as the neutral special is very hard to reflect, going at an angle and very fast"
 2026-12-31: "and blueberry's down air is a great combo and tech chase starter"
 2026-12-31 (after the CPU top-10: Black Hole, Pickle, Needle, Lollipop, David, Cake, Firey Jr., Tree, Jack, Jammy): "cake is good. if i were in charge of this list, i would reduce bh, reduce needle, and bring up lolipop, firey jr, and cake."
+2026-12-31: "coiny demands absolute precision and control, but if you get it, you can do crazy juggles and edgeguards"
 
 ## Art, animation & polish
 
