@@ -834,6 +834,7 @@ and start"
 2026-12-31 (box: which map is the clashing-props picture -- Purgatory Mansion / a different map / every map): "the society and a"
 2026-12-31 (about Champion's Paradise, the desktop-exclusive map): "it is non canon, so we need to make it good to appeal. also, remember the extra ctf sub-modes that we designed but never built?"
 2026-12-31 (box: what kind of map is Champion's Paradise): "Both" (a fighting stage plus a CTF version)
+2027-01-01 (box: PM dead-end spot where a launched carrier has no path home): "Block those pieces" (build check refuses a piece that would seal off a spot with no way back)
 
 ## Moves, smashes & Final Smashes
 
@@ -2431,6 +2432,7 @@ and do teh same for abr"
 2026-12-31 (box: CPU ledge pressure + Pin Mech Fire recovery + Marshmallow scream on clods): "Push it, keep improving (Recommended)"
 2026-12-31 (box: push the Blueberry reflector + Coiny get-off-me CPU fixes?): "Push them (Recommended)"
 2026-12-31 (box: push the damage raise -- normals harder at same launch, charged smashes KO ~80%?): "Push it (Recommended)"
+2027-01-01 (box: push Purgatory Mansion round 5 -- stall fixes, props in wall style, art seams 8.5/9?): "Push it (Recommended)"
 
 ## Status questions & check-ins
 
