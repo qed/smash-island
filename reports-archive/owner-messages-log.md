@@ -2810,6 +2810,7 @@ and do teh same for abr"
 2026-12-31: "what have my mains been over time?"
 2026-12-31 (after the mains-over-time table): "wait, didnt i main money, leafy, and pb WAY before, when money's smash was an instakill, and dashes were way more powerful?"
 2026-12-31 (asked whether to add Money, Leafy and PB as earliest mains to the notes): "yeah add them to the notes"
+2027-01-02: "how are the desktop ctf modes going?"
 
 ## Working rules, budget & agents
 
