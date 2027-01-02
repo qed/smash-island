@@ -2433,6 +2433,7 @@ and do teh same for abr"
 2026-12-31 (box: push the Blueberry reflector + Coiny get-off-me CPU fixes?): "Push them (Recommended)"
 2026-12-31 (box: push the damage raise -- normals harder at same launch, charged smashes KO ~80%?): "Push it (Recommended)"
 2027-01-01 (box: push Purgatory Mansion round 5 -- stall fixes, props in wall style, art seams 8.5/9?): "Push it (Recommended)"
+2027-01-02 (asked: push the Coiny Slap and reflector CPU changes to the live site?): "yes"
 
 ## Status questions & check-ins
 
